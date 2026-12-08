@@ -1,12 +1,32 @@
 {
+  "id": "./",
   "name": "Кулинарная книга Гнома",
   "short_name": "GNOME Recipes",
+  "lang": "ru",
+  "description": "Кулинарная книга Гнома — любимые рецепты, ингредиенты и заметки.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#050916",
   "theme_color": "#050916",
-  "lang": "ru",
-  "description": "Семейная кулинарная книга Гнома",
-  "id": "./"
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
 }
