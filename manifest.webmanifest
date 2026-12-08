@@ -4,8 +4,9 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#fff9f3",
-  "theme_color": "#fff0df",
+  "background_color": "#050916",
+  "theme_color": "#050916",
   "lang": "ru",
-  "description": "Семейная кулинарная книга Гнома"
+  "description": "Семейная кулинарная книга Гнома",
+  "id": "./"
 }
