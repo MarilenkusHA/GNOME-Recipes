@@ -1,0 +1,11 @@
+{
+  "name": "Кулинарная книга Гнома",
+  "short_name": "GNOME Recipes",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff9f3",
+  "theme_color": "#fff0df",
+  "lang": "ru",
+  "description": "Семейная кулинарная книга Гнома"
+}
