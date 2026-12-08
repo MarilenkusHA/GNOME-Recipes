@@ -1,0 +1,38 @@
+name: Build GNOME Recipes Android APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "app/**"
+      - "build.gradle"
+      - "settings.gradle"
+      - ".github/workflows/android-apk.yml"
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build test APK
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Prepare download
+        run: cp app/build/outputs/apk/debug/app-debug.apk GNOME-Recipes.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GNOME-Recipes-APK
+          path: GNOME-Recipes.apk
+      - name: Publish test APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v1.0.0 >/dev/null 2>&1 || gh release create v1.0.0 --title "GNOME Recipes 1.0.0 (test APK)" --notes "Android WebView wrapper for the public GNOME Recipes site. Debug-signed test build; updates may require uninstalling an older test APK."
+          gh release upload v1.0.0 GNOME-Recipes.apk --clobber
