@@ -1,0 +1,32 @@
+name: GNOME CHEF development APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/gnome-chef]
+    paths:
+      - "chef-android/**"
+      - ".github/workflows/chef-dev.yml"
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate source recipe fidelity
+        run: python3 chef-android/tests/validate_recipes.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Compile independent debug APK
+        working-directory: chef-android
+        run: gradle --no-daemon :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GNOME-CHEF-dev
+          path: chef-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

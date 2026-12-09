@@ -1,5 +1,4 @@
-# GNOME CHEF
+# GNOME CHEF (development)
+Independent native Android family cookbook, applicationId home.gnome.chef. Existing book and Home Assistant are unchanged. See DESIGN.md for approved visual direction and acceptance criteria.
 
-Независимая семейная Android-книга. Разработка в feature/gnome-chef. Первый снимок структурированных рецептов; не является готовым APK. Подробности в DESIGN.md.
-
-Существующий проект и HA не изменяются.
+This is an engineering prototype, not an approved visual implementation. Bundled structured recipes, searchable catalogue, ingredient checkboxes, variant selection, cooking checkboxes, editable foreground timers. Timer deadlines persist locally but alarms/notifications are not yet implemented; do not rely on this build as a background cooking alarm. No network sync or photos yet. Final original artwork and layouts pending. Build locally with Android SDK 35, Java 17 and Gradle 8.9: gradle -p chef-android :app:assembleDebug. CI uploads a development-only artifact; does not publish to the old release.

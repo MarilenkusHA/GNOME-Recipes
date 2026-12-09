@@ -1,0 +1,38 @@
+import json
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+class Recipes(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.raw = json.loads((ROOT / "data.json").read_text())
+        cls.data = json.loads((ROOT / "chef-android/app/src/main/assets/recipes.json").read_text())
+    def test_source_preserved(self):
+        actual = self.data["recipes"]
+        self.assertEqual(len(actual), len(self.raw))
+        self.assertEqual({r["id"]:r["sourceMarkdown"] for r in actual},
+                         {r["id"]:r["markdown"] for r in self.raw})
+    def test_steps_and_timers(self):
+        ids = set()
+        for recipe in self.data["recipes"]:
+            self.assertTrue(recipe["ingredients"])
+            self.assertTrue(recipe["groups"])
+            for group in recipe["groups"]:
+                for step in group["steps"]:
+                    self.assertNotIn(step["id"], ids)
+                    ids.add(step["id"])
+                    self.assertTrue(step["text"])
+                    for timer in step["timers"]:
+                        self.assertGreater(timer["minSeconds"], 0)
+                        self.assertGreaterEqual(timer["maxSeconds"], timer["minSeconds"])
+    def test_verified_rolls(self):
+        rolls = next(x for x in self.data["recipes"] if x["id"] == 4)
+        air = next(g for g in rolls["groups"] if g["title"].startswith("Аэрогриль"))
+        self.assertEqual([s["timers"][0]["minSeconds"] for s in air["steps"]], [1320,300])
+    def test_ribs(self):
+        ribs = next(x for x in self.data["recipes"] if x["id"] == 10)
+        meat = next(g for g in ribs["groups"] if g["title"] == "Приготовление рёбер")
+        self.assertEqual([t["minSeconds"] for s in meat["steps"] for t in s["timers"]], [7200,600])
+if __name__ == "__main__":
+    unittest.main()
