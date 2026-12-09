@@ -31,6 +31,11 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         prefs=getSharedPreferences("chef",MODE_PRIVATE);
+        TimerAlarm.init(this);
+        if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED && !prefs.getBoolean("notificationPrompted",false)){
+            prefs.edit().putBoolean("notificationPrompted",true).apply();
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},42);
+        }
         try(java.io.InputStream stream=getAssets().open("recipes.json")){
             java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
             byte[] buf=new byte[8192]; int n; while((n=stream.read(buf))!=-1)out.write(buf,0,n);
@@ -151,13 +156,30 @@ public final class MainActivity extends Activity {
         dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             try{long seconds=Long.parseLong(value.getText().toString());if(seconds<1||seconds>604800)throw new NumberFormatException();
                 prefs.edit().putLong("timer:end:"+key,System.currentTimeMillis()+seconds*1000).putString("timer:label:"+key,t.optString("label")).apply();
-                dialog.dismiss();Toast.makeText(this,"Таймер запущен",Toast.LENGTH_SHORT).show();
+                TimerAlarm.schedule(this,key);
+                dialog.dismiss();if(screen.equals("timers"))render();Toast.makeText(this,"Таймер запущен",Toast.LENGTH_SHORT).show();
             }catch(NumberFormatException e){value.setError("Введите от 1 до 604800 секунд");}
         }));dialog.show();
     }
     private void showTimers(){
         add(body,text("Таймеры",27,true),0);
-        add(body,text("Тестовая версия: пока без фоновых уведомлений. Для сигнала используйте также обычный кухонный таймер.",15,false),8);
+        if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
+            add(body,button("Разрешить уведомления",()->requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},42)),8);
+        if(Build.VERSION.SDK_INT>=31 && !getSystemService(AlarmManager.class).canScheduleExactAlarms()){
+            add(body,text("Для точного сигнала разрешите будильники. Без этого Android может задерживать уведомления.",15,false),8);
+            add(body,button("Разрешить точные таймеры",()->{
+                try{startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,android.net.Uri.parse("package:"+getPackageName())));}
+                catch(Exception e){Toast.makeText(this,"Откройте настройки приложения вручную",Toast.LENGTH_LONG).show();}
+            }),8);
+        }
+        add(body,button("Новый таймер",()->{
+            EditText name=new EditText(this);name.setSingleLine(true);name.setHint("Название таймера");
+            new AlertDialog.Builder(this).setTitle("Новый таймер").setView(name).setNegativeButton("Отмена",null).setPositiveButton("Далее",(d,w)->{
+                JSONObject t=new JSONObject();
+                try{t.put("label",name.getText().toString().trim().isEmpty()?"Кухонный таймер":name.getText().toString().trim());t.put("minSeconds",300);}catch(JSONException ignored){}
+                timerDialog("manual-"+UUID.randomUUID(),t);
+            }).show();
+        }),8);
         TreeSet<String> keys=new TreeSet<>();
         for(String key:prefs.getAll().keySet())if(key.startsWith("timer:end:"))keys.add(key.substring(10));
         if(keys.isEmpty())add(body,text("Нет таймеров. Запустите таймер из этапа рецепта.",18,false),16);
@@ -166,8 +188,8 @@ public final class MainActivity extends Activity {
             TextView clock=text("",32,true);add(c,clock,8);
             Runnable update=()->{long end=prefs.getLong("timer:end:"+key,0);long left=Math.max(0,(end-System.currentTimeMillis()+999)/1000);clock.setText(left==0?"Завершён":fmt(left));};
             clocks.add(update);update.run();
-            add(c,button("+ 1 минута",()->{long now=System.currentTimeMillis();prefs.edit().putLong("timer:end:"+key,Math.max(now,prefs.getLong("timer:end:"+key,now))+60000).apply();update.run();}),8);
-            add(c,button("Удалить",()->{prefs.edit().remove("timer:end:"+key).remove("timer:label:"+key).apply();render();}),8);
+            add(c,button("+ 1 минута",()->{long now=System.currentTimeMillis();prefs.edit().putLong("timer:end:"+key,Math.max(now,prefs.getLong("timer:end:"+key,now))+60000).apply();TimerAlarm.schedule(this,key);update.run();}),8);
+            add(c,button("Удалить",()->{prefs.edit().remove("timer:end:"+key).remove("timer:label:"+key).apply();TimerAlarm.cancel(this,key);render();}),8);
         }
     }
 }

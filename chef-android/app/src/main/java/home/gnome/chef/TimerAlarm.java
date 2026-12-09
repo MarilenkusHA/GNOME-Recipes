@@ -1,0 +1,52 @@
+package home.gnome.chef;
+
+import android.app.*;
+import android.content.*;
+import android.net.Uri;
+import android.os.Build;
+
+public final class TimerAlarm extends BroadcastReceiver {
+    private static final String CHANNEL="chef_timers";
+    static void init(Context c){
+        if(Build.VERSION.SDK_INT>=26){
+            NotificationChannel channel=new NotificationChannel(CHANNEL,"Кухонные таймеры",NotificationManager.IMPORTANCE_HIGH);
+            channel.enableVibration(true);
+            c.getSystemService(NotificationManager.class).createNotificationChannel(channel);
+        }
+    }
+    private static PendingIntent pending(Context c,String key,long end){
+        Intent i=new Intent(c,TimerAlarm.class).setData(new Uri.Builder().scheme("chef").authority("timer").appendPath(key).build());
+        i.putExtra("key",key).putExtra("end",end);
+        return PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+    }
+    static void schedule(Context c,String key){
+        long end=c.getSharedPreferences("chef",Context.MODE_PRIVATE).getLong("timer:end:"+key,0);
+        if(end<=System.currentTimeMillis())return;
+        AlarmManager a=c.getSystemService(AlarmManager.class);
+        PendingIntent p=pending(c,key,end);
+        try{
+            if(Build.VERSION.SDK_INT<31||a.canScheduleExactAlarms())a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,end,p);
+            else a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,end,p);
+        }catch(SecurityException ex){a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,end,p);}
+    }
+    static void cancel(Context c,String key){
+        PendingIntent p=pending(c,key,0);
+        c.getSystemService(AlarmManager.class).cancel(p);
+        p.cancel();
+        c.getSystemService(NotificationManager.class).cancel("timer:"+key,1);
+    }
+    @Override public void onReceive(Context c,Intent i){
+        String key=i.getStringExtra("key");if(key==null)return;
+        long end=i.getLongExtra("end",0);
+        SharedPreferences p=c.getSharedPreferences("chef",Context.MODE_PRIVATE);
+        if(end<=0||p.getLong("timer:end:"+key,0)!=end)return;
+        if(end>System.currentTimeMillis()){schedule(c,key);return;}
+        if(Build.VERSION.SDK_INT>=33&&c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
+        init(c);
+        Intent open=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent content=PendingIntent.getActivity(c,0,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification.Builder n=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,CHANNEL):new Notification.Builder(c).setDefaults(Notification.DEFAULT_ALL).setPriority(Notification.PRIORITY_HIGH);
+        n.setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle("Таймер завершён").setContentText(p.getString("timer:label:"+key,"Кухонный таймер")).setContentIntent(content).setAutoCancel(true);
+        c.getSystemService(NotificationManager.class).notify("timer:"+key,1,n.build());
+    }
+}
