@@ -19,6 +19,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Test ingredient quantity scaling
+        run: |
+          mkdir -p /tmp/chef-quantity
+          javac -encoding UTF-8 -d /tmp/chef-quantity chef-android/app/src/main/java/home/gnome/chef/Quantity.java chef-android/tests/QuantityTest.java
+          java -cp /tmp/chef-quantity home.gnome.chef.QuantityTest
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"

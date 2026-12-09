@@ -50,7 +50,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){super.onResume();handler.removeCallbacks(tick);handler.post(tick);}
     @Override protected void onPause(){handler.removeCallbacks(tick);super.onPause();}
     @Override protected void onSaveInstanceState(Bundle state){state.putString("screen",screen);state.putInt("recipeId",recipeId);state.putString("query",query);state.putBoolean("favoritesOnly",favoritesOnly);super.onSaveInstanceState(state);}
-    @Override public void onBackPressed(){if(!screen.equals("home")){screen=screen.equals("cook")?"recipe":screen.equals("recipe")?"catalog":"home";render();}else super.onBackPressed();}
+    @Override public void onBackPressed(){if(!screen.equals("home")){screen=(screen.equals("cook")||screen.equals("calculator"))?"recipe":screen.equals("recipe")?"catalog":"home";render();}else super.onBackPressed();}
     private int dp(float v){return (int)(getResources().getDisplayMetrics().density*v+0.5f);}
     private JSONObject recipe(){for(int i=0;i<recipes.length();i++){JSONObject r=recipes.optJSONObject(i);if(r!=null&&r.optInt("id")==recipeId)return r;}return null;}
     private GradientDrawable bg(int color,int border){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(18));if(border!=0)d.setStroke(dp(1),border);return d;}
@@ -78,6 +78,8 @@ public final class MainActivity extends Activity {
         if(screen.equals("recipe")&&recipe()!=null)showRecipe(recipe());
         else if(screen.equals("cook")&&recipe()!=null)showCook(recipe());
         else if(screen.equals("timers"))showTimers();
+        else if(screen.equals("calculator")&&recipe()!=null)showCalculator(recipe());
+        else if(screen.equals("pantry"))showPantry();
         else if(screen.equals("shopping"))showShopping();
         else if(screen.equals("plan"))showPlan();
         else if(screen.equals("profile"))showProfile();
@@ -121,6 +123,7 @@ public final class MainActivity extends Activity {
         add(body,button("Начать приготовление",()->{screen="cook";render();}),16);
         add(body,check("В избранное","favorite:"+recipeId),4);
         add(body,button("Добавить продукты в список покупок",()->{addShopping(r);Toast.makeText(this,"Продукты добавлены",Toast.LENGTH_SHORT).show();}),8);
+        add(body,button("Пересчитать ингредиенты",()->navigate("calculator")),8);
         add(body,button("Личная заметка о приготовлении",()->noteDialog(r)),8);
         LinearLayout c=card(body);add(c,text("Ингредиенты",23,true),0);
         JSONArray items=r.optJSONArray("ingredients");String group="";
@@ -147,6 +150,8 @@ public final class MainActivity extends Activity {
         add(c,button("Кухонные таймеры",()->navigate("timers")),8);
         add(c,button("Список покупок",()->navigate("shopping")),8);
         add(c,button("Меню на неделю",()->navigate("plan")),8);
+        add(c,button("Что есть дома?",()->navigate("pantry")),8);
+        add(c,button("Кулинарный калькулятор",()->chooseRecipe("Выберите рецепт",r->{recipeId=r.optInt("id");navigate("calculator");})),8);
     }
     private JSONArray localArray(String key){
         try{return new JSONArray(prefs.getString(key,"[]"));}catch(JSONException e){return new JSONArray();}
@@ -252,6 +257,105 @@ public final class MainActivity extends Activity {
             add(c,button("Удалить заметку",()->new AlertDialog.Builder(this).setTitle("Удалить заметку?").setNegativeButton("Отмена",null).setPositiveButton("Удалить",(d,w)->{JSONArray kept=new JSONArray();JSONArray latest=localArray("journal");for(int j=0;j<latest.length();j++){JSONObject n=latest.optJSONObject(j);if(n!=null&&!id.equals(n.optString("id")))kept.put(n);}saveArray("journal",kept);render();}).show()),8);
         }
         add(body,text("Данные сохраняются только на этом устройстве. Подключение GNOME HOME отсутствует.",14,false),18);
+    }
+
+    private void showCalculator(JSONObject r){
+        add(body,text("Кулинарный калькулятор",27,true),0);
+        add(body,text(r.optString("title"),20,true),8);
+        add(body,text("Исходный рецепт — 1×. Укажите коэффициент количества продуктов или вес одного из ингредиентов. Время и температура не пересчитываются.",16,false),8);
+        LinearLayout form=card(body);
+        EditText factor=new EditText(this);
+        factor.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        factor.setSingleLine(true);factor.setText(prefs.getString("factor:"+recipeId,"1"));factor.setHint("Коэффициент, например 1,5");add(form,factor,0);
+        JSONArray items=r.optJSONArray("ingredients");
+        ArrayList<JSONObject> eligible=new ArrayList<>();
+        for(int i=0;i<items.length();i++){JSONObject item=items.optJSONObject(i);if(item!=null&&Quantity.single(item.optString("quantity"))!=null)eligible.add(item);}
+        if(!eligible.isEmpty())add(form,button("Рассчитать по имеющемуся количеству",()->{
+            String[] labels=new String[eligible.size()];
+            for(int i=0;i<labels.length;i++)labels[i]=eligible.get(i).optString("name")+" — "+eligible.get(i).optString("quantity");
+            new AlertDialog.Builder(this).setTitle("Выберите основной ингредиент").setItems(labels,(d,pos)->{
+                JSONObject item=eligible.get(pos);Quantity.Value original=Quantity.single(item.optString("quantity"));
+                EditText amount=new EditText(this);amount.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                amount.setHint("Фактическое количество ("+original.unit+")");
+                AlertDialog dialog=new AlertDialog.Builder(this).setTitle(item.optString("name")).setView(amount).setNegativeButton("Отмена",null).setPositiveButton("Рассчитать",null).create();
+                dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(w->{
+                    try{double value=Quantity.parse(amount.getText().toString())/original.low;if(!Quantity.valid(value))throw new IllegalArgumentException();factor.setText(Quantity.format(value));dialog.dismiss();}
+                    catch(Exception ex){amount.setError("Проверьте количество");}
+                }));dialog.show();
+            }).setNegativeButton("Отмена",null).show();
+        }),8);
+        LinearLayout result=column();add(body,result,6);
+        Runnable refresh=()->{
+            result.removeAllViews();double value;
+            try{value=Quantity.parse(factor.getText().toString());if(!Quantity.valid(value))throw new IllegalArgumentException();}
+            catch(Exception e){add(result,text("Введите коэффициент от 0,1 до 10.",16,false),8);return;}
+            prefs.edit().putString("factor:"+recipeId,Quantity.format(value)).apply();
+            String group="";
+            for(int i=0;i<items.length();i++){
+                JSONObject item=items.optJSONObject(i);if(item==null)continue;
+                String next=item.optString("group");
+                if(!group.equals(next)){group=next;add(result,text(group,21,true),12);}
+                LinearLayout c=card(result);
+                add(c,text(item.optString("name"),18,true),0);
+                String original=item.optString("quantity"),scaled=Quantity.scale(original,value);
+                add(c,text(scaled==null?original+" • уточнить вручную":original+" → "+scaled,17,false),4);
+            }
+            add(result,text("Проверьте дробные яйца, соль, специи, размеры формы и допустимую загрузку техники. Неоднозначные значения сохранены без изменений.",15,false),12);
+        };
+        factor.addTextChangedListener(new TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int a,int c,int f){}
+            public void onTextChanged(CharSequence s,int a,int b,int c){refresh.run();}
+            public void afterTextChanged(Editable e){}
+        });
+        refresh.run();
+    }
+    private static String pantryKey(String value){return value.toLowerCase(Locale.ROOT).replace('ё','е').trim().replaceAll("\\s+"," ");}
+    private void showPantry(){
+        add(body,text("Что есть в холодильнике?",27,true),0);
+        add(body,text("Отметьте продукты. Подбор учитывает совпадение названий, но не проверяет количество, срок годности и взаимозаменяемость.",16,false),8);
+        TreeMap<String,String> known=new TreeMap<>();
+        for(int i=0;i<recipes.length();i++){
+            JSONArray ingredients=recipes.optJSONObject(i).optJSONArray("ingredients");
+            for(int j=0;j<ingredients.length();j++){
+                String name=ingredients.optJSONObject(j).optString("name");
+                known.put(pantryKey(name),name);
+            }
+        }
+        Set<String> selected=new HashSet<>(prefs.getStringSet("pantry",Collections.emptySet()));
+        add(body,button("Выбрать продукты ("+selected.size()+")",()->{
+            String[] keys=known.keySet().toArray(new String[0]);String[] labels=new String[keys.length];boolean[] checked=new boolean[keys.length];
+            for(int i=0;i<keys.length;i++){labels[i]=known.get(keys[i]);checked[i]=selected.contains(keys[i]);}
+            new AlertDialog.Builder(this).setTitle("Продукты дома").setMultiChoiceItems(labels,checked,(d,pos,value)->checked[pos]=value)
+                .setNegativeButton("Отмена",null).setPositiveButton("Сохранить",(d,w)->{
+                    Set<String> updated=new HashSet<>();for(int i=0;i<keys.length;i++)if(checked[i])updated.add(keys[i]);
+                    prefs.edit().putStringSet("pantry",updated).apply();render();
+                }).show();
+        }),12);
+        if(selected.isEmpty()){add(body,text("Пока ничего не отмечено.",18,false),16);return;}
+        add(body,button("Очистить список",()->{prefs.edit().remove("pantry").apply();render();}),8);
+        ArrayList<JSONObject> sorted=new ArrayList<>();
+        HashMap<Integer,Double> scores=new HashMap<>();
+        for(int i=0;i<recipes.length();i++){
+            JSONObject r=recipes.optJSONObject(i);JSONArray ingredients=r.optJSONArray("ingredients");int matches=0,required=0;
+            for(int j=0;j<ingredients.length();j++){
+                String name=ingredients.optJSONObject(j).optString("name");if(name.toLowerCase(Locale.ROOT).contains("по желанию"))continue;
+                required++;if(selected.contains(pantryKey(name)))matches++;
+            }
+            if(matches>0){sorted.add(r);scores.put(r.optInt("id"),(double)matches/Math.max(1,required));}
+        }
+        sorted.sort((a,b)->Double.compare(scores.get(b.optInt("id")),scores.get(a.optInt("id"))));
+        add(body,text("Подходящие идеи",23,true),18);
+        for(JSONObject r:sorted){
+            LinearLayout c=card(body);add(c,text(r.optString("title"),20,true),0);
+            JSONArray ingredients=r.optJSONArray("ingredients");ArrayList<String> missing=new ArrayList<>();
+            for(int i=0;i<ingredients.length();i++){
+                String name=ingredients.optJSONObject(i).optString("name");
+                if(!selected.contains(pantryKey(name))&&!name.toLowerCase(Locale.ROOT).contains("по желанию"))missing.add(name);
+            }
+            add(c,text("Совпадение: "+Math.round(scores.get(r.optInt("id"))*100)+"%",16,false),6);
+            add(c,text(missing.isEmpty()?"Все обязательные названия отмечены. Проверьте количество.":"Не отмечены: "+android.text.TextUtils.join(", ",missing),16,false),6);
+            add(c,button("Открыть рецепт",()->{recipeId=r.optInt("id");navigate("recipe");}),8);
+        }
     }
     private void showCook(JSONObject r){
         add(body,text(r.optString("title"),25,true),0);
