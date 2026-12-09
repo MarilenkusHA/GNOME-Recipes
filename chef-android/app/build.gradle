@@ -14,3 +14,15 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+
+ // Artwork is supplied as a single verified runtime archive, without master originals.
+def artZip = rootProject.file('chef-art-v1.zip')
+def generatedArt = layout.buildDirectory.dir('generated/chefArt/assets')
+def prepareChefArt = tasks.register('prepareChefArt', Sync) {
+    into generatedArt
+    if (artZip.exists()) {
+        from zipTree(artZip)
+    }
+}
+android.sourceSets.main.assets.srcDir(generatedArt)
+tasks.named('preBuild').configure { dependsOn prepareChefArt }

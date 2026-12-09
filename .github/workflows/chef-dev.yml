@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Verify artwork archive
+        run: python3 chef-android/tests/validate_art.py
       - name: Validate source recipe fidelity
         run: python3 chef-android/tests/validate_recipes.py
       - uses: actions/setup-java@v4
