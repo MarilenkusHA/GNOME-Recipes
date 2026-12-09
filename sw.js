@@ -1,5 +1,5 @@
 const PREFIX='gnome-recipes-';
-const CACHE=PREFIX+'v1.2.3-standalone-cover';
+const CACHE=PREFIX+'v1.2.4-tablet-advice';
 const ROOT=new URL('./',self.location.href);
 const FILES=['./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-180.png','./icons/maskable-512.png'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(FILES.map(f=>new Request(new URL(f,ROOT),{cache:'reload'})));await self.skipWaiting();})()));
