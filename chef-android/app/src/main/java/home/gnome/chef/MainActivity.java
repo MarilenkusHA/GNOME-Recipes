@@ -190,8 +190,8 @@ public final class MainActivity extends Activity {
         }
         if(bought>0)add(body,button("Убрать купленное",()->{JSONArray kept=new JSONArray();for(int i=0;i<list.length();i++){JSONObject item=list.optJSONObject(i);if(item!=null&&!item.optBoolean("checked"))kept.put(item);}saveArray("shopping",kept);render();}),12);
         if(list.length()>0)add(body,button("Поделиться списком",()->{
-            StringBuilder output=new StringBuilder("Список покупок GNOME CHEF\\n");
-            for(int i=0;i<list.length();i++){JSONObject item=list.optJSONObject(i);if(item!=null&&!item.optBoolean("checked"))output.append(item.optString("name")).append(" — ").append(item.optString("quantity")).append('\\n');}
+            StringBuilder output=new StringBuilder("Список покупок GNOME CHEF\n");
+            for(int i=0;i<list.length();i++){JSONObject item=list.optJSONObject(i);if(item!=null&&!item.optBoolean("checked"))output.append(item.optString("name")).append(" — ").append(item.optString("quantity")).append('\n');}
             Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,output.toString());startActivity(Intent.createChooser(send,"Поделиться"));
         }),8);
     }
