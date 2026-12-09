@@ -20,7 +20,8 @@ public final class MainActivity extends Activity {
     private JSONArray recipes;
     private SharedPreferences prefs;
     private LinearLayout shell, body;
-    private String screen="catalog", query="";
+    private String screen="home", query="";
+    private boolean favoritesOnly=false;
     private int recipeId=-1;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final List<Runnable> clocks=new ArrayList<>();
@@ -43,13 +44,13 @@ public final class MainActivity extends Activity {
         }catch(Exception e){
             TextView error=new TextView(this); error.setText("Не удалось открыть встроенную книгу: "+e.getMessage());setContentView(error);return;
         }
-        if(state!=null){screen=state.getString("screen","catalog");recipeId=state.getInt("recipeId",-1);query=state.getString("query","");}
+        if(state!=null){screen=state.getString("screen","home");recipeId=state.getInt("recipeId",-1);query=state.getString("query","");favoritesOnly=state.getBoolean("favoritesOnly",false);}
         render();
     }
     @Override protected void onResume(){super.onResume();handler.removeCallbacks(tick);handler.post(tick);}
     @Override protected void onPause(){handler.removeCallbacks(tick);super.onPause();}
-    @Override protected void onSaveInstanceState(Bundle state){state.putString("screen",screen);state.putInt("recipeId",recipeId);state.putString("query",query);super.onSaveInstanceState(state);}
-    @Override public void onBackPressed(){if(!screen.equals("catalog")){screen=screen.equals("cook")?"recipe":"catalog";render();}else super.onBackPressed();}
+    @Override protected void onSaveInstanceState(Bundle state){state.putString("screen",screen);state.putInt("recipeId",recipeId);state.putString("query",query);state.putBoolean("favoritesOnly",favoritesOnly);super.onSaveInstanceState(state);}
+    @Override public void onBackPressed(){if(!screen.equals("home")){screen=screen.equals("cook")?"recipe":screen.equals("recipe")?"catalog":"home";render();}else super.onBackPressed();}
     private int dp(float v){return (int)(getResources().getDisplayMetrics().density*v+0.5f);}
     private JSONObject recipe(){for(int i=0;i<recipes.length();i++){JSONObject r=recipes.optJSONObject(i);if(r!=null&&r.optInt("id")==recipeId)return r;}return null;}
     private GradientDrawable bg(int color,int border){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(18));if(border!=0)d.setStroke(dp(1),border);return d;}
@@ -77,16 +78,26 @@ public final class MainActivity extends Activity {
         if(screen.equals("recipe")&&recipe()!=null)showRecipe(recipe());
         else if(screen.equals("cook")&&recipe()!=null)showCook(recipe());
         else if(screen.equals("timers"))showTimers();
+        else if(screen.equals("shopping"))showShopping();
+        else if(screen.equals("plan"))showPlan();
+        else if(screen.equals("profile"))showProfile();
+        else if(screen.equals("home"))showHome();
         else {screen="catalog";showCatalog();}
-        LinearLayout nav=new LinearLayout(this);nav.setPadding(dp(12),dp(8),dp(12),dp(8));
-        Button catalog=button("Рецепты",()->{screen="catalog";render();});
-        Button timers=button("Таймеры",()->{screen="timers";render();});
-        nav.addView(catalog,new LinearLayout.LayoutParams(0,-2,1));
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.leftMargin=dp(8);nav.addView(timers,p);add(shell,nav,0);
+        LinearLayout nav=new LinearLayout(this);nav.setPadding(dp(4),dp(8),dp(4),dp(8));
+        String[] pages={"home","catalog","plan","shopping","profile"};
+        String[] labels={"Главная","Рецепты","План","Покупки","Профиль"};
+        for(int i=0;i<pages.length;i++){
+            final String page=pages[i];Button b=button(labels[i],()->{screen=page;favoritesOnly=false;render();});
+            b.setTextSize(12);b.setPadding(dp(2),dp(4),dp(2),dp(4));b.setTextColor(INK);
+            b.setBackground(bg(screen.equals(page)?0xffeed9cb:CREAM,0));
+            nav.addView(b,new LinearLayout.LayoutParams(0,-2,1));
+        }
+        add(shell,nav,0);
         if(screen.equals("cook"))getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
     private void showCatalog(){
-        add(body,text("Рецепты",27,true),0);
+        add(body,text(favoritesOnly?"Избранные рецепты":"Рецепты",27,true),0);
+        CheckBox filter=new CheckBox(this);filter.setText("Только избранное");filter.setTextColor(INK);filter.setChecked(favoritesOnly);filter.setOnCheckedChangeListener((v,checked)->{favoritesOnly=checked;render();});add(body,filter,6);
         EditText search=new EditText(this);search.setSingleLine(true);search.setHint("Найти рецепт или ингредиент");search.setText(query);search.setTextColor(INK);add(body,search,8);
         LinearLayout list=column();add(body,list,4);populate(list);
         search.addTextChangedListener(new TextWatcher(){
@@ -99,14 +110,18 @@ public final class MainActivity extends Activity {
         list.removeAllViews();int found=0;String q=query.trim().toLowerCase(Locale.ROOT);
         for(int i=0;i<recipes.length();i++){
             JSONObject r=recipes.optJSONObject(i);if(r==null||!(r.optString("title")+" "+r.optString("category")+" "+r.optJSONArray("ingredients")).toLowerCase(Locale.ROOT).contains(q))continue;
+            if(favoritesOnly&&!prefs.getBoolean("favorite:"+r.optInt("id"),false))continue;
             found++;LinearLayout c=card(list);add(c,text(r.optString("category"),14,false),0);add(c,text(r.optString("title"),21,true),4);
-            final int id=r.optInt("id");add(c,button("Открыть рецепт",()->{recipeId=id;screen="recipe";render();}),10);
+            final int id=r.optInt("id");add(c,check("В избранное","favorite:"+id),4);add(c,button("Открыть рецепт",()->{recipeId=id;screen="recipe";render();}),10);
         }
         if(found==0)add(list,text("Ничего не найдено",18,false),16);
     }
     private void showRecipe(JSONObject r){
         add(body,text(r.optString("title"),27,true),0);add(body,text(r.optString("category"),16,false),6);
         add(body,button("Начать приготовление",()->{screen="cook";render();}),16);
+        add(body,check("В избранное","favorite:"+recipeId),4);
+        add(body,button("Добавить продукты в список покупок",()->{addShopping(r);Toast.makeText(this,"Продукты добавлены",Toast.LENGTH_SHORT).show();}),8);
+        add(body,button("Личная заметка о приготовлении",()->noteDialog(r)),8);
         LinearLayout c=card(body);add(c,text("Ингредиенты",23,true),0);
         JSONArray items=r.optJSONArray("ingredients");String group="";
         for(int i=0;i<items.length();i++){JSONObject item=items.optJSONObject(i);String g=item.optString("group");
@@ -115,6 +130,128 @@ public final class MainActivity extends Activity {
         }
         LinearLayout full=card(body);add(full,text("Исходный рецепт",22,true),0);
         add(full,text(r.optString("sourceMarkdown").replace("**",""),16,false),8);
+    }
+    private JSONObject findRecipe(int id){
+        for(int i=0;i<recipes.length();i++){JSONObject r=recipes.optJSONObject(i);if(r!=null&&r.optInt("id")==id)return r;}
+        return null;
+    }
+    private void navigate(String page){screen=page;render();}
+    private void showHome(){
+        add(body,text("Добро пожаловать!",30,true),0);
+        add(body,text("Что сегодня готовим?",19,false),8);
+        LinearLayout c=card(body);
+        add(c,text("Кулинарная книга",24,true),0);
+        add(c,text(recipes.length()+" рецептов • доступны без интернета",16,false),6);
+        add(c,button("Открыть рецепты",()->{favoritesOnly=false;navigate("catalog");}),12);
+        add(c,button("Избранное",()->{favoritesOnly=true;navigate("catalog");}),8);
+        add(c,button("Кухонные таймеры",()->navigate("timers")),8);
+        add(c,button("Список покупок",()->navigate("shopping")),8);
+        add(c,button("Меню на неделю",()->navigate("plan")),8);
+    }
+    private JSONArray localArray(String key){
+        try{return new JSONArray(prefs.getString(key,"[]"));}catch(JSONException e){return new JSONArray();}
+    }
+    private void saveArray(String key,JSONArray array){prefs.edit().putString(key,array.toString()).apply();}
+    private void addShopping(JSONObject r){
+        JSONArray list=localArray("shopping"),ingredients=r.optJSONArray("ingredients");
+        if(ingredients==null)return;
+        Set<String> existing=new HashSet<>();
+        for(int i=0;i<list.length();i++){JSONObject item=list.optJSONObject(i);if(item!=null)existing.add(item.optString("source"));}
+        for(int i=0;i<ingredients.length();i++){
+            JSONObject ingredient=ingredients.optJSONObject(i);if(ingredient==null)continue;
+            String source=r.optInt("id")+":"+i;
+            if(existing.contains(source))continue;
+            try{
+                JSONObject item=new JSONObject();
+                item.put("id",UUID.randomUUID().toString()).put("source",source)
+                    .put("name",ingredient.optString("name")).put("quantity",ingredient.optString("quantity"))
+                    .put("recipe",r.optString("title")).put("checked",false);
+                list.put(item);
+            }catch(JSONException ignored){}
+        }
+        saveArray("shopping",list);
+    }
+    private void showShopping(){
+        add(body,text("Список покупок",27,true),0);
+        add(body,button("Добавить продукт",()->manualShopping()),12);
+        add(body,button("Выбрать рецепт",()->chooseRecipe("Добавить ингредиенты",r->{addShopping(r);render();})),8);
+        JSONArray list=localArray("shopping");
+        int bought=0;for(int i=0;i<list.length();i++){JSONObject item=list.optJSONObject(i);if(item!=null&&item.optBoolean("checked"))bought++;}
+        add(body,text("Куплено: "+bought+" из "+list.length(),16,false),12);
+        if(list.length()==0)add(body,text("Добавьте продукты или целый рецепт.",18,false),12);
+        for(int i=0;i<list.length();i++){
+            JSONObject item=list.optJSONObject(i);if(item==null)continue;
+            String id=item.optString("id");LinearLayout c=card(body);
+            CheckBox box=new CheckBox(this);box.setText(item.optString("name")+" — "+item.optString("quantity"));box.setTextColor(INK);box.setTextSize(17);box.setChecked(item.optBoolean("checked"));
+            box.setOnCheckedChangeListener((v,checked)->{try{item.put("checked",checked);saveArray("shopping",list);render();}catch(JSONException ignored){}});
+            add(c,box,0);
+            if(!item.optString("recipe").isEmpty())add(c,text("Для: "+item.optString("recipe"),14,false),2);
+            add(c,button("Удалить",()->{JSONArray kept=new JSONArray();JSONArray latest=localArray("shopping");for(int j=0;j<latest.length();j++){JSONObject p=latest.optJSONObject(j);if(p!=null&&!id.equals(p.optString("id")))kept.put(p);}saveArray("shopping",kept);render();}),6);
+        }
+        if(bought>0)add(body,button("Убрать купленное",()->{JSONArray kept=new JSONArray();for(int i=0;i<list.length();i++){JSONObject item=list.optJSONObject(i);if(item!=null&&!item.optBoolean("checked"))kept.put(item);}saveArray("shopping",kept);render();}),12);
+        if(list.length()>0)add(body,button("Поделиться списком",()->{
+            StringBuilder output=new StringBuilder("Список покупок GNOME CHEF\\n");
+            for(int i=0;i<list.length();i++){JSONObject item=list.optJSONObject(i);if(item!=null&&!item.optBoolean("checked"))output.append(item.optString("name")).append(" — ").append(item.optString("quantity")).append('\\n');}
+            Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,output.toString());startActivity(Intent.createChooser(send,"Поделиться"));
+        }),8);
+    }
+    private void manualShopping(){
+        LinearLayout form=column();form.setPadding(dp(20),dp(8),dp(20),dp(8));
+        EditText name=new EditText(this);name.setSingleLine(true);name.setHint("Продукт");add(form,name,0);
+        EditText qty=new EditText(this);qty.setSingleLine(true);qty.setHint("Количество");add(form,qty,6);
+        AlertDialog d=new AlertDialog.Builder(this).setTitle("Добавить продукт").setView(form).setNegativeButton("Отмена",null).setPositiveButton("Добавить",null).create();
+        d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(w->{
+            if(name.getText().toString().trim().isEmpty()){name.setError("Введите название");return;}
+            try{JSONArray list=localArray("shopping");list.put(new JSONObject().put("id",UUID.randomUUID().toString()).put("source","manual").put("name",name.getText().toString().trim()).put("quantity",qty.getText().toString().trim()).put("checked",false));saveArray("shopping",list);d.dismiss();render();}catch(JSONException ignored){}
+        }));d.show();
+    }
+    interface RecipeAction{void run(JSONObject r);}
+    private void chooseRecipe(String title,RecipeAction action){
+        String[] names=new String[recipes.length()];
+        for(int i=0;i<recipes.length();i++)names[i]=recipes.optJSONObject(i).optString("title");
+        new AlertDialog.Builder(this).setTitle(title).setItems(names,(d,pos)->action.run(recipes.optJSONObject(pos))).setNegativeButton("Отмена",null).show();
+    }
+    private void showPlan(){
+        add(body,text("Меню на неделю",27,true),0);
+        Calendar monday=Calendar.getInstance();
+        int offset=(monday.get(Calendar.DAY_OF_WEEK)+5)%7;
+        monday.add(Calendar.DATE,-offset);
+        java.text.SimpleDateFormat iso=new java.text.SimpleDateFormat("yyyy-MM-dd",Locale.ROOT);
+        java.text.SimpleDateFormat label=new java.text.SimpleDateFormat("EEEE, d MMMM",new Locale("ru"));
+        Set<Integer> selected=new LinkedHashSet<>();
+        for(int i=0;i<7;i++){
+            final String date=iso.format(monday.getTime());
+            LinearLayout c=card(body);add(c,text(label.format(monday.getTime()),20,true),0);
+            int id=prefs.getInt("plan:"+date,-1);JSONObject r=findRecipe(id);
+            if(r!=null){selected.add(id);add(c,text(r.optString("title"),17,false),6);}
+            add(c,button(r==null?"Выбрать блюдо":"Изменить блюдо",()->chooseRecipe("Блюдо на день",recipe->{prefs.edit().putInt("plan:"+date,recipe.optInt("id")).apply();render();})),8);
+            if(r!=null)add(c,button("Убрать из меню",()->{prefs.edit().remove("plan:"+date).apply();render();}),6);
+            monday.add(Calendar.DATE,1);
+        }
+        if(!selected.isEmpty())add(body,button("Добавить продукты из меню",()->{for(int id:selected){JSONObject r=findRecipe(id);if(r!=null)addShopping(r);}navigate("shopping");}),12);
+        add(body,text("Прототип: повторяющиеся блюда добавляются в покупки один раз. Количества пока не суммируются.",14,false),10);
+    }
+    private void noteDialog(JSONObject r){
+        EditText note=new EditText(this);note.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);note.setMinLines(4);note.setHint("Что получилось? Что изменить в следующий раз?");
+        new AlertDialog.Builder(this).setTitle("Заметка о приготовлении").setView(note).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",(d,w)->{
+            String value=note.getText().toString().trim();if(value.isEmpty())return;
+            try{JSONArray notes=localArray("journal");notes.put(new JSONObject().put("id",UUID.randomUUID().toString()).put("recipeId",r.optInt("id")).put("title",r.optString("title")).put("text",value).put("time",System.currentTimeMillis()));saveArray("journal",notes);Toast.makeText(this,"Заметка сохранена",Toast.LENGTH_SHORT).show();}catch(JSONException ignored){}
+        }).show();
+    }
+    private void showProfile(){
+        add(body,text("Семейная книга",27,true),0);
+        add(body,button("Избранные рецепты",()->{favoritesOnly=true;navigate("catalog");}),12);
+        add(body,text("Дневник приготовления",23,true),18);
+        JSONArray notes=localArray("journal");
+        if(notes.length()==0)add(body,text("Личные заметки можно добавлять из карточки рецепта.",16,false),8);
+        for(int i=notes.length()-1;i>=0;i--){
+            JSONObject note=notes.optJSONObject(i);if(note==null)continue;String id=note.optString("id");
+            LinearLayout c=card(body);add(c,text(note.optString("title"),20,true),0);
+            add(c,text(java.text.DateFormat.getDateTimeInstance().format(new Date(note.optLong("time"))),14,false),4);
+            add(c,text(note.optString("text"),17,false),8);
+            add(c,button("Удалить заметку",()->new AlertDialog.Builder(this).setTitle("Удалить заметку?").setNegativeButton("Отмена",null).setPositiveButton("Удалить",(d,w)->{JSONArray kept=new JSONArray();JSONArray latest=localArray("journal");for(int j=0;j<latest.length();j++){JSONObject n=latest.optJSONObject(j);if(n!=null&&!id.equals(n.optString("id")))kept.put(n);}saveArray("journal",kept);render();}).show()),8);
+        }
+        add(body,text("Данные сохраняются только на этом устройстве. Подключение GNOME HOME отсутствует.",14,false),18);
     }
     private void showCook(JSONObject r){
         add(body,text(r.optString("title"),25,true),0);
