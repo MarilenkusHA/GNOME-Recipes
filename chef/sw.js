@@ -1,0 +1,6 @@
+'use strict';
+const CACHE='gnome-chef-pwa-v1', ROOT=new URL('./',self.location.href);
+const SHELL=['./','./index.html','./chef.css','./chef.js','./manifest.webmanifest','../icons/icon-180.png','../icons/icon-192.png','../icons/icon-512.png','../data.json','../index.html'];
+self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(SHELL.map(x=>new Request(new URL(x,ROOT),{cache:'reload'})));await self.skipWaiting()})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('gnome-chef-pwa-')&&k!==CACHE)await caches.delete(k);await self.clients.claim()})()));
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==ROOT.origin||r.headers.has('Authorization'))return;const publicRecipe=u.pathname.startsWith(new URL('../recipes/',ROOT).pathname)&&/\.(webp|png|jpe?g)$/.test(u.pathname),shell=SHELL.some(x=>new URL(x,ROOT).pathname===u.pathname);if(!publicRecipe&&!shell)return;e.respondWith((async()=>{const c=await caches.open(CACHE);try{const res=await fetch(r);if(res.ok&&res.type==='basic'){await c.put(r,res.clone());return res}if(res.ok)return res}catch{}return await c.match(r,{ignoreSearch:true})||Response.error()})())});
