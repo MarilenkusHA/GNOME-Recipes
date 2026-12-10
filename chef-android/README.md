@@ -23,3 +23,6 @@ Approved six-point fix list: 1.5 dp recipe block borders, vertical centering of 
 
 ## Recipe finishing pass (0.1.31)
 Advice sprig painted directly into the sage background at 25% opacity, with no separate view or reserved bottom area. Ingredient text 12sp tablet / 11sp phone, group labels 12sp. Actual measured row width allocates quantities at natural width where possible, removes the 109dp cap, and shrinks dotted leader first to 12dp (plus 8dp text padding). All other screens and approved assets unchanged.
+
+## Interactive cooking design (0.1.33)
+Cooking-only redesign: approved recipe masthead, circular progress, full-width active-step-specific illustration, compact step timeline, on-page timer controls (+5 minutes, pause/resume, configure/reset), structured chef advice, persistent voice/next footer. The recipe detail, catalog, underlying recipes and timer persistence are unchanged. Timers are displayed only for steps with real timing definitions. Missing step artwork is not substituted with a generic dish photo.

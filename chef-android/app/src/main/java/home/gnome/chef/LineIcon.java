@@ -115,6 +115,10 @@ final class LineIcon extends View {
             case "chevron":
                 line(canvas, 8, 4, 16, 12, 8, 20);
                 break;
+            case "pause":
+                canvas.drawRoundRect(6,4,9,20,1,1,paint);
+                canvas.drawRoundRect(15,4,18,20,1,1,paint);
+                break;
             case "play":
                 paint.setStyle(Paint.Style.FILL);
                 line(canvas, 7, 4, 20, 12, 7, 20, 7, 4);
@@ -136,6 +140,11 @@ final class LineIcon extends View {
                 line(canvas,10,9,12,12,14,9);
                 break;
             }
+            case "volume":
+                line(canvas,3,9,7,9,12,4,12,20,7,15,3,15,3,9);
+                canvas.drawArc(9,7,20,17,-65,130,false,paint);
+                canvas.drawArc(8,3,24,21,-65,130,false,paint);
+                break;
             case "sun":
                 canvas.drawCircle(12, 12, 4.5f, paint);
                 for (int angle=0;angle<360;angle+=45) {
