@@ -115,6 +115,16 @@ final class LineIcon extends View {
                 canvas.drawRoundRect(5,7,19,22,2,2,paint);canvas.drawRoundRect(7,2,17,7,1,1,paint);line(canvas,5,11,19,11);break;
             case "wheat":
                 line(canvas,5,22,18,3);canvas.drawOval(6,4,12,11,paint);canvas.drawOval(12,10,19,15,paint);canvas.drawOval(3,10,9,17,paint);canvas.drawOval(15,2,21,9,paint);break;
+            case "journalCheck":
+                canvas.drawRoundRect(4,5,20,22,2,2,paint);canvas.drawRoundRect(8,2,16,7,1,1,paint);line(canvas,7,11,9,13,12,10);line(canvas,14,12,17,12);line(canvas,7,17,9,19,12,16);line(canvas,14,18,17,18);break;
+            case "stopwatch":
+                canvas.drawCircle(12,14,8,paint);line(canvas,9,2,15,2);line(canvas,12,2,12,6);line(canvas,18,5,21,8);line(canvas,12,14,15,10);break;
+            case "family":
+                canvas.drawCircle(9,7,4,paint);canvas.drawCircle(18,9,3,paint);canvas.drawRoundRect(2,13,16,22,3,3,paint);line(canvas,17,14,20,14,23,17,23,22,18,22);break;
+            case "download":
+                line(canvas,12,2,12,16,7,11);line(canvas,12,16,17,11);line(canvas,3,15,3,22,21,22,21,15);break;
+            case "export":
+                line(canvas,12,16,12,2,7,7);line(canvas,12,2,17,7);line(canvas,3,10,3,22,21,22,21,10);break;
             case "basket":
                 line(canvas, 3, 10, 6, 21, 18, 21, 21, 10, 3, 10);
                 canvas.drawArc(6, 2, 18, 17, 185, 170, false, paint);

@@ -2,6 +2,7 @@
     <style name="ChefTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:colorAccent">#77804C</item>
+        <item name="android:forceDarkAllowed">true</item>
         <item name="android:windowBackground">#FAF1E5</item>
         <item name="android:statusBarColor">#FAF1E5</item>
         <item name="android:navigationBarColor">#FAF1E5</item>
