@@ -2569,7 +2569,7 @@ public final class MainActivity extends Activity {
     }
 
     private View profileMasthead(){
-        FrameLayout frame=new FrameLayout(this);frame.setMinimumHeight(dp(largeLayout()?106:87));frame.setClipChildren(false);frame.setClipToPadding(false);frame.setElevation(dp(3));
+        FrameLayout frame=new FrameLayout(this);frame.setMinimumHeight(dp(largeLayout()?125:113));frame.setClipChildren(false);frame.setClipToPadding(false);frame.setElevation(dp(3));
         ImageView chef=art.exists("decor/catalog_header")?art.catalogHeaderSide(false,dp(160)):art.portrait("characters/chef_spoon",dp(135),.74f);
         FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(dp(largeLayout()?150:94),dp(largeLayout()?104:83),Gravity.TOP|Gravity.LEFT);cp.topMargin=dp(1);frame.addView(chef,cp);
         LinearLayout title=column();title.setGravity(Gravity.CENTER);
@@ -2578,9 +2578,9 @@ public final class MainActivity extends Activity {
         TextView sub=homeText("— Семейная книга —",largeLayout()?15:11,false);sub.setTextColor(DARK_ROSE);sub.setTypeface(Typeface.create("serif",Typeface.NORMAL));sub.setGravity(Gravity.CENTER);sub.setSingleLine(true);
         if(Build.VERSION.SDK_INT>=26)sub.setAutoSizeTextTypeUniformWithConfiguration(8,largeLayout()?15:11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         title.addView(sub,new LinearLayout.LayoutParams(-1,dp(19)));
-        FrameLayout.LayoutParams tp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);tp.leftMargin=dp(largeLayout()?143:91);tp.rightMargin=dp(largeLayout()?105:54);tp.topMargin=dp(largeLayout()?16:8);frame.addView(title,tp);
-        ImageView cottage=art.exists("decor/catalog_header")?art.catalogHeaderSide(true,dp(190)):art.view("decor/cottage",dp(190));
-        FrameLayout.LayoutParams hp=new FrameLayout.LayoutParams(dp(largeLayout()?170:116),dp(largeLayout()?87:61),Gravity.BOTTOM|Gravity.RIGHT);hp.bottomMargin=dp(-13);hp.rightMargin=dp(3);frame.addView(cottage,hp);
+        FrameLayout.LayoutParams tp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);tp.leftMargin=dp(largeLayout()?143:91);tp.rightMargin=dp(largeLayout()?206:64);tp.topMargin=dp(largeLayout()?16:8);frame.addView(title,tp);
+        ImageView cottage=art.view("decor/cottage",dp(largeLayout()?245:157));cottage.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams hp=new FrameLayout.LayoutParams(dp(largeLayout()?245:157),dp(largeLayout()?121:78),Gravity.BOTTOM|Gravity.RIGHT);hp.bottomMargin=dp(-16);hp.rightMargin=dp(0);frame.addView(cottage,hp);
         frame.addView(iconButton("bell","Таймеры",OLIVE,()->navigate("timers")),new FrameLayout.LayoutParams(dp(40),dp(44),Gravity.TOP|Gravity.RIGHT));
         return frame;
     }
@@ -2591,15 +2591,26 @@ public final class MainActivity extends Activity {
         add(body,panel,top);return panel;
     }
     private void profileHeading(LinearLayout panel,String label,String icon,String action,Runnable run){
-        LinearLayout header=horizontal();addIcon(header,icon,DARK_ROSE,largeLayout()?24:21);
+        LinearLayout header=horizontal();header.setGravity(Gravity.CENTER_VERTICAL);header.setMinimumHeight(dp(largeLayout()?36:33));
+        addIcon(header,icon,DARK_ROSE,largeLayout()?24:21);
         TextView name=homeText(label,largeLayout()?19:16,true);name.setPadding(dp(6),0,dp(3),0);
-        name.setMaxLines(2);header.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+        name.setMaxLines(2);header.addView(name,new LinearLayout.LayoutParams(0,-2,1.35f));
+        boolean floralDivider=label.equals("Мои рецепты")||label.equals("Семейные рецепты");
+        if(floralDivider&&art.ready()){
+            // Same row as section title and link, never a separate ornament row.
+            ImageView flowers=art.view("decor/divider_rose",dp(largeLayout()?180:112));flowers.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            LinearLayout.LayoutParams flowerSlot=new LinearLayout.LayoutParams(0,dp(largeLayout()?39:28),.75f);flowerSlot.setMargins(dp(2),0,dp(3),0);header.addView(flowers,flowerSlot);
+        }
         if(action!=null){
-            TextView link=homeText(action,largeLayout()?12:11,false);link.setTextColor(OLIVE);link.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);link.setPadding(dp(3),0,dp(3),0);link.setMinHeight(dp(34));click(link,action,run);
-            header.addView(link,new LinearLayout.LayoutParams(-2,-2));
+            TextView link=homeText(action,largeLayout()?12:11,false);link.setTextColor(OLIVE);link.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);link.setPadding(dp(3),0,dp(3),0);link.setMinHeight(dp(34));link.setMaxLines(2);click(link,action,run);
+            if(floralDivider&&!largeLayout())header.addView(link,new LinearLayout.LayoutParams(0,-2,.87f));else header.addView(link,new LinearLayout.LayoutParams(-2,-2));
+        }else if(art.ready()&&(label.equals("Настройки")||label.equals("Поделиться с семьёй"))){
+            FrameLayout sprigs=new FrameLayout(this);sprigs.setClipChildren(false);sprigs.setClipToPadding(false);
+            ImageView branch=art.view("decor/olive",dp(85));branch.setRotation(63);sprigs.addView(branch,new FrameLayout.LayoutParams(dp(largeLayout()?47:32),dp(largeLayout()?82:59),Gravity.CENTER));
+            ImageView roses=art.view("decor/rosehip",dp(55));roses.setRotation(58);FrameLayout.LayoutParams flower=new FrameLayout.LayoutParams(dp(largeLayout()?37:26),dp(largeLayout()?55:42),Gravity.CENTER);flower.leftMargin=dp(largeLayout()?42:28);sprigs.addView(roses,flower);
+            header.addView(sprigs,new LinearLayout.LayoutParams(dp(largeLayout()?119:83),dp(largeLayout()?35:31)));
         }
         add(panel,header,0);
-        catalogDivider(panel,"decor/divider_rose",largeLayout()?180:156,39,20,0);
     }
 
     private View profileStat(String icon,int count,String caption,Runnable action){
@@ -2625,6 +2636,17 @@ public final class MainActivity extends Activity {
         LinearLayout tile=column();tile.setGravity(Gravity.CENTER);tile.setPadding(dp(5),dp(5),dp(5),dp(5));tile.setBackground(shoppingSurface(0xffeff0d7,0xffe2e3bf,0xffd0d1a7,12));
         TextView plus=homeText("+",24,true);plus.setTextColor(Color.WHITE);plus.setGravity(Gravity.CENTER);plus.setBackground(bg(OLIVE,0));tile.addView(plus,new LinearLayout.LayoutParams(dp(29),dp(29)));
         TextView label=homeText(caption,12,true);label.setGravity(Gravity.CENTER);add(tile,label,5);image(tile,"decor/olive",42,22);click(tile,caption,action);return tile;
+    }
+    private View profileFamilyManage(boolean empty){
+        LinearLayout tile=column();tile.setGravity(Gravity.CENTER);tile.setPadding(dp(4),dp(6),dp(4),dp(6));
+        tile.setBackground(shoppingSurface(0xffeff0d7,0xffe2e3bf,0xffd0d1a7,12));
+        TextView sign=homeText(empty?"+":"···",24,true);sign.setTextColor(Color.WHITE);sign.setGravity(Gravity.CENTER);sign.setBackground(bg(OLIVE,0));
+        tile.addView(sign,new LinearLayout.LayoutParams(dp(29),dp(29)));
+        String caption=empty?"Добавить":"Изменить";
+        TextView label=homeText(caption,largeLayout()?12:11,true);label.setGravity(Gravity.CENTER);label.setSingleLine(true);
+        if(Build.VERSION.SDK_INT>=26)label.setAutoSizeTextTypeUniformWithConfiguration(9,largeLayout()?12:11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(21));lp.topMargin=dp(4);tile.addView(label,lp);
+        click(tile,caption,this::profileFamilyChoose);return tile;
     }
     private List<JSONObject> profilePersonal(){
         ArrayList<JSONObject> result=new ArrayList<>();JSONArray local=localArray("personalRecipes");
@@ -2772,7 +2794,7 @@ public final class MainActivity extends Activity {
         }else{
             for(int i=0;i<Math.min(2,familyRecipes.size());i++){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(2),0,dp(2),0);familyRow.addView(profileRecipeTile(familyRecipes.get(i),false),p);}
         }
-        View manage=profileAddTile(familyRecipes.isEmpty()?"Добавить":"Изменить",this::profileFamilyChoose);familyRow.addView(manage,new LinearLayout.LayoutParams(dp(largeLayout()?76:57),dp(78)));add(family,familyRow,2);
+        View manage=profileFamilyManage(familyRecipes.isEmpty());familyRow.addView(manage,new LinearLayout.LayoutParams(dp(largeLayout()?92:76),dp(78)));add(family,familyRow,2);
 
         LinearLayout journal=profilePanel(6);profileHeading(journal,"Заметки после готовки","note","Все заметки ›",()->profileNotes(notes));
         JSONObject latest=null;for(int i=notes.length()-1;i>=0&&latest==null;i--)latest=notes.optJSONObject(i);

@@ -59,3 +59,6 @@ Mobile-first compact profile masthead, avatar wreath, illustrated banner, intera
 
 ## Profile ornament and theme controls (0.1.44)
 Larger overlapping cottage/gnome masthead, richer avatar composition, aligned centered statistics with custom journal/stopwatch icons, enlarged botanical dividers, torn paper note background and heart charm, decorated sharing panel, settings ordered as requested. Dark mode uses Android Force Dark on Android 10+ with persisted app preference, explicit night configuration and per-app night mode on Android 12+. Older OS shows disabled switch. No new generated images; actual device contrast and light/dark behavior require review. Existing recipe functionality untouched.
+
+## Profile reference alignment (0.1.45)
+Profile screenshot review: restore rose ornaments to the same header row for My Recipes and Family Recipes only; use olive/rosehip sprigs for Share and Settings, no ornament after Journal title. Family management tile has fixed-height icon and single-line autosizing caption. Increase existing cottage art and reserve masthead height while retaining overlap. Other screens and profile actions unchanged. Device visual review pending.
