@@ -258,14 +258,14 @@ public final class MainActivity extends Activity {
         boolean titleOnly=Arrays.asList("catalog","profile").contains(screen);
         boolean scene=!interior;
         boolean home=screen.equals("home");
-        int height=home?(largeLayout()?126:109):scene?(largeLayout()?128:105):68;
+        int height=home?(largeLayout()?172:155):scene?(largeLayout()?128:105):68;
         FrameLayout frame=new FrameLayout(this);
         frame.setMinimumHeight(dp(height));
         if (art.ready()) {
             ImageView cottage=art.view("decor/cottage",dp(250));
             int width=largeLayout()?242:(scene?175:107);
             FrameLayout.LayoutParams cottagePosition=new FrameLayout.LayoutParams(dp(home?(largeLayout()?195:155):width),dp(home?(largeLayout()?91:72):scene?80:47),Gravity.BOTTOM|Gravity.RIGHT);
-            if (home) cottagePosition.bottomMargin=-dp(12);
+            if (home) cottagePosition.bottomMargin=dp(21);
             frame.setClipChildren(false);
             if (home) cottage.setScaleType(ImageView.ScaleType.FIT_END);
             frame.addView(cottage,cottagePosition);
@@ -275,8 +275,8 @@ public final class MainActivity extends Activity {
             sprig.leftMargin=dp(interior?41:7); sprig.topMargin=dp(18);
             frame.addView(branch,sprig);
             ImageView chef=art.portrait("characters/chef_spoon",dp(90),.62f);
-            FrameLayout.LayoutParams person=new FrameLayout.LayoutParams(dp(78),dp(scene?68:55),Gravity.TOP|Gravity.LEFT);
-            person.leftMargin=dp(interior?50:26);person.topMargin=dp(home?12:1);
+            FrameLayout.LayoutParams person=new FrameLayout.LayoutParams(dp(home?(largeLayout()?108:91):78),dp(home?(largeLayout()?85:77):scene?68:55),Gravity.TOP|Gravity.LEFT);
+            person.leftMargin=dp(home?19:interior?50:26);person.topMargin=dp(home?16:1);
             frame.addView(chef,person);
         }
         LinearLayout words=column();
@@ -294,7 +294,7 @@ public final class MainActivity extends Activity {
         }
         add(words,sub,0);
         FrameLayout.LayoutParams labels=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);
-        labels.leftMargin=dp(home?101:interior?123:104); labels.rightMargin=dp(home?67:41); labels.topMargin=dp(home?16:interior?5:12);
+        labels.leftMargin=dp(home?(largeLayout()?126:104):interior?123:104); labels.rightMargin=dp(home?55:41); labels.topMargin=dp(home?16:interior?5:12);
         frame.addView(words,labels);
         FrameLayout.LayoutParams bell=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.RIGHT);
         FrameLayout bellButton=(FrameLayout)iconButton("bell","Уведомления и таймеры",INK,()->navigate("timers"));
@@ -320,10 +320,12 @@ public final class MainActivity extends Activity {
                 hello.addView(welcome);
                 addIcon(hello,"heart",ROSE,14);
                 FrameLayout.LayoutParams position=new FrameLayout.LayoutParams(-2,-2,Gravity.LEFT|Gravity.BOTTOM);
-                position.setMargins(dp(6),0,0,dp(9));
+                position.setMargins(dp(6),0,0,dp(55));
                 frame.addView(hello,position);
             } else frame.addView(welcome,new FrameLayout.LayoutParams(-2,-2,Gravity.LEFT|Gravity.BOTTOM));
         }
+        if (home) searchField("","Найти рецепт, ингредиент или идею…",false,
+                ()->showCategory("",false),frame);
         return frame;
     }
 
@@ -386,6 +388,10 @@ public final class MainActivity extends Activity {
     }
 
     private EditText searchField(String value,String hint,boolean editable,Runnable action) {
+        return searchField(value,hint,editable,action,null);
+    }
+
+    private EditText searchField(String value,String hint,boolean editable,Runnable action,FrameLayout header) {
         LinearLayout row=horizontal();
         row.setPadding(dp(11),0,dp(8),0);
         row.setBackground(bg(PAPER,OLIVE));
@@ -404,7 +410,8 @@ public final class MainActivity extends Activity {
                     new LinearLayout.LayoutParams(dp(36),dp(38)));
             search.setMinimumHeight(dp(39));
         }
-        add(body,row,8);
+        if (header==null) add(body,row,8);
+        else header.addView(row,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
         return search;
     }
 
@@ -784,7 +791,6 @@ public final class MainActivity extends Activity {
 
     private void showHome() {
         chooseHomeRecipes();
-        searchField("","Найти рецепт, ингредиент или идею…",false,()->showCategory("",false));
         if (!homeRecipes.isEmpty()) {
             FrameLayout heroSlot=new FrameLayout(this);
             add(body,heroSlot,7);
@@ -823,12 +829,11 @@ public final class MainActivity extends Activity {
         weight(shortcuts,homeShortcut("Список покупок","Позиций: "+localArray("shopping").length(),"plan",
                 "kitchen/vegetable_basket","decor/daisies",()->navigate("shopping")));
         add(body,shortcuts,7);
-        homeDivider(body);
         LinearLayout extras=horizontal();
         weight(extras,homeShortcut("Продукты дома","","basket","functions/pantry","decor/olive",()->navigate("pantry")));
         weight(extras,homeShortcut("Калькулятор","","calculator","kitchen/scales","decor/lavender",
                 ()->chooseRecipe("Выберите рецепт",r->{recipeId=r.optInt("id");navigate("calculator");})));
-        add(body,extras,2);
+        add(body,extras,7);
     }
 
     private static final String[][] CATEGORY_TILES={
@@ -905,7 +910,7 @@ public final class MainActivity extends Activity {
     private void homeDivider(LinearLayout target) {
         FrameLayout band=new FrameLayout(this);
         if (art.ready()) band.addView(art.view("decor/divider_heart",dp(250)),
-                new FrameLayout.LayoutParams(dp(160),dp(44),Gravity.CENTER));
+                new FrameLayout.LayoutParams(dp(175),dp(48),Gravity.CENTER));
         target.addView(band,new LinearLayout.LayoutParams(-1,dp(22)));
     }
 
@@ -1026,7 +1031,7 @@ public final class MainActivity extends Activity {
         row.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
         if (ornament!=null && art.ready() && homeWidth()>=340) {
             FrameLayout band=new FrameLayout(this);
-            band.addView(art.view(ornament,dp(180)),new FrameLayout.LayoutParams(dp(116),dp(47),Gravity.CENTER));
+            band.addView(art.view(ornament,dp(180)),new FrameLayout.LayoutParams(dp(130),dp(51),Gravity.CENTER));
             FrameLayout overlay=new FrameLayout(this);
             overlay.addView(band,new FrameLayout.LayoutParams(-1,dp(34)));
             overlay.addView(row,new FrameLayout.LayoutParams(-1,-2));
