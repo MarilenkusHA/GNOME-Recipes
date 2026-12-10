@@ -74,3 +74,6 @@ Calculator-only illustrated header, segmented tabs, recipe preview with actual t
 
 ## Compact pantry (0.1.49)
 Pantry-only typography, reduced product thumbnails (34/38 dp), 42 dp checkbox minimum with natural wrapping, tighter gutters and compact search/controls and suggestion cards. Keep phone one-column and tablet two-column layout, equal final row widths and persisted product selection. Other screens unchanged. Device visual review pending.
+
+## Family groundwork (0.1.50)
+Local editable profile name, first-run prompt, dynamic greeting and monogram. Existing local preferences are retained; no implicit cloud upload or account binding. Backend migration and isolation test in supabase/; deployment and signing prerequisites documented in FAMILY_DEPLOYMENT.md. No live cloud service or automatic update claimed until configured and tested.

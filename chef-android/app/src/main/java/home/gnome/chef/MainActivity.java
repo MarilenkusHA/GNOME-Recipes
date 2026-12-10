@@ -99,6 +99,7 @@ public final class MainActivity extends Activity {
         if(getIntent().getBooleanExtra("openPlan",false))screen="plan";else openTimerIntent(getIntent());
         planRestoreReminders();
         render();
+        if(!prefs.getBoolean("profile:nameConfigured",false))body.post(()->{if(!isFinishing()&&!prefs.getBoolean("profile:nameConfigured",false))editLocalProfile(true);});
     }
     @Override protected void onResume(){
         super.onResume();
@@ -390,7 +391,7 @@ public final class MainActivity extends Activity {
         if (scene&&!titleOnly&&(screen.equals("home")||screen.equals("timers")||screen.equals("calculator"))) {
             int hour=Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
             String greeting=hour<5?"Доброй ночи":hour<12?"Доброе утро":hour<18?"Добрый день":"Добрый вечер";
-            TextView welcome=text(greeting+", Лена",16,!home);
+            TextView welcome=text(profileGreeting(greeting),16,!home);
             if (home) {
                 welcome.setTypeface(Typeface.create("serif",Typeface.NORMAL));
                 LinearLayout hello=horizontal();
@@ -2755,6 +2756,17 @@ public final class MainActivity extends Activity {
         toggle.setThumbTintList(android.content.res.ColorStateList.valueOf(0xfffffcf4));toggle.setTrackTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{OLIVE,0xffc7bca2}));
         if(enabled)toggle.setOnCheckedChangeListener((v,value)->action.accept(value));tile.addView(toggle,new LinearLayout.LayoutParams(-2,-2));return tile;
     }
+    private String profileName(){return prefs.getString("profile:name","").trim();}
+    private String profileGreeting(String greeting){String name=profileName();return name.isEmpty()?greeting:greeting+", "+name;}
+    private String profileInitial(){String name=profileName();return name.isEmpty()?"?":new String(Character.toChars(name.codePointAt(0))).toUpperCase(Locale.ROOT);}
+    private void editLocalProfile(boolean first){
+        LinearLayout form=column();form.setPadding(dp(18),dp(10),dp(18),dp(12));form.setBackgroundColor(PAPER);
+        add(form,homeText(first?"Как к вам обращаться?":"Введите новое имя",16,true),0);
+        EditText input=new EditText(this);input.setSingleLine(true);input.setHint("Ваше имя");input.setText(profileName());input.setTextColor(INK);input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});add(form,input,7);
+        add(form,homeText("Имя хранится на этом устройстве. Ваши заметки, рецепты и покупки сохранятся.",12,false),4);
+        AlertDialog d=new AlertDialog.Builder(this).setTitle(first?"Добро пожаловать в GNOME CHEF":"Мой профиль").setView(form).setPositiveButton("Сохранить",null).setNegativeButton(first?"Позже":"Отмена",(x,w)->{if(first)prefs.edit().putBoolean("profile:nameConfigured",true).apply();}).create();
+        d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{String value=input.getText().toString().trim();if(value.isEmpty()){input.setError("Введите имя");return;}prefs.edit().putString("profile:name",value).putBoolean("profile:nameConfigured",true).apply();d.dismiss();renderAtSameScroll();}));d.show();
+    }
     private void showProfile() {
         List<JSONObject> favorites=new ArrayList<>(),personal=profilePersonal(),familyRecipes=profileFamily();
         JSONArray notes=localArray("journal");
@@ -2769,13 +2781,13 @@ public final class MainActivity extends Activity {
         int photoSize=largeLayout()?92:72;
         if(profilePhoto.getDrawable()!=null){profilePhoto.setScaleType(ImageView.ScaleType.CENTER_CROP);GradientDrawable circle=new GradientDrawable();circle.setShape(GradientDrawable.OVAL);circle.setColor(SAND);profilePhoto.setBackground(circle);profilePhoto.setClipToOutline(true);portrait.addView(profilePhoto,new FrameLayout.LayoutParams(dp(photoSize),dp(photoSize),Gravity.CENTER));}
         else {FrameLayout placeholder=new FrameLayout(this);GradientDrawable circle=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xfff8edd5,0xffdfc5a0});circle.setShape(GradientDrawable.OVAL);circle.setStroke(dp(1),0xffccb18a);placeholder.setBackground(circle);
-            TextView monogram=homeText("Л",largeLayout()?34:29,true);monogram.setGravity(Gravity.CENTER);monogram.setTextColor(OLIVE);placeholder.addView(monogram,new FrameLayout.LayoutParams(-1,-1));
+            TextView monogram=homeText(profileInitial(),largeLayout()?34:29,true);monogram.setGravity(Gravity.CENTER);monogram.setTextColor(OLIVE);placeholder.addView(monogram,new FrameLayout.LayoutParams(-1,-1));
             portrait.addView(placeholder,new FrameLayout.LayoutParams(dp(photoSize),dp(photoSize),Gravity.CENTER));}
         if(art.ready())portrait.addView(art.view("decor/wreath_avatar",dp(avatarSize)),new FrameLayout.LayoutParams(-1,-1));
         click(portrait,"Выбрать аватар из файлов",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,103);});
         row.addView(portrait,new LinearLayout.LayoutParams(dp(avatarSize),dp(avatarSize)));
         LinearLayout words=column();words.setPadding(dp(6),0,0,0);
-        LinearLayout name=horizontal();TextView lena=homeText("Лена",largeLayout()?27:23,true);name.addView(lena);addIcon(name,"heart",ROSE,19);add(words,name,0);
+        LinearLayout name=horizontal();TextView lena=homeText(profileName().isEmpty()?"Ваш профиль":profileName(),largeLayout()?27:23,true);lena.setMaxLines(2);lena.setEllipsize(TextUtils.TruncateAt.END);name.addView(lena,new LinearLayout.LayoutParams(0,-2,1));addIcon(name,"heart",ROSE,19);click(name,"Изменить имя профиля",()->editLocalProfile(false));add(words,name,0);
         TextView caption=homeText("Готовлю с любовью\nдля своей семьи",largeLayout()?15:12,false);caption.setTypeface(Typeface.create("serif",Typeface.ITALIC));caption.setTextColor(MUTED);add(words,caption,4);
         row.addView(words,new LinearLayout.LayoutParams(0,-2,1));
         // All stems converge behind the mouth of the existing illustrated jug.
@@ -2964,7 +2976,7 @@ public final class MainActivity extends Activity {
         frame.addView(iconButton("bell","Таймеры",OLIVE,()->navigate("timers")),new FrameLayout.LayoutParams(dp(38),dp(40),Gravity.TOP|Gravity.RIGHT));
         int hour=Calendar.getInstance().get(Calendar.HOUR_OF_DAY);String greeting=hour<5?"Доброй ночи":hour<12?"Доброе утро":hour<18?"Добрый день":"Добрый вечер";
         LinearLayout hello=horizontal();addIcon(hello,hour<5||hour>=18?"moon":"sun",0xffc79849,17);
-        TextView welcome=homeText(greeting+", Лена",largeLayout()?16:13,false);welcome.setTypeface(Typeface.create("serif",Typeface.NORMAL));welcome.setPadding(dp(5),0,dp(5),0);hello.addView(welcome);addIcon(hello,"heart",ROSE,14);
+        TextView welcome=homeText(profileGreeting(greeting),largeLayout()?16:13,false);welcome.setTypeface(Typeface.create("serif",Typeface.NORMAL));welcome.setPadding(dp(5),0,dp(5),0);hello.addView(welcome);addIcon(hello,"heart",ROSE,14);
         FrameLayout.LayoutParams h=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT);h.bottomMargin=dp(7);h.leftMargin=dp(5);frame.addView(hello,h);return frame;
     }
     private LinearLayout calculatorPanel(int margin){
