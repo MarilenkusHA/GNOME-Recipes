@@ -171,7 +171,7 @@ public final class MainActivity extends Activity {
             // Keep search from taking focus and scrolling the header out of view.
             body.setFocusableInTouchMode(true);
             body.requestFocus();
-            body.addView(masthead(),new LinearLayout.LayoutParams(-1,dp(largeLayout()?123:111)));
+            body.addView(masthead(),new LinearLayout.LayoutParams(-1,dp(largeLayout()?102:90)));
         } else add(body,masthead(),0);
         switch (screen) {
             case "recipe": if (recipe()!=null) showRecipe(recipe()); break;
@@ -276,8 +276,9 @@ public final class MainActivity extends Activity {
                 ImageView sceneArt=art.catalogHeaderSide(right,dp(catalogWidth));
                 sceneArt.setScaleType(ImageView.ScaleType.FIT_END);
                 FrameLayout.LayoutParams scenePosition=new FrameLayout.LayoutParams(
-                        dp(sideWidth),dp(height-29),Gravity.BOTTOM|(right?Gravity.RIGHT:Gravity.LEFT));
-                scenePosition.bottomMargin=dp(21);
+                        dp(sideWidth),dp(height-29),Gravity.TOP|(right?Gravity.RIGHT:Gravity.LEFT));
+                // Keep the artwork at its approved position as the empty bottom space shrinks.
+                scenePosition.topMargin=dp(8);
                 frame.addView(sceneArt,scenePosition);
             }
         } else if (art.ready()) {
@@ -433,7 +434,7 @@ public final class MainActivity extends Activity {
         if (editable && screen.equals("catalog"))
             row.addView(iconButton("filters","Фильтры рецептов",INK,this::homeFilters),
                     new LinearLayout.LayoutParams(dp(36),dp(40)));
-        if (header==null) add(body,row,screen.equals("catalog")?12:8);
+        if (header==null) add(body,row,screen.equals("catalog")?4:8);
         else header.addView(row,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
         return search;
     }

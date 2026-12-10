@@ -29,6 +29,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Restore persistent review signing key
+        env:
+          CHEF_DEBUG_KEYSTORE_B64: ${{ secrets.CHEF_DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$CHEF_DEBUG_KEYSTORE_B64" ]; then
+            umask 077
+            mkdir -p "$HOME/.android"
+            printf '%s' "$CHEF_DEBUG_KEYSTORE_B64" | base64 --decode > "$HOME/.android/debug.keystore"
+            keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
+            echo "Persistent signing key restored"
+          else
+            echo "::warning::Persistent signing key is not configured; this build cannot reliably update earlier APKs"
+          fi
       - name: Compile independent debug APK
         working-directory: chef-android
         run: gradle --no-daemon :app:assembleDebug :app:assembleReview
