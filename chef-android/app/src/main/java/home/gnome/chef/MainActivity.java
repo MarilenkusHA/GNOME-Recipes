@@ -470,19 +470,22 @@ public final class MainActivity extends Activity {
 
     private void showCatalog() {
         EditText search=catalogSearch;
-        String[] categories={"","Быстро","Выпечка","Основные блюда","Аэрогриль","Хлебопечка","Паста и лапша"};
-        String[] names={"Все","Быстро","Выпечка","Основные блюда","Аэрогриль","Хлебопечка","Паста"};
-        String[] icons={"leaf","bolt","pastry","pot","oven","bread","pasta"};
-        for (int start=0;start<categories.length;start+=4) {
-            LinearLayout row=horizontal();
-            for (int index=start;index<Math.min(start+4,categories.length);index++) {
-                String category=categories[index];
-                boolean quick=index==1;
-                boolean active=quick?fastFilter:!fastFilter&&category.equals(categoryFilter)&&!favoritesOnly;
-                weight(row,catalogChip(names[index],icons[index],active,()->showCategory(quick?"":category,quick)));
-            }
-            add(body,row,5);
+        HorizontalScrollView filters=new HorizontalScrollView(this);
+        filters.setHorizontalScrollBarEnabled(false);
+        LinearLayout row=horizontal();
+        filters.addView(row,new FrameLayout.LayoutParams(-2,-2));
+        View selected=addCatalogFilter(row,"Все","",null);
+        for (String[] tile:CATEGORY_TILES) {
+            String category=tile.length==3?tile[2]:tile[0];
+            View filter=addCatalogFilter(row,tile[0],category,"categories/"+tile[1]);
+            if (filter.isSelected()) selected=filter;
         }
+        View current=selected;
+        add(body,filters,6);
+        filters.post(()-> {
+            if (current.getRight()>filters.getWidth())
+                filters.scrollTo(Math.max(0,current.getLeft()-dp(8)),0);
+        });
         catalogDivider(body,"decor/divider_rose",250,65,36,9);
         LinearLayout tools=horizontal();
         TextView count=subdued("",13);
@@ -504,6 +507,27 @@ public final class MainActivity extends Activity {
             public void onTextChanged(CharSequence s,int a,int b,int c){query=s.toString();populate(list,count);}
             public void afterTextChanged(Editable e){}
         });
+    }
+
+    private View addCatalogFilter(LinearLayout row,String title,String category,String picture) {
+        boolean selected=category.equals(categoryFilter)&&!fastFilter&&!favoritesOnly;
+        LinearLayout filter=horizontal();
+        filter.setPadding(dp(9),0,dp(9),0);
+        filter.setBackground(bg(selected?OLIVE:0xfff8ecdf,selected?0:EDGE));
+        filter.setGravity(Gravity.CENTER);
+        if (picture==null) addIcon(filter,"leaf",selected?Color.WHITE:OLIVE,12);
+        else image(filter,picture,16,16);
+        TextView label=homeText(title,12,false);
+        label.setSingleLine();
+        label.setTextColor(selected?Color.WHITE:INK);
+        label.setPadding(dp(4),0,0,0);
+        filter.addView(label,new LinearLayout.LayoutParams(-2,-2));
+        filter.setSelected(selected);
+        click(filter,title,()->showCategory(category,false));
+        LinearLayout.LayoutParams placement=new LinearLayout.LayoutParams(-2,dp(34));
+        placement.rightMargin=dp(5);
+        row.addView(filter,placement);
+        return filter;
     }
 
     private View catalogChip(String title,String icon,boolean selected,Runnable action) {
@@ -1033,9 +1057,16 @@ public final class MainActivity extends Activity {
     }
 
     private void homeFilters() {
-        String[] categories={"Все","Быстро","Выпечка","Основные блюда","Аэрогриль","Хлебопечка","Паста и лапша"};
-        new AlertDialog.Builder(this).setTitle("Фильтры рецептов").setItems(categories,(dialog,index)->
-                showCategory(index<2?"":categories[index],index==1)).show();
+        String[] names=new String[CATEGORY_TILES.length+1];
+        names[0]="Все";
+        for (int i=0;i<CATEGORY_TILES.length;i++) names[i+1]=CATEGORY_TILES[i][0];
+        new AlertDialog.Builder(this).setTitle("Фильтры рецептов").setItems(names,(dialog,index)->{
+            if (index==0) showCategory("",false);
+            else {
+                String[] tile=CATEGORY_TILES[index-1];
+                showCategory(tile.length==3?tile[2]:tile[0],false);
+            }
+        }).show();
     }
 
     private TextView homeText(String label,int size,boolean heading) {
