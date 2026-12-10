@@ -1073,7 +1073,7 @@ public final class MainActivity extends Activity {
             }
         }
         for (JSONObject duration:timed) {
-            long minutes=Math.floorMod(target-(total+59)/60,1440);
+            long minutes=Math.floorMod(target-(total+59)/60,1440L);
             int seconds=duration.optInt("maxSeconds",duration.optInt("minSeconds"));
             String time=String.format(Locale.ROOT,"%02d:%02d",minutes/60,minutes%60);
             LinearLayout step=horizontal();step.setGravity(Gravity.TOP);

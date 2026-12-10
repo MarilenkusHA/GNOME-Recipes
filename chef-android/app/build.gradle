@@ -8,6 +8,15 @@ android {
         targetSdk 35
         versionCode 3
         versionName '0.1.2-dev'
+        manifestPlaceholders = [chefLabel: 'GNOME CHEF']
+    }
+    buildTypes {
+        review {
+            initWith debug
+            applicationIdSuffix '.review'
+            versionNameSuffix '-review'
+            manifestPlaceholders = [chefLabel: 'GNOME CHEF · Макет']
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

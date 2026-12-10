@@ -31,11 +31,16 @@ jobs:
           gradle-version: "8.9"
       - name: Compile independent debug APK
         working-directory: chef-android
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon :app:assembleDebug :app:assembleReview
       - uses: actions/upload-artifact@v4
         with:
           name: GNOME-CHEF-dev
           path: chef-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GNOME-CHEF-review
+          path: chef-android/app/build/outputs/apk/review/app-review.apk
           if-no-files-found: error
       - name: Enable the Android emulator
         run: |
