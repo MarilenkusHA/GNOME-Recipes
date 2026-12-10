@@ -166,7 +166,13 @@ public final class MainActivity extends Activity {
         int limit=screen.equals("home")?520:840;
         centered.addView(body,new FrameLayout.LayoutParams(width>limit?dp(limit):-1,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
         boolean cooking=screen.equals("cook")||screen.equals("cookTimer");
-        add(body,masthead(),0);
+        if (screen.equals("catalog")) {
+            // Reserve the entire illustrated masthead in the vertical layout.
+            // Keep search from taking focus and scrolling the header out of view.
+            body.setFocusableInTouchMode(true);
+            body.requestFocus();
+            body.addView(masthead(),new LinearLayout.LayoutParams(-1,dp(largeLayout()?123:111)));
+        } else add(body,masthead(),0);
         switch (screen) {
             case "recipe": if (recipe()!=null) showRecipe(recipe()); break;
             case "cook":
@@ -427,7 +433,7 @@ public final class MainActivity extends Activity {
         if (editable && screen.equals("catalog"))
             row.addView(iconButton("filters","Фильтры рецептов",INK,this::homeFilters),
                     new LinearLayout.LayoutParams(dp(36),dp(40)));
-        if (header==null) add(body,row,screen.equals("catalog")?0:8);
+        if (header==null) add(body,row,screen.equals("catalog")?12:8);
         else header.addView(row,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
         return search;
     }
