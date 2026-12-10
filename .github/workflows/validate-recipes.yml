@@ -1,0 +1,17 @@
+name: Validate canonical recipes
+on:
+  push:
+    branches: [main]
+    paths: ['data.json', 'recipes/**', 'RECIPE_STANDARD.md', '.github/workflows/validate-recipes.yml']
+  pull_request:
+    branches: [main]
+    paths: ['data.json', 'recipes/**', 'RECIPE_STANDARD.md', '.github/workflows/validate-recipes.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 recipes/validate.py

@@ -26,3 +26,7 @@ APK: https://github.com/MarilenkusHA/GNOME-Recipes/releases/tag/v1.0.0 (тест
 - Свиные рёбра с рисом: [Red-braised Pork Ribs on Rice](https://commons.wikimedia.org/wiki/File:Red-braised_Pork_Ribs_on_Rice_-_Spicy_Temptation_House_AUD8.50_lunch_special_(4426056467).jpg), Alpha (автор), [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/). Фотография опубликована без изменений.
 
 Эти две фотографии загружаются по внешним URL. Для полной автономности их следует заменить оригинальными локальными изображениями в `Кулинарная книга/photos/` исходного репозитория.
+
+## Добавление рецептов
+
+Обязательный [регламент GNOME CHEF](RECIPE_STANDARD.md). Проверка: `python3 recipes/validate.py`.
