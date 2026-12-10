@@ -32,3 +32,6 @@ Based on tablet screenshot of 0.1.33: use fixed 61dp footer with transparent bac
 
 ## Cooking finishing pass (0.1.35)
 Cooking-specific relief gradients and shadows, larger masthead illustrations, richer botanical clock decor, two-line voice control, divider and previous arrow. Timeline is read-only: only previous/next controls navigate. Persist exactly the steps before the current position as complete, clearing current and later steps on rewind. Existing timer state and approved non-cooking layouts unchanged. High-resolution active-step assets are handled separately in the canonical recipe images directory.
+
+## Cooking footer finish (0.1.36)
+Approved three-control single-row footer: cream voice help, vertical divider, equal-weight rose previous/next step controls with mirrored arrows and two-line adaptive text. Footer height 76dp, buttons 52dp, bottom clearance 12dp. Disable clipping in cooking footer, timeline rows and timer action containers; reserve elevation clearance. Progress, timer logic, artwork and other screens unchanged.

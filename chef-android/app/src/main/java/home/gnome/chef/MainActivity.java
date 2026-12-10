@@ -210,7 +210,8 @@ public final class MainActivity extends Activity {
         else if (cookingFooter!=null) {
             // Fixed-height footer: the tiled parchment is already on shell.
             // A BitmapDrawable background here would impose its intrinsic minimum height.
-            LinearLayout.LayoutParams footerSlot=new LinearLayout.LayoutParams(-1,dp(61));
+            shell.setClipChildren(false);
+            LinearLayout.LayoutParams footerSlot=new LinearLayout.LayoutParams(-1,dp(76));
             shell.addView(cookingFooter,footerSlot);
         }
         if (cooking) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -2588,22 +2589,23 @@ public final class MainActivity extends Activity {
         }
         add(body,stepTimeline(steps,index),8);
         cookingFooter=horizontal();
-        cookingFooter.setPadding(dp(9),dp(7),dp(9),dp(8));
+        cookingFooter.setPadding(dp(9),dp(8),dp(9),dp(12));
+        cookingFooter.setClipChildren(false);cookingFooter.setClipToPadding(false);
         cookingFooter.setBackgroundColor(Color.TRANSPARENT);
         cookingFooter.addView(cookControl("Голосовая\nпомощь","volume",Color.TRANSPARENT,INK,EDGE,()->readStep(instruction)),
-                new LinearLayout.LayoutParams(0,dp(46),1.05f));
+                new LinearLayout.LayoutParams(0,dp(52),.92f));
         View separator=new View(this);separator.setBackgroundColor(0xffcbb59b);
         LinearLayout.LayoutParams separatorSlot=new LinearLayout.LayoutParams(dp(1),dp(33));
-        separatorSlot.setMargins(dp(8),0,dp(8),0);cookingFooter.addView(separator,separatorSlot);
-        LinearLayout previous=cookControl("","back",Color.TRANSPARENT,OLIVE,EDGE,()->{
+        separatorSlot.setMargins(dp(5),0,dp(5),0);cookingFooter.addView(separator,separatorSlot);
+        LinearLayout previous=cookControl("Предыдущий\nшаг","arrowLeft",ROSE,Color.WHITE,0,()->{
             if(index>0){saveCookingPosition(steps,index-1);openStep(steps.get(index-1));}
         });
         previous.setContentDescription("Предыдущий шаг");
         previous.setEnabled(index>0);previous.setAlpha(index>0?1f:.55f);
-        cookingFooter.addView(previous,new LinearLayout.LayoutParams(dp(42),dp(46)));
-        LinearLayout.LayoutParams nextSlot=new LinearLayout.LayoutParams(0,dp(46),1.7f);
-        nextSlot.leftMargin=dp(7);
-        cookingFooter.addView(cookControl(index+1<steps.size()?"Следующий шаг":"Завершить","arrowRight",ROSE,Color.WHITE,0,()->{
+        cookingFooter.addView(previous,new LinearLayout.LayoutParams(0,dp(52),1));
+        LinearLayout.LayoutParams nextSlot=new LinearLayout.LayoutParams(0,dp(52),1);
+        nextSlot.leftMargin=dp(6);
+        cookingFooter.addView(cookControl(index+1<steps.size()?"Следующий\nшаг":"Завершить","arrowRight",ROSE,Color.WHITE,0,()->{
             if (index+1<steps.size()){
                 saveCookingPosition(steps,index+1);openStep(steps.get(index+1));
             }else{
@@ -2672,6 +2674,7 @@ public final class MainActivity extends Activity {
 
     private View stepTimeline(List<JSONObject> steps,int active) {
         LinearLayout list=column();
+        list.setClipChildren(false);list.setClipToPadding(false);
         for(int i=0;i<steps.size();i++){
             final JSONObject step=steps.get(i);final int position=i;
             boolean done=prefs.getBoolean("step:"+step.optString("id"),false),current=i==active;
@@ -2691,7 +2694,8 @@ public final class MainActivity extends Activity {
             };
             row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);
             row.setBaselineAligned(false);row.setWillNotDraw(false);
-            row.setPadding(dp(28),dp(2),0,dp(2));
+            row.setClipChildren(false);row.setClipToPadding(false);
+            row.setPadding(dp(28),dp(3),dp(2),dp(5));
             LinearLayout label=horizontal();label.setMinimumHeight(dp(34));label.setPadding(dp(9),dp(4),dp(7),dp(4));
             label.setBackground(cookingRelief(current?SAGE:Color.TRANSPARENT,current?OLIVE:EDGE));
             label.setElevation(dp(current?2:1));
@@ -2731,24 +2735,33 @@ public final class MainActivity extends Activity {
         int middle=cookingBlend(base,Color.WHITE,light?.21f:.04f);
         int bottom=cookingBlend(base,0xff8a6040,light?.12f:.18f);
         GradientDrawable relief=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{top,middle,bottom});
-        relief.setCornerRadius(dp(18));relief.setStroke(dp(1),border==0?cookingBlend(base,0xff77543c,.18f):border);
+        relief.setCornerRadius(dp(24));relief.setStroke(dp(1),border==0?cookingBlend(base,0xff77543c,.18f):border);
         return relief;
     }
 
     private LinearLayout cookControl(String caption,String icon,int fill,int foreground,int border,Runnable action){
         LinearLayout button=horizontal();button.setGravity(Gravity.CENTER);button.setPadding(dp(5),dp(4),dp(5),dp(4));
+        button.setClipChildren(false);button.setClipToPadding(false);
         button.setBackground(cookingRelief(fill,border));
         button.setElevation(dp(2));
         boolean trailing="arrowRight".equals(icon);
         if(caption.isEmpty()){
             addIcon(button,icon,foreground,23);click(button,"Предыдущий шаг",action);return button;
         }
-        if(!icon.isEmpty()&&!trailing)addIcon(button,icon,"volume".equals(icon)?OLIVE:foreground,"volume".equals(icon)?24:19);
+        boolean navigation=trailing||"arrowLeft".equals(icon);
+        if("arrowLeft".equals(icon)){
+            LineIcon arrow=new LineIcon(this,"arrowRight",foreground);arrow.setRotation(180);
+            button.addView(arrow,new LinearLayout.LayoutParams(dp(19),dp(19)));
+        }else if(!icon.isEmpty()&&!trailing)addIcon(button,icon,"volume".equals(icon)?OLIVE:foreground,"volume".equals(icon)?24:19);
         TextView label=homeText(caption,largeLayout()?15:13,false);label.setTextColor(foreground);
         label.setTypeface(Typeface.create("serif",Typeface.NORMAL));
         label.setGravity(Gravity.CENTER);label.setPadding(dp(icon.isEmpty()||trailing?0:4),0,dp(trailing?4:0),0);
         label.setMaxLines(2);
-        button.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+        if(navigation||"volume".equals(icon)){
+            label.setIncludeFontPadding(true);
+            if(Build.VERSION.SDK_INT>=26)label.setAutoSizeTextTypeUniformWithConfiguration(9,largeLayout()?15:13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+            button.addView(label,new LinearLayout.LayoutParams(0,dp(42),1));
+        }else button.addView(label,new LinearLayout.LayoutParams(0,-2,1));
         if(trailing)addIcon(button,icon,foreground,19);
         click(button,caption,action);return button;
     }
@@ -2827,6 +2840,9 @@ public final class MainActivity extends Activity {
         face.addView(cookingTimerDecor(false),new LinearLayout.LayoutParams(dp(largeLayout()?104:68),dp(largeLayout()?88:72)));
         add(panel,face,0);
         LinearLayout actions=horizontal();
+        actions.setClipChildren(false);actions.setClipToPadding(false);
+        actions.setPadding(dp(2),dp(3),dp(2),dp(5));
+        panel.setClipChildren(false);panel.setClipToPadding(false);
         int minimum=definition.optInt("minSeconds"),maximum=definition.optInt("maxSeconds",minimum);
         LinearLayout start=cookControl("Старт","play",OLIVE,Color.WHITE,0,()->{
             if(timers.exists(key)&&timers.remaining(key)>0){
