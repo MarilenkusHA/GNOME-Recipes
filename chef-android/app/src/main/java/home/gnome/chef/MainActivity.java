@@ -1126,12 +1126,18 @@ public final class MainActivity extends Activity {
         FrameLayout card=new FrameLayout(this);
         card.setBackground(bg(PAPER,EDGE));card.setMinimumHeight(dp(65));card.setClipToOutline(true);
         if (art.ready()) {
-            ImageView branch=art.view(greens,dp(95));branch.setRotation(-72);
-            FrameLayout.LayoutParams leaves=new FrameLayout.LayoutParams(dp(87),dp(34),Gravity.RIGHT|Gravity.BOTTOM);
-            leaves.rightMargin=dp(37);
-            card.addView(branch,leaves);
+            boolean shopping=picture.equals("kitchen/vegetable_basket");
+            FrameLayout composition=new FrameLayout(this);
+            card.addView(composition,new FrameLayout.LayoutParams(dp(128),dp(53),Gravity.RIGHT|Gravity.BOTTOM));
+            ImageView branch=art.view(greens,dp(80));
+            branch.setRotation(shopping?-72:-76);
+            FrameLayout.LayoutParams leaves=new FrameLayout.LayoutParams(dp(shopping?87:38),dp(shopping?34:38),
+                    Gravity.RIGHT|Gravity.BOTTOM);
+            leaves.rightMargin=dp(shopping?37:30);
+            if (!shopping) leaves.bottomMargin=-dp(12);
+            composition.addView(branch,leaves);
             ImageView artView=art.view(picture,dp(95));
-            card.addView(artView,new FrameLayout.LayoutParams(dp(81),dp(51),Gravity.RIGHT|Gravity.BOTTOM));
+            composition.addView(artView,new FrameLayout.LayoutParams(dp(81),dp(51),Gravity.RIGHT|Gravity.BOTTOM));
         }
         LinearLayout label=horizontal();label.setGravity(Gravity.TOP);label.setPadding(dp(7),dp(8),dp(22),0);
         addIcon(label,icon,ROSE,19);
