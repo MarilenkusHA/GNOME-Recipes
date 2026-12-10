@@ -6,8 +6,8 @@ android {
         applicationId 'home.gnome.chef'
         minSdk 24
         targetSdk 35
-        versionCode 27
-        versionName '0.1.26-dev'
+        versionCode 28
+        versionName '0.1.27-dev'
         manifestPlaceholders = [chefLabel: 'GNOME CHEF']
     }
     buildTypes {
@@ -83,3 +83,12 @@ def prepareRecipePhotos = tasks.register('prepareRecipePhotos') {
 }
 android.sourceSets.main.assets.srcDir(generatedPhotos)
 tasks.named('preBuild').configure { dependsOn prepareRecipePhotos }
+
+// Step artwork is owned by the recipe source, not by the application's artwork pack.
+def generatedStepArt = layout.buildDirectory.dir('generated/chefStepArt/assets')
+def prepareRecipeStepArt = tasks.register('prepareRecipeStepArt', Sync) {
+    into generatedStepArt
+    from(rootProject.file('../recipes/images')) { into 'art/recipe_images'; include '**/*.webp' }
+}
+android.sourceSets.main.assets.srcDir(generatedStepArt)
+tasks.named('preBuild').configure { dependsOn prepareRecipeStepArt }

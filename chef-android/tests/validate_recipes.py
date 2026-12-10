@@ -26,6 +26,20 @@ class Recipes(unittest.TestCase):
             self.assertRegex(recipe["cookingTime"], r"[0-9].*(мин|ч)")
             self.assertIn(recipe["catalogIcon"], allowed)
             self.assertLessEqual(len(recipe["catalogLabel"]), 22)
+    def test_structured_recipe_source(self):
+        raw = {r["id"]: r for r in self.raw}
+        for recipe in self.data["recipes"]:
+            source = raw[recipe["id"]]
+            self.assertEqual(recipe["groups"], source["stepGroups"])
+            for key in ("yieldLabel", "basePortions", "difficulty", "recipeTip"):
+                self.assertEqual(recipe[key], source[key])
+            for group in recipe["groups"]:
+                for step in group["steps"]:
+                    self.assertTrue(step["title"].strip())
+                    self.assertIn("image", step)
+                    if step["image"] is not None:
+                        self.assertRegex(step["image"], r"^recipes/images/[0-9]{3}/[0-9A-Za-z-]+\.webp$")
+                        self.assertTrue((ROOT / step["image"]).is_file(), step["image"])
     def test_steps_and_timers(self):
         ids = set()
         for recipe in self.data["recipes"]:

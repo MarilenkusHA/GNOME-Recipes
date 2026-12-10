@@ -13,6 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch canonical step artwork
+        run: |
+          git fetch --depth=1 origin main
+          if git cat-file -e FETCH_HEAD:recipes/images 2>/dev/null; then
+            git archive FETCH_HEAD recipes/images | tar -x
+          fi
       - name: Verify artwork archive
         run: python3 chef-android/tests/validate_art.py
       - name: Validate source recipe fidelity

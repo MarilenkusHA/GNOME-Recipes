@@ -197,6 +197,24 @@ final class LineIcon extends View {
                 canvas.drawPath(bell, paint);
                 canvas.drawArc(9, 16, 15, 22, 15, 150, false, paint);
                 break;
+            case "bookmark":
+                line(canvas,6,3,18,3,18,21,12,16,6,21,6,3);
+                break;
+            case "arrowRight":
+                line(canvas,3,12,21,12,14,5);
+                line(canvas,21,12,14,19);
+                break;
+            case "difficulty":
+                canvas.drawRoundRect(3,14,7,21,1,1,paint);
+                canvas.drawRoundRect(10,9,14,21,1,1,paint);
+                canvas.drawRoundRect(17,4,21,21,1,1,paint);
+                break;
+            case "note":
+                canvas.drawRoundRect(4,3,20,21,2,2,paint);
+                line(canvas,8,8,16,8);
+                line(canvas,8,12,16,12);
+                line(canvas,8,16,13,16);
+                break;
             case "back":
                 line(canvas, 15, 4, 7, 12, 15, 20);
                 break;
