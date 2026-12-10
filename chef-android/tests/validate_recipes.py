@@ -13,6 +13,19 @@ class Recipes(unittest.TestCase):
         self.assertEqual(len(actual), len(self.raw))
         self.assertEqual({r["id"]:r["sourceMarkdown"] for r in actual},
                          {r["id"]:r["markdown"] for r in self.raw})
+    def test_catalog_metadata(self):
+        raw = {r["id"]: r for r in self.raw}
+        allowed = {"leaf", "heart", "bread", "bolt", "star", "pot", "pastry", "oven", "pasta", "catalog"}
+        for recipe in self.data["recipes"]:
+            for key in ("cookingTime", "catalogLabel", "catalogIcon"):
+                value = raw[recipe["id"]][key]
+                self.assertIsInstance(value, str)
+                self.assertTrue(value.strip())
+                self.assertNotIn(value.strip(), ("—", "Скоро"))
+                self.assertEqual(value, recipe[key])
+            self.assertRegex(recipe["cookingTime"], r"[0-9].*(мин|ч)")
+            self.assertIn(recipe["catalogIcon"], allowed)
+            self.assertLessEqual(len(recipe["catalogLabel"]), 22)
     def test_steps_and_timers(self):
         ids = set()
         for recipe in self.data["recipes"]:

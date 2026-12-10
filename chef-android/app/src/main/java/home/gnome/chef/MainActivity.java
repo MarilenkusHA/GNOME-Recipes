@@ -831,12 +831,14 @@ public final class MainActivity extends Activity {
             note.setGravity(Gravity.CENTER);
             note.setPadding(dp(4),dp(3),dp(4),dp(3));
             note.setBackground(bg(SAGE,0));
-            addIcon(note,"leaf",OLIVE,12);
-            TextView noteText=homeText(catalogValue(recipe.optString("catalogLabel","")),11,false);
+            String noteIcon=recipe.optString("catalogIcon","heart");
+            addIcon(note,noteIcon,noteIcon.equals("bolt")?0xffb57c2c:OLIVE,12);
+            TextView noteText=homeText(recipe.optString("catalogLabel","Домашний рецепт"),11,false);
             noteText.setSingleLine();
             noteText.setEllipsize(TextUtils.TruncateAt.END);
             noteText.setPadding(dp(4),0,0,0);
-            note.addView(noteText,new LinearLayout.LayoutParams(-2,-2));
+            if (Build.VERSION.SDK_INT>=26) noteText.setAutoSizeTextTypeUniformWithConfiguration(9,11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+            note.addView(noteText,new LinearLayout.LayoutParams(0,-2,1));
             detail.addView(note,new LinearLayout.LayoutParams(0,-2,1));
             add(caption,detail,1);
         }
@@ -1808,7 +1810,8 @@ public final class MainActivity extends Activity {
                 JSONObject recipe=new JSONObject().put("id",next).put("title",name).put("category","Семейные рецепты")
                         .put("ingredients",products).put("groups",new JSONArray().put(new JSONObject()
                                 .put("title","Приготовление").put("steps",steps))).put("notes",new JSONArray())
-                        .put("sourceMarkdown",source.toString()).put("cookingTime",human(minutes*60L));
+                        .put("sourceMarkdown",source.toString()).put("cookingTime",human(minutes*60L))
+                        .put("catalogLabel","Домашний рецепт").put("catalogIcon","heart");
                 JSONArray local=localArray("personalRecipes");local.put(recipe);
                 saveArray("personalRecipes",local);
                 prefs.edit().putBoolean("favorite:"+next,true).apply();
