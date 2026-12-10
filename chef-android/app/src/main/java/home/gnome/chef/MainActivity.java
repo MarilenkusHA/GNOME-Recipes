@@ -507,7 +507,7 @@ public final class MainActivity extends Activity {
             row.addView(filter,placement);
             occupied+=placement.leftMargin+width;
         }
-        catalogDivider(body,"decor/divider_rose",250,65,29,9);
+        catalogDivider(body,"decor/divider_rose",250,65,29,15);
         LinearLayout tools=horizontal();
         TextView count=subdued("",13);
         tools.addView(count,new LinearLayout.LayoutParams(0,-2,1));
