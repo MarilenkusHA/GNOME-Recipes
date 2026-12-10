@@ -35,3 +35,6 @@ Cooking-specific relief gradients and shadows, larger masthead illustrations, ri
 
 ## Cooking footer finish (0.1.36)
 Approved three-control single-row footer: cream voice help, vertical divider, equal-weight rose previous/next step controls with mirrored arrows and two-line adaptive text. Footer height 76dp, buttons 52dp, bottom clearance 12dp. Disable clipping in cooking footer, timeline rows and timer action containers; reserve elevation clearance. Progress, timer logic, artwork and other screens unchanged.
+
+## Weekly plan and large-library picker (0.1.37)
+Custom parchment bottom dialog with meal and ready time, search, horizontal category/quick filters, sorting, ListView result cards, selected preview and portions. Migrate legacy one-recipe-per-day entries on first access; store multiple meals by date and unique ID. Plan-specific shopping entries are idempotent and scaled by planned portions. Live egg countdown and estimated schedule based on total recipe duration, with rice parallel to ribs. Notifications scheduled separately from cooking timers; restored at app launch, Android permissions/exact alarm availability apply. Recently cooked tracks new completed cooking sessions. No changes to approved catalog/recipe/cooking appearance.

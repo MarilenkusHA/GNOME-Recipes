@@ -35,6 +35,11 @@ jobs:
           mkdir -p /tmp/chef-quantity
           javac -encoding UTF-8 -d /tmp/chef-quantity chef-android/app/src/main/java/home/gnome/chef/Quantity.java chef-android/tests/QuantityTest.java
           java -cp /tmp/chef-quantity home.gnome.chef.QuantityTest
+      - name: Test weekly plan duration and schedule
+        run: |
+          mkdir -p /tmp/chef-plan
+          javac -encoding UTF-8 -d /tmp/chef-plan chef-android/app/src/main/java/home/gnome/chef/PlanMath.java chef-android/tests/PlanMathTest.java
+          java -cp /tmp/chef-plan home.gnome.chef.PlanMathTest
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
