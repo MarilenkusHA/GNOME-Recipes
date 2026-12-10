@@ -207,7 +207,12 @@ public final class MainActivity extends Activity {
             default: showCatalog();
         }
         if (!cooking) add(shell,bottomNavigation(),0);
-        else if (cookingFooter!=null) add(shell,cookingFooter,0);
+        else if (cookingFooter!=null) {
+            // Fixed-height footer: the tiled parchment is already on shell.
+            // A BitmapDrawable background here would impose its intrinsic minimum height.
+            LinearLayout.LayoutParams footerSlot=new LinearLayout.LayoutParams(-1,dp(61));
+            shell.addView(cookingFooter,footerSlot);
+        }
         if (cooking) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (screen.equals("cookTimer") && focusedTimer!=null) {
@@ -2583,7 +2588,7 @@ public final class MainActivity extends Activity {
         add(body,stepTimeline(steps,index),8);
         cookingFooter=horizontal();
         cookingFooter.setPadding(dp(9),dp(7),dp(9),dp(8));
-        cookingFooter.setBackground(paperBackground());
+        cookingFooter.setBackgroundColor(Color.TRANSPARENT);
         cookingFooter.addView(cookControl("Голосовая помощь","volume",Color.TRANSPARENT,OLIVE,OLIVE,()->readStep(instruction)),
                 new LinearLayout.LayoutParams(0,dp(46),1));
         LinearLayout.LayoutParams nextSlot=new LinearLayout.LayoutParams(0,dp(46),1.55f);
@@ -2645,7 +2650,7 @@ public final class MainActivity extends Activity {
                     boolean done=prefs.getBoolean("step:"+steps.get(i).optString("id"),false);
                     p.setColor(done?OLIVE:EDGE);canvas.drawLine(x+i*interval,y,x+(i+1)*interval,y,p);
                 }
-                for(int i=0;i<n;i++)drawCookingMarker(canvas,p,x+i*interval,y,r,prefs.getBoolean("step:"+steps.get(i).optString("id"),false),i==active);
+                for(int i=0;i<n;i++)drawCookingMarker(canvas,p,x+i*interval,y,r,i!=active&&prefs.getBoolean("step:"+steps.get(i).optString("id"),false),i==active);
             }
         };
         dots.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -2658,19 +2663,23 @@ public final class MainActivity extends Activity {
         for(int i=0;i<steps.size();i++){
             final JSONObject step=steps.get(i);final int position=i;
             boolean done=prefs.getBoolean("step:"+step.optString("id"),false),current=i==active;
-            LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
-            View marker=new View(this){
+            // Paint the timeline in the row itself, without a MATCH_PARENT-height
+            // child competing with the label for height inside the ScrollView.
+            LinearLayout row=new LinearLayout(this){
                 final android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
                 @Override protected void onDraw(android.graphics.Canvas canvas){
-                    float x=getWidth()/2f,y=getHeight()/2f,r=dp(8);
+                    super.onDraw(canvas);
+                    float x=dp(13),y=getHeight()/2f,r=dp(8);
+                    p.setStyle(android.graphics.Paint.Style.STROKE);
                     p.setColor(OLIVE);p.setStrokeWidth(dp(1));p.setPathEffect(new android.graphics.DashPathEffect(new float[]{dp(3),dp(3)},0));
                     if(position>0)canvas.drawLine(x,0,x,y-r,p);
                     if(position<steps.size()-1)canvas.drawLine(x,y+r,x,getHeight(),p);
-                    p.setPathEffect(null);drawCookingMarker(canvas,p,x,y,r,done,current);
+                    p.setPathEffect(null);drawCookingMarker(canvas,p,x,y,r,done&&!current,current);
                 }
             };
-            marker.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            row.addView(marker,new LinearLayout.LayoutParams(dp(28),-1));
+            row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setBaselineAligned(false);row.setWillNotDraw(false);
+            row.setPadding(dp(28),dp(2),0,dp(2));
             LinearLayout label=horizontal();label.setMinimumHeight(dp(34));label.setPadding(dp(9),dp(4),dp(7),dp(4));
             label.setBackground(bg(current?SAGE:Color.TRANSPARENT,current?OLIVE:EDGE));
             TextView name=homeText(stepTitle(step),largeLayout()?15:13,false);
@@ -2692,8 +2701,8 @@ public final class MainActivity extends Activity {
                 label.addView(arrow,new LinearLayout.LayoutParams(dp(15),dp(15)));
             }
             click(label,"Шаг "+(i+1)+": "+stepTitle(step),()->openStep(step));
-            row.addView(label,new LinearLayout.LayoutParams(0,-2,1));
-            add(list,row,3);
+            row.addView(label,new LinearLayout.LayoutParams(-1,-2));
+            add(list,row,0);
         }
         return list;
     }
@@ -2701,11 +2710,14 @@ public final class MainActivity extends Activity {
     private LinearLayout cookControl(String caption,String icon,int fill,int foreground,int border,Runnable action){
         LinearLayout button=horizontal();button.setGravity(Gravity.CENTER);button.setPadding(dp(5),dp(4),dp(5),dp(4));
         button.setBackground(bg(fill,border));
-        if(!icon.isEmpty())addIcon(button,icon,foreground,19);
+        boolean trailing="arrowRight".equals(icon);
+        if(!icon.isEmpty()&&!trailing)addIcon(button,icon,foreground,19);
         TextView label=homeText(caption,largeLayout()?15:13,false);label.setTextColor(foreground);
-        label.setGravity(Gravity.CENTER);label.setPadding(dp(icon.isEmpty()?0:4),0,0,0);
+        label.setTypeface(Typeface.create("serif",Typeface.NORMAL));
+        label.setGravity(Gravity.CENTER);label.setPadding(dp(icon.isEmpty()||trailing?0:4),0,dp(trailing?4:0),0);
         label.setMaxLines(2);
         button.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+        if(trailing)addIcon(button,icon,foreground,19);
         click(button,caption,action);return button;
     }
 

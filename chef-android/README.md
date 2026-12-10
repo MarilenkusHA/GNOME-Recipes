@@ -26,3 +26,6 @@ Advice sprig painted directly into the sage background at 25% opacity, with no s
 
 ## Interactive cooking design (0.1.33)
 Cooking-only redesign: approved recipe masthead, circular progress, full-width active-step-specific illustration, compact step timeline, on-page timer controls (+5 minutes, pause/resume, configure/reset), structured chef advice, persistent voice/next footer. The recipe detail, catalog, underlying recipes and timer persistence are unchanged. Timers are displayed only for steps with real timing definitions. Missing step artwork is not substituted with a generic dish photo.
+
+## Cooking layout correction (0.1.34)
+Based on tablet screenshot of 0.1.33: use fixed 61dp footer with transparent background over the shared parchment; draw timeline markers directly in wrap-content rows rather than a MATCH_PARENT height child. Current step uses a ring even if previously completed. Place next-step arrow at trailing edge, with serif control text. No changes to recipe details, assets, timers or active-step hero.
