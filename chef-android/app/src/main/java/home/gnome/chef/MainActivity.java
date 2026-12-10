@@ -2205,7 +2205,7 @@ public final class MainActivity extends Activity {
             }
         }
         add(body,weekAction("Сформировать список покупок","shopping",ROSE,()->{planShopping(week,selected);navigate("shopping");}),5);
-        catalogDivider(body,"decor/divider_heart",270,65,24,3);
+        catalogDivider(body,"decor/divider_heart",270,65,24,8);
         JSONArray current=planEntries(todayDate);boolean hasToday=false;
         for(int i=0;i<current.length();i++){
             JSONObject entry=current.optJSONObject(i);if(entry==null)continue;JSONObject recipe=findRecipe(entry.optInt("recipe"));if(recipe==null)continue;hasToday=true;
