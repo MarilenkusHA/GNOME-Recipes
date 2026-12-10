@@ -36,7 +36,7 @@ public final class MainActivity extends Activity {
     private LinearLayout cookingFooter;
     private boolean allRecipeSteps;
     private List<JSONObject> homeRecipes=Collections.emptyList();
-    private int homeDay, homeSlide;
+    private int homeDay;
     private final Runnable refreshHomeDate=new Runnable() {
         @Override public void run() {
             if (recipes!=null && screen.equals("home") && homeDay!=today()) renderAtSameScroll();
@@ -175,6 +175,7 @@ public final class MainActivity extends Activity {
             case "calculator": if (recipe()!=null) showCalculator(recipe()); break;
             case "pantry": showPantry(); break;
             case "shopping": showShopping(); break;
+            case "categories": showCategories(); break;
             case "plan": showPlan(); break;
             case "profile": showProfile(); break;
             case "home": showHome(); break;
@@ -257,13 +258,17 @@ public final class MainActivity extends Activity {
         boolean titleOnly=Arrays.asList("catalog","profile").contains(screen);
         boolean scene=!interior;
         boolean home=screen.equals("home");
-        int height=scene? (largeLayout()?128:105):68;
+        int height=home?(largeLayout()?126:109):scene?(largeLayout()?128:105):68;
         FrameLayout frame=new FrameLayout(this);
         frame.setMinimumHeight(dp(height));
         if (art.ready()) {
             ImageView cottage=art.view("decor/cottage",dp(250));
             int width=largeLayout()?242:(scene?175:107);
-            frame.addView(cottage,new FrameLayout.LayoutParams(dp(width),dp(scene?80:47),Gravity.BOTTOM|Gravity.RIGHT));
+            FrameLayout.LayoutParams cottagePosition=new FrameLayout.LayoutParams(dp(home?(largeLayout()?195:155):width),dp(home?(largeLayout()?91:72):scene?80:47),Gravity.BOTTOM|Gravity.RIGHT);
+            if (home) cottagePosition.bottomMargin=-dp(12);
+            frame.setClipChildren(false);
+            if (home) cottage.setScaleType(ImageView.ScaleType.FIT_END);
+            frame.addView(cottage,cottagePosition);
             ImageView branch=art.view("decor/olive",dp(52));
             branch.setRotation(-28);
             FrameLayout.LayoutParams sprig=new FrameLayout.LayoutParams(dp(35),dp(49),Gravity.TOP|Gravity.LEFT);
@@ -271,13 +276,14 @@ public final class MainActivity extends Activity {
             frame.addView(branch,sprig);
             ImageView chef=art.portrait("characters/chef_spoon",dp(90),.62f);
             FrameLayout.LayoutParams person=new FrameLayout.LayoutParams(dp(78),dp(scene?68:55),Gravity.TOP|Gravity.LEFT);
-            person.leftMargin=dp(interior?50:26);person.topMargin=dp(1);
+            person.leftMargin=dp(interior?50:26);person.topMargin=dp(home?12:1);
             frame.addView(chef,person);
         }
         LinearLayout words=column();
         String title=screen.equals("catalog")?"Рецепты":screen.equals("profile")?"Профиль":"GNOME CHEF";
         String subtitle=screen.equals("catalog")?"Каталог":screen.equals("profile")?"Семейная книга":"Кулинарная книга";
         TextView wordmark=text(title,home?26:largeLayout()?35:interior?20:25,true);
+        if (home) wordmark.setGravity(Gravity.CENTER);
         add(words,wordmark,0);
         TextView sub=subdued(home?"～ "+subtitle+" ～":subtitle,home?14:largeLayout()?17:13);
         if (home) {
@@ -288,7 +294,7 @@ public final class MainActivity extends Activity {
         }
         add(words,sub,0);
         FrameLayout.LayoutParams labels=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);
-        labels.leftMargin=dp(interior?123:104); labels.rightMargin=dp(41); labels.topMargin=dp(interior?5:12);
+        labels.leftMargin=dp(home?101:interior?123:104); labels.rightMargin=dp(home?67:41); labels.topMargin=dp(home?16:interior?5:12);
         frame.addView(words,labels);
         FrameLayout.LayoutParams bell=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.RIGHT);
         FrameLayout bellButton=(FrameLayout)iconButton("bell","Уведомления и таймеры",INK,()->navigate("timers"));
@@ -332,7 +338,7 @@ public final class MainActivity extends Activity {
             pages=new String[]{"home","timers","catalog","plan","shopping","profile"};
             labels=new String[]{"Главная","Таймеры","Рецепты","План","Покупки","Профиль"};
         }
-        String active=screen.equals("recipe")?"catalog":
+        String active=Arrays.asList("recipe","categories").contains(screen)?"catalog":
                 Arrays.asList("calculator","pantry").contains(screen)?"home":screen;
         for (int i=0;i<pages.length;i++) {
             String page=pages[i], label=labels[i];
@@ -493,7 +499,7 @@ public final class MainActivity extends Activity {
             JSONObject recipe=recipes.optJSONObject(i);
             String searchable=recipe.optString("title")+" "+recipe.optString("category")+" "+recipe.optJSONArray("ingredients");
             if (!pantryKey(searchable).contains(q)) continue;
-            if (!categoryFilter.isEmpty()&&!categoryFilter.equals(recipe.optString("category"))) continue;
+            if (!categoryFilter.isEmpty()&&!matchesCategory(recipe,categoryFilter)) continue;
             if (favoritesOnly&&!prefs.getBoolean("favorite:"+recipe.optInt("id"),false)) continue;
             if (fastFilter&&!Arrays.asList(5,9).contains(recipe.optInt("id"))) continue;
             matches.add(recipe);
@@ -520,6 +526,7 @@ public final class MainActivity extends Activity {
         if (!equipment.isEmpty()) categoryPosition.leftMargin=dp(6);
         metadata.addView(category,categoryPosition);
         add(body,metadata,5);
+        add(body,outline("Время приготовления · "+knownRecipeTime(recipe),()->editRecipeTime(recipe)),4);
         LinearLayout actions=horizontal();
         weight(actions,primary("Начать готовить →",this::startCooking));
         weight(actions,outline(prefs.getBoolean("favorite:"+recipeId,false)?"Сохранено":"Сохранить",()->{
@@ -743,7 +750,6 @@ public final class MainActivity extends Activity {
         int date=today();
         if (homeDay==date) return;
         homeDay=date;
-        homeSlide=0;
         JSONArray previous=localArray("home:order");
         int storedDay=prefs.getInt("home:day",0);
         ArrayList<JSONObject> available=new ArrayList<>();
@@ -780,17 +786,14 @@ public final class MainActivity extends Activity {
         chooseHomeRecipes();
         searchField("","Найти рецепт, ингредиент или идею…",false,()->showCategory("",false));
         if (!homeRecipes.isEmpty()) {
-            List<JSONObject> slides=new ArrayList<>();
-            slides.add(homeRecipes.get(0));
-            for (int i=4;i<Math.min(6,homeRecipes.size());i++) slides.add(homeRecipes.get(i));
             FrameLayout heroSlot=new FrameLayout(this);
             add(body,heroSlot,7);
-            showHomeHero(heroSlot,slides);
+            showHomeHero(heroSlot,homeRecipes.get(0));
         }
         JSONObject resume=findRecipe(prefs.getInt("cooking:recipe",-1));
         if (resume!=null) homeCooking(resume);
 
-        homeHeading(body,"Категории","basket","decor/divider_rose","Все категории →",()->showCategory("",false));
+        homeHeading(body,"Категории","basket","decor/divider_rose","Все категории →",()->navigate("categories"));
         String[] categories={"Выпечка","Основные блюда","Аэрогриль","Хлебопечка","Паста и лапша"};
         String[] graphics={"categories/baking","categories/frying_pan","categories/air_fryer",
                 "categories/bread_maker","ingredients/dry_pasta"};
@@ -800,9 +803,9 @@ public final class MainActivity extends Activity {
             String category=categories[i];
             LinearLayout tile=column();tile.setGravity(Gravity.CENTER);
             tile.setPadding(dp(2),dp(4),dp(2),dp(3));tile.setBackground(bg(colors[i],0));
-            image(tile,graphics[i],49,35);
+            image(tile,graphics[i],Math.min(78,homeWidth()/5-7),44);
             TextView name=homeText(i==4?"Паста":category,12,true);name.setGravity(Gravity.CENTER);name.setMinLines(2);
-            add(tile,name,1);
+            add(tile,name,0);
             click(tile,category,()->showCategory(category,false));
             weight(row,tile);
         }
@@ -820,12 +823,90 @@ public final class MainActivity extends Activity {
         weight(shortcuts,homeShortcut("Список покупок","Позиций: "+localArray("shopping").length(),"plan",
                 "kitchen/vegetable_basket","decor/daisies",()->navigate("shopping")));
         add(body,shortcuts,7);
-        ornament(body,"decor/divider_heart");
-
+        homeDivider(body);
         LinearLayout extras=horizontal();
-        weight(extras,outline("Продукты дома",()->navigate("pantry")));
-        weight(extras,outline("Калькулятор",()->chooseRecipe("Выберите рецепт",r->{recipeId=r.optInt("id");navigate("calculator");})));
+        weight(extras,homeShortcut("Продукты дома","","basket","functions/pantry","decor/olive",()->navigate("pantry")));
+        weight(extras,homeShortcut("Калькулятор","","calculator","kitchen/scales","decor/lavender",
+                ()->chooseRecipe("Выберите рецепт",r->{recipeId=r.optInt("id");navigate("calculator");})));
         add(body,extras,2);
+    }
+
+    private static final String[][] CATEGORY_TILES={
+        {"Завтраки","breakfast"},{"Напитки","drinks"},{"Домашняя выпечка","baking","Выпечка"},
+        {"Основные блюда","meat"},{"Супы","soups"},{"Салаты","salads"},{"Мясные блюда","meat"},
+        {"Рыба и морепродукты","seafood"},{"Паста и лапша","pasta"},{"Десерты","desserts"},
+        {"Аэрогриль","air_fryer"},{"Хлебопечка","bread_maker"}
+    };
+
+    private boolean matchesCategory(JSONObject recipe,String category) {
+        String actual=recipe.optString("category");
+        if (category.equals(actual)) return true;
+        if (category.equals("Мясные блюда") || category.equals("Рыба и морепродукты")) {
+            JSONArray ingredients=recipe.optJSONArray("ingredients");
+            if (ingredients==null) return false;
+            for (int i=0;i<ingredients.length();i++) {
+                JSONObject ingredient=ingredients.optJSONObject(i);
+                if (ingredient==null) continue;
+                String art=Art.ingredient(ingredient.optString("name"));
+                if (category.equals("Мясные блюда") && Arrays.asList("ingredients/beef","ingredients/pork","ingredients/chicken").contains(art)) return true;
+                if (category.equals("Рыба и морепродукты") && Arrays.asList("ingredients/fish","ingredients/shrimp").contains(art)) return true;
+            }
+        }
+        return false;
+    }
+
+    private void showCategories() {
+        LinearLayout heading=horizontal();heading.setGravity(Gravity.CENTER);
+        image(heading,"decor/olive",48,43);
+        LinearLayout titles=column();titles.setGravity(Gravity.CENTER);
+        add(titles,homeText("Категории",28,true),0);
+        add(titles,subdued("—  Все разделы  —",15),2);
+        heading.addView(titles);image(heading,"decor/olive",48,43);
+        add(body,heading,3);
+        EditText search=searchField("","Найти категорию, рецепт или блюдо…",true,null);
+        LinearLayout grid=column();add(body,grid,6);
+        Runnable populate=()->{
+            grid.removeAllViews();
+            String term=pantryKey(search.getText().toString());
+            LinearLayout row=null;
+            int count=0;
+            for (String[] tile:CATEGORY_TILES) {
+                String category=tile.length==3?tile[2]:tile[0];
+                boolean named=pantryKey(tile[0]+" "+category).contains(term);
+                boolean recipeMatch=false;
+                for (int i=0;!named&&i<recipes.length();i++) {
+                    JSONObject recipe=recipes.optJSONObject(i);
+                    if (pantryKey(recipe.optString("title")).contains(term)&&matchesCategory(recipe,category)) {
+                        recipeMatch=true;break;
+                    }
+                }
+                if (!named&&!recipeMatch) continue;
+                if (count++%2==0) {row=horizontal();row.setGravity(Gravity.TOP);add(grid,row,5);}
+                LinearLayout card=column();card.setGravity(Gravity.CENTER);
+                card.setPadding(dp(4),dp(3),dp(4),dp(6));card.setBackground(bg(PAPER,EDGE));
+                image(card,"categories/"+tile[1],Math.min(210,homeWidth()/2-16),Math.min(100,homeWidth()/4));
+                TextView name=homeText(tile[0],16,true);name.setGravity(Gravity.CENTER);name.setMinLines(2);
+                add(card,name,0);weight(row,card);
+                click(card,tile[0],()->{if (!named) {favoritesOnly=false;query=search.getText().toString();
+                    categoryFilter=category;fastFilter=false;navigate("catalog");} else showCategory(category,false);});
+            }
+            if (count==0) add(grid,subdued("Ничего не найдено",15),6);
+            else if (count%2!=0) weight(row,new View(this));
+        };
+        search.addTextChangedListener(new TextWatcher(){
+            public void beforeTextChanged(CharSequence value,int start,int count,int after){}
+            public void onTextChanged(CharSequence value,int start,int before,int count){populate.run();}
+            public void afterTextChanged(Editable value){}
+        });
+        populate.run();
+        homeDivider(body);
+    }
+
+    private void homeDivider(LinearLayout target) {
+        FrameLayout band=new FrameLayout(this);
+        if (art.ready()) band.addView(art.view("decor/divider_heart",dp(250)),
+                new FrameLayout.LayoutParams(dp(160),dp(44),Gravity.CENTER));
+        target.addView(band,new LinearLayout.LayoutParams(-1,dp(22)));
     }
 
     private void homeFilters() {
@@ -861,16 +942,38 @@ public final class MainActivity extends Activity {
     }
 
     private String knownRecipeTime(JSONObject recipe) {
-        java.util.regex.Matcher stated=java.util.regex.Pattern.compile(
-                "Общее время около ([0-9]+(?:[–-][0-9]+)? (?:минут|часов))",java.util.regex.Pattern.CASE_INSENSITIVE)
-                .matcher(recipe.optString("sourceMarkdown"));
-        // The mantou source gives a total for the mixer variant only.
-        return recipe.optInt("id")!=2 && stated.find()?stated.group(1).replace(" минут"," мин").replace(" часов"," ч"):"";
+        int minutes=prefs.getInt("duration:"+recipe.optInt("id"),0);
+        if (minutes>0) return human(minutes*60L);
+        return recipe.optString("cookingTime","—");
     }
 
-    private void showHomeHero(FrameLayout slot,List<JSONObject> slides) {
-        slot.removeAllViews();
-        JSONObject featured=slides.get(homeSlide);
+    private void editRecipeTime(JSONObject recipe) {
+        String key="duration:"+recipe.optInt("id");
+        EditText value=new EditText(this);
+        value.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        value.setHint("Время приготовления, мин");
+        if (prefs.contains(key)) value.setText(String.valueOf(prefs.getInt(key,0)));
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Время приготовления").setView(value)
+                .setNegativeButton("Отмена",null).setPositiveButton("Сохранить",null).create();
+        dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(clicked->{
+            int minutes=durationMinutes(value);
+            if (minutes==0) return;
+            prefs.edit().putInt(key,minutes).apply();
+            dialog.dismiss();renderAtSameScroll();
+        }));
+        dialog.show();
+    }
+
+    private int durationMinutes(EditText value) {
+        try {
+            int minutes=Integer.parseInt(value.getText().toString().trim());
+            if (minutes>0 && minutes<=10080) return minutes;
+        } catch(NumberFormatException ignored){}
+        value.setError("Укажи время от 1 до 10 080 мин");
+        return 0;
+    }
+
+    private void showHomeHero(FrameLayout slot,JSONObject featured) {
         int width=homeWidth();
         int height=Math.max(152,Math.round(width/2.42f));
         FrameLayout hero=new FrameLayout(this);
@@ -881,13 +984,13 @@ public final class MainActivity extends Activity {
                 new int[]{0xe32d2417,0xb02d2417,0x1e2d2417,0x002d2417}));
         hero.addView(shade,new FrameLayout.LayoutParams(-1,-1));
         if (art.ready()) hero.addView(art.view("decor/daisies",dp(51)),
-                new FrameLayout.LayoutParams(dp(22),dp(49),Gravity.BOTTOM|Gravity.LEFT));
+                new FrameLayout.LayoutParams(dp(41),dp(65),Gravity.BOTTOM|Gravity.LEFT));
         LinearLayout copy=column();
         copy.setPadding(dp(18),dp(8),dp(2),dp(9));
         copy.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
         LinearLayout tag=horizontal();tag.setPadding(dp(6),dp(4),dp(7),dp(4));tag.setBackground(bg(PAPER,0));
         addIcon(tag,"star",0xffb8893e,13);
-        TextView tagLabel=homeText(homeSlide==0?"Рецепт дня":"Из кулинарной книги",11,false);
+        TextView tagLabel=homeText("Рецепт дня",11,false);
         tagLabel.setTextColor(DARK_ROSE);tagLabel.setPadding(dp(4),0,0,0);tag.addView(tagLabel);
         copy.addView(tag,new LinearLayout.LayoutParams(-2,-2));
         String name=homeRecipeTitle(featured);
@@ -901,8 +1004,8 @@ public final class MainActivity extends Activity {
         copy.addView(title,new LinearLayout.LayoutParams(-1,dp(height<175?53:70)));
         LinearLayout meta=horizontal();
         String time=knownRecipeTime(featured);
-        addIcon(meta,time.isEmpty()?"catalog":"clock",Color.WHITE,13);
-        TextView info=homeText(time.isEmpty()?featured.optString("category"):time,12,false);
+        addIcon(meta,"clock",Color.WHITE,13);
+        TextView info=homeText(time,12,false);
         info.setPadding(dp(4),0,0,0);info.setTextColor(Color.WHITE);
         info.setMaxLines(1);info.setEllipsize(TextUtils.TruncateAt.END);
         meta.addView(info,new LinearLayout.LayoutParams(0,-2,1));add(copy,meta,3);
@@ -911,20 +1014,6 @@ public final class MainActivity extends Activity {
         buttonPosition.topMargin=dp(6);
         copy.addView(cook,buttonPosition);
         hero.addView(copy,new FrameLayout.LayoutParams(Math.round(dp(width)*.57f),-1,Gravity.LEFT));
-        if (slides.size()>1) {
-            LinearLayout dots=horizontal();
-            for (int i=0;i<slides.size();i++) {
-                int index=i;
-                FrameLayout touch=new FrameLayout(this);
-                View dot=new View(this);
-                dot.setBackground(bg(i==homeSlide?Color.WHITE:0xffc8b7a6,0));
-                touch.addView(dot,new FrameLayout.LayoutParams(dp(6),dp(6),Gravity.CENTER));
-                click(touch,"Рецепт "+(i+1)+" из "+slides.size(),()->{homeSlide=index;showHomeHero(slot,slides);});
-                touch.setSelected(i==homeSlide);
-                dots.addView(touch,new LinearLayout.LayoutParams(dp(22),dp(32)));
-            }
-            hero.addView(dots,new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.RIGHT));
-        }
         slot.addView(hero,new FrameLayout.LayoutParams(-1,dp(height)));
     }
 
@@ -935,7 +1024,18 @@ public final class MainActivity extends Activity {
         TextView heading=homeText(label,17,true);
         heading.setPadding(dp(5),0,dp(3),0);
         row.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
-        if (ornament!=null && homeWidth()>=340) image(row,ornament,61,17);
+        if (ornament!=null && art.ready() && homeWidth()>=340) {
+            FrameLayout band=new FrameLayout(this);
+            band.addView(art.view(ornament,dp(180)),new FrameLayout.LayoutParams(dp(116),dp(47),Gravity.CENTER));
+            FrameLayout overlay=new FrameLayout(this);
+            overlay.addView(band,new FrameLayout.LayoutParams(-1,dp(34)));
+            overlay.addView(row,new FrameLayout.LayoutParams(-1,-2));
+            Button link=fieldButton(action,Color.TRANSPARENT,INK,0,onAction);
+            link.setTextSize(11);
+            row.addView(link,new LinearLayout.LayoutParams(-2,dp(34)));
+            add(target,overlay,3);
+            return;
+        }
         Button link=fieldButton(action,Color.TRANSPARENT,INK,0,onAction);
         link.setTextSize(11);
         row.addView(link,new LinearLayout.LayoutParams(-2,dp(34)));
@@ -974,6 +1074,7 @@ public final class MainActivity extends Activity {
             TextView stage=homeText("Шаг "+(position+1)+" из "+total+(stepTitle.isEmpty()?"":" · "+stepTitle),11,false);
             stage.setTextColor(MUTED);stage.setSingleLine();stage.setEllipsize(TextUtils.TruncateAt.END);
             add(copy,stage,4);
+            add(copy,subdued("◷  "+knownRecipeTime(recipe),11),3);
             FrameLayout track=new FrameLayout(this);
             track.setBackground(bg(0xffe6dfcc,0));
             View fill=new View(this);fill.setBackground(bg(OLIVE,0));
@@ -1007,8 +1108,8 @@ public final class MainActivity extends Activity {
         title.setMinLines(2);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);add(textPanel,title,0);
         String time=knownRecipeTime(recipe);
         LinearLayout detail=horizontal();
-        addIcon(detail,time.isEmpty()?"catalog":"clock",MUTED,12);
-        TextView label=homeText(time.isEmpty()?recipe.optString("category"):time,10,false);
+        addIcon(detail,"clock",MUTED,12);
+        TextView label=homeText(time,10,false);
         label.setSingleLine();label.setEllipsize(TextUtils.TruncateAt.END);label.setTextColor(MUTED);
         label.setPadding(dp(4),0,0,0);detail.addView(label,new LinearLayout.LayoutParams(0,-2,1));
         add(textPanel,detail,3);add(tile,textPanel,0);
@@ -1020,9 +1121,9 @@ public final class MainActivity extends Activity {
         FrameLayout card=new FrameLayout(this);
         card.setBackground(bg(PAPER,EDGE));card.setMinimumHeight(dp(65));card.setClipToOutline(true);
         if (art.ready()) {
-            ImageView branch=art.view(greens,dp(95));branch.setRotation(-58);
+            ImageView branch=art.view(greens,dp(95));branch.setRotation(-72);
             FrameLayout.LayoutParams leaves=new FrameLayout.LayoutParams(dp(87),dp(34),Gravity.RIGHT|Gravity.BOTTOM);
-            leaves.rightMargin=dp(49);
+            leaves.rightMargin=dp(37);
             card.addView(branch,leaves);
             ImageView artView=art.view(picture,dp(95));
             card.addView(artView,new FrameLayout.LayoutParams(dp(81),dp(51),Gravity.RIGHT|Gravity.BOTTOM));
@@ -1030,7 +1131,8 @@ public final class MainActivity extends Activity {
         LinearLayout label=horizontal();label.setGravity(Gravity.TOP);label.setPadding(dp(7),dp(8),dp(22),0);
         addIcon(label,icon,ROSE,19);
         LinearLayout copy=column();copy.setPadding(dp(5),0,0,0);
-        add(copy,homeText(title,15,true),0);add(copy,homeText(caption,11,false),2);
+        add(copy,homeText(title,15,true),0);
+        if (!caption.isEmpty()) add(copy,homeText(caption,11,false),2);
         label.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         card.addView(label,new FrameLayout.LayoutParams(-1,-2));
         FrameLayout.LayoutParams arrow=new FrameLayout.LayoutParams(dp(12),dp(12),Gravity.RIGHT|Gravity.TOP);
@@ -1474,6 +1576,8 @@ public final class MainActivity extends Activity {
         form.setBackgroundColor(PAPER);
         viewport.addView(form);
         EditText title=editorField(form,"Название",1);
+        EditText duration=editorField(form,"Время приготовления, мин",1);
+        duration.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         EditText ingredients=editorField(form,"Ингредиенты · «продукт — количество» с новой строки",3);
         EditText instructions=editorField(form,"Шаги приготовления · один шаг на строку",4);
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Мой рецепт").setView(viewport)
@@ -1483,6 +1587,8 @@ public final class MainActivity extends Activity {
             String method=instructions.getText().toString().trim();
             if (name.isEmpty()) {title.setError("Введите название");return;}
             if (method.isEmpty()) {instructions.setError("Добавьте шаг приготовления");return;}
+            int minutes=durationMinutes(duration);
+            if (minutes==0) return;
             int next=1000;
             for (int i=0;i<recipes.length();i++) next=Math.max(next,recipes.optJSONObject(i).optInt("id")+1);
             JSONArray products=new JSONArray(), steps=new JSONArray();
@@ -1505,7 +1611,7 @@ public final class MainActivity extends Activity {
                 JSONObject recipe=new JSONObject().put("id",next).put("title",name).put("category","Семейные рецепты")
                         .put("ingredients",products).put("groups",new JSONArray().put(new JSONObject()
                                 .put("title","Приготовление").put("steps",steps))).put("notes",new JSONArray())
-                        .put("sourceMarkdown",source.toString());
+                        .put("sourceMarkdown",source.toString()).put("cookingTime",human(minutes*60L));
                 JSONArray local=localArray("personalRecipes");local.put(recipe);
                 saveArray("personalRecipes",local);
                 prefs.edit().putBoolean("favorite:"+next,true).apply();

@@ -42,6 +42,14 @@ final class LineIcon extends View {
                 line(canvas, 2, 11, 12, 3, 22, 11, 21, 11, 21, 22, 15, 22, 15, 15, 9, 15, 9, 22, 3, 22, 3, 11);
                 paint.setStyle(Paint.Style.STROKE);
                 break;
+            case "calculator":
+                canvas.drawRoundRect(5, 2, 19, 22, 2, 2, paint);
+                line(canvas, 8, 7, 16, 7);
+                for (int y=11;y<=18;y+=3) {
+                    canvas.drawPoint(9,y,paint);
+                    canvas.drawPoint(15,y,paint);
+                }
+                break;
             case "filters":
                 line(canvas, 3, 6, 8, 6);
                 line(canvas, 12, 6, 21, 6);
