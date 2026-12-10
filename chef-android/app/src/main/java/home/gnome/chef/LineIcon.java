@@ -42,6 +42,12 @@ final class LineIcon extends View {
                 line(canvas, 2, 11, 12, 3, 22, 11, 21, 11, 21, 22, 15, 22, 15, 15, 9, 15, 9, 22, 3, 22, 3, 11);
                 paint.setStyle(Paint.Style.STROKE);
                 break;
+            case "sort":
+                line(canvas, 7, 21, 7, 4, 3, 8);
+                line(canvas, 7, 4, 11, 8);
+                line(canvas, 17, 3, 17, 20, 13, 16);
+                line(canvas, 17, 20, 21, 16);
+                break;
             case "leaf":
                 canvas.drawOval(5, 3, 12, 17, paint);
                 canvas.drawOval(12, 5, 19, 17, paint);
