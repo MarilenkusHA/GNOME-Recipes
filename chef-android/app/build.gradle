@@ -6,8 +6,8 @@ android {
         applicationId 'home.gnome.chef'
         minSdk 24
         targetSdk 35
-        versionCode 52
-        versionName '0.1.51-dev'
+        versionCode 53
+        versionName '0.1.52'
         manifestPlaceholders = [chefLabel: 'GNOME CHEF']
     }
     buildTypes {
@@ -15,7 +15,7 @@ android {
             initWith debug
             applicationIdSuffix '.review.home'
             versionNameSuffix '-review'
-            manifestPlaceholders = [chefLabel: 'GNOME CHEF · Главная']
+            manifestPlaceholders = [chefLabel: 'GNOME CHEF']
         }
     }
     compileOptions {

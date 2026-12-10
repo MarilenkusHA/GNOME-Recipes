@@ -100,6 +100,7 @@ public final class MainActivity extends Activity {
         if(getIntent().getBooleanExtra("openPlan",false))screen="plan";else openTimerIntent(getIntent());
         planRestoreReminders();
         render();
+        if(prefs.getBoolean("profile:nameConfigured",false))handler.postDelayed(()->ChefUpdates.check(this,false),2500);
         if(!prefs.getBoolean("profile:nameConfigured",false))body.post(()->{if(!isFinishing()&&!prefs.getBoolean("profile:nameConfigured",false))editLocalProfile(true);});
     }
     @Override protected void onResume(){
@@ -2969,6 +2970,7 @@ public final class MainActivity extends Activity {
         LinearLayout second=horizontal();weight(second,profileSetting("download","Офлайн-режим","Рецепты на устройстве","✓",null));
         weight(second,profileSetting("export","Экспорт","Рецепты и заметки в файл","",()->profileExport(notes)));add(settings,second,4);
         add(settings,profileSetting("family","Семейный аккаунт",familyCloud.hasSession()?prefs.getString("cloud:email","Подключён"):"Вход, регистрация и семейная книга","",this::accountMenu),5);
+        add(settings,profileSetting("download","Обновления приложения","Проверить новую версию","",()->ChefUpdates.check(this,true)),5);
         catalogDivider(body,"decor/divider_heart",largeLayout()?368:312,75,36,7);
     }
 
