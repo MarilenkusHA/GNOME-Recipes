@@ -1705,8 +1705,9 @@ public final class MainActivity extends Activity {
             weight(actions,outline("Сброс",()->{timers.remove(key);renderAtSameScroll();}));
             Runnable update=()-> {
                 long left=timers.remaining(key);
-                clock.setText(left==0?"Готово":fmt((left+999)/1000));
-                pause.setEnabled(left>0);pause.setText(timers.paused(key)?"Продолжить":"Пауза");
+                updateLabel(clock,left==0?"Готово":fmt((left+999)/1000));
+                pause.setEnabled(left>0);
+                updateLabel(pause,timers.paused(key)?"Продолжить":"Пауза");
             };
             clocks.add(update);update.run();
         }
@@ -1734,6 +1735,10 @@ public final class MainActivity extends Activity {
         String title=group.optString("title");
         if(id==2&&((variant==0&&group.optBoolean("alternative"))||(variant==1&&!group.optBoolean("alternative"))))return false;
         return !((id==3||id==4)&&((title.startsWith("Аэрогриль")&&variant==1)||(title.startsWith("Духовка")&&variant==0)));
+    }
+
+    private void updateLabel(TextView view,String value) {
+        if (!android.text.TextUtils.equals(view.getText(),value)) view.setText(value);
     }
 
     private String fmt(long seconds){return seconds>=3600?String.format(Locale.ROOT,"%02d:%02d:%02d",seconds/3600,(seconds/60)%60,seconds%60):String.format(Locale.ROOT,"%02d:%02d",seconds/60,seconds%60);}
@@ -1859,8 +1864,8 @@ public final class MainActivity extends Activity {
             weight(buttons,fieldButton("+1 мин",SAGE,INK,EDGE,()->timers.extend(key,60000)));
             add(c,row,0);add(c,buttons,4);
             Runnable tick=()->{
-                clock.setText(fmt((timers.remaining(key)+999)/1000));
-                pause.setText(timers.paused(key)?"Продолжить":"Пауза");
+                updateLabel(clock,fmt((timers.remaining(key)+999)/1000));
+                updateLabel(pause,timers.paused(key)?"Продолжить":"Пауза");
                 int remaining=timers.percent(key);
                 line.setProgress(remaining);ring.setPercent(remaining);
             };

@@ -14,7 +14,7 @@ OUTPUT = Path(sys.argv[1])
 
 
 def adb(*args, data=None):
-    return subprocess.run(["adb", *args], input=data, capture_output=True, check=True).stdout
+    return subprocess.run(["adb", *args], input=data, capture_output=True, check=True, timeout=30).stdout
 
 
 def screenshot(name):
@@ -25,6 +25,7 @@ def screenshot(name):
 def tap(label):
     for attempt in range(3):
         try:
+            adb("shell", "rm", "-f", "/sdcard/chef-view.xml")
             adb("shell", "uiautomator", "dump", "/sdcard/chef-view.xml")
             root = ET.fromstring(adb("exec-out", "cat", "/sdcard/chef-view.xml"))
             for node in root.iter("node"):
@@ -107,7 +108,7 @@ def capture(prefix, width, height):
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     tap("Уведомления и таймеры")
     screenshot(prefix + "-05-timers")
-    tap("Покупки")
+    adb("shell", "input", "tap", str(width * 3 // 4), str(height - 82))
     screenshot(prefix + "-06-shopping")
     tap("План")
     screenshot(prefix + "-07-plan")
