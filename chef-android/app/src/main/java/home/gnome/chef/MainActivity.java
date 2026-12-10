@@ -154,10 +154,12 @@ public final class MainActivity extends Activity {
         @Override public int getOpacity(){return android.graphics.PixelFormat.TRANSLUCENT;}
     }
     private View ingredientRow(String name,CheckBox c){
-        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(4),dp(3),dp(4),dp(3));row.setBackground(bg(PAPER,EDGE));
-        if(art.ready())row.addView(art.view(Art.ingredient(name),dp(58)),new LinearLayout.LayoutParams(dp(58),dp(58)));
-        row.addView(c,new LinearLayout.LayoutParams(0,-2,1));return row;
+        LinearLayout row=horizontal();row.setPadding(dp(3),dp(1),dp(3),dp(1));row.setBackground(bg(PAPER,EDGE));
+        int size=largeLayout()?38:34;
+        if(art.ready())row.addView(art.view(Art.ingredient(name),dp(size*2)),new LinearLayout.LayoutParams(dp(size),dp(size)));
+        row.addView(c,new LinearLayout.LayoutParams(0,-2,1));click(row,"Отметить "+name,()->c.setChecked(!c.isChecked()));return row;
     }
+
     private CheckBox check(String label,String key){CheckBox c=styledCheck(label);c.setChecked(prefs.getBoolean(key,false));c.setOnCheckedChangeListener((v,checked)->prefs.edit().putBoolean(key,checked).apply());return c;}
 
     // Shared parchment texture, cropped from the original step-art master.
@@ -3177,8 +3179,9 @@ public final class MainActivity extends Activity {
 
     private static String pantryKey(String value){return value.toLowerCase(Locale.ROOT).replace('ё','е').trim().replaceAll("\\s+"," ");}
     private void showPantry(){
-        pageTitle("Продукты дома",null,"functions/pantry");
-        add(body,text("Отметьте продукты. Подбор учитывает совпадение названий, но не проверяет количество, срок годности и взаимозаменяемость.",16,false),8);
+        LinearLayout heading=horizontal();image(heading,"functions/pantry",37,35);
+        TextView headingText=homeText("Продукты дома",largeLayout()?22:20,true);headingText.setPadding(dp(5),0,0,0);heading.addView(headingText,new LinearLayout.LayoutParams(0,-2,1));image(heading,"decor/olive",27,32);add(body,heading,3);
+        add(body,text("Отметьте продукты. Подбор учитывает совпадение названий, но не проверяет количество, срок годности и взаимозаменяемость.",largeLayout()?12:11,false),4);
         TreeMap<String,String> known=new TreeMap<>();
         for(int i=0;i<recipes.length();i++){
             JSONArray ingredients=recipes.optJSONObject(i).optJSONArray("ingredients");
@@ -3189,27 +3192,27 @@ public final class MainActivity extends Activity {
         }
         Set<String> selected=new HashSet<>(prefs.getStringSet("pantry",Collections.emptySet()));
         LinearLayout pantry=card(body);
-        TextView count=text("Выбрано продуктов: "+selected.size(),20,true);add(pantry,count,0);
-        EditText search=new EditText(this);search.setSingleLine(true);search.setHint("Найти продукт");search.setTextColor(INK);add(pantry,search,8);
-        LinearLayout grid=column();add(pantry,grid,6);
+        TextView count=homeText("Выбрано продуктов: "+selected.size(),largeLayout()?16:14,true);add(pantry,count,0);
+        EditText search=new EditText(this);search.setSingleLine(true);search.setHint("Найти продукт");search.setTextColor(INK);search.setTextSize(13);search.setBackground(bg(PAPER,EDGE));search.setPadding(dp(9),0,dp(9),0);LinearLayout.LayoutParams searchSlot=new LinearLayout.LayoutParams(-1,dp(38));searchSlot.topMargin=dp(5);pantry.addView(search,searchSlot);
+        LinearLayout grid=column();add(pantry,grid,4);
         Runnable populate=()->{
             grid.removeAllViews();String q=pantryKey(search.getText().toString());
             int cols=getResources().getConfiguration().screenWidthDp>=600?2:1;
             LinearLayout row=null;int n=0;
             for(Map.Entry<String,String> entry:known.entrySet()){
                 final String key=entry.getKey(),name=entry.getValue();if(!key.contains(q))continue;
-                if(n++%cols==0){row=new LinearLayout(this);row.setBaselineAligned(false);add(grid,row,5);}
-                CheckBox box=styledCheck(name);box.setChecked(selected.contains(key));
+                if(n++%cols==0){row=horizontal();row.setGravity(Gravity.TOP);add(grid,row,3);}
+                CheckBox box=styledCheck(name);box.setTextSize(largeLayout()?13:12);box.setIncludeFontPadding(false);box.setLineSpacing(0,1);box.setMinHeight(dp(42));box.setMinimumHeight(dp(42));box.setPadding(dp(1),dp(2),dp(2),dp(2));box.setCompoundDrawablePadding(dp(3));box.setChecked(selected.contains(key));
                 box.setOnCheckedChangeListener((v,checked)->{if(checked)selected.add(key);else selected.remove(key);prefs.edit().putStringSet("pantry",new HashSet<>(selected)).apply();count.setText("Выбрано продуктов: "+selected.size());});
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(2),0,dp(2),0);row.addView(ingredientRow(name,box),lp);
-                 
             }
+            if(row!=null&&n%cols!=0){for(int i=n%cols;i<cols;i++){View spacer=new View(this);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,1,1);lp.setMargins(dp(2),0,dp(2),0);row.addView(spacer,lp);}}
         };
         search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence v,int a,int c,int f){}public void onTextChanged(CharSequence v,int a,int b,int c){populate.run();}public void afterTextChanged(Editable e){}});
         populate.run();
-        add(pantry,button("Подобрать рецепты",()->{render();ScrollView sc=scroll;sc.post(()->{View v=body.findViewWithTag("pantryResults");if(v!=null){android.graphics.Rect rect=new android.graphics.Rect();v.getDrawingRect(rect);sc.offsetDescendantRectToMyCoords(v,rect);sc.smoothScrollTo(0,rect.top);}});}),10);
-        if(selected.isEmpty()){add(body,text("Пока ничего не отмечено.",18,false),16);return;}
-        add(body,button("Очистить список",()->{prefs.edit().remove("pantry").apply();render();}),8);
+        add(pantry,shoppingButton("Подобрать рецепты","search",true,()->{render();ScrollView sc=scroll;sc.post(()->{View v=body.findViewWithTag("pantryResults");if(v!=null){android.graphics.Rect rect=new android.graphics.Rect();v.getDrawingRect(rect);sc.offsetDescendantRectToMyCoords(v,rect);sc.smoothScrollTo(0,rect.top);}});}),10);
+        if(selected.isEmpty()){add(body,homeText("Пока ничего не отмечено.",13,false),8);return;}
+        add(body,shoppingButton("Очистить список","check",false,()->{prefs.edit().remove("pantry").apply();render();}),8);
         ArrayList<JSONObject> sorted=new ArrayList<>();
         HashMap<Integer,Double> scores=new HashMap<>();
         for(int i=0;i<recipes.length();i++){
@@ -3221,17 +3224,17 @@ public final class MainActivity extends Activity {
             if(matches>0){sorted.add(r);scores.put(r.optInt("id"),(double)matches/Math.max(1,required));}
         }
         sorted.sort((a,b)->Double.compare(scores.get(b.optInt("id")),scores.get(a.optInt("id"))));
-        TextView resultTitle=text("Подходящие идеи",23,true);resultTitle.setTag("pantryResults");add(body,resultTitle,18);ornament(body,"decor/divider_heart");
+        TextView resultTitle=homeText("Подходящие идеи",largeLayout()?20:17,true);resultTitle.setTag("pantryResults");add(body,resultTitle,10);ornament(body,"decor/divider_heart");
         for(JSONObject r:sorted){
-            LinearLayout c=card(body);dishPhoto(c,r,170);add(c,text(r.optString("title"),20,true),6);
+            LinearLayout c=card(body);dishPhoto(c,r,largeLayout()?125:108);add(c,homeText(r.optString("title"),largeLayout()?17:15,true),4);
             JSONArray ingredients=r.optJSONArray("ingredients");ArrayList<String> missing=new ArrayList<>();
             for(int i=0;i<ingredients.length();i++){
                 String name=ingredients.optJSONObject(i).optString("name");
                 if(!selected.contains(pantryKey(name))&&!name.toLowerCase(Locale.ROOT).contains("по желанию"))missing.add(name);
             }
-            add(c,text("Совпадение: "+Math.round(scores.get(r.optInt("id"))*100)+"%",16,false),6);
-            add(c,text(missing.isEmpty()?"Все обязательные названия отмечены. Проверьте количество.":"Не отмечены: "+android.text.TextUtils.join(", ",missing),16,false),6);
-            add(c,button("Открыть рецепт",()->{recipeId=r.optInt("id");navigate("recipe");}),8);
+            add(c,text("Совпадение: "+Math.round(scores.get(r.optInt("id"))*100)+"%",13,false),3);
+            add(c,text(missing.isEmpty()?"Все обязательные названия отмечены. Проверьте количество.":"Не отмечены: "+android.text.TextUtils.join(", ",missing),largeLayout()?13:12,false),4);
+            add(c,shoppingButton("Открыть рецепт","arrowRight",false,()->{recipeId=r.optInt("id");navigate("recipe");}),8);
         }
     }
 

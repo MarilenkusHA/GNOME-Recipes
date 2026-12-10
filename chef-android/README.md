@@ -71,3 +71,6 @@ Restore daisy and lavender art as a single layered composition. Rotate each stem
 
 ## Calculator redesign and night parchment (0.1.48)
 Calculator-only illustrated header, segmented tabs, recipe preview with actual time/difficulty and recipe picker, portion controls, retained editable coefficient and weight scaling, ingredient comparison rows with separate original/arrow/scaled columns, decorative divider and substitution detail cards. Shared week recipe picker supports single-selection calculator mode without adding menu entries; week multi-select preserved. Explicit dark tiled parchment via color matrix instead of relying on automatic bitmap darkening. Light theme unchanged. Unknown base portions remain unset until provided. Visual checks pending.
+
+## Compact pantry (0.1.49)
+Pantry-only typography, reduced product thumbnails (34/38 dp), 42 dp checkbox minimum with natural wrapping, tighter gutters and compact search/controls and suggestion cards. Keep phone one-column and tablet two-column layout, equal final row widths and persisted product selection. Other screens unchanged. Device visual review pending.
