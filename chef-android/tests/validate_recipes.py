@@ -69,6 +69,31 @@ class Recipes(unittest.TestCase):
             header = path.read_bytes()[:12]
             self.assertEqual(header[:4], b"RIFF")
             self.assertEqual(header[8:12], b"WEBP")
+    def test_ribs_hd_dimensions(self):
+        ribs = next(x for x in self.data["recipes"] if x["id"] == 10)
+        for group in ribs["groups"]:
+            for step in group["steps"]:
+                path = ROOT / step["image"]
+                b = path.read_bytes()
+                self.assertEqual(b[:4], b"RIFF", path)
+                self.assertEqual(b[8:12], b"WEBP", path)
+                tag = b[12:16]
+                if tag == b"VP8 ":
+                    self.assertEqual(b[23:26], b"\x9d\x01\x2a", path)
+                    w = int.from_bytes(b[26:28], "little") & 0x3fff
+                    h = int.from_bytes(b[28:30], "little") & 0x3fff
+                elif tag == b"VP8X":
+                    w = 1 + int.from_bytes(b[24:27], "little")
+                    h = 1 + int.from_bytes(b[27:30], "little")
+                elif tag == b"VP8L":
+                    bits = int.from_bytes(b[21:25], "little")
+                    w = 1 + (bits & 0x3fff)
+                    h = 1 + ((bits >> 14) & 0x3fff)
+                else:
+                    self.fail(f"Unknown WebP header: {path}")
+                self.assertGreaterEqual(w, 1200, path)
+                self.assertGreaterEqual(h, 600, path)
+                self.assertEqual(w, 2*h, path)
     def test_ingredient_compositions(self):
         directory = ROOT / "recipes/ingredients"
         self.assertTrue(directory.is_dir(), "Ingredient compositions must be published before building")
