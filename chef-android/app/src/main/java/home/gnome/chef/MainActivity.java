@@ -470,22 +470,30 @@ public final class MainActivity extends Activity {
 
     private void showCatalog() {
         EditText search=catalogSearch;
-        HorizontalScrollView filters=new HorizontalScrollView(this);
-        filters.setHorizontalScrollBarEnabled(false);
-        LinearLayout row=horizontal();
-        filters.addView(row,new FrameLayout.LayoutParams(-2,-2));
-        View selected=addCatalogFilter(row,"Все","",null);
+        List<View> filters=new ArrayList<>();
+        filters.add(catalogFilter("Все","",null));
         for (String[] tile:CATEGORY_TILES) {
             String category=tile.length==3?tile[2]:tile[0];
-            View filter=addCatalogFilter(row,tile[0],category,"categories/"+tile[1]);
-            if (filter.isSelected()) selected=filter;
+            filters.add(catalogFilter(tile[0],category,"categories/"+tile[1]));
         }
-        View current=selected;
-        add(body,filters,6);
-        filters.post(()-> {
-            if (current.getRight()>filters.getWidth())
-                filters.scrollTo(Math.max(0,current.getLeft()-dp(8)),0);
-        });
+        int available=dp(Math.min(840,getResources().getConfiguration().screenWidthDp)-18);
+        int height=dp(34), gap=dp(4);
+        LinearLayout row=null;
+        int occupied=0;
+        for (View filter:filters) {
+            filter.measure(View.MeasureSpec.makeMeasureSpec(available,View.MeasureSpec.AT_MOST),
+                    View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY));
+            int width=filter.getMeasuredWidth();
+            if (row==null || occupied+gap+width>available) {
+                row=horizontal();
+                add(body,row,4);
+                occupied=0;
+            }
+            LinearLayout.LayoutParams placement=new LinearLayout.LayoutParams(width,height);
+            placement.leftMargin=occupied==0?0:gap;
+            row.addView(filter,placement);
+            occupied+=placement.leftMargin+width;
+        }
         catalogDivider(body,"decor/divider_rose",250,65,36,9);
         LinearLayout tools=horizontal();
         TextView count=subdued("",13);
@@ -509,7 +517,7 @@ public final class MainActivity extends Activity {
         });
     }
 
-    private View addCatalogFilter(LinearLayout row,String title,String category,String picture) {
+    private View catalogFilter(String title,String category,String picture) {
         boolean selected=category.equals(categoryFilter)&&!fastFilter&&!favoritesOnly;
         LinearLayout filter=horizontal();
         filter.setPadding(dp(9),0,dp(9),0);
@@ -524,9 +532,6 @@ public final class MainActivity extends Activity {
         filter.addView(label,new LinearLayout.LayoutParams(-2,-2));
         filter.setSelected(selected);
         click(filter,title,()->showCategory(category,false));
-        LinearLayout.LayoutParams placement=new LinearLayout.LayoutParams(-2,dp(34));
-        placement.rightMargin=dp(5);
-        row.addView(filter,placement);
         return filter;
     }
 
