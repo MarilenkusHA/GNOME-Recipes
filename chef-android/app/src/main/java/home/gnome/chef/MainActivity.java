@@ -282,7 +282,7 @@ public final class MainActivity extends Activity {
         LinearLayout words=column();
         String title=screen.equals("catalog")?"Рецепты":screen.equals("profile")?"Профиль":"GNOME CHEF";
         String subtitle=screen.equals("catalog")?"Каталог":screen.equals("profile")?"Семейная книга":"Кулинарная книга";
-        TextView wordmark=text(title,home?26:largeLayout()?35:interior?20:25,true);
+        TextView wordmark=text(title,home?(largeLayout()?26:22):largeLayout()?35:interior?20:25,true);
         if (home) wordmark.setGravity(Gravity.CENTER);
         add(words,wordmark,0);
         TextView sub=subdued(home?"～ "+subtitle+" ～":subtitle,home?14:largeLayout()?17:13);
@@ -294,7 +294,7 @@ public final class MainActivity extends Activity {
         }
         add(words,sub,0);
         FrameLayout.LayoutParams labels=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);
-        labels.leftMargin=dp(home?(largeLayout()?126:104):interior?123:104); labels.rightMargin=dp(home?55:41); labels.topMargin=dp(home?16:interior?5:12);
+        labels.leftMargin=dp(home?(largeLayout()?106:101):interior?123:104); labels.rightMargin=dp(home?(largeLayout()?78:73):41); labels.topMargin=dp(home?16:interior?5:12);
         frame.addView(words,labels);
         FrameLayout.LayoutParams bell=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.RIGHT);
         FrameLayout bellButton=(FrameLayout)iconButton("bell","Уведомления и таймеры",INK,()->navigate("timers"));
