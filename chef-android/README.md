@@ -17,3 +17,6 @@ The shared screen background uses the bottom-right blank panel cropped from the 
 
 ## Recipe detail refinement (0.1.29)
 Recipe panels and outlined actions use transparent fills so the original shared parchment is visible through them; colored functional badges and the sage advice panel retain distinct fills. Ingredient artwork is one coherent illustration per stable recipe ID, stored in main at recipes/ingredients/NNN.webp and bundled at build time. Missing artwork expands the ingredient list instead of stacking unrelated ingredient icons. CI checks the complete artwork set once published. Recipe-specific ornamental dividers are enlarged; the catalog layout remains unchanged.
+
+## Recipe finishing pass (0.1.30)
+Approved six-point fix list: 1.5 dp recipe block borders, vertical centering of ingredient still life at existing size, ingredient font 13sp tablet / 12sp phone, 24dp minimum row height, paper/olive custom rounded checkboxes (no platform tint), 98×56dp advice sprig with dedicated clearance. No catalog, navigation, content, timer or artwork changes.
