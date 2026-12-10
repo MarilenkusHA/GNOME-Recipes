@@ -175,7 +175,7 @@ s=s.replace(old,'M372 148 L340 220 L372 203 L404 220 Z')
 s=s.replace(' 372 365)`',' 372 372)`')
 (tmp/'weather-page.js').write_text(s)
 p=(dest/'panel.js').read_text()
-p,n=re.subn(r'weather-page\.js\?v=[^\x22\x27]+','weather-page.js?v=5.2.0',p)
+p,n=re.subn(r'weather-page\.js\?v=[^\x22\x27]+','weather-page.js?v=5.2.1',p)
 assert n==1, 'Weather import differs; no files changed'
 (tmp/'panel.js').write_text(p)
 c=cfg.read_text()
