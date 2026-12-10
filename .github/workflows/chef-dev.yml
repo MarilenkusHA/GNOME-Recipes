@@ -19,6 +19,9 @@ jobs:
           if git cat-file -e FETCH_HEAD:recipes/images 2>/dev/null; then
             git archive FETCH_HEAD recipes/images | tar -x
           fi
+          if git cat-file -e FETCH_HEAD:recipes/ingredients 2>/dev/null; then
+            git archive FETCH_HEAD recipes/ingredients | tar -x
+          fi
       - name: Verify artwork archive
         run: python3 chef-android/tests/validate_art.py
       - name: Validate source recipe fidelity

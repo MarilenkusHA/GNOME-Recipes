@@ -125,6 +125,17 @@ final class LineIcon extends View {
                 line(canvas, 12, 1, 15, 8, 23, 9, 17, 14, 19, 22, 12, 18, 5, 22, 7, 14, 1, 9, 9, 8, 12, 1);
                 paint.setStyle(Paint.Style.STROKE);
                 break;
+            case "lightbulb": {
+                Path bulb=new Path();
+                bulb.moveTo(9,17);bulb.lineTo(9,15);
+                bulb.cubicTo(9,13,5,12,5,8);
+                bulb.cubicTo(5,0,19,0,19,8);
+                bulb.cubicTo(19,12,15,13,15,15);bulb.lineTo(15,17);
+                bulb.close();canvas.drawPath(bulb,paint);
+                line(canvas,9,20,15,20);line(canvas,11,22,13,22);
+                line(canvas,10,9,12,12,14,9);
+                break;
+            }
             case "sun":
                 canvas.drawCircle(12, 12, 4.5f, paint);
                 for (int angle=0;angle<360;angle+=45) {

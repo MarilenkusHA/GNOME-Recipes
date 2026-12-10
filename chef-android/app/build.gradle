@@ -6,8 +6,8 @@ android {
         applicationId 'home.gnome.chef'
         minSdk 24
         targetSdk 35
-        versionCode 29
-        versionName '0.1.28-dev'
+        versionCode 30
+        versionName '0.1.29-dev'
         manifestPlaceholders = [chefLabel: 'GNOME CHEF']
     }
     buildTypes {
@@ -92,3 +92,12 @@ def prepareRecipeStepArt = tasks.register('prepareRecipeStepArt', Sync) {
 }
 android.sourceSets.main.assets.srcDir(generatedStepArt)
 tasks.named('preBuild').configure { dependsOn prepareRecipeStepArt }
+
+// One coherent ingredient composition per recipe, published alongside source recipes.
+def generatedIngredientArt = layout.buildDirectory.dir('generated/chefIngredientArt/assets')
+def prepareRecipeIngredientArt = tasks.register('prepareRecipeIngredientArt', Sync) {
+    into generatedIngredientArt
+    from(rootProject.file('../recipes/ingredients')) { into 'art/recipe_ingredients'; include '*.webp' }
+}
+android.sourceSets.main.assets.srcDir(generatedIngredientArt)
+tasks.named('preBuild').configure { dependsOn prepareRecipeIngredientArt }

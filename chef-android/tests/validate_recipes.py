@@ -69,6 +69,16 @@ class Recipes(unittest.TestCase):
             header = path.read_bytes()[:12]
             self.assertEqual(header[:4], b"RIFF")
             self.assertEqual(header[8:12], b"WEBP")
+    def test_ingredient_compositions(self):
+        directory = ROOT / "recipes/ingredients"
+        if not directory.is_dir():
+            self.skipTest("Ingredient compositions have not been published yet")
+        for recipe in self.data["recipes"]:
+            path = directory / ("%03d.webp" % recipe["id"])
+            self.assertTrue(path.is_file(), path)
+            header = path.read_bytes()[:12]
+            self.assertEqual(header[:4], b"RIFF")
+            self.assertEqual(header[8:12], b"WEBP")
     def test_paper_texture(self):
         path = ROOT / "chef-android/app/src/main/assets/art/decor/paper_main.webp"
         header = path.read_bytes()[:12]

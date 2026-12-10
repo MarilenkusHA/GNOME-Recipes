@@ -14,3 +14,6 @@ Root data.json is the canonical recipe record. It contains stepGroups (stable st
 
 ## Paper theme and rib illustrations (0.1.28)
 The shared screen background uses the bottom-right blank panel cropped from the generated rib step-art sheet (320 × 320 WebP, mirrored tiles, cached). The existing solid light cards and controls retain their colors and geometry. All ten rib/rice illustrations are linked by stable step IDs in canonical data.json; CI imports the artwork from main into the offline APK. The other recipes still lack dedicated step artwork. Runtime live sync remains unimplemented.
+
+## Recipe detail refinement (0.1.29)
+Recipe panels and outlined actions use transparent fills so the original shared parchment is visible through them; colored functional badges and the sage advice panel retain distinct fills. Ingredient artwork is one coherent illustration per stable recipe ID, stored in main at recipes/ingredients/NNN.webp and bundled at build time. Missing artwork expands the ingredient list instead of stacking unrelated ingredient icons. CI checks the complete artwork set once published. Recipe-specific ornamental dividers are enlarged; the catalog layout remains unchanged.
