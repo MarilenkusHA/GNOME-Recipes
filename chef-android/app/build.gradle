@@ -6,8 +6,8 @@ android {
         applicationId 'home.gnome.chef'
         minSdk 24
         targetSdk 35
-        versionCode 31
-        versionName '0.1.30-dev'
+        versionCode 32
+        versionName '0.1.31-dev'
         manifestPlaceholders = [chefLabel: 'GNOME CHEF']
     }
     buildTypes {

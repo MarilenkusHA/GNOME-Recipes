@@ -20,3 +20,6 @@ Recipe panels and outlined actions use transparent fills so the original shared 
 
 ## Recipe finishing pass (0.1.30)
 Approved six-point fix list: 1.5 dp recipe block borders, vertical centering of ingredient still life at existing size, ingredient font 13sp tablet / 12sp phone, 24dp minimum row height, paper/olive custom rounded checkboxes (no platform tint), 98×56dp advice sprig with dedicated clearance. No catalog, navigation, content, timer or artwork changes.
+
+## Recipe finishing pass (0.1.31)
+Advice sprig painted directly into the sage background at 25% opacity, with no separate view or reserved bottom area. Ingredient text 12sp tablet / 11sp phone, group labels 12sp. Actual measured row width allocates quantities at natural width where possible, removes the 109dp cap, and shrinks dotted leader first to 12dp (plus 8dp text padding). All other screens and approved assets unchanged.

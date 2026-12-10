@@ -804,6 +804,37 @@ public final class MainActivity extends Activity {
         @Override public int getOpacity(){return android.graphics.PixelFormat.TRANSLUCENT;}
     }
 
+    // Allocate from the actual measured row, not a fixed screen/quantity-width estimate.
+    // Quantities receive their natural width whenever possible. The dotted leader
+    // consumes only spare space, with 12dp of dots and 4dp padding on either side.
+    private final class IngredientRow extends LinearLayout {
+        IngredientRow() {
+            super(MainActivity.this);
+            setOrientation(HORIZONTAL);setGravity(Gravity.CENTER_VERTICAL);setBaselineAligned(false);
+        }
+        private int naturalWidth(TextView text) {
+            return (int)Math.ceil(android.text.Layout.getDesiredWidth(text.getText(),text.getPaint()))
+                    +text.getCompoundPaddingLeft()+text.getCompoundPaddingRight()+1;
+        }
+        @Override protected void onMeasure(int widthSpec,int heightSpec) {
+            if(getChildCount()==4 && MeasureSpec.getMode(widthSpec)!=MeasureSpec.UNSPECIFIED) {
+                TextView product=(TextView)getChildAt(1),quantity=(TextView)getChildAt(3);
+                int budget=Math.max(0,MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight()
+                        -getChildAt(0).getLayoutParams().width);
+                int gap=Math.min(dp(12),budget);
+                int available=budget-gap;
+                int nameWanted=naturalWidth(product),quantityWanted=naturalWidth(quantity);
+                int nameMin=Math.min(nameWanted,Math.min(dp(64),available/3));
+                int quantityWidth=Math.min(quantityWanted,Math.max(0,available-nameMin));
+                int nameWidth=Math.min(nameWanted,Math.max(0,available-quantityWidth));
+                getChildAt(1).getLayoutParams().width=nameWidth;
+                getChildAt(2).getLayoutParams().width=budget-nameWidth-quantityWidth;
+                getChildAt(3).getLayoutParams().width=quantityWidth;
+            }
+            super.onMeasure(widthSpec,heightSpec);
+        }
+    }
+
     private View ingredientLeader() {
         return new View(this){
             final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -823,18 +854,17 @@ public final class MainActivity extends Activity {
         LinearLayout rows=column();list.addView(rows,new LinearLayout.LayoutParams(0,-2,1));
         int width=Math.min(840,getResources().getConfiguration().screenWidthDp)-36;
         int artwork=art.exists(recipeIngredientArtwork(recipe))&&width>=360?Math.min(170,Math.round(width*.26f)):0;
-        int labelWidth=Math.max(82,width-artwork-28-109-16);
         double factor=Quantity.parse(prefs.getString("appliedFactor:"+recipeId,"1"));
         String group="";
         for(int i=0;i<items.length();i++) {
             JSONObject item=items.optJSONObject(i);if(item==null)continue;
             String next=item.optString("group");
             if(!group.equals(next)){group=next;if(!group.isEmpty()&&!group.equalsIgnoreCase("Ингредиенты"))
-                add(rows,homeText(group.replaceFirst("(?i)^Ингредиенты для ","Для "),13,true),3);}
+                add(rows,homeText(group.replaceFirst("(?i)^Ингредиенты для ","Для "),12,true),3);}
             String name=item.optString("name"),original=item.optString("quantity");
             String scaled=factor==1?null:Quantity.scale(original,factor),amount=scaled==null?original:scaled;
             String key="ingredient:"+recipeId+":"+i;
-            LinearLayout row=horizontal();row.setMinimumHeight(dp(24));
+            LinearLayout row=new IngredientRow();row.setMinimumHeight(dp(24));
             CheckBox checked=new CheckBox(this);
             checked.setButtonTintList(null);
             checked.setButtonDrawable(new RecipeCheckDrawable());
@@ -844,12 +874,12 @@ public final class MainActivity extends Activity {
             checked.setContentDescription(name);checked.setChecked(prefs.getBoolean(key,false));
             checked.setOnCheckedChangeListener((v,state)->prefs.edit().putBoolean(key,state).apply());
             row.addView(checked,new LinearLayout.LayoutParams(dp(28),dp(24)));
-            TextView product=homeText(name,largeLayout()?13:12,false);product.setMaxWidth(dp(labelWidth));
+            TextView product=homeText(name,largeLayout()?12:11,false);
             product.setPadding(0,0,dp(4),0);product.setOnClickListener(v->checked.setChecked(!checked.isChecked()));
             row.addView(product,new LinearLayout.LayoutParams(-2,-2));
-            row.addView(ingredientLeader(),new LinearLayout.LayoutParams(0,dp(14),1));
-            TextView quantity=homeText(amount,largeLayout()?13:12,false);quantity.setGravity(Gravity.END);
-            quantity.setPadding(dp(4),0,0,0);quantity.setMaxWidth(dp(109));
+            row.addView(ingredientLeader(),new LinearLayout.LayoutParams(dp(12),dp(14)));
+            TextView quantity=homeText(amount,largeLayout()?12:11,false);quantity.setGravity(Gravity.END);
+            quantity.setPadding(dp(4),0,0,0);
             row.addView(quantity,new LinearLayout.LayoutParams(-2,-2));add(rows,row,0);
         }
         if(artwork>0)list.addView(recipeIngredientScene(recipe,artwork));
@@ -957,6 +987,37 @@ public final class MainActivity extends Activity {
         row.addView(words,new LinearLayout.LayoutParams(0,-2,1));return row;
     }
 
+    private GradientDrawable recipeAdviceBackground() {
+        // Paint the branch into the background itself: no child view, no reserved
+        // bottom row, no impact on the advice text measurement.
+        final android.graphics.drawable.Drawable sprig=art.exists("decor/olive")
+                ?art.view("decor/olive",dp(152)).getDrawable():null;
+        if(sprig!=null)sprig.setAlpha(64);
+        GradientDrawable background=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xffecebd3,0xffdedfbb}) {
+            @Override public void draw(android.graphics.Canvas canvas) {
+                super.draw(canvas);
+                if(sprig==null)return;
+                android.graphics.Rect bounds=getBounds();
+                int w=Math.min(dp(98),bounds.width()),h=Math.min(dp(56),bounds.height());
+                if(w<=0||h<=0)return;
+                int iw=Math.max(1,sprig.getIntrinsicWidth()),ih=Math.max(1,sprig.getIntrinsicHeight());
+                float scale=Math.min((float)w/iw,(float)h/ih);
+                int sw=Math.max(1,Math.round(iw*scale)),sh=Math.max(1,Math.round(ih*scale));
+                int x=bounds.right-dp(6)-sw,y=bounds.bottom-dp(3)-sh;
+                int save=canvas.save();
+                android.graphics.Path clip=new android.graphics.Path();
+                clip.addRoundRect(new android.graphics.RectF(bounds),dp(18),dp(18),android.graphics.Path.Direction.CW);
+                canvas.clipPath(clip);
+                sprig.setBounds(x,y,x+sw,y+sh);
+                canvas.rotate(-24,x+sw/2f,y+sh/2f);
+                sprig.draw(canvas);
+                canvas.restoreToCount(save);
+            }
+        };
+        background.setCornerRadius(dp(18));return background;
+    }
+
     private void recipeAdvice(JSONObject recipe) {
         String advice=recipe.optString("recipeTip","").trim();
         if(!advice.isEmpty()){
@@ -966,22 +1027,13 @@ public final class MainActivity extends Activity {
             LinearLayout copy=column();copy.setPadding(dp(5),0,0,0);
             recipeSectionHeading(copy,"Заметки Гнома","leaf",null);
             FrameLayout noteFrame=new FrameLayout(this);
-            GradientDrawable noteBackground=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[]{0xffecebd3,0xffdedfbb});
-            noteBackground.setCornerRadius(dp(18));noteFrame.setBackground(noteBackground);
+            noteFrame.setBackground(recipeAdviceBackground());
             LinearLayout note=horizontal();note.setGravity(Gravity.TOP);
-            note.setPadding(dp(9),dp(9),dp(10),dp(art.ready()?64:9));
+            note.setPadding(dp(9),dp(9),dp(10),dp(9));
             addIcon(note,"lightbulb",0xffb58b3e,22);
             TextView text=homeText(advice,largeLayout()?16:14,false);text.setTypeface(Typeface.create("serif",Typeface.ITALIC));text.setPadding(dp(6),0,0,0);
             note.addView(text,new LinearLayout.LayoutParams(0,-2,1));
             noteFrame.addView(note,new FrameLayout.LayoutParams(-1,-2));
-            if(art.ready()){
-                ImageView sprig=art.view("decor/olive",dp(152));
-                sprig.setRotation(-24);
-                FrameLayout.LayoutParams twig=new FrameLayout.LayoutParams(dp(98),dp(56),Gravity.BOTTOM|Gravity.RIGHT);
-                twig.rightMargin=dp(9);twig.bottomMargin=dp(7);
-                noteFrame.addView(sprig,twig);
-            }
             add(copy,noteFrame,5);
             row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));add(panel,row,0);
         }
