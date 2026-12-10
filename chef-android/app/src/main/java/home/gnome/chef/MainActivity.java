@@ -258,13 +258,15 @@ public final class MainActivity extends Activity {
         boolean titleOnly=Arrays.asList("catalog","profile").contains(screen);
         boolean scene=!interior;
         boolean home=screen.equals("home");
+        boolean catalog=screen.equals("catalog");
         int height=home?(largeLayout()?172:155):scene?(largeLayout()?128:105):68;
+        if (catalog) height=largeLayout()?104:94;
         FrameLayout frame=new FrameLayout(this);
         frame.setMinimumHeight(dp(height));
         if (art.ready()) {
             ImageView cottage=art.view("decor/cottage",dp(250));
             int width=largeLayout()?242:(scene?175:107);
-            FrameLayout.LayoutParams cottagePosition=new FrameLayout.LayoutParams(dp(home?(largeLayout()?195:155):width),dp(home?(largeLayout()?91:72):scene?80:47),Gravity.BOTTOM|Gravity.RIGHT);
+            FrameLayout.LayoutParams cottagePosition=new FrameLayout.LayoutParams(dp(home?(largeLayout()?195:155):catalog?(largeLayout()?185:113):width),dp(home?(largeLayout()?91:72):catalog?65:scene?80:47),Gravity.BOTTOM|Gravity.RIGHT);
             if (home) cottagePosition.bottomMargin=dp(21);
             frame.setClipChildren(false);
             if (home) cottage.setScaleType(ImageView.ScaleType.FIT_END);
@@ -283,10 +285,10 @@ public final class MainActivity extends Activity {
         String title=screen.equals("catalog")?"Рецепты":screen.equals("profile")?"Профиль":"GNOME CHEF";
         String subtitle=screen.equals("catalog")?"Каталог":screen.equals("profile")?"Семейная книга":"Кулинарная книга";
         TextView wordmark=text(title,home?(largeLayout()?26:22):largeLayout()?35:interior?20:25,true);
-        if (home) wordmark.setGravity(Gravity.CENTER);
+        if (home||catalog) wordmark.setGravity(Gravity.CENTER);
         add(words,wordmark,0);
-        TextView sub=subdued(home?"～ "+subtitle+" ～":subtitle,home?14:largeLayout()?17:13);
-        if (home) {
+        TextView sub=subdued(home||catalog?"— "+subtitle+" —":subtitle,home||catalog?14:largeLayout()?17:13);
+        if (home||catalog) {
             words.setGravity(Gravity.CENTER_HORIZONTAL);
             sub.setGravity(Gravity.CENTER);
             sub.setTypeface(Typeface.create("serif",Typeface.NORMAL));
@@ -294,7 +296,7 @@ public final class MainActivity extends Activity {
         }
         add(words,sub,0);
         FrameLayout.LayoutParams labels=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);
-        labels.leftMargin=dp(home?(largeLayout()?106:101):interior?123:104); labels.rightMargin=dp(home?(largeLayout()?78:73):41); labels.topMargin=dp(home?16:interior?5:12);
+        labels.leftMargin=dp(home?(largeLayout()?106:101):interior?123:104); labels.rightMargin=dp(home?(largeLayout()?78:73):catalog?104:41); labels.topMargin=dp(home?16:interior?5:12);
         frame.addView(words,labels);
         if (interior) frame.addView(iconButton("back","Назад",INK,this::onBackPressed),
                 new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.LEFT));
@@ -346,7 +348,10 @@ public final class MainActivity extends Activity {
             caption.setGravity(Gravity.CENTER);caption.setTextColor(color);
             add(item,caption,1);
             item.setSelected(current);
-            click(item,label,()->{favoritesOnly=false;navigate(page);});
+            click(item,label,()->{
+                if (page.equals("catalog")) showCategory("",false);
+                else {favoritesOnly=false;navigate(page);}
+            });
             LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,1);
             if (home) slot.setMargins(dp(3),0,dp(3),0);
             nav.addView(item,slot);
@@ -400,6 +405,9 @@ public final class MainActivity extends Activity {
                     new LinearLayout.LayoutParams(dp(36),dp(38)));
             search.setMinimumHeight(dp(39));
         }
+        if (editable && screen.equals("catalog"))
+            row.addView(iconButton("filters","Фильтры рецептов",INK,this::homeFilters),
+                    new LinearLayout.LayoutParams(dp(36),dp(40)));
         if (header==null) add(body,row,8);
         else header.addView(row,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
         return search;
@@ -456,27 +464,32 @@ public final class MainActivity extends Activity {
         EditText search=searchField(query,"Найти рецепт, ингредиент или блюдо…",true,null);
         String[] categories={"","Быстро","Выпечка","Основные блюда","Аэрогриль","Хлебопечка","Паста и лапша"};
         String[] names={"Все","Быстро","Выпечка","Основные блюда","Аэрогриль","Хлебопечка","Паста"};
+        String[] icons={"leaf","bolt","pastry","pot","oven","bread","pasta"};
         for (int start=0;start<categories.length;start+=4) {
             LinearLayout row=horizontal();
             for (int index=start;index<Math.min(start+4,categories.length);index++) {
                 String category=categories[index];
                 boolean quick=index==1;
                 boolean active=quick?fastFilter:!fastFilter&&category.equals(categoryFilter)&&!favoritesOnly;
-                weight(row,fieldButton(names[index],active?OLIVE:PAPER,active?Color.WHITE:INK,active?0:EDGE,
-                        ()->showCategory(quick?"":category,quick)));
+                weight(row,catalogChip(names[index],icons[index],active,()->showCategory(quick?"":category,quick)));
             }
             add(body,row,5);
         }
-        ornament(body,"decor/divider_rose");
+        FrameLayout band=new FrameLayout(this);
+        if (art.ready()) band.addView(art.view("decor/divider_rose",dp(340)),
+                new FrameLayout.LayoutParams(dp(192),dp(50),Gravity.CENTER));
+        body.addView(band,new LinearLayout.LayoutParams(-1,dp(28)));
         LinearLayout tools=horizontal();
         TextView count=subdued("",13);
         tools.addView(count,new LinearLayout.LayoutParams(0,-2,1));
         Button saved=fieldButton(favoritesOnly?"Все":"Избранное",favoritesOnly?BLUSH:PAPER,INK,EDGE,
                 ()->{favoritesOnly=!favoritesOnly;render();});
         tools.addView(saved,new LinearLayout.LayoutParams(-2,-2));
-        Button sort=fieldButton(alphabetical?"По названию":"Порядок книги",PAPER,INK,EDGE,()->{
-            alphabetical=!alphabetical;render();
-        });
+        Button sort=fieldButton(alphabetical?"По названию ⌄":"Порядок книги ⌄",PAPER,INK,OLIVE,()->
+                new AlertDialog.Builder(this).setTitle("Сортировка").setSingleChoiceItems(
+                        new String[]{"Порядок книги","По названию"},alphabetical?1:0,(dialog,index)->{
+                            alphabetical=index==1;dialog.dismiss();render();
+                        }).show());
         tools.addView(sort,new LinearLayout.LayoutParams(-2,-2));
         add(body,tools,1);
         LinearLayout list=column();add(body,list,3);
@@ -486,6 +499,27 @@ public final class MainActivity extends Activity {
             public void onTextChanged(CharSequence s,int a,int b,int c){query=s.toString();populate(list,count);}
             public void afterTextChanged(Editable e){}
         });
+    }
+
+    private View catalogChip(String title,String icon,boolean selected,Runnable action) {
+        LinearLayout chip=horizontal();
+        chip.setGravity(Gravity.CENTER);
+        chip.setPadding(dp(4),dp(4),dp(4),dp(4));
+        chip.setBackground(bg(selected?OLIVE:0xfff8ecdf,selected?0:EDGE));
+        int tint=selected?Color.WHITE:DARK_ROSE;
+        addIcon(chip,icon,tint,16);
+        TextView label=homeText(title,12,false);
+        label.setGravity(Gravity.CENTER);
+        label.setTextColor(selected?Color.WHITE:INK);
+        label.setPadding(dp(4),0,0,0);
+        label.setMaxLines(2);
+        label.setMinLines(2);
+        label.setEllipsize(TextUtils.TruncateAt.END);
+        chip.addView(label,new LinearLayout.LayoutParams(-2,-2));
+        chip.setMinimumHeight(dp(43));
+        chip.setSelected(selected);
+        click(chip,title,action);
+        return chip;
     }
 
     private void populate(LinearLayout list,TextView count) {
@@ -505,7 +539,7 @@ public final class MainActivity extends Activity {
         count.setText("Найдено: "+matches.size());
         if (matches.isEmpty()) add(list,text("Ничего не найдено",17,false),16);
         else dishGrid(list,matches);
-        ornament(list,"decor/divider_heart");
+        homeDivider(list,false);
     }
 
     private void showRecipe(JSONObject recipe) {
@@ -687,27 +721,49 @@ public final class MainActivity extends Activity {
         tile.setBackground(bg(PAPER,EDGE));
         tile.setClipToOutline(true);
         FrameLayout cover=new FrameLayout(this);
-        int height=largeLayout()?155:compact?78:106;
+        int height=compact?(largeLayout()?155:78):Math.round(
+                (Math.min(840,getResources().getConfiguration().screenWidthDp)-30)/3.52f);
         cover.addView(photo(recipe,height),new FrameLayout.LayoutParams(-1,dp(height)));
         if (!compact) {
-            TextView category=pill(recipe.optString("category"),PAPER);
+            LinearLayout category=horizontal();
+            category.setPadding(dp(7),dp(4),dp(7),dp(4));
+            category.setBackground(bg(PAPER,0));
+            String categoryName=recipe.optString("category");
+            String categoryIcon=categoryName.equals("Основные блюда")?"pot":categoryName.equals("Хлебопечка")?"bread":
+                    categoryName.equals("Паста и лапша")?"pasta":categoryName.equals("Аэрогриль")?"oven":"pastry";
+            addIcon(category,categoryIcon,DARK_ROSE,13);
+            TextView categoryLabel=homeText(categoryName,11,false);
+            categoryLabel.setPadding(dp(4),0,0,0);
+            categoryLabel.setSingleLine();categoryLabel.setEllipsize(TextUtils.TruncateAt.END);
+            category.addView(categoryLabel,new LinearLayout.LayoutParams(-2,-2));
             FrameLayout.LayoutParams tag=new FrameLayout.LayoutParams(-2,-2,Gravity.LEFT|Gravity.TOP);
             tag.setMargins(dp(5),dp(6),dp(45),0);
             cover.addView(category,tag);
         }
-        favorite(cover,recipe.optInt("id"),Color.WHITE);
+        favorite(cover,recipe.optInt("id"),Color.WHITE,!compact);
         add(tile,cover,0);
         LinearLayout caption=column();
         caption.setPadding(dp(7),dp(4),dp(7),dp(7));
-        TextView title=text(compact?shortTitle(recipe):recipe.optString("title"),compact?15:17,true);
-        if (!compact) title.setMinLines(2);
+        TextView title=compact?text(shortTitle(recipe),15,true):homeText(homeRecipeTitle(recipe),largeLayout()?17:15,true);
+        if (!compact) {
+            title.setLines(2);
+            title.setEllipsize(TextUtils.TruncateAt.END);
+        }
         add(caption,title,0);
         if (!compact) {
             LinearLayout detail=horizontal();
             String description=equipment(recipe);
-            TextView line=subdued(description.isEmpty()?recipe.optString("category"):description,12);
-            detail.addView(line,new LinearLayout.LayoutParams(0,-2,1));
-            image(detail,recipe.optInt("id")%2==0?"decor/lavender":"decor/olive",22,28);
+            addIcon(detail,"clock",MUTED,13);
+            TextView duration=homeText(knownRecipeTime(recipe),11,false);
+            duration.setTextColor(MUTED);
+            duration.setPadding(dp(3),0,dp(5),0);
+            duration.setMaxLines(1);
+            detail.addView(duration,new LinearLayout.LayoutParams(-2,-2));
+            TextView method=pill(description.isEmpty()?recipe.optString("category"):description,SAGE);
+            method.setSingleLine();
+            method.setEllipsize(TextUtils.TruncateAt.END);
+            detail.addView(method,new LinearLayout.LayoutParams(0,-2,1));
+            image(detail,recipe.optInt("id")%2==0?"decor/lavender":"decor/olive",19,25);
             add(caption,detail,1);
         }
         add(tile,caption,0);
@@ -727,7 +783,7 @@ public final class MainActivity extends Activity {
         }
     }
     private void dishGrid(LinearLayout parent,List<JSONObject> items){
-        int cols=getResources().getConfiguration().screenWidthDp>=720?3:2;
+        int cols=2;
         for(int i=0;i<items.size();i+=cols){LinearLayout row=horizontal();row.setGravity(Gravity.TOP);for(int j=0;j<cols;j++){
             if(i+j<items.size())weight(row,recipeTile(items.get(i+j)));else weight(row,new View(this));
         }add(parent,row,9);}

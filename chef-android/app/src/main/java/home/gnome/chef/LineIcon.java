@@ -42,6 +42,38 @@ final class LineIcon extends View {
                 line(canvas, 2, 11, 12, 3, 22, 11, 21, 11, 21, 22, 15, 22, 15, 15, 9, 15, 9, 22, 3, 22, 3, 11);
                 paint.setStyle(Paint.Style.STROKE);
                 break;
+            case "leaf":
+                canvas.drawOval(5, 3, 12, 17, paint);
+                canvas.drawOval(12, 5, 19, 17, paint);
+                line(canvas, 12, 22, 12, 12, 8, 8);
+                line(canvas, 12, 14, 16, 10);
+                break;
+            case "bolt":
+                line(canvas, 14, 2, 5, 14, 11, 14, 9, 22, 19, 10, 13, 10, 14, 2);
+                break;
+            case "pastry":
+                canvas.drawArc(4, 3, 20, 15, 180, 180, false, paint);
+                line(canvas, 4, 10, 20, 10, 17, 21, 7, 21, 4, 10);
+                line(canvas, 10, 13, 11, 18);
+                line(canvas, 14, 13, 13, 18);
+                break;
+            case "oven":
+                canvas.drawRoundRect(3, 3, 21, 22, 3, 3, paint);
+                canvas.drawRoundRect(6, 10, 18, 19, 1, 1, paint);
+                line(canvas, 7, 7, 9, 7);
+                line(canvas, 15, 7, 17, 7);
+                break;
+            case "bread":
+                canvas.drawRoundRect(3, 6, 21, 20, 4, 4, paint);
+                line(canvas, 8, 11, 10, 8);
+                line(canvas, 13, 11, 15, 8);
+                break;
+            case "pasta":
+                canvas.drawArc(3, 6, 21, 21, 0, 180, false, paint);
+                line(canvas, 2, 14, 22, 14);
+                canvas.drawArc(5, 4, 14, 14, 195, 160, false, paint);
+                canvas.drawArc(10, 7, 20, 16, 200, 125, false, paint);
+                break;
             case "calculator":
                 canvas.drawRoundRect(5, 2, 19, 22, 2, 2, paint);
                 line(canvas, 8, 7, 16, 7);
