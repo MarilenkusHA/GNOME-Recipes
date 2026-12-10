@@ -77,3 +77,6 @@ Pantry-only typography, reduced product thumbnails (34/38 dp), 42 dp checkbox mi
 
 ## Family groundwork (0.1.50)
 Local editable profile name, first-run prompt, dynamic greeting and monogram. Existing local preferences are retained; no implicit cloud upload or account binding. Backend migration and isolation test in supabase/; deployment and signing prerequisites documented in FAMILY_DEPLOYMENT.md. No live cloud service or automatic update claimed until configured and tested.
+
+## Family account pilot (0.1.51)
+HTTPS Supabase auth with public publishable key only, email/password login and signup, email OTP confirmation/recovery, AES-GCM Android Keystore protected session, explicit single-account device binding, family creation/email-bound invites/join, shared recipe viewing and explicit personal backup creation. No automatic upload, no account switching, no backup restore yet. OTP templates must be configured; two-device and server isolation tests pending. UI intentionally minimal for family pilot.

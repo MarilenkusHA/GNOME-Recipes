@@ -73,6 +73,7 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         prefs=getSharedPreferences("chef",MODE_PRIVATE);
+        familyCloud=new FamilyCloud(this,prefs);
         boolean dark=prefs.getBoolean("profile:dark",false);
         if(dark&&Build.VERSION.SDK_INT>=29){
             getWindow().getDecorView().setForceDarkAllowed(true);
@@ -2756,6 +2757,113 @@ public final class MainActivity extends Activity {
         toggle.setThumbTintList(android.content.res.ColorStateList.valueOf(0xfffffcf4));toggle.setTrackTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{OLIVE,0xffc7bca2}));
         if(enabled)toggle.setOnCheckedChangeListener((v,value)->action.accept(value));tile.addView(toggle,new LinearLayout.LayoutParams(-2,-2));return tile;
     }
+    private FamilyCloud familyCloud;
+    private boolean cloudBusy;
+    private interface CloudWork{Object run()throws Exception;}
+    private interface CloudResult{void run(Object result);}
+    private void cloudTask(CloudWork work,CloudResult done){
+        if(cloudBusy)return;cloudBusy=true;
+        ProgressDialog wait=new ProgressDialog(this);wait.setMessage("Связь с семейной книгой…");wait.setCancelable(false);wait.show();
+        new Thread(()->{
+            Object result=null;Exception failure=null;
+            try{result=work.run();}catch(Exception e){failure=e;}
+            final Object value=result;final Exception error=failure;
+            handler.post(()->{cloudBusy=false;if(isFinishing()||isDestroyed())return;wait.dismiss();
+                if(error!=null){String msg=error instanceof java.net.SocketTimeoutException?"Сервер не ответил. Проверьте интернет.":error instanceof java.net.UnknownHostException?"Нет связи с сервером. Проверьте интернет.":error instanceof IllegalArgumentException?"Проверьте введённые данные.":error instanceof java.io.IOException?error.getMessage():"Не удалось выполнить операцию. Попробуйте снова.";
+                    new AlertDialog.Builder(this).setTitle("GNOME CHEF").setMessage(msg).setPositiveButton("Закрыть",null).show();return;}
+                done.run(value);
+            });
+        }).start();
+    }
+    private void cloudNotice(String message){new AlertDialog.Builder(this).setTitle("GNOME CHEF").setMessage(message).setPositiveButton("Хорошо",null).show();}
+    private EditText cloudField(LinearLayout form,String hint,int type){
+        EditText t=new EditText(this);t.setSingleLine(true);t.setHint(hint);t.setTextColor(INK);t.setTextSize(15);t.setInputType(type);add(form,t,6);return t;
+    }
+    private LinearLayout cloudForm(){LinearLayout form=column();form.setPadding(dp(18),dp(10),dp(18),dp(12));form.setBackgroundColor(PAPER);return form;}
+    private String cloudEmail(EditText e){String value=e.getText().toString().trim();if(!android.util.Patterns.EMAIL_ADDRESS.matcher(value).matches()){e.setError("Введите адрес почты");return null;}return value;}
+    private void accountMenu(){
+        if(familyCloud.hasSession()){familyMenu();return;}
+        new AlertDialog.Builder(this).setTitle("Семейный аккаунт").setMessage("Вход привязывает эту локальную книгу к одному человеку. Личные данные не отправляются автоматически. На другом устройстве используйте свой аккаунт.").setPositiveButton("Войти",(d,w)->accountCredentials(false)).setNeutralButton("Регистрация",(d,w)->accountCredentials(true)).setNegativeButton("Восстановить пароль",(d,w)->accountRecovery()).show();
+    }
+    private void accountCredentials(boolean signup){
+        LinearLayout form=cloudForm();
+        EditText email=cloudField(form,"Электронная почта",33);email.setText(prefs.getString("cloud:email",""));
+        EditText password=cloudField(form,"Пароль (не менее 8 символов)",129);
+        AlertDialog d=new AlertDialog.Builder(this).setTitle(signup?"Регистрация":"Вход").setView(form).setPositiveButton(signup?"Зарегистрироваться":"Войти",null).setNeutralButton("Ввести код",(x,w)->accountCode(email.getText().toString().trim(),false)).setNegativeButton("Отмена",null).create();
+        d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{
+            String mail=cloudEmail(email),pass=password.getText().toString();
+            if(mail==null)return;if(pass.length()<(signup?8:1)){password.setError("Проверьте пароль");return;}
+            d.dismiss();
+            if(signup)cloudTask(()->{familyCloud.signup(mail,pass);return null;},result->accountCode(mail,false));
+            else cloudTask(()->{familyCloud.login(mail,pass);return null;},result->{renderAtSameScroll();familyMenu();});
+        }));d.show();
+    }
+    private void accountRecovery(){
+        LinearLayout form=cloudForm();EditText email=cloudField(form,"Электронная почта",33);email.setText(prefs.getString("cloud:email",""));
+        AlertDialog d=new AlertDialog.Builder(this).setTitle("Восстановление пароля").setView(form).setPositiveButton("Отправить код",null).setNeutralButton("Уже есть код",(x,w)->accountCode(email.getText().toString().trim(),true)).setNegativeButton("Отмена",null).create();
+        d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{String mail=cloudEmail(email);if(mail==null)return;d.dismiss();cloudTask(()->{familyCloud.recover(mail);return null;},result->accountCode(mail,true));}));d.show();
+    }
+    private void accountCode(String mail,boolean recovery){
+        LinearLayout form=cloudForm();EditText email=cloudField(form,"Электронная почта",33);email.setText(mail);
+        EditText code=cloudField(form,"Одноразовый код из письма",2);
+        EditText password=recovery?cloudField(form,"Новый пароль (от 8 символов)",129):null;
+        add(form,homeText("Введите код из письма GNOME CHEF. Не передавайте код другим людям.",12,false),4);
+        AlertDialog d=new AlertDialog.Builder(this).setTitle(recovery?"Новый пароль":"Подтверждение почты").setView(form).setPositiveButton("Подтвердить",null).setNeutralButton("Отправить снова",null).setNegativeButton("Отмена",null).create();
+        d.setOnShowListener(v->{
+            d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(x->{String address=cloudEmail(email);if(address==null)return;d.dismiss();cloudTask(()->{if(recovery)familyCloud.recover(address);else familyCloud.resend(address);return null;},result->accountCode(address,recovery));});
+            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{String address=cloudEmail(email),otp=code.getText().toString().trim(),pass=recovery?password.getText().toString():"";if(address==null)return;if(!otp.matches("[0-9]{6,10}")){code.setError("Введите цифровой код");return;}if(recovery&&pass.length()<8){password.setError("Не менее 8 символов");return;}d.dismiss();
+                cloudTask(()->{if(recovery)familyCloud.reset(address,otp,pass);else familyCloud.confirm(address,otp);return null;},result->{if(recovery){cloudNotice("Пароль изменён. Теперь войдите с новым паролем.");}else{renderAtSameScroll();familyMenu();}});
+            });
+        });d.show();
+    }
+    private void familyMenu(){
+        cloudTask(()->familyCloud.families(),value->{
+            JSONArray families=(JSONArray)value;JSONObject family=families.optJSONObject(0);
+            ArrayList<String> labels=new ArrayList<>();ArrayList<Runnable> actions=new ArrayList<>();
+            if(family==null){
+                labels.add("Создать семью");actions.add(()->cloudPrompt("Название семьи","Например, наша семья",name->cloudTask(()->familyCloud.create(name),x->familyMenu())));
+                labels.add("Вступить по приглашению");actions.add(()->cloudPrompt("Код приглашения","Вставьте код от родственника",token->cloudTask(()->{familyCloud.join(token);return null;},x->familyMenu())));
+            }else{
+                String id=family.optString("id");boolean owner=family.optString("owner_id").equals(prefs.getString("cloud:owner",""));
+                if(owner){labels.add("Пригласить родственника");actions.add(()->cloudPrompt("Электронная почта родственника","Адрес его аккаунта",email->cloudTask(()->familyCloud.invite(id,email),token->shareText("Приглашение в GNOME CHEF\n\nВойдите под своей почтой, откройте Семейный аккаунт → Вступить по приглашению и вставьте код:\n"+token+"\nДействует 48 часов."))));}
+                labels.add("Поделиться рецептом с семьёй");actions.add(()->chooseRecipe("Выберите рецепт",recipe->cloudTask(()->{familyCloud.share(id,new JSONObject(recipe.toString()));return null;},x->cloudNotice("Рецепт добавлен в семейную книгу."))));
+                labels.add("Общие рецепты семьи");actions.add(()->cloudTask(()->familyCloud.shared(id),x->familyRead((JSONArray)x)));
+                if(!owner){labels.add("Выйти из семьи");actions.add(()->new AlertDialog.Builder(this).setTitle("Выйти из семьи?").setMessage("Общие рецепты будут недоступны. Личная книга останется.").setPositiveButton("Выйти",(d,w)->cloudTask(()->{familyCloud.leave();return null;},x->familyMenu())).setNegativeButton("Отмена",null).show());}
+            }
+            labels.add("Создать облачную копию");actions.add(this::cloudBackup);
+            labels.add("Выйти из аккаунта");actions.add(()->new AlertDialog.Builder(this).setTitle("Выйти из аккаунта?").setMessage("Личные данные останутся на этом устройстве. Повторный вход возможен только в тот же аккаунт.").setPositiveButton("Выйти",(d,w)->cloudTask(()->{familyCloud.logout();return null;},x->renderAtSameScroll())).setNegativeButton("Отмена",null).show());
+            new AlertDialog.Builder(this).setTitle(family==null?"Семейный аккаунт":family.optString("name")).setItems(labels.toArray(new String[0]),(d,w)->actions.get(w).run()).setNegativeButton("Закрыть",null).show();
+        });
+    }
+    private interface CloudInput{void run(String text);}
+    private void cloudPrompt(String title,String hint,CloudInput action){
+        LinearLayout form=cloudForm();EditText input=cloudField(form,hint,1);
+        AlertDialog d=new AlertDialog.Builder(this).setTitle(title).setView(form).setPositiveButton("Продолжить",null).setNegativeButton("Отмена",null).create();
+        d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{String value=input.getText().toString().trim();if(value.isEmpty()){input.setError("Заполните поле");return;}d.dismiss();action.run(value);}));d.show();
+    }
+    private void familyRead(JSONArray items){
+        if(items.length()==0){cloudNotice("В семейной книге пока нет общих рецептов.");return;}
+        String[] names=new String[items.length()];for(int i=0;i<names.length;i++)names[i]=items.optJSONObject(i).optString("title");
+        new AlertDialog.Builder(this).setTitle("Общие рецепты семьи").setItems(names,(d,w)->{
+            JSONObject recipe=items.optJSONObject(w).optJSONObject("recipe");
+            if(recipe!=null)new AlertDialog.Builder(this).setTitle(names[w]).setMessage(recipe.optString("sourceMarkdown","Описание отсутствует")).setPositiveButton("Закрыть",null).show();
+        }).setNegativeButton("Закрыть",null).show();
+    }
+    private void cloudBackup(){
+        new AlertDialog.Builder(this).setTitle("Создать личную резервную копию?").setMessage("В облако будут отправлены избранное, личные рецепты, заметки, покупки, продукты дома и меню. Фотографии и активные таймеры не входят. Восстановление пока не подключено.").setNegativeButton("Отмена",null).setPositiveButton("Создать",(d,w)->{
+            try{JSONObject payload=new JSONObject();
+                for(Map.Entry<String,?> entry:prefs.getAll().entrySet()){
+                    String k=entry.getKey();
+                    if(k.equals("profile:name")||k.equals("personalRecipes")||k.equals("journal")||k.equals("shopping")||k.equals("pantry")||k.startsWith("favorite:")||k.startsWith("plan:v2:")||k.startsWith("plan:pool:")||k.startsWith("profile:family:")||k.startsWith("recipe:cooked:")||k.startsWith("portions:")||k.startsWith("factor:")||k.startsWith("appliedFactor:")){
+                        Object value=entry.getValue();payload.put(k,value instanceof Set?new JSONArray((Set<?>)value):value);
+                    }
+                }
+                if(payload.toString().getBytes(StandardCharsets.UTF_8).length>2*1024*1024){cloudNotice("Копия слишком большая.");return;}
+                cloudTask(()->{familyCloud.backup(payload);return null;},x->cloudNotice("Личная резервная копия сохранена."));
+            }catch(JSONException e){cloudNotice("Не удалось подготовить копию.");}
+        }).show();
+    }
+
     private String profileName(){return prefs.getString("profile:name","").trim();}
     private String profileGreeting(String greeting){String name=profileName();return name.isEmpty()?greeting:greeting+", "+name;}
     private String profileInitial(){String name=profileName();return name.isEmpty()?"?":new String(Character.toChars(name.codePointAt(0))).toUpperCase(Locale.ROOT);}
@@ -2860,6 +2968,7 @@ public final class MainActivity extends Activity {
         weight(first,profileSetting("bell","Уведомления",notifications?"Напоминания разрешены":"Напоминания выключены",notifications?"✓":"",()->startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()))));add(settings,first,3);
         LinearLayout second=horizontal();weight(second,profileSetting("download","Офлайн-режим","Рецепты на устройстве","✓",null));
         weight(second,profileSetting("export","Экспорт","Рецепты и заметки в файл","",()->profileExport(notes)));add(settings,second,4);
+        add(settings,profileSetting("family","Семейный аккаунт",familyCloud.hasSession()?prefs.getString("cloud:email","Подключён"):"Вход, регистрация и семейная книга","",this::accountMenu),5);
         catalogDivider(body,"decor/divider_heart",largeLayout()?368:312,75,36,7);
     }
 
