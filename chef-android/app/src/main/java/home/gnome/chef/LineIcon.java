@@ -37,6 +37,69 @@ final class LineIcon extends View {
             case "home":
                 line(canvas, 2, 11, 12, 3, 22, 11, 21, 11, 21, 22, 15, 22, 15, 15, 9, 15, 9, 22, 3, 22, 3, 11);
                 break;
+            case "homeFilled":
+                paint.setStyle(Paint.Style.FILL);
+                line(canvas, 2, 11, 12, 3, 22, 11, 21, 11, 21, 22, 15, 22, 15, 15, 9, 15, 9, 22, 3, 22, 3, 11);
+                paint.setStyle(Paint.Style.STROKE);
+                break;
+            case "filters":
+                line(canvas, 3, 6, 8, 6);
+                line(canvas, 12, 6, 21, 6);
+                line(canvas, 3, 12, 15, 12);
+                line(canvas, 19, 12, 21, 12);
+                line(canvas, 3, 18, 8, 18);
+                line(canvas, 12, 18, 21, 18);
+                canvas.drawCircle(10, 6, 2, paint);
+                canvas.drawCircle(17, 12, 2, paint);
+                canvas.drawCircle(10, 18, 2, paint);
+                break;
+            case "basket":
+                line(canvas, 3, 10, 6, 21, 18, 21, 21, 10, 3, 10);
+                canvas.drawArc(6, 2, 18, 17, 185, 170, false, paint);
+                line(canvas, 9, 13, 10, 18);
+                line(canvas, 15, 13, 14, 18);
+                break;
+            case "pot":
+                canvas.drawRoundRect(4, 10, 20, 21, 3, 3, paint);
+                canvas.drawArc(4, 6, 20, 14, 180, 180, false, paint);
+                line(canvas, 10, 6, 10, 3, 14, 3, 14, 6);
+                line(canvas, 1, 13, 4, 13);
+                line(canvas, 20, 13, 23, 13);
+                break;
+            case "chevron":
+                line(canvas, 8, 4, 16, 12, 8, 20);
+                break;
+            case "play":
+                paint.setStyle(Paint.Style.FILL);
+                line(canvas, 7, 4, 20, 12, 7, 20, 7, 4);
+                paint.setStyle(Paint.Style.STROKE);
+                break;
+            case "star":
+                paint.setStyle(Paint.Style.FILL);
+                line(canvas, 12, 1, 15, 8, 23, 9, 17, 14, 19, 22, 12, 18, 5, 22, 7, 14, 1, 9, 9, 8, 12, 1);
+                paint.setStyle(Paint.Style.STROKE);
+                break;
+            case "sun":
+                canvas.drawCircle(12, 12, 4.5f, paint);
+                for (int angle=0;angle<360;angle+=45) {
+                    canvas.save();
+                    canvas.rotate(angle,12,12);
+                    line(canvas,12,2,12,5);
+                    canvas.restore();
+                }
+                break;
+            case "moon":
+                Path moon=new Path();
+                moon.moveTo(15,3);
+                moon.cubicTo(5,1,1,11,5,17);
+                moon.cubicTo(9,24,19,21,21,16);
+                moon.cubicTo(12,18,8,7,15,3);
+                paint.setStyle(Paint.Style.FILL);
+                canvas.drawPath(moon,paint);
+                paint.setStyle(Paint.Style.STROKE);
+                line(canvas,17,7,21,7);
+                line(canvas,19,5,19,9);
+                break;
             case "catalog":
                 canvas.drawRoundRect(6, 12, 18, 22, 2, 2, paint);
                 Path hat = new Path();
