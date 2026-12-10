@@ -2764,10 +2764,27 @@ public final class MainActivity extends Activity {
         LinearLayout name=horizontal();TextView lena=homeText("Лена",largeLayout()?27:23,true);name.addView(lena);addIcon(name,"heart",ROSE,19);add(words,name,0);
         TextView caption=homeText("Готовлю с любовью\nдля своей семьи",largeLayout()?15:12,false);caption.setTypeface(Typeface.create("serif",Typeface.ITALIC));caption.setTextColor(MUTED);add(words,caption,4);
         row.addView(words,new LinearLayout.LayoutParams(0,-2,1));
-        FrameLayout flowers=new FrameLayout(this);flowers.setClipChildren(false);
-        ImageView foliage=art.view("decor/lavender",dp(78));foliage.setRotation(18);flowers.addView(foliage,new FrameLayout.LayoutParams(dp(largeLayout()?68:43),dp(largeLayout()?86:57),Gravity.TOP|Gravity.RIGHT));
-        flowers.addView(art.view("kitchen/flower_jug",dp(160)),new FrameLayout.LayoutParams(-1,-1,Gravity.BOTTOM));
-        row.addView(flowers,new LinearLayout.LayoutParams(dp(largeLayout()?175:91),dp(largeLayout()?120:94)));add(banner,row,0);
+        // All stems converge behind the mouth of the existing illustrated jug.
+        // Branches are rotated around their roots, never positioned as independent ornaments.
+        int bouquetHeight=largeLayout()?120:94;
+        FrameLayout flowers=new FrameLayout(this);flowers.setClipChildren(false);flowers.setClipToPadding(false);
+        int branchHeight=Math.round(bouquetHeight*.60f),branchWidth=Math.round(branchHeight*2f/3f);
+        int rootY=Math.round(bouquetHeight*.48f);
+        String[] stems={"decor/lavender","decor/daisies"};
+        float[] pivotFractions={.60f,.43f};
+        float[] angles={-32f,32f};
+        for(int i=0;i<stems.length;i++){
+            ImageView stem=art.view(stems[i],dp(branchHeight*2));
+            float pivotX=branchWidth*pivotFractions[i],pivotY=branchHeight*.98f;
+            stem.setPivotX(dp(pivotX));stem.setPivotY(dp(pivotY));stem.setRotation(angles[i]);
+            stem.setTranslationX(dp(branchWidth*.5f-pivotX+(i==0?-3:3)));
+            FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(dp(branchWidth),dp(branchHeight),Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+            pos.topMargin=dp(rootY-pivotY);flowers.addView(stem,pos);
+        }
+        // The jug is drawn last: its original bouquet and rim conceal the stem ends.
+        ImageView jug=art.view("kitchen/flower_jug",dp(160));jug.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        flowers.addView(jug,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
+        row.addView(flowers,new LinearLayout.LayoutParams(dp(largeLayout()?175:103),dp(bouquetHeight)));add(banner,row,0);
         LinearLayout counts=horizontal();counts.setBackground(shoppingSurface(0xfffffbf3,0xfff6e8d7,0xffe4d3bc,13));counts.setPadding(dp(5),0,dp(5),0);
         View[] stats={profileStat("heart",favorites.size(),"Любимые\nрецепты",openFavorites),profileStat("journalCheck",notes.length(),"Заметки после\nготовки",()->profileNotes(notes)),profileStat("stopwatch",timerKeys().size(),"Сохранённые\nтаймеры",()->navigate("timers"))};
         for(int i=0;i<stats.length;i++){if(i>0){View rule=new View(this);rule.setBackgroundColor(0xffdbc9b1);counts.addView(rule,new LinearLayout.LayoutParams(dp(1),dp(43)));}counts.addView(stats[i],new LinearLayout.LayoutParams(0,-2,1));}

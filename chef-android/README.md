@@ -65,3 +65,6 @@ Profile screenshot review: restore rose ornaments to the same header row for My 
 
 ## Profile vase correction (0.1.46)
 Remove detached daisy overlay beside profile vase; retain the vase illustration, lavender, and all 0.1.45 fixes. No other visual changes.
+
+## Profile bouquet composition (0.1.47)
+Restore daisy and lavender art as a single layered composition. Rotate each stem around its root and anchor both roots at the jug mouth; the original jug and bouquet cover the stem ends. Existing art only, no generated image. Profile-only change; on-device visual review pending.
