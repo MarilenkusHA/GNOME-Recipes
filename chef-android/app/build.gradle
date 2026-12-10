@@ -6,13 +6,27 @@ android {
         applicationId 'home.gnome.chef'
         minSdk 24
         targetSdk 35
-        versionCode 54
-        versionName '0.1.53'
+        versionCode 55
+        versionName '0.1.54'
         manifestPlaceholders = [chefLabel: 'GNOME CHEF']
+    }
+    signingConfigs {
+        persistentReview {
+            def key = System.getenv('CHEF_SIGNING_FILE')
+            if (key) {
+                storeFile file(key)
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+                storeType 'JKS'
+            }
+        }
     }
     buildTypes {
         review {
             initWith debug
+            if (System.getenv('CHEF_SIGNING_FILE')) signingConfig signingConfigs.persistentReview
+            else if (System.getenv('CI') == 'true') throw new GradleException('Persistent review signing file required in CI')
             applicationIdSuffix '.review.home'
             versionNameSuffix '-review'
             manifestPlaceholders = [chefLabel: 'GNOME CHEF']

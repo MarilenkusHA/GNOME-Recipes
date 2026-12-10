@@ -49,9 +49,10 @@ jobs:
         run: |
           if [ -n "$CHEF_DEBUG_KEYSTORE_B64" ]; then
             umask 077
-            mkdir -p "$HOME/.android"
-            printf '%s' "$CHEF_DEBUG_KEYSTORE_B64" | base64 --decode > "$HOME/.android/debug.keystore"
-            keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
+            key="$RUNNER_TEMP/gnome-chef-signing.jks"
+            printf '%s' "$CHEF_DEBUG_KEYSTORE_B64" | base64 --decode > "$key"
+            keytool -list -keystore "$key" -storepass android -alias androiddebugkey >/dev/null
+            echo "CHEF_SIGNING_FILE=$key" >> "$GITHUB_ENV"
             echo "Persistent signing key restored"
           else
             echo "::error::Persistent signing key is required"
@@ -60,6 +61,17 @@ jobs:
       - name: Compile independent debug APK
         working-directory: chef-android
         run: gradle --no-daemon :app:assembleDebug :app:assembleReview
+      - name: Verify actual APK signing certificate
+        run: |
+          set -eu
+          expected=$(keytool -exportcert -keystore "$CHEF_SIGNING_FILE" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
+          tool=$(find "${ANDROID_HOME:?}/build-tools" -type f -name apksigner | sort -V | tail -1)
+          test -n "$tool"
+          "$tool" verify --verbose --print-certs chef-android/app/build/outputs/apk/review/app-review.apk > /tmp/chef-signature.txt
+          cat /tmp/chef-signature.txt
+          actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' /tmp/chef-signature.txt)
+          test -n "$expected" && test "$actual" = "$expected"
+          echo "Verified persistent certificate SHA-256: $actual"
       - uses: actions/upload-artifact@v4
         with:
           name: GNOME-CHEF-dev
@@ -86,4 +98,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Отмена приготовления с главной и из режима готовки." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Постоянная подпись проверена перед публикацией. Отмена приготовления." --latest=false
