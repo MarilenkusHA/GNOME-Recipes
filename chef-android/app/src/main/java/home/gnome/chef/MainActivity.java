@@ -28,6 +28,8 @@ public final class MainActivity extends Activity {
     private boolean favoritesOnly=false;
     private int recipeId=-1;
     private String pendingExport;
+    private android.speech.tts.TextToSpeech speech;
+    private boolean speechReady;
     private String timerKey="", focusStep="", categoryFilter="";
     private ScrollView scroll;
     private View focusedTimer;
@@ -64,6 +66,10 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onResume(){super.onResume();handler.removeCallbacks(tick);handler.post(tick);}
     @Override protected void onPause(){handler.removeCallbacks(tick);super.onPause();}
+    @Override protected void onDestroy() {
+        if (speech!=null) speech.shutdown();
+        super.onDestroy();
+    }
     @Override protected void onSaveInstanceState(Bundle state){state.putString("pendingExport",pendingExport);state.putString("screen",screen);state.putInt("recipeId",recipeId);state.putString("query",query);state.putBoolean("favoritesOnly",favoritesOnly);state.putString("timerKey",timerKey);state.putString("focusStep",focusStep);super.onSaveInstanceState(state);}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(openTimerIntent(intent))render();}
     private boolean openTimerIntent(Intent intent){
@@ -1598,7 +1604,7 @@ public final class MainActivity extends Activity {
         cookingFooter=horizontal();
         cookingFooter.setPadding(dp(6),dp(5),dp(6),dp(5));
         cookingFooter.setBackground(bg(PAPER,EDGE));
-        if (index>0) weight(cookingFooter,outline("← Назад",()->openStep(steps.get(index-1))));
+        weight(cookingFooter,outline("Озвучить шаг",()->readStep(instruction)));
         weight(cookingFooter,primary(index+1<steps.size()?"Следующий шаг →":"Завершить",()->{
             prefs.edit().putBoolean("step:"+id,true).apply();
             if (index+1<steps.size()) openStep(steps.get(index+1));
@@ -1607,6 +1613,25 @@ public final class MainActivity extends Activity {
                 navigate("recipe");noteDialog(recipe);
             }
         }));
+    }
+
+    private void readStep(String instruction) {
+        if (speech!=null) {
+            if (speechReady) speech.speak(instruction,android.speech.tts.TextToSpeech.QUEUE_FLUSH,null,"chef-step");
+            return;
+        }
+        speech=new android.speech.tts.TextToSpeech(this,status->{
+            android.speech.tts.TextToSpeech engine=speech;
+            if (engine==null || isDestroyed()) return;
+            if (status==android.speech.tts.TextToSpeech.SUCCESS && engine.setLanguage(new Locale("ru"))>=0) {
+                speechReady=true;
+                engine.speak(instruction,android.speech.tts.TextToSpeech.QUEUE_FLUSH,null,"chef-step");
+            } else {
+                engine.shutdown();
+                speech=null;
+                Toast.makeText(this,"Русский голос недоступен в настройках Android",Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private View stepProgress(List<JSONObject> steps,int active) {
