@@ -193,6 +193,7 @@ public final class MainActivity extends Activity {
             body.addView(masthead(),new LinearLayout.LayoutParams(-1,dp(largeLayout()?99:87)));
         } else if (screen.equals("shopping")) add(body,shoppingMasthead(),0);
         else if (screen.equals("plan")) add(body,planMasthead(),0);
+        else if (screen.equals("profile")) add(body,profileMasthead(),0);
         else if (screen.equals("recipe")||screen.equals("recipeSteps")||cooking) add(body,recipeMasthead(),0);
         else add(body,masthead(),0);
         switch (screen) {
@@ -2547,97 +2548,183 @@ public final class MainActivity extends Activity {
         }).show();
     }
 
+    private View profileMasthead(){
+        LinearLayout row=horizontal();row.setPadding(0,dp(2),0,0);
+        ImageView chef=art.exists("decor/catalog_header")?art.catalogHeaderSide(false,dp(110)):art.portrait("characters/chef_spoon",dp(85),.7f);
+        row.addView(chef,new LinearLayout.LayoutParams(dp(largeLayout()?106:67),dp(largeLayout()?73:59)));
+        LinearLayout title=column();title.setGravity(Gravity.CENTER);
+        TextView heading=homeText("Профиль",largeLayout()?28:24,true);heading.setGravity(Gravity.CENTER);add(title,heading,0);
+        TextView sub=homeText("— Семейная книга —",largeLayout()?14:11,false);sub.setTextColor(DARK_ROSE);sub.setTypeface(Typeface.create("serif",Typeface.NORMAL));sub.setGravity(Gravity.CENTER);sub.setSingleLine(true);add(title,sub,2);
+        row.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        ImageView cottage=art.exists("decor/catalog_header")?art.catalogHeaderSide(true,dp(120)):art.view("decor/cottage",dp(120));
+        row.addView(cottage,new LinearLayout.LayoutParams(dp(largeLayout()?104:62),dp(largeLayout()?73:59)));
+        row.addView(iconButton("bell","Таймеры",OLIVE,()->navigate("timers")),new LinearLayout.LayoutParams(dp(34),dp(44)));
+        return row;
+    }
+    private LinearLayout profilePanel(int top){
+        LinearLayout panel=column();panel.setPadding(dp(7),dp(6),dp(7),dp(6));
+        panel.setBackground(shoppingSurface(0xfffffaf1,0xfff5e8d8,0xffe6d5bd,15));panel.setElevation(dp(1));
+        add(body,panel,top);return panel;
+    }
+    private void profileHeading(LinearLayout panel,String label,String icon,String action,Runnable run){
+        LinearLayout header=horizontal();addIcon(header,icon,DARK_ROSE,largeLayout()?23:20);
+        TextView name=homeText(label,largeLayout()?19:16,true);name.setPadding(dp(5),0,dp(3),0);
+        name.setMaxLines(2);header.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+        if(action!=null){
+            if(largeLayout())image(header,"decor/divider_rose",76,26);
+            TextView link=homeText(action,largeLayout()?12:11,false);link.setTextColor(OLIVE);link.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);link.setPadding(dp(3),0,dp(3),0);link.setMinHeight(dp(34));click(link,action,run);
+            header.addView(link,new LinearLayout.LayoutParams(-2,-2));
+        }else image(header,"decor/divider_rose",largeLayout()?100:69,26);
+        add(panel,header,0);
+    }
+    private View profileStat(String icon,int count,String caption,Runnable action){
+        LinearLayout tile=horizontal();tile.setGravity(Gravity.CENTER);tile.setPadding(dp(2),dp(5),dp(2),dp(5));addIcon(tile,icon,DARK_ROSE,largeLayout()?25:20);
+        LinearLayout labels=column();labels.setPadding(dp(5),0,0,0);
+        add(labels,homeText(String.valueOf(count),largeLayout()?21:17,true),0);
+        TextView sub=homeText(caption,largeLayout()?12:10,false);sub.setMaxLines(2);add(labels,sub,1);tile.addView(labels,new LinearLayout.LayoutParams(0,-2,1));tile.setMinimumHeight(dp(52));click(tile,count+" "+caption,action);return tile;
+    }
+    private View profileRecipeTile(JSONObject recipe,boolean showTime){
+        LinearLayout tile=column();tile.setPadding(dp(3),dp(3),dp(3),dp(4));tile.setBackground(shoppingSurface(0xfffffaf0,0xfff0e2d0,0xffe6d4bb,11));tile.setElevation(dp(1));
+        FrameLayout picture=new FrameLayout(this);picture.addView(photo(recipe,75),new FrameLayout.LayoutParams(-1,-1));
+        boolean favorite=prefs.getBoolean("favorite:"+recipe.optInt("id"),false);
+        if(favorite){FrameLayout heart=new FrameLayout(this);heart.setBackground(bg(0xfffaf0df,0));heart.addView(new LineIcon(this,"heart",DARK_ROSE),new FrameLayout.LayoutParams(dp(14),dp(14),Gravity.CENTER));FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(dp(23),dp(23),Gravity.TOP|Gravity.RIGHT);p.setMargins(0,dp(2),dp(2),0);picture.addView(heart,p);}
+        tile.addView(picture,new LinearLayout.LayoutParams(-1,dp(showTime?(largeLayout()?81:64):(largeLayout()?62:49))));
+        TextView name=homeText(shortTitle(recipe),largeLayout()?14:12,true);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);name.setMinLines(2);name.setPadding(dp(2),0,dp(2),0);add(tile,name,3);
+        if(showTime){LinearLayout time=horizontal();addIcon(time,"clock",DARK_ROSE,12);TextView value=homeText(knownRecipeTime(recipe),10,false);value.setSingleLine(true);value.setEllipsize(TextUtils.TruncateAt.END);value.setPadding(dp(3),0,0,0);time.addView(value,new LinearLayout.LayoutParams(0,-2,1));add(tile,time,2);}
+        click(tile,"Открыть "+shortTitle(recipe),()->selectRecipe(recipe));return tile;
+    }
+    private View profileAddTile(String caption,Runnable action){
+        LinearLayout tile=column();tile.setGravity(Gravity.CENTER);tile.setPadding(dp(5),dp(5),dp(5),dp(5));tile.setBackground(shoppingSurface(0xffeff0d7,0xffe2e3bf,0xffd0d1a7,12));
+        TextView plus=homeText("+",24,true);plus.setTextColor(Color.WHITE);plus.setGravity(Gravity.CENTER);plus.setBackground(bg(OLIVE,0));tile.addView(plus,new LinearLayout.LayoutParams(dp(29),dp(29)));
+        TextView label=homeText(caption,12,true);label.setGravity(Gravity.CENTER);add(tile,label,5);image(tile,"decor/olive",42,22);click(tile,caption,action);return tile;
+    }
+    private List<JSONObject> profilePersonal(){
+        ArrayList<JSONObject> result=new ArrayList<>();JSONArray local=localArray("personalRecipes");
+        for(int i=0;i<local.length();i++){JSONObject recipe=local.optJSONObject(i);if(recipe!=null)result.add(recipe);}
+        Collections.reverse(result);return result;
+    }
+    private List<JSONObject> profileFamily(){
+        ArrayList<JSONObject> result=new ArrayList<>();
+        for(int i=0;i<recipes.length();i++){JSONObject recipe=recipes.optJSONObject(i);if(recipe!=null&&prefs.getBoolean("profile:family:"+recipe.optInt("id"),false))result.add(recipe);}
+        return result;
+    }
+    private void profileFamilyChoose(){
+        ArrayList<JSONObject> items=new ArrayList<>();for(int i=0;i<recipes.length();i++)if(recipes.optJSONObject(i)!=null)items.add(recipes.optJSONObject(i));
+        String[] titles=new String[items.size()];boolean[] marked=new boolean[items.size()];
+        for(int i=0;i<items.size();i++){titles[i]=items.get(i).optString("title");marked[i]=prefs.getBoolean("profile:family:"+items.get(i).optInt("id"),false);}
+        new AlertDialog.Builder(this).setTitle("Семейные рецепты").setMultiChoiceItems(titles,marked,(d,index,checked)->marked[index]=checked)
+            .setNegativeButton("Отмена",null).setPositiveButton("Сохранить",(d,w)->{
+                SharedPreferences.Editor edit=prefs.edit();for(int i=0;i<items.size();i++)edit.putBoolean("profile:family:"+items.get(i).optInt("id"),marked[i]);edit.apply();renderAtSameScroll();
+            }).show();
+    }
+    private void profileRecipeList(String title,List<JSONObject> items,Runnable emptyAction){
+        if(items.isEmpty()){new AlertDialog.Builder(this).setTitle(title).setMessage("Пока нет рецептов в этой подборке.").setNegativeButton("Закрыть",null).setPositiveButton("Добавить",(d,w)->emptyAction.run()).show();return;}
+        String[] names=new String[items.size()];for(int i=0;i<names.length;i++)names[i]=items.get(i).optString("title");
+        new AlertDialog.Builder(this).setTitle(title).setItems(names,(d,i)->selectRecipe(items.get(i))).setNegativeButton("Закрыть",null).setPositiveButton("Добавить",(d,w)->emptyAction.run()).show();
+    }
+    private String profileNoteDate(JSONObject note){return new java.text.SimpleDateFormat("d MMM yyyy",new Locale("ru")).format(new Date(note.optLong("time")));}
+    private void profileNoteDetail(JSONObject note){
+        JSONObject recipe=findRecipe(note.optInt("recipeId"));
+        AlertDialog.Builder d=new AlertDialog.Builder(this).setTitle(note.optString("title")).setMessage(note.optString("text")+"\n\n"+profileNoteDate(note)).setNegativeButton("Закрыть",null).setNeutralButton("Удалить",(x,w)->deleteNote(note));
+        if(recipe!=null)d.setPositiveButton("Открыть рецепт",(x,w)->selectRecipe(recipe));d.show();
+    }
+    private void profileNotes(JSONArray notes){
+        ArrayList<JSONObject> items=new ArrayList<>();for(int i=notes.length()-1;i>=0;i--)if(notes.optJSONObject(i)!=null)items.add(notes.optJSONObject(i));
+        if(items.isEmpty()){new AlertDialog.Builder(this).setTitle("Заметки после готовки").setMessage("Оставьте первую заметку в карточке рецепта.").setPositiveButton("Закрыть",null).show();return;}
+        String[] labels=new String[items.size()];for(int i=0;i<labels.length;i++){JSONObject n=items.get(i);labels[i]=n.optString("title")+" · "+profileNoteDate(n)+"\n"+n.optString("text");}
+        new AlertDialog.Builder(this).setTitle("Все заметки").setItems(labels,(d,i)->profileNoteDetail(items.get(i))).setNegativeButton("Закрыть",null).show();
+    }
+    private View profileSetting(String icon,String name,String description,String state,Runnable action){
+        LinearLayout tile=horizontal();tile.setPadding(dp(5),dp(6),dp(5),dp(6));tile.setMinimumHeight(dp(52));
+        tile.setBackground(shoppingSurface(0xfffffaf1,0xfff2e7d8,0xffe5d5bf,12));addIcon(tile,icon,DARK_ROSE,largeLayout()?24:20);
+        LinearLayout copy=column();copy.setPadding(dp(5),0,dp(2),0);
+        TextView title=homeText(name,largeLayout()?14:12,true);title.setMaxLines(2);add(copy,title,0);
+        TextView sub=homeText(description,largeLayout()?11:10,false);sub.setTextColor(MUTED);sub.setMaxLines(2);add(copy,sub,2);
+        tile.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+        if(!state.isEmpty()){TextView status=homeText(state,10,true);status.setTextColor(OLIVE);status.setMaxLines(2);status.setGravity(Gravity.CENTER);tile.addView(status,new LinearLayout.LayoutParams(-2,-2));}
+        if(action!=null){addIcon(tile,"chevron",OLIVE,13);click(tile,name,action);}return tile;
+    }
+    private void profileExport(JSONArray notes){
+        String[] options={"Мои рецепты (Markdown)","Все рецепты (Markdown)","Заметки (TXT)"};
+        new AlertDialog.Builder(this).setTitle("Экспорт").setItems(options,(d,index)->{
+            StringBuilder output=new StringBuilder();String filename;
+            if(index==2){filename="GNOME-CHEF-notes.txt";output.append("Заметки GNOME CHEF\n");for(int i=0;i<notes.length();i++){JSONObject note=notes.optJSONObject(i);if(note!=null)output.append("\n").append(note.optString("title")).append(" · ").append(profileNoteDate(note)).append("\n").append(note.optString("text")).append("\n");}}
+            else{filename=index==0?"GNOME-CHEF-my-recipes.md":"GNOME-CHEF-recipes.md";output.append("# Кулинарная книга GNOME CHEF\n");List<JSONObject> items=profilePersonal();if(index==1){items=new ArrayList<>();for(int i=0;i<recipes.length();i++)if(recipes.optJSONObject(i)!=null)items.add(recipes.optJSONObject(i));}for(JSONObject recipe:items)output.append("\n# ").append(recipe.optString("title")).append("\n\n").append(recipe.optString("sourceMarkdown")).append("\n");}
+            Intent create=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/plain").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,filename);
+            pendingExport=output.toString();startActivityForResult(create,104);
+        }).setNegativeButton("Отмена",null).show();
+    }
     private void showProfile() {
-        LinearLayout banner=card(body), row=horizontal();
+        List<JSONObject> favorites=new ArrayList<>(),personal=profilePersonal(),familyRecipes=profileFamily();
+        JSONArray notes=localArray("journal");
+        for(int i=0;i<recipes.length();i++){JSONObject recipe=recipes.optJSONObject(i);if(recipe!=null&&prefs.getBoolean("favorite:"+recipe.optInt("id"),false))favorites.add(recipe);}
+        Runnable openFavorites=()->{favoritesOnly=true;query="";categoryFilter="";fastFilter=false;navigate("catalog");};
+        LinearLayout banner=profilePanel(3);LinearLayout row=horizontal();row.setClipChildren(false);row.setClipToPadding(false);
+        int avatarSize=largeLayout()?105:82;
         FrameLayout portrait=new FrameLayout(this);
-        if (art.ready()) portrait.addView(art.view("decor/wreath_avatar",dp(85)),new FrameLayout.LayoutParams(-1,-1));
         String avatar=prefs.getString("profile:avatar","");
         ImageView profilePhoto=new ImageView(this);
-        if (!avatar.isEmpty()) profilePhoto.setImageURI(android.net.Uri.parse(avatar));
-        if (profilePhoto.getDrawable()!=null) {
-            profilePhoto.setScaleType(ImageView.ScaleType.CENTER_CROP);profilePhoto.setBackground(bg(SAND,0));profilePhoto.setClipToOutline(true);
-            portrait.addView(profilePhoto,new FrameLayout.LayoutParams(dp(52),dp(52),Gravity.CENTER));
-        } else {
-            TextView monogram=text("Л",28,true);monogram.setGravity(Gravity.CENTER);
-            portrait.addView(monogram,new FrameLayout.LayoutParams(-1,-1));
-        }
-        click(portrait,"Выбрать аватар из файлов",()->{
-            Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
-            startActivityForResult(pick,103);
-        });
-        row.addView(portrait,new LinearLayout.LayoutParams(dp(86),dp(86)));
-        LinearLayout words=column();words.setPadding(dp(4),0,0,0);
-        add(words,text("Лена",27,true),0);
-        TextView caption=text("Готовлю для своей семьи",15,false);caption.setTypeface(Typeface.create("serif",Typeface.ITALIC));
-        add(words,caption,1);row.addView(words,new LinearLayout.LayoutParams(0,-2,1));
-        image(row,"kitchen/flower_jug",largeLayout()?140:76,78);
-        add(banner,row,0);
-        List<JSONObject> favorites=new ArrayList<>();
-        JSONArray notes=localArray("journal");
-        for (int i=0;i<recipes.length();i++) {
-            JSONObject recipe=recipes.optJSONObject(i);
-            if (prefs.getBoolean("favorite:"+recipe.optInt("id"),false)) favorites.add(recipe);
-        }
-        LinearLayout counts=horizontal();
-        weight(counts,pill(favorites.size()+"\nЛюбимые",BLUSH));
-        weight(counts,pill(notes.length()+"\nЗаметки",SAND));
-        weight(counts,pill(timerKeys().size()+"\nТаймеры",SAGE));
-        add(banner,counts,4);
+        if(!avatar.isEmpty()){try{profilePhoto.setImageURI(android.net.Uri.parse(avatar));}catch(RuntimeException ignored){}}
+        int photoSize=largeLayout()?77:60;
+        if(profilePhoto.getDrawable()!=null){profilePhoto.setScaleType(ImageView.ScaleType.CENTER_CROP);GradientDrawable circle=new GradientDrawable();circle.setShape(GradientDrawable.OVAL);circle.setColor(SAND);profilePhoto.setBackground(circle);profilePhoto.setClipToOutline(true);portrait.addView(profilePhoto,new FrameLayout.LayoutParams(dp(photoSize),dp(photoSize),Gravity.CENTER));}
+        else {TextView monogram=homeText("Л",largeLayout()?30:25,true);monogram.setGravity(Gravity.CENTER);monogram.setBackground(bg(SAND,0));portrait.addView(monogram,new FrameLayout.LayoutParams(dp(photoSize),dp(photoSize),Gravity.CENTER));}
+        if(art.ready())portrait.addView(art.view("decor/wreath_avatar",dp(avatarSize)),new FrameLayout.LayoutParams(-1,-1));
+        click(portrait,"Выбрать аватар из файлов",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,103);});
+        row.addView(portrait,new LinearLayout.LayoutParams(dp(avatarSize),dp(avatarSize)));
+        LinearLayout words=column();words.setPadding(dp(6),0,0,0);
+        LinearLayout name=horizontal();TextView lena=homeText("Лена",largeLayout()?27:23,true);name.addView(lena);addIcon(name,"heart",ROSE,19);add(words,name,0);
+        TextView caption=homeText("Готовлю с любовью\nдля своей семьи",largeLayout()?15:12,false);caption.setTypeface(Typeface.create("serif",Typeface.ITALIC));caption.setTextColor(MUTED);add(words,caption,4);
+        image(words,"decor/olive",49,18);
+        row.addView(words,new LinearLayout.LayoutParams(0,-2,1));image(row,"kitchen/flower_jug",largeLayout()?154:74,largeLayout()?96:76);add(banner,row,0);
+        LinearLayout counts=horizontal();counts.setBackground(shoppingSurface(0xfffffaf1,0xfff6e8d7,0xffe4d3bc,13));
+        View[] stats={profileStat("heart",favorites.size(),"Любимые\nрецепты",openFavorites),profileStat("note",notes.length(),"Заметки после\nготовки",()->profileNotes(notes)),profileStat("clock",timerKeys().size(),"Сохранённые\nтаймеры",()->navigate("timers"))};
+        for(int i=0;i<stats.length;i++){if(i>0){View rule=new View(this);rule.setBackgroundColor(0xffdbc9b1);counts.addView(rule,new LinearLayout.LayoutParams(dp(1),dp(34)));}counts.addView(stats[i],new LinearLayout.LayoutParams(0,-2,1));}
+        add(banner,counts,3);
 
-        LinearLayout saved=card(body);
-        section(saved,"Мои рецепты","Избранное →",()->{favoritesOnly=true;query="";categoryFilter="";fastFilter=false;navigate("catalog");});
-        add(saved,outline("+ Создать рецепт",this::newRecipe),1);
-        if (!favorites.isEmpty()) {
-            LinearLayout list=horizontal();list.setGravity(Gravity.TOP);
-            for (int i=0;i<Math.min(3,favorites.size());i++) weight(list,recipeTile(favorites.get(i),true));
-            add(saved,list,0);
-        } else add(saved,subdued("Отмечайте любимые блюда сердцем в каталоге.",14),2);
-
-        LinearLayout family=card(body);
-        section(family,"Семейные рецепты","Каталог →",()->showCategory("",false));
-        LinearLayout familyRow=horizontal();
-        image(familyRow,"kitchen/family_books",65,64);
-        for (JSONObject recipe:recipesInOrder(1,6)) weight(familyRow,recipeTile(recipe,true));
-        add(family,familyRow,0);
-
-        LinearLayout journal=card(body);
-        section(journal,"Заметки после готовки",null,null);
-        if (notes.length()==0) add(journal,subdued("Оставьте первую заметку в карточке рецепта.",14),0);
-        for (int i=notes.length()-1;i>=0;i--) {
-            JSONObject note=notes.optJSONObject(i);if(note==null)continue;
-            LinearLayout item=horizontal();
-            JSONObject recipe=findRecipe(note.optInt("recipeId"));
-            if (recipe!=null) item.addView(photo(recipe,56),new LinearLayout.LayoutParams(dp(65),dp(56)));
-            else image(item,"kitchen/journal",65,56);
-            LinearLayout content=column();content.setPadding(dp(6),dp(5),dp(3),dp(5));
-            add(content,text(note.optString("text"),16,true),0);
-            String date=java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT).format(new Date(note.optLong("time")));
-            add(content,subdued(note.optString("title")+" · "+date,12),2);
-            item.addView(content,new LinearLayout.LayoutParams(0,-2,1));
-            Button remove=fieldButton("×",Color.TRANSPARENT,DARK_ROSE,0,()->deleteNote(note));
-            remove.setContentDescription("Удалить заметку");item.addView(remove,new LinearLayout.LayoutParams(dp(43),-2));
-            add(journal,item,4);
+        LinearLayout saved=profilePanel(6);profileHeading(saved,"Мои рецепты","catalog","Все мои рецепты ›",()->profileRecipeList("Мои рецепты",profilePersonal(),this::newRecipe));
+        LinearLayout personalRow=horizontal();personalRow.setGravity(Gravity.TOP);personalRow.setClipChildren(false);
+        if(personal.isEmpty()){
+            LinearLayout empty=column();empty.setPadding(dp(5),dp(5),dp(5),0);add(empty,homeText("Сохраняйте свои фирменные блюда",14,true),0);TextView text=homeText("Создайте первый рецепт — он останется в вашей семейной книге.",12,false);text.setTextColor(MUTED);add(empty,text,3);personalRow.addView(empty,new LinearLayout.LayoutParams(0,-2,1));
+            personalRow.addView(profileAddTile("Создать рецепт",this::newRecipe),new LinearLayout.LayoutParams(dp(largeLayout()?126:85),dp(92)));
+        }else{
+            HorizontalScrollView strip=new HorizontalScrollView(this);strip.setHorizontalScrollBarEnabled(false);strip.setClipToPadding(false);LinearLayout tiles=horizontal();tiles.setGravity(Gravity.TOP);tiles.setClipChildren(false);tiles.setPadding(dp(2),dp(2),dp(2),dp(3));strip.addView(tiles,new FrameLayout.LayoutParams(-2,-2));
+            int width=largeLayout()?138:100;
+            for(int i=0;i<Math.min(3,personal.size());i++){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(width),-2);p.rightMargin=dp(4);tiles.addView(profileRecipeTile(personal.get(i),true),p);}
+            tiles.addView(profileAddTile("Создать рецепт",this::newRecipe),new LinearLayout.LayoutParams(dp(largeLayout()?105:79),dp(largeLayout()?128:111)));
+            personalRow.addView(strip,new LinearLayout.LayoutParams(-1,-2));
         }
-        LinearLayout sharing=card(body);
-        section(sharing,"Поделиться с семьёй",null,null);
-        add(sharing,shortcut("Поделиться","Отправить рецепт", "kitchen/tea_cups",()->
-                chooseRecipe("Поделиться рецептом",recipe->shareText(recipe.optString("title")+"\n\n"+recipe.optString("sourceMarkdown")))),0);
-        LinearLayout settings=card(body);
-        section(settings,"Настройки",null,null);
-        LinearLayout settingsRow=horizontal();
-        weight(settingsRow,outline("Уведомления",()->startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()))));
-        weight(settingsRow,outline("Экспорт заметок",()->{
-            StringBuilder output=new StringBuilder("Заметки GNOME CHEF\n");
-            for (int i=0;i<notes.length();i++) {
-                JSONObject note=notes.optJSONObject(i);
-                if (note!=null) output.append("\n").append(note.optString("title")).append("\n").append(note.optString("text")).append("\n");
-            }
-            Intent create=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/plain").addCategory(Intent.CATEGORY_OPENABLE)
-                    .putExtra(Intent.EXTRA_TITLE,"GNOME-CHEF-notes.txt");
-            pendingExport=output.toString();startActivityForResult(create,104);
-        }));
-        add(settings,settingsRow,0);
+        add(saved,personalRow,2);
+        LinearLayout family=profilePanel(6);profileHeading(family,"Семейные рецепты","basket","Смотреть всё ›",()->profileRecipeList("Семейные рецепты",profileFamily(),this::profileFamilyChoose));
+        LinearLayout familyRow=horizontal();image(familyRow,"kitchen/family_books",largeLayout()?77:53,largeLayout()?70:58);
+        if(familyRecipes.isEmpty()){
+            TextView message=homeText("Рецепты, которые хочется передавать из поколения в поколение.",largeLayout()?13:11,false);message.setTextColor(MUTED);message.setPadding(dp(5),0,dp(5),0);familyRow.addView(message,new LinearLayout.LayoutParams(0,-2,1));
+        }else{
+            for(int i=0;i<Math.min(2,familyRecipes.size());i++){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(2),0,dp(2),0);familyRow.addView(profileRecipeTile(familyRecipes.get(i),false),p);}
+        }
+        View manage=profileAddTile(familyRecipes.isEmpty()?"Добавить":"Изменить",this::profileFamilyChoose);familyRow.addView(manage,new LinearLayout.LayoutParams(dp(largeLayout()?76:57),dp(78)));add(family,familyRow,2);
+
+        LinearLayout journal=profilePanel(6);profileHeading(journal,"Заметки после готовки","note","Все заметки ›",()->profileNotes(notes));
+        JSONObject latest=null;for(int i=notes.length()-1;i>=0&&latest==null;i--)latest=notes.optJSONObject(i);
+        if(latest==null){LinearLayout empty=horizontal();image(empty,"kitchen/journal",58,48);TextView hint=homeText("Оставьте первую заметку в карточке рецепта.",12,false);hint.setTextColor(MUTED);empty.addView(hint,new LinearLayout.LayoutParams(0,-2,1));add(journal,empty,3);}
+        else{
+            final JSONObject note=latest;LinearLayout item=horizontal();item.setPadding(dp(4),dp(4),dp(4),dp(4));item.setBackground(shoppingSurface(0xfffff8e9,0xffefdfc4,0xffebd8b8,9));
+            JSONObject recipe=findRecipe(note.optInt("recipeId"));if(recipe!=null){FrameLayout frame=new FrameLayout(this);frame.setPadding(dp(4),dp(4),dp(4),dp(7));frame.setBackground(bg(0xfffffcf4,EDGE));frame.setRotation(-4);frame.setElevation(dp(2));frame.addView(photo(recipe,58),new FrameLayout.LayoutParams(-1,-1));item.addView(frame,new LinearLayout.LayoutParams(dp(largeLayout()?87:61),dp(largeLayout()?64:51)));}else image(item,"kitchen/journal",61,51);
+            LinearLayout copy=column();copy.setPadding(dp(8),0,dp(3),0);TextView quote=homeText("«"+note.optString("text")+"»",largeLayout()?16:13,false);quote.setTypeface(Typeface.create("serif",Typeface.ITALIC));quote.setMaxLines(2);quote.setEllipsize(TextUtils.TruncateAt.END);add(copy,quote,0);
+            TextView meta=homeText(note.optString("title")+" · "+profileNoteDate(note),largeLayout()?11:10,false);meta.setTextColor(MUTED);meta.setMaxLines(2);add(copy,meta,3);item.addView(copy,new LinearLayout.LayoutParams(0,-2,1));image(item,"decor/olive",largeLayout()?52:28,24);click(item,"Открыть заметку",()->profileNoteDetail(note));add(journal,item,3);
+        }
+
+        LinearLayout sharing=profilePanel(6);profileHeading(sharing,"Поделиться с семьёй","profile",null,null);
+        LinearLayout shareRow=horizontal();image(shareRow,"kitchen/tea_cups",largeLayout()?100:65,largeLayout()?68:56);
+        TextView description=homeText("Отправьте любимый рецепт маме или дочке — сохраните семейные вкусы вместе.",largeLayout()?13:11,false);description.setTextColor(MUTED);description.setPadding(dp(5),0,dp(4),0);shareRow.addView(description,new LinearLayout.LayoutParams(0,-2,1));
+        shareRow.addView(shoppingButton("Поделиться","share",true,()->chooseRecipe("Поделиться рецептом",recipe->shareText(recipe.optString("title")+"\n\n"+recipe.optString("sourceMarkdown")))),new LinearLayout.LayoutParams(dp(largeLayout()?144:106),dp(37)));add(sharing,shareRow,2);
+
+        LinearLayout settings=profilePanel(6);profileHeading(settings,"Настройки","filters",null,null);
+        boolean notifications=Build.VERSION.SDK_INT<24||getSystemService(NotificationManager.class).areNotificationsEnabled();
+        LinearLayout first=horizontal();weight(first,profileSetting("bell","Уведомления",notifications?"Напоминания разрешены":"Напоминания выключены","",()->startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()))));
+        weight(first,profileSetting("bookmark","Офлайн-режим","Рецепты на устройстве","✓",null));add(settings,first,3);
+        LinearLayout second=horizontal();weight(second,profileSetting("share","Экспорт","Рецепты и заметки в файл","",()->profileExport(notes)));
+        weight(second,profileSetting("heart","Избранное","Любимые рецепты","",openFavorites));add(settings,second,4);
+        catalogDivider(body,"decor/divider_heart",largeLayout()?245:208,50,24,7);
     }
 
 
@@ -2733,7 +2820,7 @@ public final class MainActivity extends Activity {
             try (java.io.OutputStream out=getContentResolver().openOutputStream(uri)) {
                 if (out!=null) out.write(pendingExport.getBytes(StandardCharsets.UTF_8));
             } catch(java.io.IOException|SecurityException failure) {
-                Toast.makeText(this,"Не удалось сохранить заметки",Toast.LENGTH_SHORT).show();
+                Toast.makeText(this,"Не удалось сохранить файл",Toast.LENGTH_SHORT).show();
             } finally {pendingExport=null;}
         }
     }

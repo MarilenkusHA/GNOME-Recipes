@@ -53,3 +53,6 @@ Replace tall photo tiles with compact horizontal cards (64dp tablet / 67dp phone
 
 ## Shopping page visual refresh (0.1.42)
 Shopping-only compact two-row masthead, botanical dividers, relief actions with line icons, photo collage and actual recipe names, custom square olive checkboxes, smaller serif ingredient labels, alternating category headers with larger existing art and custom line icons. Narrow phones show source below ingredient; wider layouts keep separate source column. Preserve existing shopping storage and actions. Other screens unchanged. Visual acceptance pending.
+
+## Profile refresh (0.1.43)
+Mobile-first compact profile masthead, avatar wreath, illustrated banner, interactive live counters, personal recipe preview, explicit editable family collection, latest journal note and all notes, family sharing and compact settings. Actual personal recipes replace misleading favorites in My Recipes; favorites remain accessible via their counter and settings. Family membership is explicitly chosen and stored locally. Offline status reflects built-in recipes; notifications open actual Android settings. Recipe export uses Markdown and note export TXT; no simulated dark-mode or PDF/ZIP switch. Existing avatar, notes, favorites, personal recipes and other screens preserved. Visual review pending.
