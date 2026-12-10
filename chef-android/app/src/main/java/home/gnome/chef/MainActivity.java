@@ -162,7 +162,7 @@ public final class MainActivity extends Activity {
 
     // Shared parchment texture, cropped from the original step-art master.
     // Mirrored tiles avoid a stretched image on phones and tablets.
-    private android.graphics.Bitmap paperBitmap;
+    private android.graphics.Bitmap paperBitmap,darkPaperBitmap;
     private android.graphics.drawable.Drawable paperBackground() {
         if (paperBitmap==null) {
             try (java.io.InputStream in=getAssets().open("art/decor/paper_main.webp")) {
@@ -170,9 +170,17 @@ public final class MainActivity extends Activity {
                 if (paperBitmap!=null) paperBitmap.setDensity(android.util.DisplayMetrics.DENSITY_DEFAULT);
             } catch (java.io.IOException ignored) {}
         }
+        boolean dark=prefs!=null&&prefs.getBoolean("profile:dark",false);
         if (paperBitmap==null) return new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xfffff8ee, CREAM, 0xfff5e8d8});
-        android.graphics.drawable.BitmapDrawable drawable=new android.graphics.drawable.BitmapDrawable(getResources(),paperBitmap);
+                dark?new int[]{0xff302a24,0xff292520,0xff211e1a}:new int[]{0xfffff8ee, CREAM, 0xfff5e8d8});
+        if(dark&&darkPaperBitmap==null){
+            darkPaperBitmap=android.graphics.Bitmap.createBitmap(paperBitmap.getWidth(),paperBitmap.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
+            darkPaperBitmap.setDensity(android.util.DisplayMetrics.DENSITY_DEFAULT);
+            android.graphics.Paint ink=new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
+            ink.setColorFilter(new android.graphics.ColorMatrixColorFilter(new float[]{.18f,0,0,0,0,0,.165f,0,0,0,0,0,.15f,0,0,0,0,0,1,0}));
+            new android.graphics.Canvas(darkPaperBitmap).drawBitmap(paperBitmap,0,0,ink);
+        }
+        android.graphics.drawable.BitmapDrawable drawable=new android.graphics.drawable.BitmapDrawable(getResources(),dark?darkPaperBitmap:paperBitmap);
         drawable.setTileModeXY(android.graphics.Shader.TileMode.MIRROR,android.graphics.Shader.TileMode.MIRROR);
         drawable.setFilterBitmap(true);
         return drawable;
@@ -214,6 +222,7 @@ public final class MainActivity extends Activity {
         } else if (screen.equals("shopping")) add(body,shoppingMasthead(),0);
         else if (screen.equals("plan")) add(body,planMasthead(),0);
         else if (screen.equals("profile")) {body.setClipChildren(false);body.setClipToPadding(false);add(body,profileMasthead(),0);}
+        else if (screen.equals("calculator")) add(body,calculatorMasthead(),0);
         else if (screen.equals("recipe")||screen.equals("recipeSteps")||cooking) add(body,recipeMasthead(),0);
         else add(body,masthead(),0);
         switch (screen) {
@@ -1384,7 +1393,7 @@ public final class MainActivity extends Activity {
         LinearLayout extras=horizontal();
         weight(extras,homeShortcut("Продукты дома","","basket","functions/pantry","decor/olive",()->navigate("pantry")));
         weight(extras,homeShortcut("Калькулятор","","calculator","kitchen/scales","decor/lavender",
-                ()->chooseRecipe("Выберите рецепт",r->{recipeId=r.optInt("id");navigate("calculator");})));
+                this::calculatorPicker));
         add(body,extras,7);
         homeDivider(body,true);
     }
@@ -2482,11 +2491,13 @@ public final class MainActivity extends Activity {
     private void appendPlanChip(LinearLayout row,View v){
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(29));lp.rightMargin=dp(4);row.addView(v,lp);
     }
-    private void weekPicker(String week,String date){
+    private void weekPicker(String week,String date){recipePickerSheet(week,date,false);}
+    private void calculatorPicker(){recipePickerSheet("","",true);}
+    private void recipePickerSheet(String week,String date,boolean calculator){
         final LinkedHashSet<Integer> chosen=new LinkedHashSet<>();
         final int[] quick={0},order={0};final String[] category={""};
         LinearLayout content=column();content.setPadding(dp(9),dp(7),dp(9),dp(9));Dialog[] dialog=new Dialog[1];
-        weekDialogTitle(content,"Что будем готовить?",date.isEmpty()?"Выберите блюда на неделю":planDayLabel(date),()->dialog[0].dismiss());
+        weekDialogTitle(content,calculator?"Выберите рецепт":"Что будем готовить?",calculator?"Для кулинарного калькулятора":date.isEmpty()?"Выберите блюда на неделю":planDayLabel(date),()->dialog[0].dismiss());
         LinearLayout searchRow=horizontal();searchRow.setBackground(bg(PAPER,EDGE));searchRow.setPadding(dp(8),0,dp(8),0);addIcon(searchRow,"search",MUTED,19);
         EditText search=new EditText(this);search.setSingleLine(true);search.setTextSize(13);search.setTextColor(INK);search.setBackgroundColor(Color.TRANSPARENT);search.setHint("Блюдо или ингредиент…");searchRow.addView(search,new LinearLayout.LayoutParams(0,dp(42),1));add(content,searchRow,5);
         LinearLayout filters=horizontal();add(content,filters,5);
@@ -2497,12 +2508,13 @@ public final class MainActivity extends Activity {
         LinearLayout footer=column();footer.setPadding(dp(7),dp(6),dp(7),dp(7));footer.setBackground(cookingRelief(SAGE,OLIVE));
         LinearLayout summary=horizontal();TextView selected=homeText("Выбрано блюд: 0",15,true);summary.addView(selected,new LinearLayout.LayoutParams(0,-2,1));
         LinearLayout thumbs=horizontal();summary.addView(thumbs);add(footer,summary,0);
-        View save=weekAction(date.isEmpty()?"Добавить в меню":"Добавить на день","check",DARK_ROSE,()->{
+        View save=weekAction(calculator?"Открыть калькулятор":date.isEmpty()?"Добавить в меню":"Добавить на день","check",DARK_ROSE,()->{
             if(chosen.isEmpty())return;
+            if(calculator){recipeId=chosen.iterator().next();dialog[0].dismiss();navigate("calculator");return;}
             for(int id:chosen){JSONObject recipe=findRecipe(id);if(recipe==null)continue;JSONObject entry=planEntry(UUID.randomUUID().toString(),recipe,-1,-1,planPortions(recipe));weekStore(week,date,null,entry);}
             if(!date.isEmpty())planByDay=true;dialog[0].dismiss();renderAtSameScroll();
         });add(footer,save,5);add(content,footer,4);
-        Runnable update=()->{selected.setText("Выбрано блюд: "+chosen.size());thumbs.removeAllViews();int n=0;for(int id:chosen){JSONObject recipe=findRecipe(id);if(recipe==null||n++>=3)break;LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(34),dp(30));lp.leftMargin=dp(3);thumbs.addView(photo(recipe,34),lp);}save.setEnabled(!chosen.isEmpty());save.setAlpha(chosen.isEmpty()?.55f:1f);};
+        Runnable update=()->{selected.setText(calculator?(chosen.isEmpty()?"Выберите один рецепт":"Рецепт выбран"):"Выбрано блюд: "+chosen.size());thumbs.removeAllViews();int n=0;for(int id:chosen){JSONObject recipe=findRecipe(id);if(recipe==null||n++>=3)break;LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(34),dp(30));lp.leftMargin=dp(3);thumbs.addView(photo(recipe,34),lp);}save.setEnabled(!chosen.isEmpty());save.setAlpha(chosen.isEmpty()?.55f:1f);};
         BaseAdapter adapter=new BaseAdapter(){
             @Override public int getCount(){return visible.size();}
             @Override public Object getItem(int position){return visible.get(position);}
@@ -2517,7 +2529,7 @@ public final class MainActivity extends Activity {
                 FrameLayout tap=new FrameLayout(MainActivity.this);TextView mark=homeText(active?"✓":"",18,true);mark.setGravity(Gravity.CENTER);mark.setTextColor(Color.WHITE);
                 GradientDrawable outline=new GradientDrawable();outline.setShape(GradientDrawable.OVAL);outline.setColor(active?OLIVE:Color.TRANSPARENT);outline.setStroke(dp(1.5f),OLIVE);mark.setBackground(outline);
                 tap.addView(mark,new FrameLayout.LayoutParams(dp(25),dp(25),Gravity.CENTER));row.addView(tap,new LinearLayout.LayoutParams(dp(42),dp(44)));
-                Runnable toggle=()->{if(!chosen.add(id))chosen.remove(id);update.run();notifyDataSetChanged();};
+                Runnable toggle=()->{if(calculator){boolean was=chosen.contains(id);chosen.clear();if(!was)chosen.add(id);}else if(!chosen.add(id))chosen.remove(id);update.run();notifyDataSetChanged();};
                 click(row,(active?"Убрать ":"Выбрать ")+recipe.optString("title"),toggle);click(tap,active?"Снять выбор":"Выбрать",toggle);add(holder,row,0);return holder;
             }
         };list.setAdapter(adapter);
@@ -2935,60 +2947,87 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private View calculatorMasthead(){
+        FrameLayout frame=new FrameLayout(this);frame.setMinimumHeight(dp(largeLayout()?117:99));frame.setClipChildren(false);
+        ImageView chef=art.exists("decor/catalog_header")?art.catalogHeaderSide(false,dp(135)):art.portrait("characters/chef_spoon",dp(110),.7f);
+        frame.addView(chef,new FrameLayout.LayoutParams(dp(largeLayout()?124:82),dp(largeLayout()?83:67),Gravity.TOP|Gravity.LEFT));
+        LinearLayout words=column();words.setGravity(Gravity.CENTER);
+        TextView title=homeText("GNOME CHEF",largeLayout()?29:22,true);title.setGravity(Gravity.CENTER);title.setSingleLine(true);
+        if(Build.VERSION.SDK_INT>=26)title.setAutoSizeTextTypeUniformWithConfiguration(12,largeLayout()?29:22,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        words.addView(title,new LinearLayout.LayoutParams(-1,dp(largeLayout()?34:29)));
+        TextView sub=homeText("— Кулинарная книга —",largeLayout()?15:11,false);sub.setGravity(Gravity.CENTER);sub.setTextColor(DARK_ROSE);sub.setTypeface(Typeface.create("serif",Typeface.NORMAL));sub.setSingleLine(true);
+        words.addView(sub,new LinearLayout.LayoutParams(-1,dp(18)));
+        FrameLayout.LayoutParams label=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);label.leftMargin=dp(largeLayout()?125:78);label.rightMargin=dp(largeLayout()?84:46);label.topMargin=dp(8);frame.addView(words,label);
+        ImageView cottage=art.view("decor/cottage",dp(largeLayout()?220:155));FrameLayout.LayoutParams house=new FrameLayout.LayoutParams(dp(largeLayout()?212:140),dp(largeLayout()?77:56),Gravity.BOTTOM|Gravity.RIGHT);frame.addView(cottage,house);
+        frame.addView(iconButton("bell","Таймеры",OLIVE,()->navigate("timers")),new FrameLayout.LayoutParams(dp(38),dp(40),Gravity.TOP|Gravity.RIGHT));
+        int hour=Calendar.getInstance().get(Calendar.HOUR_OF_DAY);String greeting=hour<5?"Доброй ночи":hour<12?"Доброе утро":hour<18?"Добрый день":"Добрый вечер";
+        LinearLayout hello=horizontal();addIcon(hello,hour<5||hour>=18?"moon":"sun",0xffc79849,17);
+        TextView welcome=homeText(greeting+", Лена",largeLayout()?16:13,false);welcome.setTypeface(Typeface.create("serif",Typeface.NORMAL));welcome.setPadding(dp(5),0,dp(5),0);hello.addView(welcome);addIcon(hello,"heart",ROSE,14);
+        FrameLayout.LayoutParams h=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT);h.bottomMargin=dp(7);h.leftMargin=dp(5);frame.addView(hello,h);return frame;
+    }
+    private LinearLayout calculatorPanel(int margin){
+        LinearLayout p=column();p.setPadding(dp(7),dp(5),dp(7),dp(6));p.setBackground(shoppingSurface(0xfffffaf1,0xfff5e8d8,0xffe6d5bd,15));p.setElevation(dp(1));add(body,p,margin);return p;
+    }
+    private View calculatorTab(String label,String icon,boolean selected,Runnable action){
+        LinearLayout tab=horizontal();tab.setGravity(Gravity.CENTER);tab.setPadding(dp(4),dp(3),dp(4),dp(3));
+        if(selected)tab.setBackground(shoppingSurface(0xffc68b79,0xffb37564,0xfffff5e8,24));
+        addIcon(tab,icon,selected?Color.WHITE:OLIVE,21);TextView text=homeText(label,largeLayout()?16:14,false);text.setPadding(dp(7),0,0,0);text.setTextColor(selected?Color.WHITE:INK);tab.addView(text);click(tab,label,action);return tab;
+    }
+    private View calculatorStep(String sign,Runnable action){
+        TextView t=homeText(sign,23,false);t.setGravity(Gravity.CENTER);t.setBackground(shoppingSurface(0xfffffbf2,0xffefe3d1,0xffd9c7ae,19));t.setTextColor(OLIVE);click(t,sign.equals("+")?"Увеличить порции":"Уменьшить порции",action);return t;
+    }
+    private String calculatorPortionTitle(int base,double value){
+        double n=base*value;return base>0&&Math.abs(n-Math.round(n))<.01?"Ингредиенты (на "+Math.round(n)+" порц.)":"Ингредиенты";
+    }
     private void showCalculator(JSONObject recipe) {
-        pageTitle("Кулинарный калькулятор",null,"kitchen/scales");
-        LinearLayout tabs=horizontal();
-        weight(tabs,fieldButton("Пересчёт",substitutionTab?PAPER:DARK_ROSE,substitutionTab?INK:Color.WHITE,EDGE,()->{
-            substitutionTab=false;render();
-        }));
-        weight(tabs,fieldButton("Замены",substitutionTab?DARK_ROSE:PAPER,substitutionTab?Color.WHITE:INK,EDGE,()->{
-            substitutionTab=true;render();
-        }));
-        add(body,tabs,5);
+        LinearLayout heading=horizontal();image(heading,"decor/olive",largeLayout()?34:23,30);image(heading,"kitchen/scales",largeLayout()?40:30,35);
+        TextView headingText=homeText("Кулинарный калькулятор",largeLayout()?24:18,true);headingText.setGravity(Gravity.CENTER);headingText.setSingleLine(true);if(Build.VERSION.SDK_INT>=26)headingText.setAutoSizeTextTypeUniformWithConfiguration(12,largeLayout()?24:18,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        heading.addView(headingText,new LinearLayout.LayoutParams(0,dp(36),1));ImageView sprig=art.view("decor/rosehip",dp(40));sprig.setRotation(35);heading.addView(sprig,new LinearLayout.LayoutParams(dp(largeLayout()?36:23),dp(32)));add(body,heading,1);
+        LinearLayout tabs=horizontal();tabs.setPadding(dp(2),dp(2),dp(2),dp(2));tabs.setBackground(shoppingSurface(0xfff8ecdf,0xfff2e3d3,0xffe4d1ba,25));
+        tabs.addView(calculatorTab("Пересчёт","calculator",!substitutionTab,()->{substitutionTab=false;render();}),new LinearLayout.LayoutParams(0,dp(40),1));
+        tabs.addView(calculatorTab("Замены","swap",substitutionTab,()->{substitutionTab=true;render();}),new LinearLayout.LayoutParams(0,dp(40),1));
+        add(body,tabs,4);
         if (substitutionTab) {substitutions();return;}
 
-        LinearLayout preview=card(body), row=horizontal();
-        int photoWidth=largeLayout()?200:120;
-        row.addView(photo(recipe,75),new LinearLayout.LayoutParams(dp(photoWidth),dp(75)));
-        LinearLayout name=column();name.setPadding(dp(8),0,0,0);
-        add(name,text(shortTitle(recipe),21,true),0);
-        add(name,subdued(recipe.optString("category"),14),2);
+        LinearLayout preview=calculatorPanel(7),row=horizontal();preview.setPadding(dp(3),dp(3),dp(4),dp(3));
+        int photoWidth=largeLayout()?200:112,photoHeight=largeLayout()?98:74;
+        row.addView(photo(recipe,photoHeight),new LinearLayout.LayoutParams(dp(photoWidth),dp(photoHeight)));
+        LinearLayout name=column();name.setPadding(dp(7),0,dp(3),0);
+        LinearLayout titleRow=horizontal();TextView recipeName=homeText(shortTitle(recipe),largeLayout()?21:16,true);recipeName.setMaxLines(2);recipeName.setEllipsize(TextUtils.TruncateAt.END);titleRow.addView(recipeName,new LinearLayout.LayoutParams(0,-2,1));
+        int rid=recipe.optInt("id");boolean favorite=prefs.getBoolean("favorite:"+rid,false);titleRow.addView(iconButton("heart",favorite?"Убрать из избранного":"В избранное",favorite?DARK_ROSE:ROSE,()->{prefs.edit().putBoolean("favorite:"+rid,!favorite).apply();renderAtSameScroll();}),new LinearLayout.LayoutParams(dp(32),dp(34)));add(name,titleRow,0);
+        LinearLayout facts=horizontal();addIcon(facts,"stopwatch",DARK_ROSE,15);TextView time=homeText(knownRecipeTime(recipe),largeLayout()?13:11,false);time.setPadding(dp(4),0,dp(5),0);facts.addView(time);
+        String difficulty=recipe.optString("difficulty","");if(!difficulty.isEmpty()){addIcon(facts,"catalog",DARK_ROSE,15);TextView level=homeText(difficulty,largeLayout()?13:11,false);level.setPadding(dp(3),0,0,0);level.setMaxLines(2);facts.addView(level,new LinearLayout.LayoutParams(0,-2,1));}add(name,facts,3);
+        TextView change=homeText("Выбрать другой рецепт ›",largeLayout()?12:10,false);change.setTextColor(OLIVE);change.setMinHeight(dp(26));change.setGravity(Gravity.CENTER_VERTICAL);click(change,"Выбрать другой рецепт",this::calculatorPicker);add(name,change,2);
         row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
-        image(row,"decor/olive",27,49);add(preview,row,0);
+        image(row,recipe.optString("category").equals("Хлебопечка")?"ingredients/flour":"decor/olive",largeLayout()?47:25,largeLayout()?65:44);add(preview,row,0);
 
         int base=recipeBase(recipe);
         int target=prefs.getInt("portions:target:"+recipeId,base);
-        LinearLayout portions=horizontal();
-        TextView portionLabel=text("Порции",17,true);
-        portions.addView(portionLabel,new LinearLayout.LayoutParams(0,-2,1));
-        if (base==0) weight(portions,outline("Задать исходное число",()->chooseBasePortions(0)));
+        LinearLayout portions=horizontal();portions.setPadding(dp(6),dp(3),dp(5),dp(3));portions.setBackground(shoppingSurface(0xfffffaf0,0xfff5e8d7,0xffe5d5bf,22));
+        addIcon(portions,"family",DARK_ROSE,22);TextView portionLabel=homeText("Порции:",largeLayout()?16:13,true);portionLabel.setPadding(dp(4),0,dp(5),0);portions.addView(portionLabel);
+        TextView portionSummary=homeText("",largeLayout()?13:11,false);portionSummary.setGravity(Gravity.CENTER);portionSummary.setPadding(dp(5),dp(4),dp(5),dp(4));portionSummary.setBackground(bg(SAGE,0));portionSummary.setMinLines(2);
+        TextView portionNumber=homeText(String.valueOf(target),20,true);portionNumber.setTextColor(DARK_ROSE);portionNumber.setGravity(Gravity.CENTER);portionNumber.setBackground(bg(BLUSH,0));
+        if(base==0){View set=shoppingButton("Задать исходное число","family",false,()->chooseBasePortions(0));portions.addView(set,new LinearLayout.LayoutParams(0,dp(38),1));}
         else {
-            Button minus=outline("−",()->adjustPortions(base,target-1));
-            minus.setContentDescription("Уменьшить количество порций");
-            portions.addView(minus,new LinearLayout.LayoutParams(dp(42),-2));
-            TextView value=pill(String.valueOf(target),BLUSH);value.setTextSize(17);
-            portions.addView(value,new LinearLayout.LayoutParams(dp(36),-2));
-            Button plus=outline("+",()->adjustPortions(base,target+1));
-            plus.setContentDescription("Увеличить количество порций");
-            portions.addView(plus,new LinearLayout.LayoutParams(dp(42),-2));
-            Button baseline=fieldButton("Из "+base,PAPER,INK,EDGE,()->chooseBasePortions(base));
-            baseline.setContentDescription("Изменить исходное количество порций");
-            portions.addView(baseline,new LinearLayout.LayoutParams(-2,-2));
+            portions.addView(calculatorStep("−",()->adjustPortions(base,prefs.getInt("portions:target:"+recipeId,base)-1)),new LinearLayout.LayoutParams(dp(34),dp(36)));
+            portions.addView(portionNumber,new LinearLayout.LayoutParams(dp(35),dp(36)));
+            portions.addView(calculatorStep("+",()->adjustPortions(base,prefs.getInt("portions:target:"+recipeId,base)+1)),new LinearLayout.LayoutParams(dp(34),dp(36)));
+            LinearLayout.LayoutParams summarySlot=new LinearLayout.LayoutParams(0,-2,1);summarySlot.leftMargin=dp(6);portions.addView(portionSummary,summarySlot);click(portionSummary,"Изменить исходное количество порций",()->chooseBasePortions(base));
         }
-        add(body,portions,6);
+        add(body,portions,5);
         EditText factor=new EditText(this);
         factor.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
         factor.setSingleLine(true);factor.setText(prefs.getString("factor:"+recipeId,"1"));
         factor.setContentDescription("Коэффициент пересчёта");factor.setTextColor(INK);factor.setTextSize(16);
         factor.setBackground(bg(PAPER,EDGE));factor.setPadding(dp(9),dp(7),dp(9),dp(7));
-        LinearLayout controls=horizontal();
-        controls.addView(subdued("Коэффициент",14),new LinearLayout.LayoutParams(0,-2,1));
-        controls.addView(factor,new LinearLayout.LayoutParams(dp(76),-2));
-        controls.addView(fieldButton("По весу",PAPER,INK,EDGE,()->scaleByWeight(recipe,factor)),new LinearLayout.LayoutParams(-2,-2));
-        add(body,controls,4);
+        LinearLayout controls=horizontal();controls.setPadding(dp(6),0,dp(2),0);
+        controls.addView(subdued("Коэффициент",largeLayout()?13:11),new LinearLayout.LayoutParams(0,-2,1));
+        factor.setTextSize(13);factor.setGravity(Gravity.CENTER);controls.addView(factor,new LinearLayout.LayoutParams(dp(66),dp(36)));
+        View byWeight=shoppingButton("По весу","calculator",false,()->scaleByWeight(recipe,factor));LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(dp(largeLayout()?110:92),dp(36));wp.leftMargin=dp(5);controls.addView(byWeight,wp);add(body,controls,4);
 
-        LinearLayout ingredients=card(body);
-        section(ingredients,"Ингредиенты",null,null);
+        LinearLayout ingredients=calculatorPanel(7);
+        LinearLayout ingredientHeader=horizontal();addIcon(ingredientHeader,"basket",DARK_ROSE,22);TextView ingredientTitle=homeText("Ингредиенты",largeLayout()?19:15,true);ingredientTitle.setPadding(dp(6),0,dp(2),0);ingredientHeader.addView(ingredientTitle,new LinearLayout.LayoutParams(0,-2,1));
+        image(ingredientHeader,"decor/divider_rose",largeLayout()?160:85,largeLayout()?38:28);add(ingredients,ingredientHeader,0);
         LinearLayout calculation=column();add(ingredients,calculation,0);
         Runnable refresh=()->{
             calculation.removeAllViews();
@@ -2999,6 +3038,8 @@ public final class MainActivity extends Activity {
             } catch(IllegalArgumentException error) {
                 add(calculation,subdued("Введите коэффициент от 0,1 до 10.",15),4);return;
             }
+            ingredientTitle.setText(calculatorPortionTitle(base,multiplier));
+            if(base>0){double n=base*multiplier;boolean whole=Math.abs(n-Math.round(n))<.01;portionNumber.setText(whole?String.valueOf(Math.round(n)):"—");portionSummary.setText(whole?"↗ Пересчитано\nс "+base+" на "+Math.round(n):"↗ Пересчёт\n× "+Quantity.format(multiplier));}
             JSONArray items=recipe.optJSONArray("ingredients");
             String group="";
             for (int i=0;i<items.length();i++) {
@@ -3008,17 +3049,14 @@ public final class MainActivity extends Activity {
                 group=title;
                 String product=item.optString("name"), original=item.optString("quantity");
                 String scaled=Quantity.scale(original,multiplier);
-                LinearLayout line=horizontal();
-                image(line,Art.ingredient(product),34,39);
-                TextView productLabel=text(product,14,true);
-                productLabel.setPadding(dp(3),0,dp(3),0);
+                if(calculation.getChildCount()>0){View rule=new View(this);rule.setBackgroundColor(0xffe4d3bd);calculation.addView(rule,new LinearLayout.LayoutParams(-1,dp(1)));}
+                LinearLayout line=horizontal();line.setPadding(dp(2),dp(2),dp(2),dp(2));line.setMinimumHeight(dp(largeLayout()?43:37));
+                image(line,Art.ingredient(product),largeLayout()?53:39,largeLayout()?41:35);
+                TextView productLabel=homeText(product,largeLayout()?15:12,false);productLabel.setTypeface(Typeface.create("serif",Typeface.NORMAL));productLabel.setPadding(dp(5),0,dp(4),0);
                 line.addView(productLabel,new LinearLayout.LayoutParams(0,-2,1));
-                if (scaled!=null) {
-                    TextView from=subdued(original+"  →  ",13);from.setMaxWidth(dp(85));line.addView(from);
-                }
-                TextView amount=pill(scaled==null?original:scaled,scaled==null?SAND:SAGE);
-                amount.setMaxWidth(dp(112));line.addView(amount,new LinearLayout.LayoutParams(-2,-2));
-                add(calculation,line,3);
+                if(scaled!=null){TextView from=homeText(original,largeLayout()?13:11,false);from.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);from.setTextColor(MUTED);from.setMaxLines(2);line.addView(from,new LinearLayout.LayoutParams(dp(largeLayout()?84:57),-2));addIcon(line,"arrowRight",OLIVE,largeLayout()?21:16);}
+                TextView amount=homeText(scaled==null?original:scaled,largeLayout()?14:12,true);amount.setGravity(Gravity.CENTER);amount.setPadding(dp(4),dp(4),dp(4),dp(4));amount.setBackground(bg(scaled==null?SAND:SAGE,0));amount.setMaxLines(3);
+                line.addView(amount,new LinearLayout.LayoutParams(dp(largeLayout()?105:70),-2));add(calculation,line,0);
             }
         };
         factor.addTextChangedListener(new TextWatcher(){
@@ -3042,10 +3080,10 @@ public final class MainActivity extends Activity {
         });
         refresh.run();
         LinearLayout actions=horizontal();
-        weight(actions,outline("Сохранить",()->saveCalculator(factor,false)));
-        weight(actions,primary("Применить",()->saveCalculator(factor,true)));
+        weight(actions,shoppingButton("Сохранить","bookmark",false,()->saveCalculator(factor,false)));
+        weight(actions,shoppingButton("Применить","check",true,()->saveCalculator(factor,true)));
         add(body,actions,7);
-        ornament(body,"decor/divider_heart");
+        catalogDivider(body,"decor/divider_heart",largeLayout()?300:235,65,28,5);
         substitutions();
     }
 
@@ -3116,22 +3154,27 @@ public final class MainActivity extends Activity {
     }
 
     private void substitutions() {
-        LinearLayout c=card(body);
-        section(c,"Полезные замены",null,null);
-        substitution(c,"substitutions/yogurt","ingredients/sour_cream","Сметана → натуральный йогурт","В холодных соусах и заправках · 1:1");
-        substitution(c,"substitutions/soy_honey","ingredients/honey","Терияки → соевый соус + мёд",
-                "На 1 ст. л. терияки — по ½ ст. л. соевого соуса и мёда.");
+        LinearLayout c=calculatorPanel(7);LinearLayout heading=horizontal();addIcon(heading,"swap",DARK_ROSE,23);
+        TextView title=homeText("Полезные замены",largeLayout()?20:16,true);title.setPadding(dp(6),0,dp(4),0);heading.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        if(!substitutionTab){TextView more=homeText("Ещё замены ›",largeLayout()?12:11,false);more.setTextColor(OLIVE);more.setMinHeight(dp(35));more.setGravity(Gravity.CENTER_VERTICAL);click(more,"Все замены",()->{substitutionTab=true;render();});heading.addView(more);}add(c,heading,0);
+        substitution(c,"substitutions/yogurt","ingredients/sour_cream","Сметану можно заменить йогуртом","В холодных соусах и заправках","1:1");
+        substitution(c,"substitutions/soy_honey","ingredients/honey","Терияки → соевый соус + мёд","На 1 ст. л. терияки — по ½ ст. л. соевого соуса и мёда.","");
+        if(substitutionTab){
+            substitution(c,"ingredients/greens","ingredients/spices","Свежие травы → сушёные","Для горячих блюд начните с ⅓ объёма свежих трав, затем добавляйте по вкусу.","3:1");
+            substitution(c,"ingredients/garlic","ingredients/spices","Чеснок → чесночный порошок","В маринаде и сухой приправе начните с малого количества порошка и подберите по вкусу.","");
+        }
     }
 
-    private void substitution(LinearLayout target,String scene,String fallback,String label,String detail) {
-        LinearLayout row=horizontal();
-        row.setBackground(bg(SAND,0));
-        image(row,art.exists(scene)?scene:fallback,73,53);
-        LinearLayout product=column();product.setPadding(dp(5),dp(5),dp(4),dp(5));
-        add(product,text(label,16,true),0);add(product,subdued(detail,13),2);
-        row.addView(product,new LinearLayout.LayoutParams(0,-2,1));
-        add(target,row,4);
+    private void substitution(LinearLayout target,String scene,String fallback,String label,String detail,String ratio) {
+        LinearLayout row=horizontal();row.setPadding(dp(4),dp(3),dp(4),dp(3));
+        row.setBackground(shoppingSurface(0xfff7ebdc,0xffefdfce,0xfff5e8d9,13));
+        image(row,art.exists(scene)?scene:fallback,largeLayout()?105:72,largeLayout()?66:55);
+        LinearLayout product=column();product.setPadding(dp(6),dp(3),dp(3),dp(3));TextView name=homeText(label,largeLayout()?16:13,true);add(product,name,0);
+        TextView desc=homeText(detail,largeLayout()?12:11,false);desc.setTextColor(MUTED);add(product,desc,3);row.addView(product,new LinearLayout.LayoutParams(0,-2,1));
+        if(!ratio.isEmpty()){TextView amount=homeText(ratio,12,true);amount.setGravity(Gravity.CENTER);amount.setPadding(dp(7),dp(4),dp(7),dp(4));amount.setBackground(bg(0xffead5b6,0));row.addView(amount);}
+        row.addView(iconButton("info","Подробнее о замене",OLIVE,()->new AlertDialog.Builder(this).setTitle(label).setMessage(detail+(ratio.isEmpty()?"":"\nПропорция: "+ratio)+"\n\nУчитывайте вкус, консистенцию и назначение ингредиента в конкретном рецепте.").setPositiveButton("Закрыть",null).show()),new LinearLayout.LayoutParams(dp(32),dp(40)));add(target,row,4);
     }
+
     private static String pantryKey(String value){return value.toLowerCase(Locale.ROOT).replace('ё','е').trim().replaceAll("\\s+"," ");}
     private void showPantry(){
         pageTitle("Продукты дома",null,"functions/pantry");

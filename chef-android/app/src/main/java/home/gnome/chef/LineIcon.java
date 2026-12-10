@@ -125,6 +125,10 @@ final class LineIcon extends View {
                 line(canvas,12,2,12,16,7,11);line(canvas,12,16,17,11);line(canvas,3,15,3,22,21,22,21,15);break;
             case "export":
                 line(canvas,12,16,12,2,7,7);line(canvas,12,2,17,7);line(canvas,3,10,3,22,21,22,21,10);break;
+            case "swap":
+                line(canvas,3,7,21,7,16,2);line(canvas,21,7,16,12);line(canvas,21,17,3,17,8,12);line(canvas,3,17,8,22);break;
+            case "info":
+                canvas.drawCircle(12,12,9,paint);canvas.drawPoint(12,7,paint);line(canvas,12,11,12,17);break;
             case "basket":
                 line(canvas, 3, 10, 6, 21, 18, 21, 21, 10, 3, 10);
                 canvas.drawArc(6, 2, 18, 17, 185, 170, false, paint);
