@@ -191,7 +191,8 @@ public final class MainActivity extends Activity {
             body.setFocusableInTouchMode(true);
             body.requestFocus();
             body.addView(masthead(),new LinearLayout.LayoutParams(-1,dp(largeLayout()?99:87)));
-        } else if (screen.equals("plan")) add(body,planMasthead(),0);
+        } else if (screen.equals("shopping")) add(body,shoppingMasthead(),0);
+        else if (screen.equals("plan")) add(body,planMasthead(),0);
         else if (screen.equals("recipe")||screen.equals("recipeSteps")||cooking) add(body,recipeMasthead(),0);
         else add(body,masthead(),0);
         switch (screen) {
@@ -1779,13 +1780,78 @@ public final class MainActivity extends Activity {
         saveArray("shopping",list);
     }
 
+    // Shopping-specific masthead: one compact composition, no tall empty band.
+    private View shoppingMasthead(){
+        LinearLayout header=column();
+        LinearLayout top=horizontal();top.setPadding(0,dp(2),0,0);
+        ImageView chef=art.exists("decor/catalog_header")?art.catalogHeaderSide(false,dp(100)):art.portrait("characters/chef_spoon",dp(85),.7f);
+        top.addView(chef,new LinearLayout.LayoutParams(dp(largeLayout()?104:65),dp(largeLayout()?66:49)));
+        LinearLayout words=column();words.setGravity(Gravity.CENTER);
+        TextView title=homeText("GNOME CHEF",largeLayout()?28:21,true);title.setGravity(Gravity.CENTER);title.setSingleLine(true);
+        if(Build.VERSION.SDK_INT>=26)title.setAutoSizeTextTypeUniformWithConfiguration(11,largeLayout()?28:21,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        words.addView(title,new LinearLayout.LayoutParams(-1,dp(largeLayout()?31:25)));
+        TextView subtitle=homeText("— Кулинарная книга —",largeLayout()?14:11,false);subtitle.setTextColor(DARK_ROSE);subtitle.setGravity(Gravity.CENTER);subtitle.setSingleLine(true);
+        subtitle.setTypeface(Typeface.create("serif",Typeface.NORMAL));
+        if(Build.VERSION.SDK_INT>=26)subtitle.setAutoSizeTextTypeUniformWithConfiguration(8,largeLayout()?14:11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        words.addView(subtitle,new LinearLayout.LayoutParams(-1,dp(17)));top.addView(words,new LinearLayout.LayoutParams(0,-2,1));
+        image(top,"decor/olive",largeLayout()?39:22,32);
+        top.addView(iconButton("bell","Таймеры",OLIVE,()->navigate("timers")),new LinearLayout.LayoutParams(dp(38),dp(44)));
+        add(header,top,0);
+        LinearLayout lower=horizontal();lower.setGravity(Gravity.CENTER_VERTICAL);addIcon(lower,"basket",DARK_ROSE,largeLayout()?32:25);
+        LinearLayout caption=column();caption.setPadding(dp(6),0,0,0);
+        TextView name=homeText("Список покупок",largeLayout()?25:21,true);name.setSingleLine(true);
+        if(Build.VERSION.SDK_INT>=26)name.setAutoSizeTextTypeUniformWithConfiguration(13,largeLayout()?25:21,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        caption.addView(name,new LinearLayout.LayoutParams(-1,dp(largeLayout()?29:25)));
+        TextView desc=homeText("— На неделю —",largeLayout()?13:11,false);desc.setTextColor(MUTED);add(caption,desc,2);
+        lower.addView(caption,new LinearLayout.LayoutParams(0,-2,1));
+        ImageView cottage=art.exists("decor/catalog_header")?art.catalogHeaderSide(true,dp(155)):art.view("decor/cottage",dp(155));
+        lower.addView(cottage,new LinearLayout.LayoutParams(dp(largeLayout()?145:90),dp(largeLayout()?65:51)));
+        add(header,lower,0);return header;
+    }
+    private GradientDrawable shoppingSurface(int top,int bottom,int edge,int radius){
+        GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{top,bottom});
+        g.setCornerRadius(dp(radius));g.setStroke(dp(1),edge);return g;
+    }
+    private LinearLayout shoppingCard(int margin){
+        LinearLayout panel=column();panel.setPadding(dp(7),dp(5),dp(7),dp(5));
+        panel.setBackground(shoppingSurface(0xfffff9ef,0xfff4e7d6,0xfffdf9f0,15));panel.setElevation(dp(1.5f));
+        add(body,panel,margin);return panel;
+    }
+    private View shoppingButton(String caption,String icon,boolean primary,Runnable action){
+        LinearLayout b=horizontal();b.setGravity(Gravity.CENTER);b.setPadding(dp(5),dp(3),dp(5),dp(3));b.setMinimumHeight(dp(40));
+        b.setBackground(primary?shoppingSurface(0xffbf8270,0xff9a5243,0xffffe8d8,22):shoppingSurface(0xfffffaf0,0xfff4ecd8,OLIVE,22));
+        b.setElevation(dp(1.5f));int color=primary?Color.WHITE:INK;addIcon(b,icon,primary?Color.WHITE:OLIVE,19);
+        TextView t=homeText(caption,largeLayout()?15:12,false);t.setTextColor(color);t.setGravity(Gravity.CENTER);t.setPadding(dp(5),0,0,0);t.setSingleLine(true);
+        if(Build.VERSION.SDK_INT>=26)t.setAutoSizeTextTypeUniformWithConfiguration(9,largeLayout()?15:12,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        b.addView(t,new LinearLayout.LayoutParams(0,dp(27),1));click(b,caption,action);return b;
+    }
+    private final class ShoppingCheckDrawable extends android.graphics.drawable.Drawable{
+        final android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        @Override public int getIntrinsicWidth(){return dp(29);}
+        @Override public int getIntrinsicHeight(){return dp(29);}
+        @Override public boolean isStateful(){return true;}
+        @Override protected boolean onStateChange(int[] state){invalidateSelf();return true;}
+        @Override public void draw(android.graphics.Canvas canvas){
+            boolean checked=false;for(int x:getState())if(x==android.R.attr.state_checked)checked=true;
+            android.graphics.Rect b=getBounds();float x=b.exactCenterX(),y=b.exactCenterY(),h=dp(9.5f);
+            android.graphics.RectF square=new android.graphics.RectF(x-h,y-h,x+h,y+h);
+            p.setShader(new android.graphics.LinearGradient(0,y-h,0,y+h,checked?0xff929b63:0xfffffbf4,checked?OLIVE:0xfff0e2ce,android.graphics.Shader.TileMode.CLAMP));
+            p.setStyle(android.graphics.Paint.Style.FILL);canvas.drawRoundRect(square,dp(3.5f),dp(3.5f),p);p.setShader(null);
+            p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(1.5f));p.setColor(checked?OLIVE:0xff766747);canvas.drawRoundRect(square,dp(3.5f),dp(3.5f),p);
+            if(checked){p.setColor(Color.WHITE);p.setStrokeWidth(dp(2));p.setStrokeCap(android.graphics.Paint.Cap.ROUND);p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+                android.graphics.Path path=new android.graphics.Path();path.moveTo(x-dp(5),y);path.lineTo(x-dp(1),y+dp(4));path.lineTo(x+dp(6),y-dp(4));canvas.drawPath(path,p);}
+            p.setStyle(android.graphics.Paint.Style.FILL);
+        }
+        @Override public void setAlpha(int a){p.setAlpha(a);}
+        @Override public void setColorFilter(android.graphics.ColorFilter f){p.setColorFilter(f);}
+        @Override public int getOpacity(){return android.graphics.PixelFormat.TRANSLUCENT;}
+    }
     private void showShopping() {
-        pageTitle("Список покупок","На неделю","kitchen/vegetable_basket");
         JSONArray list=localArray("shopping");
         LinearLayout actions=horizontal();
-        weight(actions,primary("Добавить рецепт →",()->chooseRecipe("Добавить ингредиенты",r->{addShopping(r);render();})));
-        weight(actions,outline("Поделиться",()->shareShopping(list)));
-        add(body,actions,7);
+        weight(actions,shoppingButton("Добавить рецепт →","catalog",true,()->chooseRecipe("Добавить ингредиенты",r->{addShopping(r);render();})));
+        weight(actions,shoppingButton("Поделиться","share",false,()->shareShopping(list)));
+        add(body,actions,4);
         Map<String,List<JSONObject>> categories=new LinkedHashMap<>();
         for (String name:new String[]{"Овощи","Мясо и рыба","Молочное","Бакалея","Другое"})
             categories.put(name,new ArrayList<>());
@@ -1801,14 +1867,24 @@ public final class MainActivity extends Activity {
             if (product.optBoolean("checked")==showBought) categories.get(shoppingCategory(product.optString("name"))).add(product);
         }
         if (!recipeIds.isEmpty()) {
-            LinearLayout panel=card(body), row=horizontal();
-            int photos=0;
-            for (int id:recipeIds) {
-                JSONObject recipe=findRecipe(id);
-                if (recipe!=null&&photos++<3) row.addView(photo(recipe,51),new LinearLayout.LayoutParams(dp(42),dp(51)));
+            LinearLayout panel=shoppingCard(6),row=horizontal();row.setClipChildren(false);row.setClipToPadding(false);panel.setClipChildren(false);
+            FrameLayout collage=new FrameLayout(this);collage.setClipChildren(false);collage.setClipToPadding(false);
+            int photos=0;int photoW=largeLayout()?44:32,photoH=largeLayout()?47:36,step=largeLayout()?35:25;
+            for(int id:recipeIds){
+                JSONObject recipe=findRecipe(id);if(recipe==null||photos>=3)continue;
+                LinearLayout polaroid=column();polaroid.setPadding(dp(3),dp(3),dp(3),dp(6));polaroid.setBackground(bg(0xfffffcf4,0xffd5c2a8));polaroid.setElevation(dp(2));
+                polaroid.addView(photo(recipe,photoH),new LinearLayout.LayoutParams(-1,0,1));polaroid.setRotation(photos==0?-9:photos==2?9:2);
+                FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(dp(photoW),dp(photoH),Gravity.CENTER_VERTICAL|Gravity.LEFT);p.leftMargin=dp(3+photos*step);collage.addView(polaroid,p);photos++;
             }
-            TextView title=text("Рецептов выбрано: "+recipeIds.size(),17,true);title.setPadding(dp(8),0,0,0);
-            row.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+            row.addView(collage,new LinearLayout.LayoutParams(dp(photoW+2*step+8),dp(photoH+10)));
+            LinearLayout copy=column();copy.setPadding(dp(7),0,dp(3),0);
+            TextView title=homeText("Рецептов выбрано: "+recipeIds.size(),largeLayout()?17:14,true);add(copy,title,0);
+            StringBuilder namesPreview=new StringBuilder();int n=0;
+            for(int id:recipeIds){JSONObject recipe=findRecipe(id);if(recipe==null)continue;if(n++>=3)break;if(namesPreview.length()>0)namesPreview.append(", ");namesPreview.append(shortTitle(recipe));}
+            if(recipeIds.size()>3)namesPreview.append(" и ещё ").append(recipeIds.size()-3);
+            TextView namesLabel=homeText(namesPreview.toString(),largeLayout()?12:10,false);namesLabel.setTextColor(MUTED);namesLabel.setMaxLines(2);namesLabel.setEllipsize(TextUtils.TruncateAt.END);add(copy,namesLabel,2);
+            row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+            FrameLayout arrow=new FrameLayout(this);arrow.setBackground(bg(0xffeddfc7,0));arrow.addView(new LineIcon(this,"chevron",OLIVE),new FrameLayout.LayoutParams(dp(16),dp(16),Gravity.CENTER));row.addView(arrow,new LinearLayout.LayoutParams(dp(26),dp(26)));
             click(row,"Выбранные рецепты",()->{
                 List<JSONObject> selected=new ArrayList<>();
                 for (int id:recipeIds) {JSONObject recipe=findRecipe(id);if(recipe!=null)selected.add(recipe);}
@@ -1819,13 +1895,15 @@ public final class MainActivity extends Activity {
             });
             add(panel,row,0);
         }
-        LinearLayout toggle=card(body);
+        LinearLayout toggle=shoppingCard(5),toggleRow=horizontal();addIcon(toggleRow,"bagCheck",OLIVE,23);
         Switch checked=new Switch(this);
-        checked.setText("Куплено · "+bought);checked.setTextSize(17);checked.setTextColor(INK);
-        checked.setMinHeight(dp(44));checked.setChecked(showBought);
-        checked.setOnCheckedChangeListener((v,value)->{showBought=value;render();});
-        add(toggle,checked,0);
-        ornament(body,"decor/divider_rose");
+        checked.setText("Куплено · "+bought);checked.setTextSize(largeLayout()?15:13);checked.setTextColor(INK);checked.setTypeface(Typeface.create("serif",Typeface.BOLD));
+        checked.setMinHeight(dp(34));checked.setChecked(showBought);checked.setPadding(dp(7),0,dp(4),0);
+        checked.setThumbTintList(android.content.res.ColorStateList.valueOf(0xfffffcf4));
+        checked.setTrackTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{OLIVE,0xffc7bca2}));
+        checked.setOnCheckedChangeListener((v,value)->{showBought=value;renderAtSameScroll();});
+        toggleRow.addView(checked,new LinearLayout.LayoutParams(0,-2,1));add(toggle,toggleRow,0);
+        catalogDivider(body,"decor/divider_rose",largeLayout()?245:208,50,23,7);
         boolean visible=false;
         for (Map.Entry<String,List<JSONObject>> entry:categories.entrySet()) {
             if (entry.getValue().isEmpty()) continue;
@@ -1843,7 +1921,7 @@ public final class MainActivity extends Activity {
             saveArray("shopping",kept);render();
         }));
         add(body,bottom,8);
-        ornament(body,"decor/divider_heart");
+        catalogDivider(body,"decor/divider_heart",largeLayout()?245:208,50,24,7);
     }
 
     private String shoppingCategory(String name) {
@@ -1858,57 +1936,51 @@ public final class MainActivity extends Activity {
     private void shoppingGroup(String name,List<JSONObject> products,JSONArray list) {
         String[] scenes={"vegetables","meat","dairy","grains"};
         String[] existing={"ingredients/tomato","ingredients/pork","ingredients/cheese","ingredients/flour"};
+        String[] glyphs={"tomato","steak","milkJar","wheat"};
         int index=Arrays.asList("Овощи","Мясо и рыба","Молочное","Бакалея").indexOf(name);
-        LinearLayout panel=column();panel.setBackground(bg(PAPER,EDGE));panel.setClipToOutline(true);
-        LinearLayout heading=horizontal();heading.setPadding(dp(9),0,dp(9),0);
-        heading.setBackgroundColor(index%2==0?SAGE:BLUSH);
-        TextView title=text(name+" ("+products.size()+")",20,true);
+        LinearLayout panel=column();panel.setBackground(shoppingSurface(0xfffffaf2,0xfff7ebdc,0xfffdf9ef,15));panel.setClipToOutline(true);panel.setElevation(dp(1.5f));
+        LinearLayout heading=horizontal();heading.setPadding(dp(8),0,dp(6),0);
+        boolean green=index<0||index%2==0;int tone=green?OLIVE:DARK_ROSE;
+        GradientDrawable headerFill=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,green?new int[]{0xffe6e5c8,0xfff0ead4}:new int[]{0xffefd2c7,0xfff5e1d7});
+        headerFill.setCornerRadii(new float[]{dp(15),dp(15),dp(15),dp(15),0,0,0,0});heading.setBackground(headerFill);
+        addIcon(heading,index<0?"basket":glyphs[index],index==0?0xffae6c39:tone,largeLayout()?26:22);
+        TextView title=homeText(name+" ("+products.size()+")",largeLayout()?18:15,true);title.setPadding(dp(7),0,0,0);title.setMaxLines(1);title.setEllipsize(TextUtils.TruncateAt.END);
         heading.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         String artPath=index<0?"kitchen/vegetable_basket":"shopping/"+scenes[index];
         String fallback=index<0?"kitchen/vegetable_basket":existing[index];
-        image(heading,art.exists(artPath)?artPath:fallback,93,43);
-        TextView arrow=text("⌄",20,false);heading.addView(arrow);
-        add(panel,heading,0);
-        LinearLayout items=column();items.setPadding(dp(6),0,dp(6),dp(3));
-        click(heading,name,()->{
-            boolean open=items.getVisibility()==View.VISIBLE;
-            items.setVisibility(open?View.GONE:View.VISIBLE);arrow.setText(open?"›":"⌄");
-        });
-        for (JSONObject product:products) {
-            LinearLayout row=horizontal();
-            String description=product.optString("recipe");
-            CheckBox box=styledCheck(product.optString("name"));
-            box.setTextSize(15);box.setMinHeight(dp(44));box.setMinimumHeight(dp(44));
-            box.setChecked(product.optBoolean("checked"));
-            box.setOnCheckedChangeListener((v,value)->{
-                try {product.put("checked",value);saveArray("shopping",list);renderAtSameScroll();}
-                catch(JSONException ignored){}
-            });
-            row.addView(box,new LinearLayout.LayoutParams(0,-2,1));
-            if (!product.optString("quantity").isEmpty()) row.addView(pill(product.optString("quantity"),SAGE));
-            if (!description.isEmpty()) {
-                TextView source=subdued(description,12);source.setPadding(dp(5),0,0,0);
-                source.setMaxLines(2);source.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                row.addView(source,new LinearLayout.LayoutParams(0,-2,.7f));
+        String path=art.exists(artPath)?artPath:fallback;
+        image(heading,path,largeLayout()?122:82,largeLayout()?42:34);
+        LineIcon arrow=new LineIcon(this,"chevron",OLIVE);arrow.setRotation(90);heading.addView(arrow,new LinearLayout.LayoutParams(dp(21),dp(21)));
+        panel.addView(heading,new LinearLayout.LayoutParams(-1,dp(largeLayout()?44:37)));
+        LinearLayout items=column();items.setPadding(dp(5),0,dp(5),dp(2));
+        click(heading,name,()->{boolean open=items.getVisibility()==View.VISIBLE;items.setVisibility(open?View.GONE:View.VISIBLE);arrow.setRotation(open?0:90);});
+        for(JSONObject product:products){
+            String description=product.optString("recipe"),quantity=product.optString("quantity");
+            boolean narrow=getResources().getConfiguration().screenWidthDp<400;
+            LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,dp(2),0,dp(2));
+            CheckBox box=new CheckBox(this);box.setButtonDrawable(new ShoppingCheckDrawable());box.setBackgroundColor(Color.TRANSPARENT);box.setText("");box.setContentDescription("Куплено: "+product.optString("name"));box.setPadding(0,0,0,0);box.setMinHeight(dp(40));box.setMinimumWidth(dp(32));box.setChecked(product.optBoolean("checked"));
+            box.setOnCheckedChangeListener((v,value)->{try{product.put("checked",value);saveArray("shopping",list);renderAtSameScroll();}catch(JSONException ignored){}});
+            row.addView(box,new LinearLayout.LayoutParams(dp(33),dp(40)));
+            LinearLayout details=column();details.setPadding(dp(2),0,dp(3),0);
+            LinearLayout line=horizontal();TextView item=homeText(product.optString("name"),largeLayout()?14:12,false);item.setTypeface(Typeface.create("serif",Typeface.NORMAL));item.setMaxLines(2);item.setEllipsize(TextUtils.TruncateAt.END);
+            line.addView(item,new LinearLayout.LayoutParams(0,-2,1));
+            if(!quantity.isEmpty()){TextView amount=homeText(quantity,largeLayout()?12:11,false);amount.setGravity(Gravity.CENTER);amount.setTextColor(INK);amount.setPadding(dp(6),dp(3),dp(6),dp(3));amount.setBackground(bg(0xffeae7cf,0));amount.setMaxLines(2);
+                amount.setMaxWidth(dp(largeLayout()?115:83));LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(-2,-2);qp.leftMargin=dp(3);line.addView(amount,qp);}
+            add(details,line,0);
+            if(narrow&&!description.isEmpty()){TextView source=homeText(description,10,false);source.setTextColor(MUTED);source.setTypeface(Typeface.create("serif",Typeface.ITALIC));source.setMaxLines(1);source.setEllipsize(TextUtils.TruncateAt.END);add(details,source,2);}
+            row.addView(details,new LinearLayout.LayoutParams(0,-2,1.4f));click(details,"Отметить "+product.optString("name"),()->box.setChecked(!box.isChecked()));
+            if(!narrow&&!description.isEmpty()){
+                View rule=new View(this);rule.setBackgroundColor(0xffd9c7af);LinearLayout.LayoutParams sep=new LinearLayout.LayoutParams(dp(1),dp(22));sep.setMargins(dp(2),0,dp(5),0);row.addView(rule,sep);
+                TextView source=homeText(description,largeLayout()?12:11,false);source.setTextColor(MUTED);source.setTypeface(Typeface.create("serif",Typeface.ITALIC));source.setMaxLines(2);source.setEllipsize(TextUtils.TruncateAt.END);row.addView(source,new LinearLayout.LayoutParams(0,-2,.85f));
             }
-            Button remove=fieldButton("×",Color.TRANSPARENT,DARK_ROSE,0,()->{
-                JSONArray kept=new JSONArray();
-                for(int i=0;i<list.length();i++) {
-                    JSONObject item=list.optJSONObject(i);
-                    if (item!=null&&!item.optString("id").equals(product.optString("id"))) kept.put(item);
-                }
+            TextView remove=homeText("×",18,false);remove.setTextColor(DARK_ROSE);remove.setGravity(Gravity.CENTER);click(remove,"Удалить "+product.optString("name"),()->{
+                JSONArray kept=new JSONArray();for(int i=0;i<list.length();i++){JSONObject p=list.optJSONObject(i);if(p!=null&&!p.optString("id").equals(product.optString("id")))kept.put(p);}
                 saveArray("shopping",kept);renderAtSameScroll();
-            });
-            remove.setContentDescription("Удалить "+product.optString("name"));remove.setMinWidth(dp(43));
-            row.addView(remove,new LinearLayout.LayoutParams(dp(43),-2));
-            if (items.getChildCount()>0) {
-                View rule=new View(this);rule.setBackgroundColor(EDGE);
-                items.addView(rule,new LinearLayout.LayoutParams(-1,dp(1)));
-            }
+            });row.addView(remove,new LinearLayout.LayoutParams(dp(33),dp(40)));
+            if(items.getChildCount()>0){View rule=new View(this);rule.setBackgroundColor(0xffe3d3bd);items.addView(rule,new LinearLayout.LayoutParams(-1,dp(1)));}
             add(items,row,0);
         }
-        add(panel,items,0);
-        add(body,panel,8);
+        add(panel,items,0);add(body,panel,6);
     }
 
     private void renderAtSameScroll() {

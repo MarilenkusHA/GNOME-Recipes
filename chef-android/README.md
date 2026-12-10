@@ -50,3 +50,6 @@ Separate weekly selection, calendar assignment and optional cooking settings. Ph
 
 ## Compact weekly menu cards (0.1.41)
 Replace tall photo tiles with compact horizontal cards (64dp tablet / 67dp phone) with small dish photos, title and assignment status. Compact matching add tile and 3dp row gaps. Retain two columns on phones, three on tablets, existing actions and today cooking/timer block unchanged. Screen fit depends on dish count and viewport; visual review pending.
+
+## Shopping page visual refresh (0.1.42)
+Shopping-only compact two-row masthead, botanical dividers, relief actions with line icons, photo collage and actual recipe names, custom square olive checkboxes, smaller serif ingredient labels, alternating category headers with larger existing art and custom line icons. Narrow phones show source below ingredient; wider layouts keep separate source column. Preserve existing shopping storage and actions. Other screens unchanged. Visual acceptance pending.

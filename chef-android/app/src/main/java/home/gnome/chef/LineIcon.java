@@ -99,6 +99,22 @@ final class LineIcon extends View {
                 canvas.drawCircle(17, 12, 2, paint);
                 canvas.drawCircle(10, 18, 2, paint);
                 break;
+            case "share":
+                canvas.drawCircle(5,12,3,paint);canvas.drawCircle(19,5,3,paint);canvas.drawCircle(19,19,3,paint);
+                line(canvas,8,11,16,6);line(canvas,8,13,16,18);
+                break;
+            case "bagCheck":
+                line(canvas,5,8,19,8,21,22,3,22,5,8);canvas.drawArc(8,1,16,13,180,180,false,paint);
+                line(canvas,8,15,11,18,16,12);
+                break;
+            case "tomato":
+                canvas.drawOval(3,6,21,22,paint);line(canvas,12,7,9,2,12,5,16,2,14,7,20,7);break;
+            case "steak":
+                canvas.drawOval(2,5,22,19,paint);canvas.drawOval(6,8,12,16,paint);line(canvas,14,9,18,12,14,15);break;
+            case "milkJar":
+                canvas.drawRoundRect(5,7,19,22,2,2,paint);canvas.drawRoundRect(7,2,17,7,1,1,paint);line(canvas,5,11,19,11);break;
+            case "wheat":
+                line(canvas,5,22,18,3);canvas.drawOval(6,4,12,11,paint);canvas.drawOval(12,10,19,15,paint);canvas.drawOval(3,10,9,17,paint);canvas.drawOval(15,2,21,9,paint);break;
             case "basket":
                 line(canvas, 3, 10, 6, 21, 18, 21, 21, 10, 3, 10);
                 canvas.drawArc(6, 2, 18, 17, 185, 170, false, paint);
