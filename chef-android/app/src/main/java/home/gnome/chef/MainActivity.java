@@ -834,7 +834,7 @@ public final class MainActivity extends Activity {
         weight(extras,homeShortcut("Калькулятор","","calculator","kitchen/scales","decor/lavender",
                 ()->chooseRecipe("Выберите рецепт",r->{recipeId=r.optInt("id");navigate("calculator");})));
         add(body,extras,7);
-        homeDivider(body);
+        homeDivider(body,true);
     }
 
     private static final String[][] CATEGORY_TILES={
@@ -905,14 +905,16 @@ public final class MainActivity extends Activity {
             public void afterTextChanged(Editable value){}
         });
         populate.run();
-        homeDivider(body);
+        homeDivider(body,false);
     }
 
-    private void homeDivider(LinearLayout target) {
+    private void homeDivider(LinearLayout target,boolean lower) {
         FrameLayout band=new FrameLayout(this);
         if (art.ready()) band.addView(art.view("decor/divider_heart",dp(250)),
-                new FrameLayout.LayoutParams(dp(175),dp(48),Gravity.CENTER));
-        target.addView(band,new LinearLayout.LayoutParams(-1,dp(22)));
+                new FrameLayout.LayoutParams(dp(228),dp(62),Gravity.CENTER));
+        LinearLayout.LayoutParams spacing=new LinearLayout.LayoutParams(-1,dp(29));
+        if (lower) spacing.topMargin=dp(8);
+        target.addView(band,spacing);
     }
 
     private void homeFilters() {
@@ -1032,7 +1034,7 @@ public final class MainActivity extends Activity {
         row.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
         if (ornament!=null && art.ready() && homeWidth()>=340) {
             FrameLayout band=new FrameLayout(this);
-            band.addView(art.view(ornament,dp(180)),new FrameLayout.LayoutParams(dp(130),dp(51),Gravity.CENTER));
+            band.addView(art.view(ornament,dp(180)),new FrameLayout.LayoutParams(dp(Math.min(169,homeWidth()-244)),dp(66),Gravity.CENTER));
             FrameLayout overlay=new FrameLayout(this);
             overlay.addView(band,new FrameLayout.LayoutParams(-1,dp(34)));
             overlay.addView(row,new FrameLayout.LayoutParams(-1,-2));
@@ -1134,8 +1136,10 @@ public final class MainActivity extends Activity {
             branch.setRotation(shopping?-72:-76);
             FrameLayout.LayoutParams leaves=new FrameLayout.LayoutParams(dp(shopping?87:42),dp(shopping?34:42),
                     Gravity.RIGHT|Gravity.BOTTOM);
-            leaves.rightMargin=dp(shopping?37:47);
-            if (!shopping) leaves.bottomMargin=-dp(5);
+            boolean fridge=picture.equals("functions/pantry");
+            leaves.rightMargin=dp(shopping?37:fridge?11:47);
+            if (fridge) branch.setRotation(63);
+            if (!shopping) leaves.bottomMargin=dp(fridge?1:-5);
             composition.addView(branch,leaves);
             ImageView artView=art.view(picture,dp(95));
             composition.addView(artView,new FrameLayout.LayoutParams(dp(81),dp(51),Gravity.RIGHT|Gravity.BOTTOM));
