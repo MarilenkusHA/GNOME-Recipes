@@ -1198,6 +1198,26 @@ public final class MainActivity extends Activity {
         recipeId=recipe.optInt("id");focusStep="";allRecipeSteps=false;navigate("recipe");
     }
 
+    private void cancelCooking(JSONObject recipe) {
+        final int rid=recipe.optInt("id");
+        if(prefs.getInt("cooking:recipe",-1)!=rid)return;
+        new AlertDialog.Builder(this).setTitle("Отменить приготовление?")
+            .setMessage("Прогресс шагов будет сброшен, активные таймеры этого блюда остановлены. Рецепт и план останутся без изменений.")
+            .setNegativeButton("Продолжить готовить",null)
+            .setPositiveButton("Отменить",(d,w)->{
+                if(prefs.getInt("cooking:recipe",-1)!=rid)return;
+                SharedPreferences.Editor edit=prefs.edit().remove("cooking:recipe").remove("cooking:focus");
+                JSONArray groups=recipe.optJSONArray("groups");
+                for(int i=0;groups!=null&&i<groups.length();i++){
+                    JSONObject g=groups.optJSONObject(i);if(g==null)continue;JSONArray steps=g.optJSONArray("steps");
+                    for(int j=0;steps!=null&&j<steps.length();j++){JSONObject step=steps.optJSONObject(j);if(step!=null)edit.remove("step:"+step.optString("id"));}
+                }
+                edit.apply();
+                for(String key:timerKeys())if(prefs.getInt("timer:recipe:"+key,-1)==rid&&timers.remaining(key)>0&&!key.startsWith("manual-"))timers.remove(key);
+                focusStep="";timerKey="";if(screen.equals("cook")||screen.equals("cookTimer"))navigate("recipe");else renderAtSameScroll();
+            }).show();
+    }
+
     private void startCooking() {
         focusStep=prefs.getInt("cooking:recipe",-1)==recipeId?prefs.getString("cooking:focus",""):"";
         navigate("cook");
@@ -1644,7 +1664,14 @@ public final class MainActivity extends Activity {
 
     private void homeCooking(JSONObject recipe) {
         LinearLayout panel=card(body);
-        homeHeading(panel,"Продолжить готовить","pot",null,"К рецепту →",()->selectRecipe(recipe));
+        LinearLayout heading=horizontal();
+        addIcon(heading,"pot",OLIVE,19);
+        TextView headingText=homeText("Продолжить готовить",17,true);headingText.setPadding(dp(5),0,dp(3),0);
+        heading.addView(headingText,new LinearLayout.LayoutParams(0,-2,1));
+        Button recipeLink=fieldButton("К рецепту →",Color.TRANSPARENT,INK,0,()->selectRecipe(recipe));recipeLink.setTextSize(11);
+        heading.addView(recipeLink,new LinearLayout.LayoutParams(-2,dp(34)));
+        Button cancel=fieldButton("×",Color.TRANSPARENT,DARK_ROSE,0,()->cancelCooking(recipe));cancel.setTextSize(23);cancel.setContentDescription("Отменить приготовление");cancel.setPadding(0,0,0,0);
+        heading.addView(cancel,new LinearLayout.LayoutParams(dp(42),dp(44)));add(panel,heading,3);
         LinearLayout row=horizontal();
         int width=Math.round(homeWidth()*.28f);
         row.addView(photo(recipe,width),new LinearLayout.LayoutParams(dp(width),dp(Math.round(width/1.94f))));
@@ -3387,6 +3414,7 @@ public final class MainActivity extends Activity {
         }
         showActiveStep(recipe);
         cookingAdvice(recipe);
+        add(body,fieldButton("Отменить приготовление",PAPER,DARK_ROSE,EDGE,()->cancelCooking(recipe)),8);
     }
     private ArrayList<JSONObject> activeSteps(JSONObject r){
         ArrayList<JSONObject> steps=new ArrayList<>();JSONArray groups=r.optJSONArray("groups");

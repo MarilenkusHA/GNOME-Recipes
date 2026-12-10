@@ -72,7 +72,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish signed update
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/gnome-chef'
+        if: github.ref == 'refs/heads/feature/gnome-chef'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -82,4 +82,8 @@ jobs:
           test -n "$code"
           test -n "$name"
           cp chef-android/app/build/outputs/apk/review/app-review.apk /tmp/GNOME-CHEF.apk
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Подписанное обновление GNOME CHEF." --latest=false
+          if gh release view "gnome-chef-$code" >/dev/null 2>&1; then
+            echo "Version already published; refusing to replace immutable update"
+            exit 1
+          fi
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Отмена приготовления с главной и из режима готовки." --latest=false
