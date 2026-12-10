@@ -296,9 +296,6 @@ public final class MainActivity extends Activity {
         FrameLayout.LayoutParams labels=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);
         labels.leftMargin=dp(home?(largeLayout()?106:101):interior?123:104); labels.rightMargin=dp(home?(largeLayout()?78:73):41); labels.topMargin=dp(home?16:interior?5:12);
         frame.addView(words,labels);
-        FrameLayout.LayoutParams bell=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.RIGHT);
-        FrameLayout bellButton=(FrameLayout)iconButton("bell","Уведомления и таймеры",INK,()->navigate("timers"));
-        frame.addView(bellButton,bell);
         if (interior) frame.addView(iconButton("back","Назад",INK,this::onBackPressed),
                 new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.LEFT));
         if (scene&&!titleOnly&&(screen.equals("home")||screen.equals("timers")||screen.equals("calculator"))) {
@@ -822,8 +819,7 @@ public final class MainActivity extends Activity {
         List<String> homeTimers=timerKeys();
         Runnable updateCount=()->{
             long active=homeTimers.stream().filter(key->timers.remaining(key)>0).count();
-            updateLabel(timerCaption,"Активных: "+active);
-            timerShortcut.setVisibility(active==0?View.GONE:View.VISIBLE);
+            updateLabel(timerCaption,active==0?"Нет активных":"Активных: "+active);
         };
         clocks.add(updateCount);updateCount.run();
         weight(shortcuts,timerShortcut);
