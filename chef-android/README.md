@@ -47,3 +47,6 @@ Picker-only revision: warm bordered sticky confirmation card with selected-state
 
 ## Mobile-first weekly menu (0.1.40)
 Separate weekly selection, calendar assignment and optional cooking settings. Phone menu uses two columns (tablet three); calendar uses vertical days and tap-to-assign on all screen sizes. Multi-select recipe picker with search, category dropdown, favorites, optional filters and selected count; no dates/times/portions in recipe selection. Store unassigned dishes per week while keeping existing date entries and UIDs; move dishes without changing portions or chosen times. New entries have no meal or ready time until user specifies; existing timed entries remain scheduled. Shopping includes both assigned and unassigned items exactly once. Existing egg panel retained for timed today dishes. No changes outside planner. Device review required.
+
+## Compact weekly menu cards (0.1.41)
+Replace tall photo tiles with compact horizontal cards (64dp tablet / 67dp phone) with small dish photos, title and assignment status. Compact matching add tile and 3dp row gaps. Retain two columns on phones, three on tablets, existing actions and today cooking/timer block unchanged. Screen fit depends on dish count and viewport; visual review pending.

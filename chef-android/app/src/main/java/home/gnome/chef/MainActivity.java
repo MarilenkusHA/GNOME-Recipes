@@ -2112,17 +2112,22 @@ public final class MainActivity extends Activity {
         LinearLayout v=cookControl(label,icon,fill,Color.WHITE,0,action);
         v.setMinimumHeight(dp(44));return v;
     }
+    private int weekTileHeight(){return largeLayout()?64:67;}
     private View weekDishCard(String week,WeekDish dish){
         JSONObject recipe=findRecipe(dish.entry.optInt("recipe"));
-        LinearLayout tile=column();tile.setPadding(dp(4),dp(4),dp(4),dp(5));
-        tile.setBackground(cookingRelief(dish.date.isEmpty()?Color.TRANSPARENT:SAGE,dish.date.isEmpty()?EDGE:OLIVE));
+        LinearLayout tile=horizontal();tile.setPadding(dp(4),dp(3),dp(4),dp(3));
+        GradientDrawable surface=cookingRelief(dish.date.isEmpty()?Color.TRANSPARENT:SAGE,dish.date.isEmpty()?EDGE:OLIVE);
+        surface.setCornerRadius(dp(13));tile.setBackground(surface);
         if(recipe==null)return tile;
-        tile.addView(photo(recipe,100),new LinearLayout.LayoutParams(-1,dp(largeLayout()?104:83)));
-        TextView name=homeText(shortTitle(recipe),largeLayout()?16:14,true);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);name.setMinLines(2);
-        name.setPadding(dp(4),dp(4),dp(4),0);add(tile,name,0);
-        TextView state=homeText(dishPlanLabel(dish)+"  ›",11,false);state.setTextColor(dish.date.isEmpty()?DARK_ROSE:OLIVE);state.setPadding(dp(4),0,dp(4),0);add(tile,state,2);
-        click(tile,"Настроить "+shortTitle(recipe),()->{if(dish.date.isEmpty())assignWeekDish(week,dish.date,dish.entry);else planMealSettings(week,dish.date,dish.entry);});return tile;
+        tile.addView(photo(recipe,54),new LinearLayout.LayoutParams(dp(largeLayout()?66:44),dp(largeLayout()?52:48)));
+        LinearLayout copy=column();copy.setPadding(dp(5),0,0,0);
+        TextView name=homeText(shortTitle(recipe),largeLayout()?14:12,true);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);
+        add(copy,name,0);
+        TextView state=homeText(dishPlanLabel(dish)+"  ›",largeLayout()?11:10,false);state.setTextColor(dish.date.isEmpty()?DARK_ROSE:OLIVE);state.setMaxLines(2);state.setEllipsize(TextUtils.TruncateAt.END);add(copy,state,1);
+        tile.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+        click(tile,"Настроить "+shortTitle(recipe)+", "+dishPlanLabel(dish),()->{if(dish.date.isEmpty())assignWeekDish(week,dish.date,dish.entry);else planMealSettings(week,dish.date,dish.entry);});return tile;
     }
+
     private void showPlan() {
         Calendar monday=planMonday(),sunday=(Calendar)monday.clone();sunday.add(Calendar.DATE,6);
         String week=planDate(monday),todayDate=planDate(Calendar.getInstance());
@@ -2149,20 +2154,20 @@ public final class MainActivity extends Activity {
         if(!planByDay){
             LinearLayout summary=horizontal();TextView count=homeText("Выбранные блюда · "+selected.size(),17,true);summary.addView(count,new LinearLayout.LayoutParams(0,-2,1));
             if(pending>0){TextView note=homeText("Без дня: "+pending,12,false);note.setTextColor(DARK_ROSE);summary.addView(note);}
-            add(body,summary,7);
+            add(body,summary,4);
             int cols=largeLayout()?3:2;LinearLayout line=null;int idx=0;
             for(WeekDish d:dishes){
                 if(findRecipe(d.entry.optInt("recipe"))==null)continue;
-                if(idx%cols==0){line=horizontal();line.setGravity(Gravity.TOP);add(body,line,5);}
-                LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(2),0,dp(2),0);line.addView(weekDishCard(week,d),p);idx++;
+                if(idx%cols==0){line=horizontal();line.setGravity(Gravity.TOP);add(body,line,3);}
+                LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(weekTileHeight()),1);p.setMargins(dp(2),0,dp(2),0);line.addView(weekDishCard(week,d),p);idx++;
             }
-            if(idx%cols==0){line=horizontal();line.setGravity(Gravity.TOP);add(body,line,5);}
-            LinearLayout plus=column();plus.setGravity(Gravity.CENTER);plus.setBackground(cookingRelief(SAGE,EDGE));
-            TextView mark=homeText("+",30,true);mark.setTextColor(OLIVE);add(plus,mark,0);TextView caption=homeText("Добавить",14,true);caption.setGravity(Gravity.CENTER);add(plus,caption,0);
+            if(idx%cols==0){line=horizontal();line.setGravity(Gravity.TOP);add(body,line,3);}
+            LinearLayout plus=horizontal();plus.setGravity(Gravity.CENTER);GradientDrawable plusBg=cookingRelief(SAGE,EDGE);plusBg.setCornerRadius(dp(13));plus.setBackground(plusBg);
+            TextView mark=homeText("+",25,true);mark.setTextColor(OLIVE);plus.addView(mark);TextView caption=homeText("Добавить",13,true);caption.setPadding(dp(5),0,0,0);caption.setGravity(Gravity.CENTER);plus.addView(caption);
             click(plus,"Добавить блюда",()->weekPicker(week,""));
-            LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,dp(largeLayout()?158:139),1);slot.setMargins(dp(2),0,dp(2),0);line.addView(plus,slot);idx++;
+            LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,dp(weekTileHeight()),1);slot.setMargins(dp(2),0,dp(2),0);line.addView(plus,slot);idx++;
             while(idx%cols!=0){LinearLayout.LayoutParams empty=new LinearLayout.LayoutParams(0,1,1);empty.setMargins(dp(2),0,dp(2),0);line.addView(new View(this),empty);idx++;}
-            add(body,weekAction("Распределить по дням","plan",OLIVE,()->{planByDay=true;render();}),8);
+            add(body,weekAction("Распределить по дням","plan",OLIVE,()->{planByDay=true;render();}),5);
         }else{
             if(pending>0){
                 LinearLayout unassigned=compactPlanPanel(6);unassigned.setPadding(dp(8),dp(6),dp(8),dp(6));
@@ -2199,7 +2204,7 @@ public final class MainActivity extends Activity {
                 c.add(Calendar.DATE,1);
             }
         }
-        add(body,weekAction("Сформировать список покупок","shopping",ROSE,()->{planShopping(week,selected);navigate("shopping");}),8);
+        add(body,weekAction("Сформировать список покупок","shopping",ROSE,()->{planShopping(week,selected);navigate("shopping");}),5);
         catalogDivider(body,"decor/divider_heart",270,65,24,3);
         JSONArray current=planEntries(todayDate);boolean hasToday=false;
         for(int i=0;i<current.length();i++){
