@@ -29,3 +29,6 @@ Cooking-only redesign: approved recipe masthead, circular progress, full-width a
 
 ## Cooking layout correction (0.1.34)
 Based on tablet screenshot of 0.1.33: use fixed 61dp footer with transparent background over the shared parchment; draw timeline markers directly in wrap-content rows rather than a MATCH_PARENT height child. Current step uses a ring even if previously completed. Place next-step arrow at trailing edge, with serif control text. No changes to recipe details, assets, timers or active-step hero.
+
+## Cooking finishing pass (0.1.35)
+Cooking-specific relief gradients and shadows, larger masthead illustrations, richer botanical clock decor, two-line voice control, divider and previous arrow. Timeline is read-only: only previous/next controls navigate. Persist exactly the steps before the current position as complete, clearing current and later steps on rewind. Existing timer state and approved non-cooking layouts unchanged. High-resolution active-step assets are handled separately in the canonical recipe images directory.
