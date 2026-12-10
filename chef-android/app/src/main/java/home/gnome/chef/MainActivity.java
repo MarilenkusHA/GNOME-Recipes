@@ -35,7 +35,6 @@ public final class MainActivity extends Activity {
     private View focusedTimer;
     private LinearLayout cookingFooter;
     private boolean allRecipeSteps;
-    private EditText catalogSearch;
     private List<JSONObject> homeRecipes=Collections.emptyList();
     private int homeDay;
     private final Runnable refreshHomeDate=new Runnable() {
@@ -338,7 +337,6 @@ public final class MainActivity extends Activity {
         }
         if (home) searchField("","Найти рецепт, ингредиент или идею…",false,
                 ()->showCategory("",false),frame);
-        if (catalog) catalogSearch=searchField(query,"Найти рецепт, ингредиент или блюдо…",true,null,frame);
         return frame;
     }
 
@@ -429,7 +427,7 @@ public final class MainActivity extends Activity {
         if (editable && screen.equals("catalog"))
             row.addView(iconButton("filters","Фильтры рецептов",INK,this::homeFilters),
                     new LinearLayout.LayoutParams(dp(36),dp(40)));
-        if (header==null) add(body,row,8);
+        if (header==null) add(body,row,screen.equals("catalog")?0:8);
         else header.addView(row,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
         return search;
     }
@@ -482,7 +480,7 @@ public final class MainActivity extends Activity {
     }
 
     private void showCatalog() {
-        EditText search=catalogSearch;
+        EditText search=searchField(query,"Найти рецепт, ингредиент или блюдо…",true,null);
         List<View> filters=new ArrayList<>();
         filters.add(catalogFilter("Все","",null));
         for (String[] tile:CATEGORY_TILES) {
