@@ -29,10 +29,16 @@ final class ChefTimers {
                 : Math.max(0, end(key) - System.currentTimeMillis());
     }
 
-    int percent(String key) {
-        long left = remaining(key);
-        long total = preferences.getLong("timer:duration:" + key, left);
-        return (int) Math.min(100, Math.round(100.0 * left / Math.max(1, total)));
+    int progress(String key, long left) {
+        if (left <= 0) return 0;
+        String durationKey = "timer:duration:" + key;
+        long total = preferences.getLong(durationKey, 0);
+        if (total <= 0) {
+            // Timers from older versions may only have a deadline.
+            total = left;
+            preferences.edit().putLong(durationKey, total).apply();
+        }
+        return (int) Math.min(10000, Math.round(10000.0 * left / total));
     }
 
     void start(String key, String label, int recipe, long duration) {

@@ -298,13 +298,6 @@ public final class MainActivity extends Activity {
         frame.addView(words,labels);
         FrameLayout.LayoutParams bell=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.RIGHT);
         FrameLayout bellButton=(FrameLayout)iconButton("bell","Уведомления и таймеры",INK,()->navigate("timers"));
-        if (home && timerKeys().stream().anyMatch(key->timers.remaining(key)==0)) {
-            View dot=new View(this);
-            dot.setBackground(bg(ROSE,0));
-            FrameLayout.LayoutParams dotPosition=new FrameLayout.LayoutParams(dp(7),dp(7),Gravity.TOP|Gravity.RIGHT);
-            dotPosition.setMargins(0,dp(9),dp(9),0);
-            bellButton.addView(dot,dotPosition);
-        }
         frame.addView(bellButton,bell);
         if (interior) frame.addView(iconButton("back","Назад",INK,this::onBackPressed),
                 new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.LEFT));
@@ -823,9 +816,17 @@ public final class MainActivity extends Activity {
             add(body,suggestions,2);
         }
         LinearLayout shortcuts=horizontal();
-        long active=timerKeys().stream().filter(key->timers.remaining(key)>0).count();
-        weight(shortcuts,homeShortcut("Таймеры","Активных: "+active,"clock","kitchen/egg_timer",
-                "decor/lavender",()->navigate("timers")));
+        View timerShortcut=homeShortcut("Таймеры","Нет активных","clock","kitchen/egg_timer",
+                "decor/lavender",()->navigate("timers"));
+        TextView timerCaption=timerShortcut.findViewWithTag("shortcut-caption");
+        List<String> homeTimers=timerKeys();
+        Runnable updateCount=()->{
+            long active=homeTimers.stream().filter(key->timers.remaining(key)>0).count();
+            updateLabel(timerCaption,"Активных: "+active);
+            timerShortcut.setVisibility(active==0?View.GONE:View.VISIBLE);
+        };
+        clocks.add(updateCount);updateCount.run();
+        weight(shortcuts,timerShortcut);
         weight(shortcuts,homeShortcut("Список покупок","Позиций: "+localArray("shopping").length(),"plan",
                 "kitchen/vegetable_basket","decor/daisies",()->navigate("shopping")));
         add(body,shortcuts,7);
@@ -1052,7 +1053,7 @@ public final class MainActivity extends Activity {
 
     private void homeCooking(JSONObject recipe) {
         LinearLayout panel=card(body);
-        homeHeading(panel,"Продолжить готовить","pot",null,"Все →",()->resumeCooking(recipe));
+        homeHeading(panel,"Продолжить готовить","pot",null,"К рецепту →",()->selectRecipe(recipe));
         LinearLayout row=horizontal();
         int width=Math.round(homeWidth()*.28f);
         row.addView(photo(recipe,width),new LinearLayout.LayoutParams(dp(width),dp(Math.round(width/1.94f))));
@@ -1083,18 +1084,26 @@ public final class MainActivity extends Activity {
             stage.setTextColor(MUTED);stage.setSingleLine();stage.setEllipsize(TextUtils.TruncateAt.END);
             add(copy,stage,4);
             add(copy,subdued("◷  "+knownRecipeTime(recipe),11),3);
-            FrameLayout track=new FrameLayout(this);
-            track.setBackground(bg(0xffe6dfcc,0));
-            View fill=new View(this);fill.setBackground(bg(OLIVE,0));
-            track.addView(fill,new FrameLayout.LayoutParams(0,-1));
-            int completed=position+1, count=total;
-            track.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
-                int progress=Math.round((r-l)*(completed/(float)count));
-                android.view.ViewGroup.LayoutParams lp=fill.getLayoutParams();
-                if (lp.width!=progress) {lp.width=progress;fill.setLayoutParams(lp);}
-            });
-            LinearLayout.LayoutParams bar=new LinearLayout.LayoutParams(-1,dp(7));bar.topMargin=dp(6);
-            copy.addView(track,bar);
+            List<String> stepTimers=new ArrayList<>();
+            for (String key:timerKeys()) if (stepOf(key).equals(active)) stepTimers.add(key);
+            LinearLayout timer=column();
+            TextView countdown=subdued("",12);
+            add(timer,countdown,0);
+            ProgressBar track=progress(10000,0);
+            add(timer,track,2);
+            add(copy,timer,5);
+            Runnable update=()->{
+                for (String key:stepTimers) {
+                    long left=timers.remaining(key);
+                    if (left<=0) continue;
+                    updateLabel(countdown,(timers.paused(key)?"Пауза · ":"Осталось ")+fmt((left+999)/1000));
+                    track.setProgress(timers.progress(key,left));
+                    timer.setVisibility(View.VISIBLE);
+                    return;
+                }
+                timer.setVisibility(View.GONE);
+            };
+            clocks.add(update);update.run();
         }
         row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         View play=iconButton("play","Продолжить готовить "+homeRecipeTitle(recipe),Color.WHITE,()->resumeCooking(recipe));
@@ -1148,7 +1157,11 @@ public final class MainActivity extends Activity {
         addIcon(label,icon,ROSE,19);
         LinearLayout copy=column();copy.setPadding(dp(5),0,0,0);
         add(copy,homeText(title,15,true),0);
-        if (!caption.isEmpty()) add(copy,homeText(caption,11,false),2);
+        if (!caption.isEmpty()) {
+            TextView detail=homeText(caption,11,false);
+            detail.setTag("shortcut-caption");
+            add(copy,detail,2);
+        }
         label.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         card.addView(label,new FrameLayout.LayoutParams(-1,-2));
         FrameLayout.LayoutParams arrow=new FrameLayout.LayoutParams(dp(12),dp(12),Gravity.RIGHT|Gravity.TOP);
@@ -2106,8 +2119,11 @@ public final class MainActivity extends Activity {
             weight(actions,pause);
             weight(actions,outline("+1 мин",()->timers.extend(key,60000)));
             weight(actions,outline("Сброс",()->{timers.remove(key);renderAtSameScroll();}));
+            ProgressBar remainingBar=progress(10000,0);
+            add(panel,remainingBar,3);
             Runnable update=()-> {
                 long left=timers.remaining(key);
+                remainingBar.setProgress(timers.progress(key,left));
                 updateLabel(clock,left==0?"Готово":fmt((left+999)/1000));
                 pause.setEnabled(left>0);
                 updateLabel(pause,timers.paused(key)?"Продолжить":"Пауза");
@@ -2257,7 +2273,7 @@ public final class MainActivity extends Activity {
             row.addView(pill("Завершён",SAGE),new LinearLayout.LayoutParams(-2,-2));
         } else {
             TextView clock=text("",29,true);add(copy,clock,2);
-            ProgressBar line=progress(100,0);add(copy,line,2);
+            ProgressBar line=progress(10000,0);add(copy,line,2);
             TimerRing ring=new TimerRing(this,OLIVE,SAGE);
             row.addView(ring,new LinearLayout.LayoutParams(dp(61),dp(61)));
             LinearLayout buttons=horizontal();
@@ -2267,10 +2283,11 @@ public final class MainActivity extends Activity {
             weight(buttons,fieldButton("+1 мин",SAGE,INK,EDGE,()->timers.extend(key,60000)));
             add(c,row,0);add(c,buttons,4);
             Runnable tick=()->{
-                updateLabel(clock,fmt((timers.remaining(key)+999)/1000));
+                long left=timers.remaining(key);
+                updateLabel(clock,fmt((left+999)/1000));
                 updateLabel(pause,timers.paused(key)?"Продолжить":"Пауза");
-                int remaining=timers.percent(key);
-                line.setProgress(remaining);ring.setPercent(remaining);
+                int remaining=timers.progress(key,left);
+                line.setProgress(remaining);ring.setPercent(Math.round(remaining/100f));
             };
             clocks.add(tick);tick.run();
         }
