@@ -264,12 +264,17 @@ public final class MainActivity extends Activity {
         if (catalog) height=largeLayout()?123:111;
         FrameLayout frame=new FrameLayout(this);
         frame.setMinimumHeight(dp(height));
+        int catalogWidth=Math.min(840,getResources().getConfiguration().screenWidthDp)-18;
+        int sideWidth=Math.round(catalogWidth*.30f);
         if (catalog && art.exists("decor/catalog_header")) {
-            int headerWidth=Math.min(840,getResources().getConfiguration().screenWidthDp)-18;
-            ImageView sceneArt=art.view("decor/catalog_header",dp(headerWidth));
-            FrameLayout.LayoutParams scenePosition=new FrameLayout.LayoutParams(-1,dp(height-15),Gravity.BOTTOM);
-            scenePosition.bottomMargin=dp(23);
-            frame.addView(sceneArt,scenePosition);
+            for (boolean right:new boolean[]{false,true}) {
+                ImageView sceneArt=art.catalogHeaderSide(right,dp(catalogWidth));
+                sceneArt.setScaleType(ImageView.ScaleType.FIT_END);
+                FrameLayout.LayoutParams scenePosition=new FrameLayout.LayoutParams(
+                        dp(sideWidth),dp(height-29),Gravity.BOTTOM|(right?Gravity.RIGHT:Gravity.LEFT));
+                scenePosition.bottomMargin=dp(21);
+                frame.addView(sceneArt,scenePosition);
+            }
         } else if (art.ready()) {
             ImageView cottage=art.view("decor/cottage",dp(250));
             int width=largeLayout()?242:(scene?175:107);
@@ -291,7 +296,7 @@ public final class MainActivity extends Activity {
         LinearLayout words=column();
         String title=screen.equals("catalog")?"Рецепты":screen.equals("profile")?"Профиль":"GNOME CHEF";
         String subtitle=screen.equals("catalog")?"Каталог":screen.equals("profile")?"Семейная книга":"Кулинарная книга";
-        TextView wordmark=text(title,home?(largeLayout()?26:22):largeLayout()?35:interior?20:25,true);
+        TextView wordmark=text(title,home?(largeLayout()?26:22):catalog?(largeLayout()?30:23):largeLayout()?35:interior?20:25,true);
         if (home||catalog) wordmark.setGravity(Gravity.CENTER);
         add(words,wordmark,0);
         TextView sub=subdued(home||catalog?"— "+subtitle+" —":subtitle,home||catalog?14:largeLayout()?17:13);
@@ -304,6 +309,14 @@ public final class MainActivity extends Activity {
         add(words,sub,0);
         FrameLayout.LayoutParams labels=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);
         labels.leftMargin=dp(home?(largeLayout()?106:101):interior?123:104); labels.rightMargin=dp(home?(largeLayout()?78:73):catalog?104:41); labels.topMargin=dp(home?16:interior?5:12);
+        if (catalog) {
+            labels.leftMargin=dp(sideWidth+4);
+            labels.rightMargin=dp(sideWidth+4);
+            labels.topMargin=dp(17);
+            wordmark.setMaxLines(1);
+            if (Build.VERSION.SDK_INT>=26) wordmark.setAutoSizeTextTypeUniformWithConfiguration(
+                    15,largeLayout()?30:23,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        }
         frame.addView(words,labels);
         if (interior) frame.addView(iconButton("back","Назад",INK,this::onBackPressed),
                 new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.LEFT));
@@ -494,7 +507,7 @@ public final class MainActivity extends Activity {
             row.addView(filter,placement);
             occupied+=placement.leftMargin+width;
         }
-        catalogDivider(body,"decor/divider_rose",250,65,36,9);
+        catalogDivider(body,"decor/divider_rose",250,65,29,9);
         LinearLayout tools=horizontal();
         TextView count=subdued("",13);
         tools.addView(count,new LinearLayout.LayoutParams(0,-2,1));
@@ -507,7 +520,7 @@ public final class MainActivity extends Activity {
                             dialog.dismiss();render();
                         }).show());
         tools.addView(sort,new LinearLayout.LayoutParams(-2,-2));
-        add(body,tools,1);
+        add(body,tools,0);
         LinearLayout list=column();add(body,list,3);
         populate(list,count);
         search.addTextChangedListener(new TextWatcher(){

@@ -42,6 +42,20 @@ final class Art {
         view.setImageBitmap(image);
         return view;
     }
+    ImageView catalogHeaderSide(boolean right,int size) {
+        ImageView view=view("decor/catalog_header",size);
+        if (view.getDrawable() instanceof android.graphics.drawable.BitmapDrawable) {
+            Bitmap image=((android.graphics.drawable.BitmapDrawable)view.getDrawable()).getBitmap();
+            // The master has transparent padding and a transparent title area.
+            int start=Math.round(image.getWidth()*(right?.504f:.122f));
+            int end=Math.round(image.getWidth()*(right?.878f:.447f));
+            int top=Math.round(image.getHeight()*.08f);
+            int bottom=Math.round(image.getHeight()*.95f);
+            view.setImageBitmap(Bitmap.createBitmap(image,start,top,end-start,bottom-top));
+        }
+        return view;
+    }
+
     ImageView portrait(String path,int size,float visibleHeight){
         ImageView view=view(path,size);
         if (view.getDrawable() instanceof android.graphics.drawable.BitmapDrawable) {
