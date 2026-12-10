@@ -728,7 +728,7 @@ public final class MainActivity extends Activity {
             LinearLayout category=horizontal();
             category.setPadding(dp(7),dp(4),dp(7),dp(4));
             category.setBackground(bg(PAPER,0));
-            String categoryName=recipe.optString("category");
+            String categoryName=catalogValue(recipe.optString("category",""));
             String categoryIcon=categoryName.equals("Основные блюда")?"pot":categoryName.equals("Хлебопечка")?"bread":
                     categoryName.equals("Паста и лапша")?"pasta":categoryName.equals("Аэрогриль")?"oven":"pastry";
             addIcon(category,categoryIcon,DARK_ROSE,13);
@@ -752,17 +752,23 @@ public final class MainActivity extends Activity {
         add(caption,title,0);
         if (!compact) {
             LinearLayout detail=horizontal();
-            String description=equipment(recipe);
             addIcon(detail,"clock",MUTED,13);
-            TextView duration=homeText(knownRecipeTime(recipe),11,false);
+            TextView duration=homeText(catalogValue(knownRecipeTime(recipe)),11,false);
             duration.setTextColor(MUTED);
             duration.setPadding(dp(3),0,dp(5),0);
             duration.setMaxLines(1);
             detail.addView(duration,new LinearLayout.LayoutParams(-2,-2));
-            TextView method=pill(description.isEmpty()?recipe.optString("category"):description,SAGE);
-            method.setSingleLine();
-            method.setEllipsize(TextUtils.TruncateAt.END);
-            detail.addView(method,new LinearLayout.LayoutParams(0,-2,1));
+            LinearLayout note=horizontal();
+            note.setGravity(Gravity.CENTER);
+            note.setPadding(dp(4),dp(3),dp(4),dp(3));
+            note.setBackground(bg(SAGE,0));
+            addIcon(note,"leaf",OLIVE,12);
+            TextView noteText=homeText(catalogValue(recipe.optString("catalogLabel","")),11,false);
+            noteText.setSingleLine();
+            noteText.setEllipsize(TextUtils.TruncateAt.END);
+            noteText.setPadding(dp(4),0,0,0);
+            note.addView(noteText,new LinearLayout.LayoutParams(-2,-2));
+            detail.addView(note,new LinearLayout.LayoutParams(0,-2,1));
             image(detail,recipe.optInt("id")%2==0?"decor/lavender":"decor/olive",19,25);
             add(caption,detail,1);
         }
@@ -770,6 +776,11 @@ public final class MainActivity extends Activity {
         tile.setFocusable(true);
         tile.setOnClickListener(v->selectRecipe(recipe));
         return tile;
+    }
+
+    private String catalogValue(String value) {
+        String clean=value.trim();
+        return clean.isEmpty()||clean.equals("—")?"Скоро":clean;
     }
 
     private String equipment(JSONObject recipe) {
