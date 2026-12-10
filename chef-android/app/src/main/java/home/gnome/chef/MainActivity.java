@@ -834,6 +834,7 @@ public final class MainActivity extends Activity {
         weight(extras,homeShortcut("Калькулятор","","calculator","kitchen/scales","decor/lavender",
                 ()->chooseRecipe("Выберите рецепт",r->{recipeId=r.optInt("id");navigate("calculator");})));
         add(body,extras,7);
+        homeDivider(body);
     }
 
     private static final String[][] CATEGORY_TILES={
@@ -1131,10 +1132,10 @@ public final class MainActivity extends Activity {
             card.addView(composition,new FrameLayout.LayoutParams(dp(128),dp(53),Gravity.RIGHT|Gravity.BOTTOM));
             ImageView branch=art.view(greens,dp(80));
             branch.setRotation(shopping?-72:-76);
-            FrameLayout.LayoutParams leaves=new FrameLayout.LayoutParams(dp(shopping?87:38),dp(shopping?34:38),
+            FrameLayout.LayoutParams leaves=new FrameLayout.LayoutParams(dp(shopping?87:42),dp(shopping?34:42),
                     Gravity.RIGHT|Gravity.BOTTOM);
-            leaves.rightMargin=dp(shopping?37:30);
-            if (!shopping) leaves.bottomMargin=-dp(12);
+            leaves.rightMargin=dp(shopping?37:47);
+            if (!shopping) leaves.bottomMargin=-dp(5);
             composition.addView(branch,leaves);
             ImageView artView=art.view(picture,dp(95));
             composition.addView(artView,new FrameLayout.LayoutParams(dp(81),dp(51),Gravity.RIGHT|Gravity.BOTTOM));
