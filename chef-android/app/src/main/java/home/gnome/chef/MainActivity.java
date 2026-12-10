@@ -270,12 +270,12 @@ public final class MainActivity extends Activity {
             if (home) cottage.setScaleType(ImageView.ScaleType.FIT_END);
             frame.addView(cottage,cottagePosition);
             ImageView branch=art.view("decor/olive",dp(52));
-            branch.setRotation(-28);
-            FrameLayout.LayoutParams sprig=new FrameLayout.LayoutParams(dp(35),dp(49),Gravity.TOP|Gravity.LEFT);
-            sprig.leftMargin=dp(interior?41:7); sprig.topMargin=dp(18);
+            branch.setRotation(home?-58:-28);
+            FrameLayout.LayoutParams sprig=new FrameLayout.LayoutParams(dp(home?42:35),dp(home?34:49),Gravity.TOP|Gravity.LEFT);
+            sprig.leftMargin=dp(home?9:interior?41:7); sprig.topMargin=dp(home?(largeLayout()?63:57):18);
             frame.addView(branch,sprig);
             ImageView chef=art.portrait("characters/chef_spoon",dp(90),.62f);
-            FrameLayout.LayoutParams person=new FrameLayout.LayoutParams(dp(home?(largeLayout()?108:91):78),dp(home?(largeLayout()?85:77):scene?68:55),Gravity.TOP|Gravity.LEFT);
+            FrameLayout.LayoutParams person=new FrameLayout.LayoutParams(dp(home?(largeLayout()?100:85):78),dp(home?(largeLayout()?79:72):scene?68:55),Gravity.TOP|Gravity.LEFT);
             person.leftMargin=dp(home?19:interior?50:26);person.topMargin=dp(home?16:1);
             frame.addView(chef,person);
         }
