@@ -138,13 +138,30 @@ public final class MainActivity extends Activity {
     }
     private CheckBox check(String label,String key){CheckBox c=styledCheck(label);c.setChecked(prefs.getBoolean(key,false));c.setOnCheckedChangeListener((v,checked)->prefs.edit().putBoolean(key,checked).apply());return c;}
 
+    // Shared parchment texture, cropped from the original step-art master.
+    // Mirrored tiles avoid a stretched image on phones and tablets.
+    private android.graphics.Bitmap paperBitmap;
+    private android.graphics.drawable.Drawable paperBackground() {
+        if (paperBitmap==null) {
+            try (java.io.InputStream in=getAssets().open("art/decor/paper_main.webp")) {
+                paperBitmap=android.graphics.BitmapFactory.decodeStream(in);
+                if (paperBitmap!=null) paperBitmap.setDensity(android.util.DisplayMetrics.DENSITY_DEFAULT);
+            } catch (java.io.IOException ignored) {}
+        }
+        if (paperBitmap==null) return new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xfffff8ee, CREAM, 0xfff5e8d8});
+        android.graphics.drawable.BitmapDrawable drawable=new android.graphics.drawable.BitmapDrawable(getResources(),paperBitmap);
+        drawable.setTileModeXY(android.graphics.Shader.TileMode.MIRROR,android.graphics.Shader.TileMode.MIRROR);
+        drawable.setFilterBitmap(true);
+        return drawable;
+    }
+
     private void render() {
         clocks.clear();
         focusedTimer=null;
         cookingFooter=null;
         shell=column();
-        shell.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xfffff8ee, CREAM, 0xfff5e8d8}));
+        shell.setBackground(paperBackground());
         if (Build.VERSION.SDK_INT>=35) {
             shell.setOnApplyWindowInsetsListener((view,insets)->{
                 android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());

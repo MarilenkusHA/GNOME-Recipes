@@ -61,5 +61,18 @@ class Recipes(unittest.TestCase):
         ribs = next(x for x in self.data["recipes"] if x["id"] == 10)
         meat = next(g for g in ribs["groups"] if g["title"] == "Приготовление рёбер")
         self.assertEqual([t["minSeconds"] for s in meat["steps"] for t in s["timers"]], [7200,600])
+        steps = [s for g in ribs["groups"] for s in g["steps"]]
+        self.assertEqual(len(steps), 10)
+        self.assertEqual(len({s["image"] for s in steps}), 10)
+        for step in steps:
+            path = ROOT / step["image"]
+            header = path.read_bytes()[:12]
+            self.assertEqual(header[:4], b"RIFF")
+            self.assertEqual(header[8:12], b"WEBP")
+    def test_paper_texture(self):
+        path = ROOT / "chef-android/app/src/main/assets/art/decor/paper_main.webp"
+        header = path.read_bytes()[:12]
+        self.assertEqual(header[:4], b"RIFF")
+        self.assertEqual(header[8:12], b"WEBP")
 if __name__ == "__main__":
     unittest.main()
