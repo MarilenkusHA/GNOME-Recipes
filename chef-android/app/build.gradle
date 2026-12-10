@@ -6,8 +6,8 @@ android {
         applicationId 'home.gnome.chef'
         minSdk 24
         targetSdk 35
-        versionCode 1
-        versionName '0.1.0-dev'
+        versionCode 2
+        versionName '0.1.1-dev'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -26,3 +26,51 @@ def prepareChefArt = tasks.register('prepareChefArt', Sync) {
 }
 android.sourceSets.main.assets.srcDir(generatedArt)
 tasks.named('preBuild').configure { dependsOn prepareChefArt }
+
+
+// Reuse existing dish illustrations by exact recipe title. The legacy book stays read-only.
+def bookHtml = rootProject.file('../index.html')
+def snapshot = file('src/main/assets/recipes.json')
+def generatedPhotos = layout.buildDirectory.dir('generated/chefPhotos/assets')
+def prepareRecipePhotos = tasks.register('prepareRecipePhotos') {
+    inputs.files(bookHtml, snapshot)
+    outputs.dir(generatedPhotos)
+    doLast {
+        def slurper = new groovy.json.JsonSlurper()
+        def html = bookHtml.getText('UTF-8')
+        def dataMatch = (html =~ /(?s)\bDATA\s*=\s*(\[.*?\])\s*,META\s*=/)
+        def photoMatch = (html =~ /\bPHOTOS\s*=\s*(\{[^}]+\})\s*,ICONS\s*=/)
+        if (!dataMatch.find() || !photoMatch.find()) throw new GradleException('Legacy recipe image table not found')
+        def data = slurper.parseText(dataMatch.group(1))
+        def photos = slurper.parseText(photoMatch.group(1))
+        def snapshotRecipes = slurper.parse(snapshot).recipes
+        def byTitle = [:]
+        data.eachWithIndex { recipe, index ->
+            if (byTitle.containsKey(recipe.title)) throw new GradleException('Duplicate legacy recipe title: '+recipe.title)
+            byTitle[recipe.title] = index
+        }
+        def output = generatedPhotos.get().asFile
+        project.delete(output)
+        def target = new File(output, 'art/photos')
+        target.mkdirs()
+        int count = 0
+        snapshotRecipes.each { recipe ->
+            def index = byTitle[recipe.title]
+            if (index == null || !photos.containsKey(index.toString())) {
+                logger.warn('No legacy dish illustration: '+recipe.title)
+            } else {
+                def match = (photos[index.toString()] =~ /^data:image\/(webp|jpeg);base64,([A-Za-z0-9+\/=]+)$/)
+                if (!match.matches()) throw new GradleException('Invalid dish image: '+recipe.title)
+                byte[] bytes = java.util.Base64.getDecoder().decode(match.group(2))
+                boolean webp = bytes.length > 12 && new String(bytes,0,4,'US-ASCII') == 'RIFF' && new String(bytes,8,4,'US-ASCII') == 'WEBP'
+                boolean jpeg = bytes.length > 3 && (bytes[0]&255)==255 && (bytes[1]&255)==216 && (bytes[2]&255)==255
+                if (!(webp || jpeg)) throw new GradleException('Invalid image signature: '+recipe.title)
+                new File(target, recipe.id.toString()+'.img').bytes = bytes
+                count++
+            }
+        }
+        logger.lifecycle("Dish illustrations: "+count+" of "+snapshotRecipes.size()+" matched by exact title")
+    }
+}
+android.sourceSets.main.assets.srcDir(generatedPhotos)
+tasks.named('preBuild').configure { dependsOn prepareRecipePhotos }

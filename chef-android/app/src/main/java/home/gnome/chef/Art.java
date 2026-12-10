@@ -24,30 +24,25 @@ final class Art {
         view.setScaleType(ImageView.ScaleType.FIT_CENTER);
         view.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         if(!ready)return view;
+        String asset="art/"+path+(path.startsWith("photos/")?".img":".webp");
         int target=Math.max(64,size*2);
         String key=path+":"+target;
         Bitmap image=cache.get(key);
         if(image==null){
             try{
                 BitmapFactory.Options opts=new BitmapFactory.Options();opts.inJustDecodeBounds=true;
-                try(InputStream in=context.getAssets().open("art/"+path+".webp")){BitmapFactory.decodeStream(in,null,opts);}
+                try(InputStream in=context.getAssets().open(asset)){BitmapFactory.decodeStream(in,null,opts);}
                 opts.inJustDecodeBounds=false;opts.inSampleSize=1;
                 while(Math.max(opts.outWidth,opts.outHeight)/(opts.inSampleSize*2)>=target)opts.inSampleSize*=2;
-                try(InputStream in=context.getAssets().open("art/"+path+".webp")){image=BitmapFactory.decodeStream(in,null,opts);}
+                try(InputStream in=context.getAssets().open(asset)){image=BitmapFactory.decodeStream(in,null,opts);}
                 if(image!=null)cache.put(key,image);
             }catch(java.io.IOException ignored){}
         }
+        if(image==null&&path.startsWith("photos/"))return view("kitchen/cookbook",size);
         view.setImageBitmap(image);
         return view;
     }
-    static String recipe(org.json.JSONObject r){
-        String t=r.optString("title").toLowerCase(java.util.Locale.ROOT);
-        if(t.contains("кревет"))return "categories/pasta";
-        if(t.contains("свинин")||t.contains("рёбра")||t.contains("курин"))return "categories/meat";
-        if(t.contains("маньтоу"))return "categories/steamer";
-        if(t.contains("сковород"))return "categories/frying_pan";
-        return category(r.optString("category"));
-    }
+    static String recipe(org.json.JSONObject r){return "photos/"+r.optInt("id");}
     static String ingredient(String value){
         String t=value.toLowerCase(java.util.Locale.ROOT).replace('ё','е');
         String[][] rules={

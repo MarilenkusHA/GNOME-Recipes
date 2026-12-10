@@ -431,7 +431,7 @@ public final class MainActivity extends Activity {
                 CheckBox box=styledCheck(name);box.setChecked(selected.contains(key));
                 box.setOnCheckedChangeListener((v,checked)->{if(checked)selected.add(key);else selected.remove(key);prefs.edit().putStringSet("pantry",new HashSet<>(selected)).apply();count.setText("Выбрано продуктов: "+selected.size());});
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(2),0,dp(2),0);row.addView(ingredientRow(name,box),lp);
-                if(cols==2&&n%cols==1){} 
+                 
             }
         };
         search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence v,int a,int c,int f){}public void onTextChanged(CharSequence v,int a,int b,int c){populate.run();}public void afterTextChanged(Editable e){}});
@@ -512,7 +512,7 @@ public final class MainActivity extends Activity {
                     if(cooking){
                         boolean exists=prefs.contains("timer:end:"+key);
                         add(c,button((exists?"Открыть таймер · ":"Запустить · ")+t.optString("label")+" · "+duration,()->{
-                            if(prefs.contains("timer:end:"+key)){timerKey=key;screen="cookTimer";render();}else timerDialog(key,t);
+                            if(prefs.contains("timer:end:"+key)){prefs.edit().putInt("timer:recipe:"+key,recipeId).apply();timerKey=key;screen="cookTimer";render();}else timerDialog(key,t);
                         }),8);
                     }else{LinearLayout tr=new LinearLayout(this);tr.setGravity(Gravity.CENTER_VERTICAL);if(art.ready())tr.addView(art.view("kitchen/alarm_clock",dp(44)),new LinearLayout.LayoutParams(dp(44),dp(44)));TextView tx=text(t.optString("label")+" · "+duration,15,false);tr.addView(tx,new LinearLayout.LayoutParams(0,-2,1));add(c,tr,6);}
                 }
@@ -560,6 +560,9 @@ public final class MainActivity extends Activity {
     private boolean allStepTimersDone(String key){
         JSONObject step=timerStep(key);if(step==null)return false;JSONArray timers=step.optJSONArray("timers");
         if(timers==null)return false;
+        // Alternative durations for raw vs already cooked shrimp are mutually exclusive.
+        boolean alternative=false;for(int i=0;i<timers.length();i++)if(timers.optJSONObject(i).optString("label").startsWith("ИЛИ "))alternative=true;
+        if(alternative){boolean completed=false;for(int i=0;i<timers.length();i++){long end=prefs.getLong("timer:end:"+stepOf(key)+":"+i,0);if(end>System.currentTimeMillis())return false;if(end>0)completed=true;}return completed;}
         for(int i=0;i<timers.length();i++){long end=prefs.getLong("timer:end:"+stepOf(key)+":"+i,0);if(end==0||end>System.currentTimeMillis())return false;}
         return true;
     }
