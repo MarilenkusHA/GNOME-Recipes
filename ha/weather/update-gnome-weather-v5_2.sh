@@ -134,6 +134,24 @@ cat > "$tmp/scale.css" <<'CSS'
 @container(max-width:900px){.gn-weather .gw-small-row{grid-template-columns:repeat(3,minmax(0,1fr))}.gn-weather .gw-info-row{grid-template-columns:1fr 1fr}.gn-weather .gw-info:last-child{grid-column:1/-1}.gn-weather .gw-day img{max-width:130px!important}.gn-weather .gw-tempfoot{font-size:clamp(10px,1.35cqw,15px)}}
 @container(max-width:670px){.gn-weather .gw-info-row{grid-template-columns:1fr}.gn-weather .gw-info:last-child{grid-column:auto}.gn-weather .gw-info{min-height:206px}.gn-weather .gw-tile{min-height:150px}.gn-weather .gw-tile img{height:82px!important}.gn-weather .gw-tilelabel{font-size:14px}.gn-weather .gw-tileval{font-size:20px}.gn-weather .gw-wstat label{font-size:13px}.gn-weather .gw-wstat b{font-size:18px}.gn-weather .gw-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.gn-weather .gw-tabs button{font-size:14px;white-space:normal}.gn-weather .gw-brand small,.gn-weather .gw-status{font-size:13px}}
 
+/* Wind compass: preserve square geometry, separate needle and readout */
+.gn-weather .gw-meter-row{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.gn-weather .gw-wind{aspect-ratio:1602/800;min-height:270px;display:grid;grid-template-rows:auto minmax(0,1fr);padding:12px;gap:8px}
+.gn-weather .gw-wind h3{margin:0;font-size:clamp(16px,1.9cqw,24px)}
+.gn-weather .gw-wind .gw-meterbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:minmax(0,1fr);align-items:stretch;gap:10px;min-height:0}
+.gn-weather .gw-wind .gw-dial-wrap{display:grid;place-items:center;container-type:size;height:100%;min-height:0;min-width:0}
+.gn-weather .gw-wind .gw-dial-box{position:relative;width:min(100cqw,100cqh);height:auto;max-height:none;max-width:none;aspect-ratio:1}
+.gn-weather .gw-wind .gw-dial-number{position:absolute;left:50%;right:auto;top:49%;width:auto;transform:translate(-50%,-50%);white-space:nowrap;line-height:1;font-size:clamp(17px,12cqw,36px);z-index:2}
+.gn-weather .gw-wind .gw-windstats{display:grid;grid-template-rows:repeat(4,minmax(0,1fr));height:auto;align-self:stretch;gap:3px;min-width:0;min-height:0}
+.gn-weather .gw-wind .gw-wstat{grid-template-columns:24px minmax(0,1fr);gap:7px;align-items:center;padding:3px 0}
+.gn-weather .gw-wind .gw-wstat label{white-space:normal;line-height:1.15;font-size:clamp(13px,1.45cqw,19px)}
+.gn-weather .gw-wind .gw-wstat b{line-height:1.15;font-size:clamp(18px,2.1cqw,29px)}
+.gn-weather .gw-wind .gw-windmark{font-size:23px}
+@container(max-width:900px){.gn-weather .gw-meter-row{grid-template-columns:1fr}.gn-weather .gw-wind{min-height:275px;max-height:none}.gn-weather .gw-wind .gw-wstat label{font-size:16px}.gn-weather .gw-wind .gw-wstat b{font-size:22px}}
+@container(max-width:450px){.gn-weather .gw-wind{aspect-ratio:auto;min-height:0}.gn-weather .gw-wind .gw-meterbody{grid-template-columns:1fr;grid-template-rows:220px auto}.gn-weather .gw-wind .gw-windstats{grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,minmax(60px,auto));gap:5px 10px}.gn-weather .gw-wind .gw-wstat{grid-template-columns:18px minmax(0,1fr);gap:4px}.gn-weather .gw-wind .gw-wstat label{font-size:13px}.gn-weather .gw-wind .gw-wstat b{font-size:20px}}
+.gn-weather .gw-day>div{height:104px!important}
+.gn-weather .gw-uvclass{font-size:clamp(13px,1.3cqw,17px)}
+
 CSS
 python3 - "$DEST" "$CFG" "$tmp" <<'PY'
 import json,re,sys
@@ -148,13 +166,20 @@ s=s[:i]+json.dumps(c+'\n'+(tmp/'scale.css').read_text(),ensure_ascii=False)+s[i+
 old="states['sensor.moon_phase']?.state||states['sensor.moon']?.state"
 assert s.count(old)==1, 'Moon hook differs; no files changed'
 s=s.replace(old,"states['sensor.gnome_moon_phase']?.state")
+old='<section class="gw-skin gw-instrument"><h3>≋ ВЕТЕР</h3>'
+assert s.count(old)==1, 'Wind card differs; no files changed'
+s=s.replace(old,'<section class="gw-skin gw-instrument gw-wind"><h3>≋ ВЕТЕР</h3>')
+old='M372 90 L325 300 L372 266 L419 300 Z'
+assert s.count(old)==1, 'Compass needle differs; no files changed'
+s=s.replace(old,'M372 148 L340 220 L372 203 L404 220 Z')
+s=s.replace(' 372 365)`',' 372 372)`')
 (tmp/'weather-page.js').write_text(s)
 p=(dest/'panel.js').read_text()
 p,n=re.subn(r'weather-page\.js\?v=[^\x22\x27]+','weather-page.js?v=5.2.0',p)
 assert n==1, 'Weather import differs; no files changed'
 (tmp/'panel.js').write_text(p)
 c=cfg.read_text()
-c,n=re.subn(r'(?m)^(\s*module_url:.*neon-control/panel\.js[^\n]*?)(\s*)$',lambda m:m.group(1).rstrip()+'-weather52'+m.group(2),c)
+c,n=re.subn(r'(?m)^(\s*module_url:.*neon-control/panel\.js[^\n]*?)(\s*)$',lambda m:m.group(1).rstrip()+'-weather521'+m.group(2),c)
 assert n==1
 (tmp/'configuration.yaml').write_text(c.rstrip()+'\n\n# GNOME WEATHER online lunar phase\ngnome_moon: {}\n')
 PY
@@ -167,5 +192,5 @@ cat "$tmp/panel.js" > "$DEST/panel.js"
 cat "$tmp/configuration.yaml" > "$CFG"
 ha core check
 success=1
-echo "GNOME WEATHER v5.2 installed; backups: $backup"
+echo "GNOME WEATHER v5.2.1 installed; backups: $backup"
 echo "Restart HA to load the new lunar phase sensor."
