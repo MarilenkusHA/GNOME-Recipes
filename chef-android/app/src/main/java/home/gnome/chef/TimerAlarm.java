@@ -20,7 +20,9 @@ public final class TimerAlarm extends BroadcastReceiver {
         return PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
     }
     static void schedule(Context c,String key){
-        long end=c.getSharedPreferences("chef",Context.MODE_PRIVATE).getLong("timer:end:"+key,0);
+        SharedPreferences preferences = c.getSharedPreferences("chef", Context.MODE_PRIVATE);
+        if (preferences.contains("timer:paused:" + key)) return;
+        long end = preferences.getLong("timer:end:" + key, 0);
         if(end<=System.currentTimeMillis())return;
         AlarmManager a=c.getSystemService(AlarmManager.class);
         PendingIntent p=pending(c,key,end);
@@ -39,7 +41,7 @@ public final class TimerAlarm extends BroadcastReceiver {
         String key=i.getStringExtra("key");if(key==null)return;
         long end=i.getLongExtra("end",0);
         SharedPreferences p=c.getSharedPreferences("chef",Context.MODE_PRIVATE);
-        if(end<=0||p.getLong("timer:end:"+key,0)!=end)return;
+        if(end<=0||p.contains("timer:paused:"+key)||p.getLong("timer:end:"+key,0)!=end)return;
         if(end>System.currentTimeMillis()){schedule(c,key);return;}
         if(Build.VERSION.SDK_INT>=33&&c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
         init(c);

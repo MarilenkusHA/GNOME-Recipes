@@ -37,3 +37,25 @@ jobs:
           name: GNOME-CHEF-dev
           path: chef-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Enable the Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Capture the Android screens
+        run: |
+          set -euo pipefail
+          sdkmanager 'system-images;android-35;google_apis;x86_64'
+          printf 'no\n' | avdmanager create avd --name chef-review --package 'system-images;android-35;google_apis;x86_64' --device pixel_6 --force
+          "$ANDROID_HOME/emulator/emulator" -avd chef-review -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > /tmp/chef-emulator.log 2>&1 &
+          trap 'adb emu kill || true; tail -50 /tmp/chef-emulator.log' EXIT
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r" | grep -qx 1; do sleep 3; done'
+          adb shell input keyevent 82
+          adb install -g chef-android/app/build/outputs/apk/debug/app-debug.apk
+          python3 chef-android/tests/capture_screens.py /tmp/chef-screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: GNOME-CHEF-screens
+          path: /tmp/chef-screens
+          if-no-files-found: ignore

@@ -42,6 +42,25 @@ final class Art {
         view.setImageBitmap(image);
         return view;
     }
+    ImageView portrait(String path,int size,float visibleHeight){
+        ImageView view=view(path,size);
+        if (view.getDrawable() instanceof android.graphics.drawable.BitmapDrawable) {
+            Bitmap original=((android.graphics.drawable.BitmapDrawable)view.getDrawable()).getBitmap();
+            Bitmap crop=Bitmap.createBitmap(original,0,0,original.getWidth(),
+                    Math.max(1,Math.round(original.getHeight()*visibleHeight)));
+            view.setImageBitmap(crop);
+        }
+        return view;
+    }
+
+    boolean exists(String path) {
+        try (InputStream ignored=context.getAssets().open("art/"+path+".webp")) {
+            return true;
+        } catch (java.io.IOException ignored) {
+            return false;
+        }
+    }
+
     static String recipe(org.json.JSONObject r){return "photos/"+r.optInt("id");}
     static String ingredient(String value){
         String t=value.toLowerCase(java.util.Locale.ROOT).replace('ё','е');
