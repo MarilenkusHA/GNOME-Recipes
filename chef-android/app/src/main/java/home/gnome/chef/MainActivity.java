@@ -2767,7 +2767,6 @@ public final class MainActivity extends Activity {
         FrameLayout flowers=new FrameLayout(this);flowers.setClipChildren(false);
         ImageView foliage=art.view("decor/lavender",dp(78));foliage.setRotation(18);flowers.addView(foliage,new FrameLayout.LayoutParams(dp(largeLayout()?68:43),dp(largeLayout()?86:57),Gravity.TOP|Gravity.RIGHT));
         flowers.addView(art.view("kitchen/flower_jug",dp(160)),new FrameLayout.LayoutParams(-1,-1,Gravity.BOTTOM));
-        ImageView rose=art.view("decor/daisies",dp(60));rose.setRotation(-25);flowers.addView(rose,new FrameLayout.LayoutParams(dp(largeLayout()?50:33),dp(largeLayout()?43:30),Gravity.BOTTOM|Gravity.LEFT));
         row.addView(flowers,new LinearLayout.LayoutParams(dp(largeLayout()?175:91),dp(largeLayout()?120:94)));add(banner,row,0);
         LinearLayout counts=horizontal();counts.setBackground(shoppingSurface(0xfffffbf3,0xfff6e8d7,0xffe4d3bc,13));counts.setPadding(dp(5),0,dp(5),0);
         View[] stats={profileStat("heart",favorites.size(),"Любимые\nрецепты",openFavorites),profileStat("journalCheck",notes.length(),"Заметки после\nготовки",()->profileNotes(notes)),profileStat("stopwatch",timerKeys().size(),"Сохранённые\nтаймеры",()->navigate("timers"))};

@@ -62,3 +62,6 @@ Larger overlapping cottage/gnome masthead, richer avatar composition, aligned ce
 
 ## Profile reference alignment (0.1.45)
 Profile screenshot review: restore rose ornaments to the same header row for My Recipes and Family Recipes only; use olive/rosehip sprigs for Share and Settings, no ornament after Journal title. Family management tile has fixed-height icon and single-line autosizing caption. Increase existing cottage art and reserve masthead height while retaining overlap. Other screens and profile actions unchanged. Device visual review pending.
+
+## Profile vase correction (0.1.46)
+Remove detached daisy overlay beside profile vase; retain the vase illustration, lavender, and all 0.1.45 fixes. No other visual changes.
