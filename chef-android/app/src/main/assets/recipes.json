@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceBlob": "59bc38c36f3bc7a774c2edea8251de782ec9cf0d",
+  "sourceBlob": "c337af86078e3f0fd86f8a47d78f081031210aed",
   "recipes": [
     {
       "id": 1,
@@ -53,21 +53,21 @@
               "text": "Загрузить воду, молоко, масло, соль, сахар и просеянную муку в указанном порядке.",
               "timers": [],
               "title": "Загрузите продукты",
-              "image": null
+              "image": "recipes/images/001/1-1-1.webp"
             },
             {
               "id": "1-1-2",
               "text": "В углубление в муке добавить дрожжи.",
               "timers": [],
               "title": "Добавьте дрожжи",
-              "image": null
+              "image": "recipes/images/001/1-1-2.webp"
             },
             {
               "id": "1-1-3",
               "text": "Выбрать программу № 1 («Белый хлеб»), вес 750 г, среднюю корочку.",
               "timers": [],
               "title": "Выберите программу",
-              "image": null
+              "image": "recipes/images/001/1-1-3.webp"
             },
             {
               "id": "1-1-4",
@@ -80,14 +80,14 @@
                 }
               ],
               "title": "Проверьте колобок",
-              "image": null
+              "image": "recipes/images/001/1-1-4.webp"
             },
             {
               "id": "1-1-5",
               "text": "Дождаться завершения программы.",
               "timers": [],
               "title": "Дождитесь готовности",
-              "image": null
+              "image": "recipes/images/001/1-1-5.webp"
             }
           ],
           "alternative": false

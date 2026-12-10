@@ -13,9 +13,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch canonical step artwork
+      - name: Fetch canonical recipe data and artwork
         run: |
-          git fetch --depth=1 origin aec64addcae45556a8ae88281824f3e90d0b44ea
+          git fetch --depth=1 origin 22ba1c2db3841557de745fafa2b61c7b57bfa4bb
+          git show FETCH_HEAD:data.json > data.json
+          test "$(git hash-object data.json)" = "$(jq -er .sourceBlob chef-android/app/src/main/assets/recipes.json)"
           if git cat-file -e FETCH_HEAD:recipes/images 2>/dev/null; then
             git archive FETCH_HEAD recipes/images | tar -x
           fi
@@ -99,4 +101,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Постоянная подпись проверена перед публикацией. Отмена приготовления." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Пять акварельных иллюстраций шагов белого хлеба на молоке. Постоянная подпись проверена перед публикацией." --latest=false

@@ -1002,7 +1002,7 @@ public final class MainActivity extends Activity {
         FrameLayout photo=new FrameLayout(this);photo.setBackground(bg(SAND,EDGE));photo.setClipToOutline(true);
         String path=stepArt(step);
         if(art.exists(path)){
-            ImageView view=art.view(path,dp(size*2));view.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            ImageView view=art.view(path,dp(size*2));view.setScaleType(stepImageScaleType(path));
             photo.addView(view,new FrameLayout.LayoutParams(-1,-1));
         } else {
             // An honest temporary illustration-free state; no unrelated dish photo.
@@ -1123,6 +1123,12 @@ public final class MainActivity extends Activity {
         }
         recipeAdvice(recipe);
         add(body,recipeAction("Начать готовить","arrowRight",true,this::startCooking),8);
+    }
+
+    private ImageView.ScaleType stepImageScaleType(String path) {
+        // Keep the entire approved bread illustration visible in the existing image slot.
+        return path.startsWith("recipe_images/001/")
+                ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP;
     }
 
     private String stepArt(JSONObject step) {
@@ -3446,7 +3452,7 @@ public final class MainActivity extends Activity {
             int height=Math.max(164,Math.min(350,Math.round(width*.48f)));
             // The active step's own canonical illustration, never a generic dish photo.
             ImageView image=art.view(stepArt(step),dp(width));
-            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            image.setScaleType(stepImageScaleType(stepArt(step)));
             image.setContentDescription(stepTitle(step));
             active.addView(image,new LinearLayout.LayoutParams(-1,dp(height)));
         }
