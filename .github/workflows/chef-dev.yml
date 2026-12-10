@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch canonical step artwork
         run: |
-          git fetch --depth=1 origin main
+          git fetch --depth=1 origin edca19bb51ae99dd0be590edfb3eb7390b47c466
           if git cat-file -e FETCH_HEAD:recipes/images 2>/dev/null; then
             git archive FETCH_HEAD recipes/images | tar -x
           fi

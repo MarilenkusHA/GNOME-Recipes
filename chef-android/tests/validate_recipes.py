@@ -71,8 +71,7 @@ class Recipes(unittest.TestCase):
             self.assertEqual(header[8:12], b"WEBP")
     def test_ingredient_compositions(self):
         directory = ROOT / "recipes/ingredients"
-        if not directory.is_dir():
-            self.skipTest("Ingredient compositions have not been published yet")
+        self.assertTrue(directory.is_dir(), "Ingredient compositions must be published before building")
         for recipe in self.data["recipes"]:
             path = directory / ("%03d.webp" % recipe["id"])
             self.assertTrue(path.is_file(), path)
