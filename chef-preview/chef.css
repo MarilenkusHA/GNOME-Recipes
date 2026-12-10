@@ -65,3 +65,10 @@ body[data-page="catalog"] .brand > div {
     padding-inline: 12px;
   }
 }
+
+/* Preview refinement: continuous parchment and larger original illustrations. */
+body{background:radial-gradient(ellipse at 12% 8%,#fff8ed 0,transparent 58%),radial-gradient(ellipse at 88% 75%,#f0dfc6 0,transparent 65%),#faf1e5;background-attachment:fixed}
+body[data-page="catalog"] .brand{min-height:clamp(112px,32vw,185px);background-size:min(100%,740px) auto;background-position:center bottom;padding-top:12px}
+.catalog-divider{width:min(72%,300px);height:45px;object-fit:contain;margin:1px auto}
+.catalog-tools select{appearance:none;padding:7px 28px 7px 10px;background:#f8ecdf url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%2377804c' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 7px center;border-radius:10px}
+@media(max-width:480px){body[data-page="catalog"] .brand{background-size:100% auto;min-height:clamp(108px,31vw,150px)}.catalog-divider{height:36px}}

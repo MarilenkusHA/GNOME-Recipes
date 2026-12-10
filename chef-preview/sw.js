@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='gnome-chef-preview-pwa-v4', ROOT=new URL('./',self.location.href);
+const CACHE='gnome-chef-preview-pwa-v5', ROOT=new URL('./',self.location.href);
 const REQUIRED=['./','./index.html','./chef.css','./chef.js','./manifest.webmanifest','./art/catalog_header.webp','./art/paper_main.webp','./art/divider_heart.webp','../data.json'];
 const OPTIONAL=['../icons/icon-180.png','../icons/icon-192.png','../icons/icon-512.png','../index.html'];
 const SHELL=[...REQUIRED,...OPTIONAL];
