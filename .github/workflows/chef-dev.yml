@@ -69,7 +69,8 @@ jobs:
           test -n "$tool"
           "$tool" verify --verbose --print-certs chef-android/app/build/outputs/apk/review/app-review.apk > /tmp/chef-signature.txt
           cat /tmp/chef-signature.txt
-          actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' /tmp/chef-signature.txt)
+          actual=$(sed -nE 's/^(Signer #1|V2 Signer):? certificate SHA-256 digest: ([0-9a-fA-F]{64})$/\2/p' /tmp/chef-signature.txt | tr '[:upper:]' '[:lower:]' | sort -u)
+          test "$actual" = '6fe1c1c41732b2776d1f6d2095dcf40d4d3478551804d3321c955d54d12fdba6'
           test -n "$expected" && test "$actual" = "$expected"
           echo "Verified persistent certificate SHA-256: $actual"
       - uses: actions/upload-artifact@v4
