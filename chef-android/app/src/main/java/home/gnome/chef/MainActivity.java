@@ -992,7 +992,7 @@ public final class MainActivity extends Activity {
         // bottom row, no impact on the advice text measurement.
         final android.graphics.drawable.Drawable sprig=art.exists("decor/olive")
                 ?art.view("decor/olive",dp(152)).getDrawable():null;
-        if(sprig!=null)sprig.setAlpha(64);
+        if(sprig!=null)sprig.setAlpha(255);
         GradientDrawable background=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{0xffecebd3,0xffdedfbb}) {
             @Override public void draw(android.graphics.Canvas canvas) {
