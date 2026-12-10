@@ -40,6 +40,23 @@ final class Art {
         view.setImageBitmap(image);
         return view;
     }
+    static String recipe(org.json.JSONObject r){
+        String t=r.optString("title").toLowerCase(java.util.Locale.ROOT);
+        if(t.contains("кревет"))return "categories/pasta";
+        if(t.contains("свинин")||t.contains("рёбра")||t.contains("курин"))return "categories/meat";
+        if(t.contains("маньтоу"))return "categories/steamer";
+        if(t.contains("сковород"))return "categories/frying_pan";
+        return category(r.optString("category"));
+    }
+    static String ingredient(String value){
+        String t=value.toLowerCase(java.util.Locale.ROOT).replace('ё','е');
+        String[][] rules={
+            {"soy_sauce","соев"},{"teriyaki","терияки"},{"tomato_paste","томатная паст"},{"sour_cream","сметан"},{"cottage_cheese","творог","рикотт"},{"cheese","сыр","пармезан"},{"butter","сливочное масло"},{"vegetable_oil","растительное масло"},{"cream","сливки"},{"milk","молок"},{"yeast","дрожж"},{"flour","мук"},{"sugar","сахар"},{"salt","соль"},{"eggs","яйц","яйко"},{"garlic","чеснок"},{"onion","лук"},{"potato","картоф"},{"tomato","помидор","томат"},{"carrot","морков"},{"greens","зелень","петруш","укроп","базилик"},{"mushrooms","гриб"},{"pork","свинин","свиные","карбонат"},{"beef","говядин"},{"chicken","курин","грудк"},{"fish","рыб","лосос"},{"shrimp","кревет"},{"rice","рис"},{"water","вода"},{"dry_pasta","паста","макарон","лапша"},{"honey","мед"},{"mustard","горчиц"},{"prunes","чернослив"},{"walnuts","орех"},{"lemon","лимон"},{"spices","перец","паприк","кориц","ванилин","разрыхлитель","специ"}
+        };
+        for(String[] r:rules)for(int i=1;i<r.length;i++)if(t.contains(r[i]))return "ingredients/"+r[0];
+        if(t.equals("масло"))return "ingredients/butter";
+        return "kitchen/vegetable_basket";
+    }
     static String category(String value){
         switch(value){
             case "Хлебопечка":return "categories/bread_maker";

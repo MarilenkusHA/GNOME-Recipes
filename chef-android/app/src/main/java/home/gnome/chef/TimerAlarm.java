@@ -43,7 +43,7 @@ public final class TimerAlarm extends BroadcastReceiver {
         if(end>System.currentTimeMillis()){schedule(c,key);return;}
         if(Build.VERSION.SDK_INT>=33&&c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
         init(c);
-        Intent open=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        Intent open=new Intent(c,MainActivity.class).setData(new Uri.Builder().scheme("chef").authority("open-timer").appendPath(key).build()).putExtra("timerKey",key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent content=PendingIntent.getActivity(c,0,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder n=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,CHANNEL):new Notification.Builder(c).setDefaults(Notification.DEFAULT_ALL).setPriority(Notification.PRIORITY_HIGH);
         n.setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle("Таймер завершён").setContentText(p.getString("timer:label:"+key,"Кухонный таймер")).setContentIntent(content).setAutoCancel(true);
