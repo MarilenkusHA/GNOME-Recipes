@@ -17,7 +17,7 @@ function show(p){page=p;activeRecipe=null;document.querySelectorAll('nav button'
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.page));
 function favorites(){return read('favorites',[])}
 function isFavorite(r){return favorites().includes(String(r.id))}
-function favorite(r){const k=String(r.id),a=favorites();save('favorites',a.includes(k)?a.filter(x=>x!==k):[...a,k]);if(activeRecipe)detail(r);else render()}
+function favorite(r){const k=String(r.id),a=favorites();save('favorites',a.includes(k)?a.filter(x=>x!==k):[...a,k]);if(activeRecipe)detail(r);else refreshCatalog()}
 function asset(path){return typeof path==='string'&&/^recipes\/(photos|ingredients|images)\/[a-zA-Z0-9_/-]+\.(webp|png|jpe?g)$/.test(path)&&!path.includes('..')?'../'+path:null}
 function cover(r,cls){const path=asset(r.dishImage)||photos.get(r.title);if(!path)return el('div','❦','placeholder');const i=el('img','',''+cls);i.src=path;i.alt=r.title;i.loading='lazy';i.decoding='async';i.onerror=()=>i.replaceWith(el('div','❦','placeholder'));return i}
 function openRecipe(r){activeRecipe=r;detail(r);window.scrollTo(0,0)}
@@ -26,8 +26,75 @@ function card(r){const a=el('article','','card'),f=btn('',()=>favorite(r),'heart
 const CATEGORIES=[['Блины и оладьи'],['Чай и напитки'],['Домашняя выпечка','Выпечка'],['Основные блюда'],['Супы'],['Салаты'],['Мясные блюда'],['Рыба и морепродукты'],['Паста и лапша'],['Десерты'],['Аэрогриль'],['Хлебопечка'],['Пароварка'],['Тестомес'],['Духовка'],['Сковорода']];
 function normalize(v){return String(v||'').toLocaleLowerCase('ru').replace(/ё/g,'е')}
 function matchesCategory(r,c){if(!c||r.category===c)return true;const title=normalize(r.title),ings=normalize(JSON.stringify(r.ingredients||[])),groups=normalize(JSON.stringify(groupList(r).map(g=>g.title)));if(c==='Блины и оладьи')return /блин|олад|панкейк/.test(title);if(c==='Чай и напитки')return r.category==='Напитки'||/чай|лимонад|компот|морс/.test(title);if(c==='Мясные блюда')return /говядин|свинин|куриц|курин|фарш/.test(ings);if(c==='Рыба и морепродукты')return /рыб|кревет|лосос|треск|морепродукт/.test(ings);const equipment={1:'Хлебопечка',8:'Хлебопечка',2:'Пароварка',5:'Сковорода',7:'Аэрогриль',6:'Духовка',10:'Духовка'};if(equipment[r.id]===c)return true;const stems={'Сковорода':'сковород','Пароварка':'паровар','Духовка':'духовк','Аэрогриль':'аэрогрил','Хлебопечка':'хлебопеч','Тестомес':'тестомес'};return !!stems[c]&&(title.includes(stems[c])||groups.includes(stems[c]))}
-function catalog(fav=false){main.replaceChildren();if(fav)main.append(el('h2','Любимые рецепты'));const grid=el('div','','grid'),count=el('p','','catalog-count');if(!fav){const s=el('input');s.type='search';s.placeholder='Найти рецепт, ингредиент или блюдо…';s.value=query;s.setAttribute('aria-label','Поиск рецептов');const search=add(el('div','','catalog-search'),icon('search'),s),filters=el('div','','catalog-filters'),sort=el('select');sort.setAttribute('aria-label','Сортировка');for(const [v,label] of [['book','Порядок книги'],['alpha','По алфавиту']]){const o=el('option',label);o.value=v;sort.append(o)}sort.value=read('catalog-order','book');const filterButtons=[];function filter(){query=s.value;let list=recipes.filter(r=>matchesCategory(r,category)&&normalize([r.title,r.category,JSON.stringify(r.ingredients||[])].join(' ')).includes(normalize(query).trim()));if(sort.value==='alpha')list.sort((a,b)=>a.title.localeCompare(b.title,'ru'));count.textContent='Найдено: '+list.length;filterButtons.forEach(([b,v])=>b.setAttribute('aria-pressed',String(v===category)));fill(grid,list)}for(const [label,value=label] of [['Все',''],...CATEGORIES]){const b=btn(label,()=>{category=value;filter()},'filter-chip');filterButtons.push([b,value]);filters.append(b)}s.oninput=filter;sort.onchange=()=>{save('catalog-order',sort.value);filter()};main.append(search,filters,el('div','❧','catalog-divider'),add(el('div','','catalog-tools'),count,sort),grid);filter()}else{main.append(grid);fill(grid,recipes.filter(isFavorite))}}
-function fill(grid,list){grid.replaceChildren(...list.map(card));if(!list.length)grid.append(el('p','Рецептов пока нет.','muted'))}
+function catalog(fav=false){
+  main.replaceChildren();
+  const grid=el('div','','grid');
+  if(fav){
+    main.append(el('h2','Любимые рецепты'),grid);
+    fill(grid,recipes.filter(isFavorite));
+    return;
+  }
+
+  const searchInput=el('input');
+  searchInput.type='search';
+  searchInput.placeholder='Найти рецепт или ингредиент…';
+  searchInput.value=query;
+  searchInput.setAttribute('aria-label','Поиск рецептов');
+  const search=add(el('div','','catalog-search'),icon('search'),searchInput);
+  const filters=el('div','','catalog-filters');
+  filters.setAttribute('role','group');
+  filters.setAttribute('aria-label','Категории рецептов');
+  const sort=el('select');
+  sort.setAttribute('aria-label','Сортировка');
+  for(const [value,label] of [['book','Порядок книги'],['alpha','По алфавиту']]){
+    const option=el('option',label);
+    option.value=value;
+    sort.append(option);
+  }
+  sort.value=read('catalog-order','book');
+
+  const count=el('p','','catalog-count');
+  count.setAttribute('role','status');
+  const filterButtons=[];
+  function filter(){
+    query=searchInput.value;
+    const term=normalize(query).trim();
+    const list=recipes.filter(r=>matchesCategory(r,category)&&
+      normalize([r.title,r.category,...ingredients(r).flat()].join(' ')).includes(term));
+    if(sort.value==='alpha')list.sort((a,b)=>a.title.localeCompare(b.title,'ru'));
+    count.textContent='Найдено: '+list.length;
+    filterButtons.forEach(([button,value])=>button.setAttribute('aria-pressed',String(value===category)));
+    fill(grid,list);
+  }
+  for(const [label,value=label] of [['Все',''],...CATEGORIES]){
+    const button=btn(label,()=>{category=value;filter()},'filter-chip');
+    filterButtons.push([button,value]);
+    filters.append(button);
+  }
+  searchInput.addEventListener('input',filter);
+  sort.addEventListener('change',()=>{save('catalog-order',sort.value);filter()});
+  grid.addEventListener('catalog-update',filter);
+
+  const divider=el('img','','catalog-divider');
+  divider.src='./art/divider_heart.webp';
+  divider.alt='';
+  main.append(search,filters,divider,add(el('div','','catalog-tools'),count,sort),grid);
+  filter();
+}
+function fill(grid,list){
+  grid.replaceChildren(...list.map(card));
+  if(!list.length)grid.append(el('p','Рецептов пока нет.','muted'));
+}
+function refreshCatalog(){
+  if(activeRecipe)return;
+  if(page==='catalog'){
+    const grid=main.querySelector('.grid');
+    if(grid)grid.dispatchEvent(new Event('catalog-update'));
+    else render();
+  }else if(page==='favorites'){
+    catalog(true);
+  }
+}
 function ingredients(r){if(Array.isArray(r.ingredients))return r.ingredients.map(i=>[i.name||i.product||i.title||'',i.quantity||i.amount||'']).filter(a=>a[0]);const md=r.markdown||r.sourceMarkdown||'',out=[];let section=false;for(const raw of md.split('\n')){const line=raw.trim();if(/^#{1,3}\s/.test(line)){if(/ингредиент|продукт/i.test(line))section=true;else if(section)break;continue}if(!section)continue;if(line.startsWith('|')){const cells=line.split('|').slice(1,-1).map(x=>x.trim());if(cells.length>=2&&!/^(ингредиент|продукт|[-: ]+)$/i.test(cells[0]))out.push(cells.slice(0,2))}else if(/^[-*]\s+/.test(line)){const t=line.replace(/^[-*]\s+/,'').replace(/\*\*/g,'');const parts=t.split(/\s+[—–]\s+/);out.push([parts[0],parts.slice(1).join(' — ')])}}return out}
 function groupList(r){return r.stepGroups||r.groups||[]}
 function detail(r){activeRecipe=r;main.replaceChildren(btn('← К списку',()=>show(page==='family'?'family':page),'secondary'),el('h2',r.title),cover(r,'detail-cover'),el('p',[r.category,r.cookingTime,r.yieldLabel,r.difficulty].filter(Boolean).join(' · '),'muted'));const a=actions(btn(isFavorite(r)?'♥ В избранном':'♡ В избранное',()=>favorite(r)),btn('В план',()=>addPlan(r)),btn('В покупки',()=>addShopping(r)));if(family&&session)a.append(btn('Поделиться с семьёй',()=>shareRecipe(r)));main.append(a);
@@ -50,8 +117,8 @@ function familyPage(){main.replaceChildren(el('h2','Моя семья'));if(!ses
 async function rpc(name,body){return request('/rest/v1/rpc/'+name,{method:'POST',body,token:await access()})}
 function shareRecipe(r){if(!family||!session)return;dialog('Поделиться рецептом?',el('p','Рецепт будет доступен участникам вашей семьи.'),btn('Поделиться',()=>cloud(async()=>{await request('/rest/v1/chef_shared_recipes',{method:'POST',token:await access(),prefer:'return=minimal',body:{family_id:family.id,title:r.title,recipe:{...r,groups:groupList(r),sourceMarkdown:r.markdown||r.sourceMarkdown||''}}});dlg.close();toast('Рецепт добавлен в семейную книгу')}),'primary'))}
 function render(){const title=$('#page-title'),sub=$('#page-subtitle');if(title){title.textContent=({catalog:'Рецепты',favorites:'Избранное',plan:'План',shopping:'Покупки',family:'Профиль'})[page]||'GNOME CHEF';sub.textContent=page==='catalog'?'— Каталог —':'— Кулинарная книга —';document.body.dataset.page=page}if(page==='catalog')catalog();else if(page==='favorites')catalog(true);else if(page==='plan')plan();else if(page==='shopping')shopping();else familyPage()}
-async function loadPhotos(){if(photoLoaded||photoLoading)return;photoLoading=true;try{const r=await fetch('../index.html');if(!r.ok)return;const text=await r.text(),data=text.match(/\bDATA\s*=\s*(\[.*?\])\s*,META\s*=/s),images=text.match(/\bPHOTOS\s*=\s*(\{[^}]+\})\s*,ICONS\s*=/);if(!data||!images)return;const list=JSON.parse(data[1]),p=JSON.parse(images[1]);list.forEach((r,i)=>{if(typeof p[i]==='string'&&/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(p[i]))photos.set(r.title,p[i])});photoLoaded=photos.size>0;if(!activeRecipe&&(page==='catalog'||page==='favorites'))render()}catch{}finally{photoLoading=false}}
-async function sync(){try{const r=await fetch('../data.json',{cache:'no-cache'});if(!r.ok)throw Error();const v=await r.json();if(!Array.isArray(v)||!v.length||!v.every(r=>r&&Number.isInteger(r.id)&&typeof r.title==='string'&&Array.isArray(r.stepGroups)))throw Error();recipes=v;save('catalog-cache',v);if(!activeRecipe)render()}catch{recipes=read('catalog-cache',recipes);if(!activeRecipe)render();if(!recipes.length)toast('Не удалось загрузить книгу. Проверьте интернет.')}loadPhotos()}
+async function loadPhotos(){if(photoLoaded||photoLoading)return;photoLoading=true;try{const r=await fetch('../index.html');if(!r.ok)return;const text=await r.text(),data=text.match(/\bDATA\s*=\s*(\[.*?\])\s*,META\s*=/s),images=text.match(/\bPHOTOS\s*=\s*(\{[^}]+\})\s*,ICONS\s*=/);if(!data||!images)return;const list=JSON.parse(data[1]),p=JSON.parse(images[1]);list.forEach((r,i)=>{if(typeof p[i]==='string'&&/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(p[i]))photos.set(r.title,p[i])});photoLoaded=photos.size>0;refreshCatalog()}catch{}finally{photoLoading=false}}
+async function sync(){try{const r=await fetch('../data.json',{cache:'no-cache'});if(!r.ok)throw Error();const v=await r.json();if(!Array.isArray(v)||!v.length||!v.every(r=>r&&Number.isInteger(r.id)&&typeof r.title==='string'&&Array.isArray(r.stepGroups)))throw Error();recipes=v;save('catalog-cache',v);refreshCatalog()}catch{recipes=read('catalog-cache',recipes);refreshCatalog();if(!recipes.length)toast('Не удалось загрузить книгу. Проверьте интернет.')}loadPhotos()}
 recipes=read('catalog-cache',[]);if(recipes.length)render();sync();
 window.addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
 if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>toast('Офлайн-режим пока недоступен.'));

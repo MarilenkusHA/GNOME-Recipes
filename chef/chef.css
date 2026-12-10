@@ -14,3 +14,54 @@ main{max-width:840px;padding:0 9px calc(88px + env(safe-area-inset-bottom))}
 .card-content{padding:5px 7px 7px;gap:5px}.card-title{border:0;border-radius:0;padding:0;min-height:36px;max-height:36px;background:none;text-align:left;font:bold 15px/18px Georgia,serif;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.card-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px;font:11px/1.2 Georgia,serif;color:var(--muted)}.duration,.catalog-note{display:flex;align-items:center;gap:3px;min-width:0}.catalog-note{background:var(--sage);border-radius:6px;padding:3px 4px;max-width:100%;color:var(--ink)}.catalog-note span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.catalog-note .line-icon{width:12px;height:12px;color:var(--olive)}
 nav{background:var(--paper);padding:4px 3px calc(4px + env(safe-area-inset-bottom))}nav button{font:12px Georgia,serif;color:var(--ink);min-height:49px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}nav button svg{width:22px;height:22px}nav button[aria-current=page]{background:var(--blush);color:var(--dark-rose)}
 @media(min-width:650px){.hero .brand{height:123px;background-size:auto 100%;background-position:center 0}.brand h1{font-size:30px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card-title{font-size:17px;line-height:20px;min-height:40px;max-height:40px}.card-meta{font-size:12px}main{padding-left:12px;padding-right:12px}}@media(max-width:350px){.card-meta{gap:3px}.filter-chip{padding:5px 6px}.brand{height:100px}}
+
+/* Keep the artwork and the catalog controls in separate rows at every width. */
+body[data-page="catalog"] .brand {
+  height: auto;
+  min-height: clamp(100px, 28vw, 155px);
+  background-size: min(112%, 590px) auto;
+  background-position: center bottom;
+}
+body[data-page="catalog"] .brand > div {
+  max-width: 46%;
+}
+.catalog-search:focus-within {
+  outline: 2px solid var(--olive);
+  outline-offset: 2px;
+}
+.catalog-search input:focus-visible {
+  outline: none;
+}
+.catalog-filters {
+  gap: 5px;
+}
+.filter-chip {
+  min-height: 36px;
+}
+.catalog-divider {
+  display: block;
+  width: min(42%, 190px);
+  height: 28px;
+  object-fit: contain;
+  margin: 5px auto;
+}
+.card-title {
+  max-height: none;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.card-meta .duration {
+  white-space: nowrap;
+}
+@media (min-width: 768px) {
+  body[data-page="catalog"] main {
+    padding-inline: 24px;
+  }
+  body[data-page="catalog"] .grid {
+    gap: 14px;
+  }
+  .filter-chip {
+    font-size: 14px;
+    padding-inline: 12px;
+  }
+}
