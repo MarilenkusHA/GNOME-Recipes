@@ -264,7 +264,13 @@ public final class MainActivity extends Activity {
         if (catalog) height=largeLayout()?123:111;
         FrameLayout frame=new FrameLayout(this);
         frame.setMinimumHeight(dp(height));
-        if (art.ready()) {
+        if (catalog && art.exists("decor/catalog_header")) {
+            int headerWidth=Math.min(840,getResources().getConfiguration().screenWidthDp)-18;
+            ImageView sceneArt=art.view("decor/catalog_header",dp(headerWidth));
+            FrameLayout.LayoutParams scenePosition=new FrameLayout.LayoutParams(-1,dp(height-15),Gravity.BOTTOM);
+            scenePosition.bottomMargin=dp(23);
+            frame.addView(sceneArt,scenePosition);
+        } else if (art.ready()) {
             ImageView cottage=art.view("decor/cottage",dp(250));
             int width=largeLayout()?242:(scene?175:107);
             FrameLayout.LayoutParams cottagePosition=new FrameLayout.LayoutParams(dp(home?(largeLayout()?195:155):catalog?(largeLayout()?185:113):width),dp(home?(largeLayout()?91:72):catalog?65:scene?80:47),Gravity.BOTTOM|Gravity.RIGHT);
@@ -481,9 +487,6 @@ public final class MainActivity extends Activity {
         LinearLayout tools=horizontal();
         TextView count=subdued("",13);
         tools.addView(count,new LinearLayout.LayoutParams(0,-2,1));
-        Button saved=fieldButton(favoritesOnly?"Все":"Избранное",favoritesOnly?BLUSH:PAPER,INK,EDGE,
-                ()->{favoritesOnly=!favoritesOnly;render();});
-        tools.addView(saved,new LinearLayout.LayoutParams(-2,-2));
         String[] ordering={"По популярности","По алфавиту","Порядок книги"};
         int selectedOrder=prefs.getInt("catalog:order",0);
         View sort=catalogChip(ordering[selectedOrder]+" ⌄","sort",false,()->
