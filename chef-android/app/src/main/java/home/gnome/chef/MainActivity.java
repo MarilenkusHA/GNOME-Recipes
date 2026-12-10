@@ -835,15 +835,34 @@ public final class MainActivity extends Activity {
     }
 
     private static final String[][] CATEGORY_TILES={
-        {"Завтраки","breakfast"},{"Напитки","drinks"},{"Домашняя выпечка","baking","Выпечка"},
-        {"Основные блюда","meat"},{"Супы","soups"},{"Салаты","salads"},{"Мясные блюда","meat"},
+        {"Блины и оладьи","breakfast"},{"Чай и напитки","drinks"},{"Домашняя выпечка","baking","Выпечка"},
+        {"Основные блюда","main_dishes"},{"Супы","soups"},{"Салаты","salads"},{"Мясные блюда","meat"},
         {"Рыба и морепродукты","seafood"},{"Паста и лапша","pasta"},{"Десерты","desserts"},
-        {"Аэрогриль","air_fryer"},{"Хлебопечка","bread_maker"}
+        {"Аэрогриль","air_fryer"},{"Хлебопечка","bread_maker"},
+        {"Пароварка","steamer"},{"Тестомес","mixer"},{"Духовка","oven"},{"Сковорода","frying_pan"}
     };
 
     private boolean matchesCategory(JSONObject recipe,String category) {
         String actual=recipe.optString("category");
         if (category.equals(actual)) return true;
+        String title=pantryKey(recipe.optString("title"));
+        if (category.equals("Блины и оладьи"))
+            return title.matches("(?:.* )?(?:блин|олад|панкейк).*");
+        if (category.equals("Чай и напитки"))
+            return actual.equals("Напитки")||title.matches("(?:.* )?(?:чай|лимонад|компот|морс).*");
+        if (Arrays.asList("Аэрогриль","Хлебопечка","Пароварка","Тестомес","Духовка","Сковорода").contains(category)) {
+            if (category.equals(equipment(recipe))) return true;
+            String stem=pantryKey(category);
+            if (category.equals("Сковорода")) stem="сковород";
+            else if (category.equals("Пароварка")) stem="паровар";
+            else if (category.equals("Духовка")) stem="духовк";
+            if (title.contains(stem)) return true;
+            JSONArray groups=recipe.optJSONArray("groups");
+            for (int i=0;groups!=null&&i<groups.length();i++) {
+                JSONObject group=groups.optJSONObject(i);
+                if (group!=null && pantryKey(group.optString("title")).contains(stem)) return true;
+            }
+        }
         if (category.equals("Мясные блюда") || category.equals("Рыба и морепродукты")) {
             JSONArray ingredients=recipe.optJSONArray("ingredients");
             if (ingredients==null) return false;
