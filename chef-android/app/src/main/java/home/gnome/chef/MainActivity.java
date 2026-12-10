@@ -2213,18 +2213,60 @@ public final class MainActivity extends Activity {
         return count>0;
     }
     private View planChip(String label,String icon,boolean selected,Runnable action){
-        LinearLayout v=horizontal();v.setGravity(Gravity.CENTER);v.setPadding(dp(8),dp(5),dp(8),dp(5));
+        LinearLayout v=horizontal();v.setGravity(Gravity.CENTER);v.setPadding(dp(7),dp(3),dp(7),dp(3));
         v.setBackground(cookingRelief(selected?OLIVE:Color.TRANSPARENT,selected?OLIVE:EDGE));
-        if(!icon.isEmpty())addIcon(v,icon,selected?Color.WHITE:DARK_ROSE,16);
-        TextView t=homeText(label,12,false);t.setTextColor(selected?Color.WHITE:INK);t.setPadding(dp(icon.isEmpty()?0:4),0,0,0);
+        if(!icon.isEmpty())addIcon(v,icon,selected?Color.WHITE:DARK_ROSE,14);
+        TextView t=homeText(label,11,false);t.setTextColor(selected?Color.WHITE:INK);t.setPadding(dp(icon.isEmpty()?0:4),0,0,0);
         t.setGravity(Gravity.CENTER);t.setSingleLine(true);v.addView(t,new LinearLayout.LayoutParams(-2,-2));click(v,label,action);return v;
     }
     private void planChipRow(LinearLayout parent,LinearLayout content){
         HorizontalScrollView h=new HorizontalScrollView(this);h.setHorizontalScrollBarEnabled(false);h.setClipToPadding(false);
-        h.addView(content,new FrameLayout.LayoutParams(-2,-2));add(parent,h,5);
+        h.addView(content,new FrameLayout.LayoutParams(-2,-2));add(parent,h,3);
+    }
+    // Reserve a separate navigation control; never show a truncated trailing category.
+    private HorizontalScrollView planCategoryRail(LinearLayout parent,LinearLayout chips){
+        LinearLayout rail=horizontal();
+        HorizontalScrollView strip=new HorizontalScrollView(this){
+            @Override protected void dispatchDraw(android.graphics.Canvas canvas){
+                int left=getScrollX(),right=left+getWidth(),last=left;
+                for(int i=0;i<chips.getChildCount();i++){
+                    View chip=chips.getChildAt(i);
+                    if(chip.getLeft()>=left&&chip.getRight()<=right)last=Math.max(last,chip.getRight());
+                }
+                // During a gesture keep at least some content visible even on narrow screens.
+                int checkpoint=canvas.save();
+                if(last>left)canvas.clipRect(left,0,last,getHeight());
+                super.dispatchDraw(canvas);canvas.restoreToCount(checkpoint);
+            }
+        };
+        strip.setHorizontalScrollBarEnabled(false);strip.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        strip.addView(chips,new FrameLayout.LayoutParams(-2,-2));
+        rail.addView(strip,new LinearLayout.LayoutParams(0,dp(31),1));
+        TextView arrow=homeText("›",24,true);arrow.setGravity(Gravity.CENTER);arrow.setTextColor(OLIVE);arrow.setBackground(cookingRelief(Color.TRANSPARENT,EDGE));
+        LinearLayout.LayoutParams placement=new LinearLayout.LayoutParams(dp(31),dp(29));placement.leftMargin=dp(3);rail.addView(arrow,placement);
+        Runnable indicator=()->{
+            boolean forward=strip.canScrollHorizontally(1);
+            boolean backward=strip.canScrollHorizontally(-1);
+            arrow.setText(forward?"›":"‹");arrow.setVisibility(forward||backward?View.VISIBLE:View.INVISIBLE);
+            arrow.setContentDescription(forward?"Следующие категории":"К началу категорий");
+            strip.invalidate();
+        };
+        click(arrow,"Следующие категории",()->{
+            if(!strip.canScrollHorizontally(1)){strip.smoothScrollTo(0,0);return;}
+            int left=strip.getScrollX(),end=left+strip.getWidth(),next=end;
+            for(int i=0;i<chips.getChildCount();i++){
+                View chip=chips.getChildAt(i);
+                if(chip.getRight()>end&&chip.getLeft()>left){next=chip.getLeft();break;}
+            }
+            strip.smoothScrollTo(next,0);
+        });
+        strip.setOnScrollChangeListener((v,x,y,oldX,oldY)->indicator.run());
+        chips.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->indicator.run());
+        rail.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->indicator.run());
+        add(parent,rail,3);return strip;
     }
     private void appendPlanChip(LinearLayout row,View v){
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(34));lp.rightMargin=dp(4);row.addView(v,lp);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(29));lp.rightMargin=dp(4);row.addView(v,lp);
     }
     private void planPicker(String date,JSONObject original){
         final Dialog dialog=new Dialog(this);
@@ -2236,44 +2278,53 @@ public final class MainActivity extends Activity {
         final String[] category={""};
         final boolean[] customTime={original!=null};
         FrameLayout outer=new FrameLayout(this);GradientDrawable border=bg(CREAM,EDGE);border.setCornerRadius(dp(24));outer.setBackground(border);outer.setClipToOutline(true);
-        LinearLayout content=column();content.setPadding(dp(9),dp(7),dp(9),dp(9));content.setBackground(paperBackground());outer.addView(content,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout content=column();content.setPadding(dp(9),dp(5),dp(9),dp(7));content.setBackground(paperBackground());outer.addView(content,new FrameLayout.LayoutParams(-1,-1));
         View grip=new View(this);grip.setBackground(bg(0xffb8a18e,0));LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(dp(40),dp(4));gp.gravity=Gravity.CENTER;content.addView(grip,gp);
-        LinearLayout header=horizontal();image(header,"characters/chef_spoon",largeLayout()?83:60,largeLayout()?75:58);
+        LinearLayout header=horizontal();image(header,"characters/chef_spoon",largeLayout()?78:57,largeLayout()?61:50);
         LinearLayout title=column();title.setGravity(Gravity.CENTER);TextView name=homeText("Выбрать блюдо",largeLayout()?25:21,true);name.setGravity(Gravity.CENTER);add(title,name,0);
         TextView day=homeText(new java.text.SimpleDateFormat("EEEE, d MMMM",new Locale("ru")).format(planCalendar(date).getTime()),13,false);day.setTextColor(DARK_ROSE);day.setGravity(Gravity.CENTER);add(title,day,2);
-        header.addView(title,new LinearLayout.LayoutParams(0,-2,1));image(header,"decor/lavender",34,47);
-        TextView close=homeText("×",26,false);close.setGravity(Gravity.CENTER);close.setBackground(bg(Color.TRANSPARENT,EDGE));click(close,"Закрыть",dialog::dismiss);header.addView(close,new LinearLayout.LayoutParams(dp(34),dp(34)));add(content,header,2);
-        LinearLayout mealRow=horizontal();add(content,mealRow,2);
-        LinearLayout timeRow=horizontal();image(timeRow,"decor/olive",48,27);TextView time=homeText("",15,true);time.setGravity(Gravity.CENTER);time.setBackground(cookingRelief(Color.TRANSPARENT,EDGE));timeRow.addView(time,new LinearLayout.LayoutParams(0,dp(32),1));image(timeRow,"decor/olive",48,27);add(content,timeRow,4);
+        header.addView(title,new LinearLayout.LayoutParams(0,-2,1));image(header,"decor/lavender",31,41);
+        TextView close=homeText("×",26,false);close.setGravity(Gravity.CENTER);close.setBackground(bg(Color.TRANSPARENT,EDGE));click(close,"Закрыть",dialog::dismiss);header.addView(close,new LinearLayout.LayoutParams(dp(34),dp(34)));add(content,header,0);
+        LinearLayout mealRow=horizontal();add(content,mealRow,1);
+        LinearLayout timeRow=horizontal();image(timeRow,"decor/olive",48,27);TextView time=homeText("",15,true);time.setGravity(Gravity.CENTER);time.setBackground(cookingRelief(Color.TRANSPARENT,EDGE));timeRow.addView(time,new LinearLayout.LayoutParams(0,dp(27),1));image(timeRow,"decor/olive",48,27);add(content,timeRow,3);
         LinearLayout searchRow=horizontal();EditText search=new EditText(this);search.setSingleLine(true);search.setTextSize(13);search.setHint("Название блюда или ингредиент…");search.setTextColor(INK);search.setPadding(dp(10),0,dp(8),0);search.setBackground(bg(Color.TRANSPARENT,EDGE));
         LinearLayout searchField=horizontal();searchField.setBackground(bg(Color.TRANSPARENT,EDGE));searchField.setPadding(dp(9),0,0,0);
         addIcon(searchField,"search",MUTED,19);search.setBackgroundColor(Color.TRANSPARENT);
-        searchField.addView(search,new LinearLayout.LayoutParams(0,dp(40),1));
-        searchRow.addView(searchField,new LinearLayout.LayoutParams(0,dp(40),1));
-        View filter=iconButton("filters","Дополнительные фильтры",OLIVE,()->{});LinearLayout.LayoutParams fl=new LinearLayout.LayoutParams(dp(40),dp(40));fl.leftMargin=dp(4);searchRow.addView(filter,fl);add(content,searchRow,6);
-        LinearLayout quickRow=horizontal(),categories=horizontal();planChipRow(content,quickRow);planChipRow(content,categories);
+        searchField.addView(search,new LinearLayout.LayoutParams(0,dp(35),1));
+        searchRow.addView(searchField,new LinearLayout.LayoutParams(0,dp(35),1));
+        View filter=iconButton("filters","Дополнительные фильтры",OLIVE,()->{});LinearLayout.LayoutParams fl=new LinearLayout.LayoutParams(dp(36),dp(35));fl.leftMargin=dp(4);searchRow.addView(filter,fl);add(content,searchRow,4);
+        LinearLayout quickRow=horizontal(),categories=horizontal();planChipRow(content,quickRow);HorizontalScrollView categoryScroll=planCategoryRail(content,categories);
         LinearLayout advanced=horizontal();advanced.setVisibility(View.GONE);add(content,advanced,3);
         LinearLayout results=horizontal();TextView count=homeText("",13,false);results.addView(count,new LinearLayout.LayoutParams(0,-2,1));
-        TextView sort=homeText("По популярности ⌄",12,false);sort.setGravity(Gravity.CENTER);sort.setPadding(dp(8),dp(5),dp(8),dp(5));sort.setBackground(bg(Color.TRANSPARENT,EDGE));results.addView(sort,new LinearLayout.LayoutParams(-2,-2));add(content,results,6);
+        TextView sort=homeText("По популярности ⌄",12,false);sort.setGravity(Gravity.CENTER);sort.setPadding(dp(8),dp(5),dp(8),dp(5));sort.setBackground(bg(Color.TRANSPARENT,EDGE));results.addView(sort,new LinearLayout.LayoutParams(-2,-2));add(content,results,3);
         ArrayList<JSONObject> visible=new ArrayList<>();
-        ListView list=new ListView(this);list.setDivider(null);list.setDividerHeight(0);list.setCacheColorHint(Color.TRANSPARENT);list.setPadding(0,dp(3),0,dp(3));list.setClipToPadding(false);
+        ListView list=new ListView(this);list.setDivider(null);list.setDividerHeight(0);list.setCacheColorHint(Color.TRANSPARENT);list.setPadding(0,dp(2),0,dp(2));list.setClipToPadding(false);
         content.addView(list,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout footer=horizontal();footer.setPadding(0,dp(6),0,0);footer.setClipChildren(false);footer.setClipToPadding(false);
-        FrameLayout thumb=new FrameLayout(this);footer.addView(thumb,new LinearLayout.LayoutParams(dp(largeLayout()?68:46),dp(52)));
-        LinearLayout selection=column();selection.setPadding(dp(5),0,dp(4),0);
-        TextView selectedTitle=homeText("Выберите рецепт",largeLayout()?15:13,true),selectedInfo=homeText("",11,false);add(selection,selectedTitle,0);add(selection,selectedInfo,2);
+        LinearLayout footer=horizontal();footer.setPadding(dp(7),dp(6),dp(7),dp(7));footer.setClipChildren(false);footer.setClipToPadding(false);
+        footer.setElevation(dp(2));
+        content.setClipChildren(false);content.setClipToPadding(false);
+        FrameLayout thumb=new FrameLayout(this);footer.addView(thumb,new LinearLayout.LayoutParams(dp(largeLayout()?72:49),dp(largeLayout()?58:53)));
+        LinearLayout selection=column();selection.setPadding(dp(7),0,dp(6),0);
+        TextView selectionState=homeText("ВЫБОР БЛЮДА",10,true);selectionState.setTextColor(DARK_ROSE);add(selection,selectionState,0);
+        TextView selectedTitle=homeText("Рецепт не выбран",largeLayout()?17:14,true),selectedInfo=homeText("",11,false);
+        selectedTitle.setMaxLines(2);selectedTitle.setEllipsize(TextUtils.TruncateAt.END);add(selection,selectedTitle,1);add(selection,selectedInfo,2);
         footer.addView(selection,new LinearLayout.LayoutParams(0,-2,1));
-        LinearLayout save=cookControl(original==null?"Добавить\nв план":"Сохранить","plan",ROSE,Color.WHITE,0,()->{
+        LinearLayout save=cookControl(original==null?"Добавить\nв план":"Сохранить","plan",DARK_ROSE,Color.WHITE,0,()->{
             JSONObject recipe=findRecipe(chosen[0]);if(recipe==null)return;
             JSONObject entry=planEntry(original==null?UUID.randomUUID().toString():original.optString("uid"),recipe,meal[0],ready[0],Math.max(1,portions[0]));
             planStore(date,original,entry);dialog.dismiss();renderAtSameScroll();
         });
-        footer.addView(save,new LinearLayout.LayoutParams(dp(largeLayout()?150:105),dp(53)));add(content,footer,4);
+        footer.addView(save,new LinearLayout.LayoutParams(dp(largeLayout()?146:100),dp(54)));add(content,footer,3);
         final Runnable refreshFooter=()->{
             JSONObject recipe=findRecipe(chosen[0]);thumb.removeAllViews();
-            selectedTitle.setText(recipe==null?"Выберите рецепт":shortTitle(recipe));
+            GradientDrawable panel=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                    recipe==null?new int[]{0xfffff7e9,0xffeed9bd}:new int[]{0xfff7f0d9,0xffe6e5c4});
+            panel.setCornerRadius(dp(16));panel.setStroke(dp(recipe==null?1:2),recipe==null?0xffc7aa8b:OLIVE);footer.setBackground(panel);
+            selectionState.setText(recipe==null?"ВЫБОР БЛЮДА":"✓ РЕЦЕПТ ВЫБРАН");selectionState.setTextColor(recipe==null?DARK_ROSE:OLIVE);
+            selectedTitle.setText(recipe==null?"Рецепт не выбран":shortTitle(recipe));
             selectedInfo.setText(PLAN_MEALS[meal[0]]+" · к "+planTime(ready[0])+(recipe==null?"":" · "+Math.max(1,portions[0])+" порц."));
             if(recipe!=null)thumb.addView(photo(recipe,60),new FrameLayout.LayoutParams(-1,-1));
+            else {thumb.setBackground(bg(0xfff7edda,EDGE));thumb.addView(art.view("kitchen/cookbook",dp(52)),new FrameLayout.LayoutParams(-1,-1));}
             save.setEnabled(recipe!=null);save.setAlpha(recipe==null?.55f:1f);
             updateLabel(time,"Готово к "+planTime(ready[0]));
         };
@@ -2283,21 +2334,21 @@ public final class MainActivity extends Activity {
             @Override public long getItemId(int position){return visible.get(position).optInt("id");}
             @Override public View getView(int position,View convert,android.view.ViewGroup parent){
                 JSONObject recipe=visible.get(position);int id=recipe.optInt("id");boolean active=chosen[0]==id;
-                LinearLayout holder=convert instanceof LinearLayout?(LinearLayout)convert:column();holder.removeAllViews();holder.setPadding(dp(2),dp(2),dp(2),dp(3));
-                LinearLayout row=horizontal();row.setPadding(dp(4),dp(4),dp(5),dp(4));row.setBackground(cookingRelief(active?SAGE:Color.TRANSPARENT,active?OLIVE:EDGE));
-                FrameLayout picture=new FrameLayout(MainActivity.this);picture.addView(photo(recipe,74),new FrameLayout.LayoutParams(-1,-1));
+                LinearLayout holder=convert instanceof LinearLayout?(LinearLayout)convert:column();holder.removeAllViews();holder.setPadding(dp(2),dp(1),dp(2),dp(2));
+                LinearLayout row=horizontal();row.setPadding(dp(3),dp(3),dp(5),dp(3));GradientDrawable rowBg=cookingRelief(active?SAGE:Color.TRANSPARENT,active?OLIVE:EDGE);rowBg.setCornerRadius(dp(17));row.setBackground(rowBg);
+                FrameLayout picture=new FrameLayout(MainActivity.this);picture.addView(photo(recipe,60),new FrameLayout.LayoutParams(-1,-1));
                 boolean fav=prefs.getBoolean("favorite:"+id,false);
                 View heart=iconButton("heart",fav?"Убрать из избранного":"В избранное",fav?DARK_ROSE:OLIVE,()->{
                     prefs.edit().putBoolean("favorite:"+id,!prefs.getBoolean("favorite:"+id,false)).apply();notifyDataSetChanged();
-                });heart.setBackground(bg(PAPER,EDGE));FrameLayout.LayoutParams hp=new FrameLayout.LayoutParams(dp(25),dp(25),Gravity.TOP|Gravity.RIGHT);hp.setMargins(0,dp(2),dp(2),0);picture.addView(heart,hp);
-                row.addView(picture,new LinearLayout.LayoutParams(dp(largeLayout()?146:100),dp(largeLayout()?70:63)));
-                LinearLayout info=column();info.setPadding(dp(7),0,dp(4),0);TextView title=homeText(shortTitle(recipe),largeLayout()?17:14,true);add(info,title,0);
-                add(info,homeText(recipe.optString("category"),12,false),2);
-                LinearLayout timeLine=horizontal();addIcon(timeLine,"clock",OLIVE,14);TextView duration=homeText(knownRecipeTime(recipe),12,false);duration.setPadding(dp(4),0,0,0);timeLine.addView(duration,new LinearLayout.LayoutParams(0,-2,1));add(info,timeLine,2);
+                });heart.setBackground(bg(PAPER,EDGE));FrameLayout.LayoutParams hp=new FrameLayout.LayoutParams(dp(23),dp(23),Gravity.TOP|Gravity.RIGHT);hp.setMargins(0,dp(2),dp(2),0);picture.addView(heart,hp);
+                row.addView(picture,new LinearLayout.LayoutParams(dp(largeLayout()?126:88),dp(largeLayout()?56:50)));
+                LinearLayout info=column();info.setPadding(dp(7),0,dp(4),0);TextView title=homeText(shortTitle(recipe),largeLayout()?15:13,true);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);add(info,title,0);
+                TextView categoryLabel=homeText(recipe.optString("category"),11,false);categoryLabel.setSingleLine(true);categoryLabel.setEllipsize(TextUtils.TruncateAt.END);add(info,categoryLabel,1);
+                LinearLayout timeLine=horizontal();addIcon(timeLine,"clock",OLIVE,12);TextView duration=homeText(knownRecipeTime(recipe),11,false);duration.setSingleLine(true);duration.setEllipsize(TextUtils.TruncateAt.END);duration.setPadding(dp(3),0,0,0);timeLine.addView(duration,new LinearLayout.LayoutParams(0,-2,1));add(info,timeLine,1);
                 row.addView(info,new LinearLayout.LayoutParams(0,-2,1));
-                TextView marker=homeText(active?"✓":"○",20,true);marker.setTextColor(active?Color.WHITE:OLIVE);marker.setGravity(Gravity.CENTER);marker.setBackground(bg(active?OLIVE:Color.TRANSPARENT,OLIVE));
-                row.addView(marker,new LinearLayout.LayoutParams(dp(27),dp(27)));add(holder,row,0);
-                click(row,"Выбрать "+recipe.optString("title"),()->{chosen[0]=id;portions[0]=planPortions(recipe);refreshFooter.run();notifyDataSetChanged();});
+                TextView marker=homeText(active?"✓":"",18,true);marker.setTextColor(Color.WHITE);marker.setGravity(Gravity.CENTER);GradientDrawable radio=new GradientDrawable();radio.setShape(GradientDrawable.OVAL);radio.setColor(active?OLIVE:Color.TRANSPARENT);radio.setStroke(dp(1.5f),OLIVE);marker.setBackground(radio);
+                row.addView(marker,new LinearLayout.LayoutParams(dp(24),dp(24)));add(holder,row,0);
+                click(row,"Выбрать "+recipe.optString("title"),()->{if(chosen[0]!=id){chosen[0]=id;portions[0]=planPortions(recipe);}refreshFooter.run();notifyDataSetChanged();});
                 return holder;
             }
         };list.setAdapter(adapter);
@@ -2330,12 +2381,13 @@ public final class MainActivity extends Activity {
                 label.setPadding(dp(2),0,0,0);
                 label.setLayoutParams(new LinearLayout.LayoutParams(0,dp(25),1));
                 if(Build.VERSION.SDK_INT>=26)label.setAutoSizeTextTypeUniformWithConfiguration(9,12,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(36),1);lp.rightMargin=dp(3);mealRow.addView(v,lp);
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(31),1);lp.rightMargin=dp(3);mealRow.addView(v,lp);
             }
             quickRow.removeAllViews();String[] labels={"Все","Избранное","Недавние","До 30 мин","Из продуктов дома"},icons={"catalog","heart","clock","clock","home"};
             for(int i=0;i<labels.length;i++){final int index=i;appendPlanChip(quickRow,planChip(labels[i],icons[i],quick[0]==i,()->{quick[0]=index;repaint[0].run();populate.run();}));}
-            categories.removeAllViews();appendPlanChip(categories,planChip("Все категории","",category[0].isEmpty(),()->{category[0]="";repaint[0].run();populate.run();}));
+            final int categoryOffset=categoryScroll.getScrollX();categories.removeAllViews();appendPlanChip(categories,planChip("Все категории","",category[0].isEmpty(),()->{category[0]="";repaint[0].run();populate.run();}));
             for(String[] tile:CATEGORY_TILES){String key=tile.length==3?tile[2]:tile[0];appendPlanChip(categories,planChip(tile[0],"",category[0].equals(key),()->{category[0]=key;repaint[0].run();populate.run();}));}
+            categoryScroll.post(()->{categoryScroll.scrollTo(categoryOffset,0);categoryScroll.invalidate();});
         };
         click(time,"Время готовности",()->new TimePickerDialog(this,(v,h,m)->{ready[0]=h*60+m;customTime[0]=true;refreshFooter.run();},ready[0]/60,ready[0]%60,true).show());
         click(selection,"Количество порций",()->{

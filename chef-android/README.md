@@ -41,3 +41,6 @@ Custom parchment bottom dialog with meal and ready time, search, horizontal cate
 
 ## Compact weekly plan (0.1.38)
 Plan-only masthead height 72/54dp, smaller heading and weekly shopping banner, 4dp day gaps, compact 43/42dp photos and single-line meal metadata. Add-another-meal action moved to circular plus within first meal row; each existing meal retains its edit arrow. Multiple entries remain scrollable. Original timing panel, egg art size, schedule and start action preserved; remove numeric overlay from egg and display remaining minutes rounded up in existing status text. Picker and other screens unchanged. Visual fit to be verified on device.
+
+## Recipe picker visual density and explicit selection (0.1.39)
+Picker-only revision: warm bordered sticky confirmation card with selected-state label, olive selected background, image preview and stronger terracotta action. Reduce photo heights to 56/50dp, two-line title cap, compact metadata and upper controls. Horizontal category strip reserves a clickable next/return arrow and suppresses trailing partial category rendering; maintains manual scrolling and selection offset. Preserve selected portions when tapping the same recipe. Weekly plan and other screens unchanged. Device visual review required.
