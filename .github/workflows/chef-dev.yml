@@ -172,4 +172,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Профиль администратора: компактный сворачиваемый блок Моя семья с количеством участников и приглашений. По умолчанию список скрыт, управление сохранено." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Специальные возможности: масштабирование страницы двумя пальцами, без изменения размера шрифтов и исходной вёрстки. Настройка сохраняется на устройстве." --latest=false

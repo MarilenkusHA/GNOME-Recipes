@@ -53,6 +53,7 @@ public final class MainActivity extends Activity {
     private boolean showBought, collapseTimers, substitutionTab, fastFilter;
     private SharedPreferences prefs;
     private LinearLayout shell, body;
+    private PageZoom pageZoom;
     private String screen="home", query="";
     private boolean favoritesOnly=false;
     private int recipeId=-1;
@@ -152,7 +153,7 @@ public final class MainActivity extends Activity {
         if(id>0&&findRecipe(id)!=null&&canOpenCookingTimer(findRecipe(id),stepOf(key))){recipeId=id;focusStep=stepOf(key);screen="cookTimer";}else screen="timers";
         return true;
     }
-    @Override public void onBackPressed(){if(screen.equals("cookTimer")){returnToCooking();return;}if(!screen.equals("home")){screen=(screen.equals("cook")||screen.equals("calculator")||screen.equals("recipeSteps"))?"recipe":screen.equals("recipe")?"catalog":"home";render();}else super.onBackPressed();}
+    @Override public void onBackPressed(){if(pageZoom!=null&&pageZoom.isZoomed()){pageZoom.reset();return;}if(screen.equals("cookTimer")){returnToCooking();return;}if(!screen.equals("home")){screen=(screen.equals("cook")||screen.equals("calculator")||screen.equals("recipeSteps"))?"recipe":screen.equals("recipe")?"catalog":"home";render();}else super.onBackPressed();}
     private int dp(float v){return (int)(getResources().getDisplayMetrics().density*v+0.5f);}
     private JSONObject recipe(){for(int i=0;i<recipes.length();i++){JSONObject r=recipes.optJSONObject(i);if(r!=null&&r.optInt("id")==recipeId)return r;}return null;}
     private GradientDrawable bg(int color,int border){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(18));if(border!=0)d.setStroke(dp(1),border);return d;}
@@ -235,9 +236,11 @@ public final class MainActivity extends Activity {
                 return insets;
             });
         }
-        setContentView(shell);
+        pageZoom=new PageZoom(this,shell,prefs.getBoolean("profile:gestureZoom",false));
+        setContentView(pageZoom);
         shell.requestApplyInsets();
         scroll=new ScrollView(this);
+        pageZoom.setScroll(scroll);
         scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);
         shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
@@ -3226,6 +3229,8 @@ public final class MainActivity extends Activity {
         add(settings,profileSetting("family","Семейный аккаунт",familyCloud.hasSession()?prefs.getString("cloud:email","Подключён"):"Вход, регистрация и семейная книга","",this::accountMenu),5);
         add(settings,profileSwitchSetting("bell","Новые рецепты",ChefPush.available(this)?"Push о новых блюдах":"Push пока не подключён",prefs.getBoolean("push:recipes",true),ChefPush.available(this),enabled->{prefs.edit().putBoolean("push:recipes",enabled).apply();ChefPush.configure(this);}),5);
         add(settings,profileSetting("download","Обновления приложения","Проверить новую версию","",()->ChefUpdates.check(this,true)),5);
+        LinearLayout accessibility=profilePanel(6);profileHeading(accessibility,"Специальные возможности","filters",null,null);
+        add(accessibility,profileSwitchSetting("filters","Масштабирование жестом","Увеличение страницы двумя пальцами",prefs.getBoolean("profile:gestureZoom",false),true,enabled->{prefs.edit().putBoolean("profile:gestureZoom",enabled).apply();if(pageZoom!=null)pageZoom.setZoomEnabled(enabled);}),3);
         catalogDivider(body,"decor/divider_heart",largeLayout()?368:312,75,36,7);
     }
 
