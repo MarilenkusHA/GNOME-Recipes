@@ -2,7 +2,7 @@ name: GNOME CHEF development APK
 on:
   workflow_dispatch:
   push:
-    branches: [feature/gnome-chef]
+    branches: [feature/gnome-chef, feature/family-invite-android-086]
     paths:
       - "chef-android/**"
       - ".github/workflows/chef-dev.yml"
