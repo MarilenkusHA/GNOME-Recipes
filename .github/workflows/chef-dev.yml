@@ -67,7 +67,7 @@ jobs:
             echo "::error::Persistent signing key is required"
             exit 1
           fi
-      - name: Restore optional Firebase Android configuration
+      - name: Restore Firebase Android configuration
         env:
           CHEF_FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.CHEF_FIREBASE_GOOGLE_SERVICES_JSON }}
         run: |
@@ -77,8 +77,17 @@ jobs:
             printf %s "$CHEF_FIREBASE_GOOGLE_SERVICES_JSON" > chef-android/app/google-services.json
             jq -e '[.client[].client_info.android_client_info.package_name] | (index("home.gnome.chef") != null and index("home.gnome.chef.review.home") != null)' chef-android/app/google-services.json >/dev/null
           else
-            echo "Firebase project not configured; recipe sync works, remote push inactive."
+            echo "::error::Firebase Android configuration is required for this release."
+            exit 1
           fi
+      - name: Validate Firebase sender without delivery
+        env:
+          CHEF_FIREBASE_SERVICE_ACCOUNT: ${{ secrets.CHEF_FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set -eu
+          test -n "$CHEF_FIREBASE_SERVICE_ACCOUNT"
+          python3 -m pip install --disable-pip-version-check google-auth requests
+          python3 chef-android/tests/validate_fcm.py
       - name: Compile independent debug APK
         working-directory: chef-android
         run: gradle --no-daemon :app:assembleDebug :app:assembleReview
@@ -120,4 +129,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Автосинхронизация книги, офлайн-кэш и подготовка push о новых рецептах (нужна конфигурация Firebase)." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Автосинхронизация рецептов при открытии, офлайн-кэш и push о новых рецептах через Firebase. Серверная авторизация проверена без рассылки." --latest=false
