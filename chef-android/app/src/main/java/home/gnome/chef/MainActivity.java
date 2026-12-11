@@ -249,18 +249,18 @@ public final class MainActivity extends Activity {
         int limit=screen.equals("home")?520:840;
         centered.addView(body,new FrameLayout.LayoutParams(width>limit?dp(limit):-1,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
         boolean cooking=screen.equals("cook")||screen.equals("cookTimer");
-        if (screen.equals("catalog")) {
-            // Reserve the entire illustrated masthead in the vertical layout.
-            // Keep search from taking focus and scrolling the header out of view.
-            body.setFocusableInTouchMode(true);
-            body.requestFocus();
-            body.addView(masthead(),new LinearLayout.LayoutParams(-1,dp(largeLayout()?99:87)));
-        } else if (screen.equals("shopping")) add(body,shoppingMasthead(),0);
-        else if (screen.equals("plan")) add(body,planMasthead(),0);
-        else if (screen.equals("profile")) {body.setClipChildren(false);body.setClipToPadding(false);add(body,profileMasthead(),0);}
-        else if (screen.equals("calculator")) add(body,calculatorMasthead(),0);
-        else if (screen.equals("recipe")||screen.equals("recipeSteps")||cooking) add(body,recipeMasthead(),0);
-        else add(body,masthead(),0);
+        // Two shared illustrated headers. Page controls never alter their image geometry.
+        boolean home=screen.equals("home"),profile=screen.equals("profile");
+        if(home||profile){
+            body.setClipChildren(false);body.setClipToPadding(false);
+            add(body,profileMasthead(home),0);
+        }else{
+            if(screen.equals("catalog")){
+                body.setFocusableInTouchMode(true);body.requestFocus();
+            }
+            body.addView(catalogMasthead(),new LinearLayout.LayoutParams(-1,dp(largeLayout()?99:87)));
+            if(!screen.equals("catalog"))addHeaderControls();
+        }
         switch (screen) {
             case "recipe": if (recipe()!=null) showRecipe(recipe()); break;
             case "recipeSteps": if (recipe()!=null) showRecipeSteps(recipe()); break;
@@ -354,92 +354,46 @@ public final class MainActivity extends Activity {
         return touch;
     }
 
-    private View masthead() {
-        boolean interior=Arrays.asList("recipe","cook","cookTimer").contains(screen);
-        boolean titleOnly=Arrays.asList("catalog","profile").contains(screen);
-        boolean scene=!interior;
-        boolean home=screen.equals("home");
-        boolean catalog=screen.equals("catalog");
-        int height=home?(largeLayout()?172:155):scene?(largeLayout()?128:105):68;
-        if (catalog) height=largeLayout()?123:111;
-        FrameLayout frame=new FrameLayout(this);
-        frame.setMinimumHeight(dp(height));
+    // The catalog is the source of truth for all compact page headers.
+    private View catalogMasthead() {
+        int height=largeLayout()?123:111;
         int catalogWidth=Math.min(840,getResources().getConfiguration().screenWidthDp)-18;
         int sideWidth=Math.round(catalogWidth*.30f);
-        if (catalog && art.exists("decor/catalog_header")) {
-            for (boolean right:new boolean[]{false,true}) {
-                ImageView sceneArt=art.catalogHeaderSide(right,dp(catalogWidth));
-                sceneArt.setScaleType(ImageView.ScaleType.FIT_END);
-                FrameLayout.LayoutParams scenePosition=new FrameLayout.LayoutParams(
-                        dp(sideWidth),dp(height-29),Gravity.TOP|(right?Gravity.RIGHT:Gravity.LEFT));
-                // Keep the artwork at its approved position as the empty bottom space shrinks.
-                scenePosition.topMargin=dp(8);
-                frame.addView(sceneArt,scenePosition);
-            }
-        } else if (art.ready()) {
-            ImageView cottage=art.view("decor/cottage",dp(250));
-            int width=largeLayout()?242:(scene?175:107);
-            FrameLayout.LayoutParams cottagePosition=new FrameLayout.LayoutParams(dp(home?(largeLayout()?195:155):catalog?(largeLayout()?185:113):width),dp(home?(largeLayout()?91:72):catalog?65:scene?80:47),Gravity.BOTTOM|Gravity.RIGHT);
-            if (home||catalog) cottagePosition.bottomMargin=dp(21);
-            frame.setClipChildren(false);
-            if (home||catalog) cottage.setScaleType(ImageView.ScaleType.FIT_END);
-            frame.addView(cottage,cottagePosition);
-            ImageView branch=art.view("decor/olive",dp(52));
-            branch.setRotation(home?-58:-28);
-            FrameLayout.LayoutParams sprig=new FrameLayout.LayoutParams(dp(home?42:35),dp(home?34:49),Gravity.TOP|Gravity.LEFT);
-            sprig.leftMargin=dp(home?9:interior?41:7); sprig.topMargin=dp(home?(largeLayout()?63:57):18);
-            frame.addView(branch,sprig);
-            ImageView chef=art.portrait("characters/chef_spoon",dp(90),.62f);
-            FrameLayout.LayoutParams person=new FrameLayout.LayoutParams(dp(home?(largeLayout()?100:85):78),dp(home?(largeLayout()?79:72):scene?68:55),Gravity.TOP|Gravity.LEFT);
-            person.leftMargin=dp(home?19:interior?50:26);person.topMargin=dp(home?16:1);
-            frame.addView(chef,person);
+        FrameLayout frame=new FrameLayout(this);
+        frame.setMinimumHeight(dp(height));
+        for(boolean right:new boolean[]{false,true}){
+            ImageView sceneArt=art.exists("decor/catalog_header")
+                ?art.catalogHeaderSide(right,dp(catalogWidth))
+                :right?art.view("decor/cottage",dp(catalogWidth)):art.portrait("characters/chef_spoon",dp(catalogWidth),.62f);
+            sceneArt.setScaleType(ImageView.ScaleType.FIT_END);
+            FrameLayout.LayoutParams scenePosition=new FrameLayout.LayoutParams(
+                    dp(sideWidth),dp(height-29),Gravity.TOP|(right?Gravity.RIGHT:Gravity.LEFT));
+            scenePosition.topMargin=dp(8);frame.addView(sceneArt,scenePosition);
         }
-        LinearLayout words=column();
-        String title=screen.equals("catalog")?"Рецепты":screen.equals("profile")?"Профиль":"GNOME CHEF";
-        String subtitle=screen.equals("catalog")?"Каталог":screen.equals("profile")?"Семейная книга":"Кулинарная книга";
-        TextView wordmark=text(title,home?(largeLayout()?26:22):catalog?(largeLayout()?30:23):largeLayout()?35:interior?20:25,true);
-        if (home||catalog) wordmark.setGravity(Gravity.CENTER);
+        boolean catalog=screen.equals("catalog");
+        LinearLayout words=column();words.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView wordmark=text(catalog?"Рецепты":"GNOME CHEF",largeLayout()?30:23,true);
+        wordmark.setGravity(Gravity.CENTER);wordmark.setMaxLines(1);
+        if(Build.VERSION.SDK_INT>=26)wordmark.setAutoSizeTextTypeUniformWithConfiguration(
+                15,largeLayout()?30:23,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         add(words,wordmark,0);
-        TextView sub=subdued(home||catalog?"— "+subtitle+" —":subtitle,home||catalog?14:largeLayout()?17:13);
-        if (home||catalog) {
-            words.setGravity(Gravity.CENTER_HORIZONTAL);
-            sub.setGravity(Gravity.CENTER);
-            sub.setTypeface(Typeface.create("serif",Typeface.NORMAL));
-            sub.setTextColor(DARK_ROSE);
-        }
-        add(words,sub,0);
+        TextView sub=subdued(catalog?"— Каталог —":"— Кулинарная книга —",14);
+        sub.setGravity(Gravity.CENTER);sub.setTypeface(Typeface.create("serif",Typeface.NORMAL));
+        sub.setTextColor(DARK_ROSE);add(words,sub,0);
         FrameLayout.LayoutParams labels=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);
-        labels.leftMargin=dp(home?(largeLayout()?106:101):interior?123:104); labels.rightMargin=dp(home?(largeLayout()?78:73):catalog?104:41); labels.topMargin=dp(home?16:interior?5:12);
-        if (catalog) {
-            labels.leftMargin=dp(sideWidth+4);
-            labels.rightMargin=dp(sideWidth+4);
-            labels.topMargin=dp(17);
-            wordmark.setMaxLines(1);
-            if (Build.VERSION.SDK_INT>=26) wordmark.setAutoSizeTextTypeUniformWithConfiguration(
-                    15,largeLayout()?30:23,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-        }
-        frame.addView(words,labels);
-        if (interior) frame.addView(iconButton("back","Назад",INK,this::onBackPressed),
-                new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.LEFT));
-        if (scene&&!titleOnly&&(screen.equals("home")||screen.equals("timers")||screen.equals("calculator"))) {
-            int hour=Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-            String greeting=hour<5?"Доброй ночи":hour<12?"Доброе утро":hour<18?"Добрый день":"Добрый вечер";
-            TextView welcome=text(profileGreeting(greeting),16,!home);
-            if (home) {
-                welcome.setTypeface(Typeface.create("serif",Typeface.NORMAL));
-                LinearLayout hello=horizontal();
-                addIcon(hello,hour<5||hour>=18?"moon":"sun",0xffc79849,20);
-                welcome.setPadding(dp(7),0,dp(5),0);
-                hello.addView(welcome);
-                addIcon(hello,"heart",ROSE,14);
-                FrameLayout.LayoutParams position=new FrameLayout.LayoutParams(-2,-2,Gravity.LEFT|Gravity.BOTTOM);
-                position.setMargins(dp(6),0,0,dp(55));
-                frame.addView(hello,position);
-            } else frame.addView(welcome,new FrameLayout.LayoutParams(-2,-2,Gravity.LEFT|Gravity.BOTTOM));
-        }
-        if (home) searchField("","Найти рецепт, ингредиент или идею…",false,
-                ()->showCategory("",false),frame);
-        return frame;
+        labels.leftMargin=dp(sideWidth+4);labels.rightMargin=dp(sideWidth+4);labels.topMargin=dp(17);
+        frame.addView(words,labels);return frame;
+    }
+
+    private void addHeaderControls(){
+        // Retain navigation and timer shortcuts without overlaying either illustration.
+        boolean back=Arrays.asList("recipe","recipeSteps","cook","cookTimer","calculator","pantry","categories","timers").contains(screen);
+        boolean bell=!screen.equals("timers");
+        LinearLayout actions=horizontal();
+        if(back)actions.addView(iconButton("back","Назад",INK,this::onBackPressed),new LinearLayout.LayoutParams(dp(44),dp(40)));
+        actions.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
+        if(bell)actions.addView(iconButton("bell","Таймеры",OLIVE,()->navigate("timers")),new LinearLayout.LayoutParams(dp(44),dp(40)));
+        if(back||bell)add(body,actions,0);
     }
 
     private View bottomNavigation() {
@@ -702,40 +656,6 @@ public final class MainActivity extends Activity {
         if (matches.isEmpty()) add(list,text("Ничего не найдено",17,false),16);
         else dishGrid(list,matches);
         if (!matches.isEmpty()) catalogDivider(list,"decor/divider_heart",296,81,38,10);
-    }
-
-    private View recipeMasthead() {
-        LinearLayout row=horizontal();
-        int width=Math.min(840,getResources().getConfiguration().screenWidthDp)-18;
-        boolean cooking=screen.equals("cook")||screen.equals("cookTimer");
-        int height=cooking?(largeLayout()?90:74):(largeLayout()?76:62);
-        FrameLayout back=new FrameLayout(this);
-        back.setBackground(bg(PAPER,EDGE));
-        back.addView(new LineIcon(this,"back",INK),new FrameLayout.LayoutParams(dp(21),dp(21),Gravity.CENTER));
-        click(back,"Назад",this::onBackPressed);
-        row.addView(back,new LinearLayout.LayoutParams(dp(44),dp(44)));
-        if (art.ready()) {
-            ImageView chef=art.exists("decor/catalog_header")?art.catalogHeaderSide(false,dp(100)):art.portrait("characters/chef_spoon",dp(85),.62f);
-            chef.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            row.addView(chef,new LinearLayout.LayoutParams(dp(cooking?(largeLayout()?116:68):(largeLayout()?91:54)),dp(height)));
-        }
-        LinearLayout words=column();words.setGravity(Gravity.CENTER);
-        TextView title=homeText("GNOME CHEF",largeLayout()?30:20,true);
-        title.setGravity(Gravity.CENTER);title.setSingleLine(true);
-        if (Build.VERSION.SDK_INT>=26) title.setAutoSizeTextTypeUniformWithConfiguration(12,largeLayout()?30:20,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-        words.addView(title,new LinearLayout.LayoutParams(-1,dp(largeLayout()?36:28)));
-        TextView sub=homeText("— Кулинарная книга —",largeLayout()?15:11,false);
-        sub.setSingleLine();sub.setGravity(Gravity.CENTER);sub.setTextColor(DARK_ROSE);
-        sub.setTypeface(Typeface.create("serif",Typeface.NORMAL));
-        if (Build.VERSION.SDK_INT>=26) sub.setAutoSizeTextTypeUniformWithConfiguration(9,largeLayout()?15:11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-        words.addView(sub,new LinearLayout.LayoutParams(-1,dp(largeLayout()?22:18)));
-        row.addView(words,new LinearLayout.LayoutParams(0,-2,1));
-        if (art.ready()) {
-            ImageView cottage=art.exists("decor/catalog_header")?art.catalogHeaderSide(true,dp(120)):art.view("decor/cottage",dp(120));
-            row.addView(cottage,new LinearLayout.LayoutParams(dp(cooking?(largeLayout()?137:80):(largeLayout()?108:63)),dp(height)));
-        }
-        if (width>=350) row.addView(iconButton("bell","Таймеры",INK,()->navigate("timers")),new LinearLayout.LayoutParams(dp(44),dp(44)));
-        row.setMinimumHeight(dp(height));return row;
     }
 
     private GradientDrawable recipePanelBorder() {
@@ -1413,7 +1333,8 @@ public final class MainActivity extends Activity {
         chooseHomeRecipes();
         if (!homeRecipes.isEmpty()) {
             FrameLayout heroSlot=new FrameLayout(this);
-            add(body,heroSlot,7);
+            // Match the profile banner gap so the same cottage overlaps the daily recipe.
+            add(body,heroSlot,3);
             showHomeHero(heroSlot,homeRecipes.get(0));
         }
         JSONObject resume=findRecipe(prefs.getInt("cooking:recipe",-1));
@@ -1884,33 +1805,6 @@ public final class MainActivity extends Activity {
     }
 
     // Shopping-specific masthead: one compact composition, no tall empty band.
-    private View shoppingMasthead(){
-        LinearLayout header=column();
-        LinearLayout top=horizontal();top.setPadding(0,dp(2),0,0);
-        ImageView chef=art.exists("decor/catalog_header")?art.catalogHeaderSide(false,dp(100)):art.portrait("characters/chef_spoon",dp(85),.7f);
-        top.addView(chef,new LinearLayout.LayoutParams(dp(largeLayout()?104:65),dp(largeLayout()?66:49)));
-        LinearLayout words=column();words.setGravity(Gravity.CENTER);
-        TextView title=homeText("GNOME CHEF",largeLayout()?28:21,true);title.setGravity(Gravity.CENTER);title.setSingleLine(true);
-        if(Build.VERSION.SDK_INT>=26)title.setAutoSizeTextTypeUniformWithConfiguration(11,largeLayout()?28:21,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-        words.addView(title,new LinearLayout.LayoutParams(-1,dp(largeLayout()?31:25)));
-        TextView subtitle=homeText("— Кулинарная книга —",largeLayout()?14:11,false);subtitle.setTextColor(DARK_ROSE);subtitle.setGravity(Gravity.CENTER);subtitle.setSingleLine(true);
-        subtitle.setTypeface(Typeface.create("serif",Typeface.NORMAL));
-        if(Build.VERSION.SDK_INT>=26)subtitle.setAutoSizeTextTypeUniformWithConfiguration(8,largeLayout()?14:11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-        words.addView(subtitle,new LinearLayout.LayoutParams(-1,dp(17)));top.addView(words,new LinearLayout.LayoutParams(0,-2,1));
-        image(top,"decor/olive",largeLayout()?39:22,32);
-        top.addView(iconButton("bell","Таймеры",OLIVE,()->navigate("timers")),new LinearLayout.LayoutParams(dp(38),dp(44)));
-        add(header,top,0);
-        LinearLayout lower=horizontal();lower.setGravity(Gravity.CENTER_VERTICAL);addIcon(lower,"basket",DARK_ROSE,largeLayout()?32:25);
-        LinearLayout caption=column();caption.setPadding(dp(6),0,0,0);
-        TextView name=homeText("Список покупок",largeLayout()?25:21,true);name.setSingleLine(true);
-        if(Build.VERSION.SDK_INT>=26)name.setAutoSizeTextTypeUniformWithConfiguration(13,largeLayout()?25:21,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-        caption.addView(name,new LinearLayout.LayoutParams(-1,dp(largeLayout()?29:25)));
-        TextView desc=homeText("— На неделю —",largeLayout()?13:11,false);desc.setTextColor(MUTED);add(caption,desc,2);
-        lower.addView(caption,new LinearLayout.LayoutParams(0,-2,1));
-        ImageView cottage=art.exists("decor/catalog_header")?art.catalogHeaderSide(true,dp(155)):art.view("decor/cottage",dp(155));
-        lower.addView(cottage,new LinearLayout.LayoutParams(dp(largeLayout()?145:90),dp(largeLayout()?65:51)));
-        add(header,lower,0);return header;
-    }
     private GradientDrawable shoppingSurface(int top,int bottom,int edge,int radius){
         GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{top,bottom});
         g.setCornerRadius(dp(radius));g.setStroke(dp(1),edge);return g;
@@ -1950,6 +1844,13 @@ public final class MainActivity extends Activity {
         @Override public int getOpacity(){return android.graphics.PixelFormat.TRANSLUCENT;}
     }
     private void showShopping() {
+        // The shopping page retains its own section title below the shared masthead.
+        LinearLayout heading=horizontal();addIcon(heading,"basket",DARK_ROSE,largeLayout()?32:25);
+        LinearLayout caption=column();caption.setPadding(dp(6),0,0,0);
+        add(caption,homeText("Список покупок",largeLayout()?25:21,true),0);
+        TextView desc=homeText("— На неделю —",largeLayout()?13:11,false);desc.setTextColor(MUTED);add(caption,desc,2);
+        heading.addView(caption,new LinearLayout.LayoutParams(0,-2,1));
+        add(body,heading,0);
         JSONArray list=localArray("shopping");
         LinearLayout actions=horizontal();
         weight(actions,shoppingButton("Добавить рецепт →","catalog",true,()->chooseRecipe("Добавить ингредиенты",r->{addShopping(r);render();})));
@@ -2203,26 +2104,6 @@ public final class MainActivity extends Activity {
                 for(int i=0;i<a.length();i++)if(a.optJSONObject(i)!=null)planReminder(date,a.optJSONObject(i));
             }
         }
-    }
-    private View planMasthead(){
-        LinearLayout row=horizontal();
-        if(art.ready()){
-            ImageView chef=art.exists("decor/catalog_header")?art.catalogHeaderSide(false,dp(150)):art.portrait("characters/chef_spoon",dp(135),.7f);
-            row.addView(chef,new LinearLayout.LayoutParams(dp(largeLayout()?128:72),dp(largeLayout()?72:54)));
-        }
-        LinearLayout words=column();words.setGravity(Gravity.CENTER);
-        TextView title=homeText("GNOME CHEF",largeLayout()?29:20,true);title.setGravity(Gravity.CENTER);title.setSingleLine(true);
-        if(Build.VERSION.SDK_INT>=26)title.setAutoSizeTextTypeUniformWithConfiguration(11,largeLayout()?29:20,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-        words.addView(title,new LinearLayout.LayoutParams(-1,dp(largeLayout()?32:25)));
-        TextView sub=homeText("— Кулинарная книга —",largeLayout()?15:11,false);sub.setTextColor(DARK_ROSE);sub.setGravity(Gravity.CENTER);sub.setSingleLine(true);
-        if(Build.VERSION.SDK_INT>=26)sub.setAutoSizeTextTypeUniformWithConfiguration(8,largeLayout()?15:11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-        words.addView(sub,new LinearLayout.LayoutParams(-1,dp(18)));row.addView(words,new LinearLayout.LayoutParams(0,-2,1));
-        if(art.ready()){
-            ImageView cottage=art.exists("decor/catalog_header")?art.catalogHeaderSide(true,dp(155)):art.view("decor/cottage",dp(155));
-            row.addView(cottage,new LinearLayout.LayoutParams(dp(largeLayout()?140:76),dp(largeLayout()?72:54)));
-        }
-        row.addView(iconButton("bell","Таймеры",INK,()->navigate("timers")),new LinearLayout.LayoutParams(dp(36),dp(40)));
-        return row;
     }
     // Plan-only compact panels. Keep the timing panel on recipePanel().
     private LinearLayout compactPlanPanel(int gap){
@@ -2653,20 +2534,35 @@ public final class MainActivity extends Activity {
         }).show();
     }
 
-    private View profileMasthead(){
+    private View profileMasthead(boolean home){
         FrameLayout frame=new FrameLayout(this);frame.setMinimumHeight(dp(largeLayout()?125:113));frame.setClipChildren(false);frame.setClipToPadding(false);frame.setElevation(dp(3));
         ImageView chef=art.exists("decor/catalog_header")?art.catalogHeaderSide(false,dp(160)):art.portrait("characters/chef_spoon",dp(135),.74f);
         FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(dp(largeLayout()?150:94),dp(largeLayout()?104:83),Gravity.TOP|Gravity.LEFT);cp.topMargin=dp(1);frame.addView(chef,cp);
         LinearLayout title=column();title.setGravity(Gravity.CENTER);
-        TextView heading=homeText("Профиль",largeLayout()?30:24,true);heading.setGravity(Gravity.CENTER);heading.setSingleLine(true);if(Build.VERSION.SDK_INT>=26)heading.setAutoSizeTextTypeUniformWithConfiguration(15,largeLayout()?30:24,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        TextView heading=homeText(home?"GNOME CHEF":"Профиль",largeLayout()?30:24,true);heading.setGravity(Gravity.CENTER);heading.setSingleLine(true);if(Build.VERSION.SDK_INT>=26)heading.setAutoSizeTextTypeUniformWithConfiguration(15,largeLayout()?30:24,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         title.addView(heading,new LinearLayout.LayoutParams(-1,dp(largeLayout()?35:30)));
-        TextView sub=homeText("— Семейная книга —",largeLayout()?15:11,false);sub.setTextColor(DARK_ROSE);sub.setTypeface(Typeface.create("serif",Typeface.NORMAL));sub.setGravity(Gravity.CENTER);sub.setSingleLine(true);
+        TextView sub=homeText(home?"— Кулинарная книга —":"— Семейная книга —",largeLayout()?15:11,false);sub.setTextColor(DARK_ROSE);sub.setTypeface(Typeface.create("serif",Typeface.NORMAL));sub.setGravity(Gravity.CENTER);sub.setSingleLine(true);
         if(Build.VERSION.SDK_INT>=26)sub.setAutoSizeTextTypeUniformWithConfiguration(8,largeLayout()?15:11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         title.addView(sub,new LinearLayout.LayoutParams(-1,dp(19)));
         FrameLayout.LayoutParams tp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);tp.leftMargin=dp(largeLayout()?143:91);tp.rightMargin=dp(largeLayout()?206:64);tp.topMargin=dp(largeLayout()?16:8);frame.addView(title,tp);
         ImageView cottage=art.view("decor/cottage",dp(largeLayout()?245:157));cottage.setScaleType(ImageView.ScaleType.FIT_CENTER);
         FrameLayout.LayoutParams hp=new FrameLayout.LayoutParams(dp(largeLayout()?245:157),dp(largeLayout()?121:78),Gravity.BOTTOM|Gravity.RIGHT);hp.bottomMargin=dp(-16);hp.rightMargin=dp(0);frame.addView(cottage,hp);
         frame.addView(iconButton("bell","Таймеры",OLIVE,()->navigate("timers")),new FrameLayout.LayoutParams(dp(40),dp(44),Gravity.TOP|Gravity.RIGHT));
+        if(home){
+            // Preserve the greeting, without the former search bar or extra header height.
+            int hour=Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+            String greeting=hour<5?"Доброй ночи":hour<12?"Доброе утро":hour<18?"Добрый день":"Добрый вечер";
+            LinearLayout hello=horizontal();
+            addIcon(hello,hour<5||hour>=18?"moon":"sun",0xffc79849,17);
+            TextView welcome=homeText(profileGreeting(greeting),largeLayout()?16:13,false);
+            welcome.setSingleLine(true);welcome.setEllipsize(TextUtils.TruncateAt.END);
+            welcome.setPadding(dp(5),0,dp(4),0);
+            hello.addView(welcome,new LinearLayout.LayoutParams(0,-2,1));
+            addIcon(hello,"heart",ROSE,14);
+            FrameLayout.LayoutParams position=new FrameLayout.LayoutParams(-1,dp(26),Gravity.BOTTOM|Gravity.LEFT);
+            position.leftMargin=dp(5);position.rightMargin=dp(largeLayout()?245:157);position.bottomMargin=dp(1);
+            frame.addView(hello,position);
+        }
         return frame;
     }
 
@@ -3162,24 +3058,6 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private View calculatorMasthead(){
-        FrameLayout frame=new FrameLayout(this);frame.setMinimumHeight(dp(largeLayout()?117:99));frame.setClipChildren(false);
-        ImageView chef=art.exists("decor/catalog_header")?art.catalogHeaderSide(false,dp(135)):art.portrait("characters/chef_spoon",dp(110),.7f);
-        frame.addView(chef,new FrameLayout.LayoutParams(dp(largeLayout()?124:82),dp(largeLayout()?83:67),Gravity.TOP|Gravity.LEFT));
-        LinearLayout words=column();words.setGravity(Gravity.CENTER);
-        TextView title=homeText("GNOME CHEF",largeLayout()?29:22,true);title.setGravity(Gravity.CENTER);title.setSingleLine(true);
-        if(Build.VERSION.SDK_INT>=26)title.setAutoSizeTextTypeUniformWithConfiguration(12,largeLayout()?29:22,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-        words.addView(title,new LinearLayout.LayoutParams(-1,dp(largeLayout()?34:29)));
-        TextView sub=homeText("— Кулинарная книга —",largeLayout()?15:11,false);sub.setGravity(Gravity.CENTER);sub.setTextColor(DARK_ROSE);sub.setTypeface(Typeface.create("serif",Typeface.NORMAL));sub.setSingleLine(true);
-        words.addView(sub,new LinearLayout.LayoutParams(-1,dp(18)));
-        FrameLayout.LayoutParams label=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);label.leftMargin=dp(largeLayout()?125:78);label.rightMargin=dp(largeLayout()?84:46);label.topMargin=dp(8);frame.addView(words,label);
-        ImageView cottage=art.view("decor/cottage",dp(largeLayout()?220:155));FrameLayout.LayoutParams house=new FrameLayout.LayoutParams(dp(largeLayout()?212:140),dp(largeLayout()?77:56),Gravity.BOTTOM|Gravity.RIGHT);frame.addView(cottage,house);
-        frame.addView(iconButton("bell","Таймеры",OLIVE,()->navigate("timers")),new FrameLayout.LayoutParams(dp(38),dp(40),Gravity.TOP|Gravity.RIGHT));
-        int hour=Calendar.getInstance().get(Calendar.HOUR_OF_DAY);String greeting=hour<5?"Доброй ночи":hour<12?"Доброе утро":hour<18?"Добрый день":"Добрый вечер";
-        LinearLayout hello=horizontal();addIcon(hello,hour<5||hour>=18?"moon":"sun",0xffc79849,17);
-        TextView welcome=homeText(profileGreeting(greeting),largeLayout()?16:13,false);welcome.setTypeface(Typeface.create("serif",Typeface.NORMAL));welcome.setPadding(dp(5),0,dp(5),0);hello.addView(welcome);addIcon(hello,"heart",ROSE,14);
-        FrameLayout.LayoutParams h=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT);h.bottomMargin=dp(7);h.leftMargin=dp(5);frame.addView(hello,h);return frame;
-    }
     private LinearLayout calculatorPanel(int margin){
         LinearLayout p=column();p.setPadding(dp(7),dp(5),dp(7),dp(6));p.setBackground(shoppingSurface(0xfffffaf1,0xfff5e8d8,0xffe6d5bd,15));p.setElevation(dp(1));add(body,p,margin);return p;
     }
