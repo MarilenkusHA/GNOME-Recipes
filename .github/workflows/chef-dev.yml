@@ -31,6 +31,17 @@ jobs:
           if git cat-file -e FETCH_HEAD:recipes/photos 2>/dev/null; then
             git archive FETCH_HEAD recipes/photos | tar -x
           fi
+      - name: Verify approved launcher artwork
+        run: |
+          test -s chef-android/app/src/main/res/drawable-nodpi/gnome_chef_launcher.webp
+          python3 -m pip install --disable-pip-version-check Pillow
+          python3 - <<'PY'
+          from PIL import Image
+          im=Image.open("chef-android/app/src/main/res/drawable-nodpi/gnome_chef_launcher.webp")
+          assert im.format=="WEBP" and im.size==(1254,1254) and im.mode=="RGBA"
+          assert im.getpixel((0,0))[3]==0 and im.getpixel((627,627))[3]==255
+          print("Approved launcher: 1254 x 1254, transparent corners, opaque center")
+          PY
       - name: Verify artwork archive
         run: python3 chef-android/tests/validate_art.py
       - name: Validate source recipe fidelity
@@ -134,4 +145,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Интерактивное приготовление: обязательный выбор одного способа, общие этапы сохранены, дублирующий список шагов убран, навигация закреплена внизу." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Фирменная акварельная иконка GNOME CHEF: прозрачная маска, адаптивный значок для Android. Выбор способа приготовления, компактные шаги и Firebase сохранены." --latest=false
