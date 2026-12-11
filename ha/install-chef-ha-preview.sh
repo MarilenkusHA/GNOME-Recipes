@@ -6,7 +6,7 @@ DEST=/config/www/neon-control/chef-ha-preview
 TMP="$DEST.tmp.$$"
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 mkdir -p "$TMP/chef-ha" "$TMP/recipes"
-for f in index.html chef.js chef.css landscape.js cooking.js boot.js android-art.zip shopping_recipe_frames.webp; do
+for f in index.html chef.js chef.css landscape.js cooking.js planning.js boot.js android-art.zip shopping_recipe_frames.webp; do
  wget -q -O "$TMP/chef-ha/$f" "$BASE/chef-ha/$f"
 done
 unzip -t "$TMP/chef-ha/android-art.zip" >/dev/null
