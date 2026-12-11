@@ -3156,7 +3156,26 @@ public final class MainActivity extends Activity {
                     if(detailed){
                         add(details,homeText("Ожидающие приглашения · "+pending.length(),14,true),7);
                         for(int i=0;i<pending.length();i++){
-                            JSONObject invite=pending.optJSONObject(i);if(invite!=null){String mail=invite.optString("email");String display=prefs.getString("invite:name:"+mail.toLowerCase(java.util.Locale.ROOT),"");add(details,homeText((display.isEmpty()?"":display+" · ")+mail+" · Ожидает принятия",12,false),4);}
+                            JSONObject invite=pending.optJSONObject(i);if(invite==null)continue;
+                            String mail=invite.optString("email"),expires=invite.optString("expires_at");
+                            String key="invite:name:"+mail.toLowerCase(java.util.Locale.ROOT),display=prefs.getString(key,"");
+                            LinearLayout inviteRow=horizontal();inviteRow.setPadding(dp(6),dp(5),dp(6),dp(5));inviteRow.setBackground(shoppingSurface(0xfffffaf1,0xfff0e5d3,EDGE,13));
+                            LinearLayout info=column();info.setPadding(dp(6),0,dp(4),0);
+                            add(info,homeText(display.isEmpty()?mail:display,14,true),0);
+                            if(!display.isEmpty())add(info,homeText(mail,11,false),2);
+                            TextView status=homeText("Ожидает принятия",12,false);status.setTextColor(MUTED);add(info,status,2);
+                            inviteRow.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+                            TextView revoke=homeText("Отозвать",12,true);revoke.setTextColor(DARK_ROSE);revoke.setGravity(Gravity.CENTER);revoke.setPadding(dp(6),dp(8),dp(6),dp(8));revoke.setMinHeight(dp(44));
+                            inviteRow.addView(revoke,new LinearLayout.LayoutParams(-2,-2));
+                            String inviteLabel=display.isEmpty()?mail:display;
+                            click(revoke,"Отозвать приглашение "+inviteLabel,()->new AlertDialog.Builder(this).setTitle("Отозвать приглашение?")
+                                .setMessage(inviteLabel+" больше не сможет вступить в семью по этой ссылке. Вы сможете отправить новое приглашение.")
+                                .setNegativeButton("Отмена",null).setPositiveButton("Отозвать",(d,w)->cloudTask(()->familyCloud.revokeInvite(id,mail,expires),result->{
+                                    if(Boolean.TRUE.equals(result))prefs.edit().remove(key).apply();
+                                    loadFamilyAdminPanel(panel);
+                                    cloudNotice(Boolean.TRUE.equals(result)?"Приглашение отозвано. Ссылка больше не действует.":"Приглашение уже изменилось, было принято или истекло. Список обновлён.");
+                                })).show());
+                            add(details,inviteRow,4);
                         }
                     }else add(details,homeText("Имена и ожидающие приглашения доступны после обновления сервера.",12,false),5);
                     add(details,shoppingButton("Пригласить родственника","family",true,()->inviteRelative(id,()->loadFamilyAdminPanel(panel))),7);
