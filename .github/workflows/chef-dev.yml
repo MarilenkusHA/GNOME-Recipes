@@ -61,6 +61,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+          cache-read-only: false
       - name: Restore persistent review signing key
         env:
           CHEF_DEBUG_KEYSTORE_B64: ${{ secrets.CHEF_DEBUG_KEYSTORE_B64 }}
@@ -99,7 +100,21 @@ jobs:
           python3 chef-android/tests/validate_fcm.py
       - name: Compile independent debug APK
         working-directory: chef-android
-        run: gradle --no-daemon :app:assembleDebug :app:assembleReview
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            log="$RUNNER_TEMP/chef-gradle-$attempt.log"
+            if gradle --no-daemon :app:assembleDebug :app:assembleReview 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            if ! grep -Eq 'Received status code (429|502|503|504) from server' "$log" || [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            echo "::warning::Temporary dependency repository failure; retry $attempt of 2."
+            sleep "$((attempt * 30))"
+          done
+          exit 1
       - name: Verify actual APK signing certificate
         run: |
           set -eu
