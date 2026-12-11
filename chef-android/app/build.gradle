@@ -6,8 +6,8 @@ android {
         applicationId 'home.gnome.chef'
         minSdk 24
         targetSdk 35
-        versionCode 66
-        versionName '0.1.65'
+        versionCode 67
+        versionName '0.1.66'
         manifestPlaceholders = [chefLabel: 'GNOME CHEF']
     }
     signingConfigs {
@@ -140,3 +140,20 @@ tasks.named('preBuild').configure { dependsOn prepareProductArt }
 // Optional project configuration is injected by CI, never committed.
 if (file('google-services.json').exists()) { apply plugin: 'com.google.gms.google-services' }
 dependencies { implementation 'com.google.firebase:firebase-messaging:24.1.0' }
+
+// Approved launcher art, independently versioned and supplied in a single ZIP.
+def launcherZip = rootProject.file('GNOME-CHEF-launcher-icons.zip')
+def launcherRes = layout.buildDirectory.dir('generated/chefLauncher/res')
+def prepareLauncherArt = tasks.register('prepareLauncherArt', Sync) {
+    into launcherRes
+    from { zipTree(launcherZip) }
+    include 'drawable-nodpi/gnome_chef_*.webp'
+    doFirst {
+        if (!launcherZip.isFile()) throw new GradleException('Approved launcher artwork archive missing')
+    }
+}
+android.sourceSets.main.res.srcDir(launcherRes)
+tasks.named('preBuild').configure { dependsOn prepareLauncherArt }
+tasks.configureEach {
+    if (name.startsWith('merge') && name.endsWith('Resources')) dependsOn prepareLauncherArt
+}
