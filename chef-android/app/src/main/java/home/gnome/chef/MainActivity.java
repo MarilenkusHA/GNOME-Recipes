@@ -2826,19 +2826,19 @@ public final class MainActivity extends Activity {
         // Opaque state drawables avoid the platform's translucent default switch track.
         android.graphics.drawable.StateListDrawable track=new android.graphics.drawable.StateListDrawable();
         track.addState(new int[]{-android.R.attr.state_enabled},switchShape(0xffddd8ca,0xffc9c1b2,46,24));
-        track.addState(new int[]{android.R.attr.state_checked},switchShape(0xff77804c,0xff626d3d,46,24));
+        track.addState(new int[]{android.R.attr.state_checked},switchShape(0xff299b43,0xff187632,46,24));
         track.addState(new int[]{},switchShape(0xffc7c3b9,0xffa9a397,46,24));
         android.graphics.drawable.StateListDrawable thumb=new android.graphics.drawable.StateListDrawable();
         thumb.addState(new int[]{-android.R.attr.state_enabled},switchShape(0xffeeeae1,0xffc9c1b2,22,22));
-        thumb.addState(new int[]{android.R.attr.state_checked},switchShape(0xfffffcf4,0xff626d3d,22,22));
+        thumb.addState(new int[]{android.R.attr.state_checked},switchShape(0xfffffcf4,0xff187632,22,22));
         thumb.addState(new int[]{},switchShape(0xfffffcf4,0xffa9a397,22,22));
         toggle.setTrackTintList(null);toggle.setThumbTintList(null);
         toggle.setTrackDrawable(track);toggle.setThumbDrawable(thumb);toggle.setSplitTrack(false);
         toggle.setSwitchMinWidth(dp(46));
         boolean showStatus="Новые рецепты".equals(name)&&enabled;
-        if(showStatus)sub.setText(checked?"Push включены":"Push выключены");
+        if(showStatus){sub.setText(checked?"Push включены":"Push выключены");sub.setTextColor(checked?0xff217b35:MUTED);}
         if(enabled)toggle.setOnCheckedChangeListener((v,value)->{
-            if(showStatus)sub.setText(value?"Push включены":"Push выключены");
+            if(showStatus){sub.setText(value?"Push включены":"Push выключены");sub.setTextColor(value?0xff217b35:MUTED);}
             action.accept(value);
         });
         tile.addView(toggle,new LinearLayout.LayoutParams(-2,-2));return tile;
