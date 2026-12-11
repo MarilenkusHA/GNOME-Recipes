@@ -1,0 +1,16 @@
+name: GNOME CHEF HA preview checks
+on:
+  push:
+    branches: [feature/gnome-chef-ha]
+    paths: ['chef-ha/**','ha/install-chef-ha-preview.sh','.github/workflows/chef-ha-preview.yml']
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for f in chef-ha/*.js; do node --check "$f"; done
+          sh -n ha/install-chef-ha-preview.sh
+          unzip -t chef-ha/android-art.zip >/dev/null
+          unzip -Z1 chef-ha/android-art.zip | grep -Fx art/decor/cottage.webp
+          unzip -Z1 chef-ha/android-art.zip | grep -Fx art/decor/catalog_header.webp

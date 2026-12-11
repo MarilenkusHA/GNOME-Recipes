@@ -6,13 +6,13 @@ DEST=/config/www/neon-control/chef-ha-preview
 TMP="$DEST.tmp.$$"
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 mkdir -p "$TMP/chef-ha" "$TMP/recipes"
-for f in index.html chef.js chef.css landscape.js cooking.js planning.js profile.js boot.js android-art.zip shopping_recipe_frames.webp; do
+for f in index.html chef.js chef.css landscape.js cooking.js planning.js profile.js remote.js boot.js android-art.zip shopping_recipe_frames.webp; do
  wget -q -O "$TMP/chef-ha/$f" "$BASE/chef-ha/$f"
 done
 unzip -t "$TMP/chef-ha/android-art.zip" >/dev/null
 unzip -q "$TMP/chef-ha/android-art.zip" -d "$TMP/chef-ha"
-wget -q -O "$TMP/data.json" "$BASE/data.json"
-wget -q -O "$TMP/index.html" "$BASE/index.html"
+wget -q -O "$TMP/data.json" "https://raw.githubusercontent.com/MarilenkusHA/GNOME-Recipes/main/data.json"
+wget -q -O "$TMP/index.html" "https://raw.githubusercontent.com/MarilenkusHA/GNOME-Recipes/main/index.html"
 # Existing canonical HTML contains embedded photos; individual recipe assets are
 # fetched by the preview from the public canonical source.
 test -f "$TMP/chef-ha/art/decor/cottage.webp"
