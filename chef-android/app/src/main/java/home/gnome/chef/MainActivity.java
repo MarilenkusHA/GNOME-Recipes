@@ -134,7 +134,6 @@ public final class MainActivity extends Activity {
         super.onResume();
         if(recipes!=null)refreshBook();
         ChefPush.configure(this);
-        ChefAnalytics.refresh(this);
         handler.removeCallbacks(tick);handler.post(tick);
         handler.removeCallbacks(refreshHomeDate);handler.post(refreshHomeDate);
     }
@@ -3046,28 +3045,8 @@ public final class MainActivity extends Activity {
         add(form,homeText(first?"Как к вам обращаться?":"Введите новое имя",16,true),0);
         EditText input=new EditText(this);input.setSingleLine(true);input.setHint("Ваше имя");input.setText(profileName());input.setTextColor(INK);input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});add(form,input,7);
         add(form,homeText("Имя хранится на этом устройстве. Ваши заметки, рецепты и покупки сохранятся.",12,false),4);
-        RadioGroup analyticsChoice=new RadioGroup(this);
-        TextView consentError=homeText("Выберите, разрешаете ли вы статистику.",12,true);
-        consentError.setTextColor(DARK_ROSE);consentError.setVisibility(View.GONE);
-        final int yesId=View.generateViewId(),noId=View.generateViewId();
-        if(first){
-            add(form,homeText("Статистика использования",15,true),8);
-            add(form,homeText("Случайный идентификатор установки, платформа, версия и даты запуска. Имя не передаётся. Выбор не ограничивает возможности книги.",12,false),2);
-            RadioButton yes=new RadioButton(this);yes.setId(yesId);yes.setText("Разрешаю отправку статистики");yes.setTextColor(INK);
-            RadioButton no=new RadioButton(this);no.setId(noId);no.setText("Не разрешаю отправку статистики");no.setTextColor(INK);
-            analyticsChoice.setOrientation(RadioGroup.VERTICAL);analyticsChoice.addView(yes);analyticsChoice.addView(no);
-            analyticsChoice.setOnCheckedChangeListener((group,id)->consentError.setVisibility(View.GONE));
-            add(form,analyticsChoice,2);add(form,consentError,0);
-        }
-        AlertDialog d=new AlertDialog.Builder(this).setTitle(first?"Добро пожаловать в GNOME CHEF":"Мой профиль").setView(form).setPositiveButton("Сохранить",null).setNegativeButton("Отменить",(x,w)->{if(first)prefs.edit().putBoolean("profile:nameConfigured",true).apply();}).create();
-        d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{
-            String value=input.getText().toString().trim();
-            if(value.isEmpty()){input.setError("Введите имя");return;}
-            if(first&&analyticsChoice.getCheckedRadioButtonId()==-1){consentError.setVisibility(View.VISIBLE);consentError.announceForAccessibility(consentError.getText());return;}
-            prefs.edit().putString("profile:name",value).putBoolean("profile:nameConfigured",true).apply();
-            if(first)ChefAnalytics.setEnabled(this,analyticsChoice.getCheckedRadioButtonId()==yesId);
-            d.dismiss();renderAtSameScroll();
-        }));d.show();
+        AlertDialog d=new AlertDialog.Builder(this).setTitle(first?"Добро пожаловать в GNOME CHEF":"Мой профиль").setView(form).setPositiveButton("Сохранить",null).setNegativeButton(first?"Позже":"Отмена",(x,w)->{if(first)prefs.edit().putBoolean("profile:nameConfigured",true).apply();}).create();
+        d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{String value=input.getText().toString().trim();if(value.isEmpty()){input.setError("Введите имя");return;}prefs.edit().putString("profile:name",value).putBoolean("profile:nameConfigured",true).apply();d.dismiss();renderAtSameScroll();}));d.show();
     }
     // No cached role grants access: the panel is revealed only after a fresh server check.
     private void attachFamilyAdminPanel(){
@@ -3250,7 +3229,6 @@ public final class MainActivity extends Activity {
         add(settings,profileSetting("family","Семейный аккаунт",familyCloud.hasSession()?prefs.getString("cloud:email","Подключён"):"Вход, регистрация и семейная книга","",this::accountMenu),5);
         add(settings,profileSwitchSetting("bell","Новые рецепты",ChefPush.available(this)?"Push о новых блюдах":"Push пока не подключён",prefs.getBoolean("push:recipes",true),ChefPush.available(this),enabled->{prefs.edit().putBoolean("push:recipes",enabled).apply();ChefPush.configure(this);}),5);
         add(settings,profileSetting("download","Обновления приложения","Проверить новую версию","",()->ChefUpdates.check(this,true)),5);
-        add(settings,profileSetting("filters","Конфиденциальность","Управление статистикой использования","",()->new AlertDialog.Builder(this).setTitle("Статистика использования").setMessage("Текущее состояние: "+(ChefAnalytics.enabled(this)?"разрешена":"выключена")+". Передаются случайный идентификатор установки, платформа, версия и даты запуска. При отключении запись удаляется при ближайшем доступе к сети.").setPositiveButton(ChefAnalytics.enabled(this)?"Отключить":"Разрешить",(d,i)->{ChefAnalytics.setEnabled(this,!ChefAnalytics.enabled(this));renderAtSameScroll();}).setNegativeButton("Закрыть",null).show()),5);
         LinearLayout accessibility=profilePanel(6);profileHeading(accessibility,"Специальные возможности","filters",null,null);
         add(accessibility,profileSwitchSetting("filters","Масштабирование жестом","Увеличение страницы двумя пальцами",prefs.getBoolean("profile:gestureZoom",false),true,enabled->{prefs.edit().putBoolean("profile:gestureZoom",enabled).apply();if(pageZoom!=null)pageZoom.setZoomEnabled(enabled);}),3);
         catalogDivider(body,"decor/divider_heart",largeLayout()?368:312,75,36,7);

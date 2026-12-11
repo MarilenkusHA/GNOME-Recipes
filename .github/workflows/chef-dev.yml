@@ -172,4 +172,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Явный выбор при первом вводе имени: разрешить или не разрешить статистику. Без предварительного выбора. Управление перенесено в компактный пункт настроек." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Возврат к стабильной функциональности 0.1.81. Масштабирование жестом сохранено. Статистика использования и изменения первого запуска исключены." --latest=false
