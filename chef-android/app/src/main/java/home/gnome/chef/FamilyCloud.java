@@ -125,6 +125,7 @@ final class FamilyCloud {
     JSONObject adminRoster(String family)throws Exception{
         synchronized(LOCK){return new JSONObject(rpc("chef_admin_roster",object("p_family",family)));}
     }
+    boolean revokeInvite(String family,String email,String expires)throws Exception{synchronized(LOCK){return "true".equals(rpc("chef_revoke_invite",object("p_family",family,"p_email",email,"p_expires_at",expires)).trim());}}
     void remove(String family,String member)throws Exception{synchronized(LOCK){rpc("chef_remove_member",object("p_family",family,"p_user",member));}}
     private String rpc(String name,JSONObject body)throws Exception{
         String value=req("POST","/rest/v1/rpc/"+name,access(),body,null);
