@@ -2961,8 +2961,8 @@ public final class MainActivity extends Activity {
         AlertDialog d=new AlertDialog.Builder(this).setTitle("Пригласить родственника").setView(form).setPositiveButton("Отправить ссылку",null).setNegativeButton("Отмена",null).create();
         d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{String display=name.getText().toString().trim(),mail=cloudEmail(email);if(mail==null)return;if(display.isEmpty()){name.setError("Введите имя");return;}d.dismiss();cloudTask(()->familyCloud.invite(family,mail),token->{prefs.edit().putString("invite:name:"+mail.toLowerCase(java.util.Locale.ROOT),display).apply();shareFamilyInvite(token,display);refresh.run();});}));d.show();
     }
-    private void shareFamilyInvite(Object token,String name){shareText(name+", приглашаем тебя в GNOME CHEF!\\nГотовим вместе. С любовью к семье.\\nhttps://marilenkusha.github.io/GNOME-Recipes/chef/#invite="+token+"\\nДействует 48 часов.");}
-    private void shareFamilyInvite(Object token){shareText("GNOME CHEF — семейная кулинарная книга\\nГотовим вместе. С любовью к семье.\\nПрисоединяйтесь к нашей семье:\\nhttps://marilenkusha.github.io/GNOME-Recipes/chef/#invite="+token+"\\nДействует 48 часов.");}
+    private void shareFamilyInvite(Object token,String name){shareText(name+", приглашаем тебя в GNOME CHEF! 🧑‍🍳\n\nСемейная кулинарная книга.\nГотовим вместе. С любовью к семье. ❤️\n\nПрисоединяйся к нашей семье по ссылке:\nhttps://marilenkusha.github.io/GNOME-Recipes/chef/#invite="+token+"\n\nПриглашение действует 48 часов.");}
+    private void shareFamilyInvite(Object token){shareText("GNOME CHEF — семейная кулинарная книга\nГотовим вместе. С любовью к семье.\nПрисоединяйтесь к нашей семье:\nhttps://marilenkusha.github.io/GNOME-Recipes/chef/#invite="+token+"\nДействует 48 часов.");}
 
     private boolean cloudBusy;
     private interface CloudWork{Object run()throws Exception;}
