@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "ref": "b03d963e0ded6b8e675d6cf419588fcb02f8a24e",
+  "ref": "007a2a90e9cda436369da6de4e46c766f331d444",
   "files": {
     "data.json": {
-      "sha": "3a4d9db8995d15ff5de242fa3ff777695285c305",
-      "size": 77448
+      "sha": "d2960e920deee60eeb7c7dd993a4055c214da057",
+      "size": 87649
     },
     "recipes/images/001/1-1-1.webp": {
       "sha": "92b6781e7423560e128049a7e2e2bc26b8c652e8",
@@ -346,6 +346,34 @@
       "sha": "e88b1c392c8390ba5fdf3f9fe25caeddea97463a",
       "size": 583080
     },
+    "recipes/images/012/12-1-1.webp": {
+      "sha": "f450e56e6d3adb827045ea34c905bb919b239ef8",
+      "size": 493484
+    },
+    "recipes/images/012/12-1-2.webp": {
+      "sha": "eea6702fb7fec645e8b04250734e6780cafaa1d8",
+      "size": 551366
+    },
+    "recipes/images/012/12-1-3.webp": {
+      "sha": "c30c88715f5549845f786eead84ffdeb477bf184",
+      "size": 246572
+    },
+    "recipes/images/012/12-1-4.webp": {
+      "sha": "146cb3d8e97ef2ed44c48870522243daacab423a",
+      "size": 191366
+    },
+    "recipes/images/012/12-2-1.webp": {
+      "sha": "a149dd6450b3810d6385f199cb3abab640a341b4",
+      "size": 192702
+    },
+    "recipes/images/012/12-3-1.webp": {
+      "sha": "88d86e5939515be83045d589818af82ee4879f0c",
+      "size": 210678
+    },
+    "recipes/images/012/12-4-1.webp": {
+      "sha": "01e0f129c93af17d245b4524a3709f79008ebb38",
+      "size": 247424
+    },
     "recipes/ingredients/001.webp": {
       "sha": "76db5bb1da6c23338c056548950d714480202867",
       "size": 37354
@@ -390,13 +418,25 @@
       "sha": "81640dac6be38ce629ce43c86b73868a0c942bcb",
       "size": 53990
     },
+    "recipes/ingredients/012.webp": {
+      "sha": "08ad7811123e066f0f55a1a4411dca94d2398c79",
+      "size": 623452
+    },
     "recipes/photos/011.webp": {
       "sha": "9a7dc570656ef7e90056e14c37d24a672195f551",
       "size": 340400
     },
+    "recipes/photos/012.webp": {
+      "sha": "b3225a49ccec1960165c8b89033093c9eb5516cc",
+      "size": 560374
+    },
     "recipes/product-icons/crab_sticks.webp": {
       "sha": "ca8f6fff97f706611b169539d6957530ec463164",
       "size": 388288
+    },
+    "recipes/product-icons/kefir.webp": {
+      "sha": "c2fd606c38c7ac2e585b85bfa60d667f660e046d",
+      "size": 252046
     },
     "recipes/product-icons/mayonnaise.webp": {
       "sha": "5d877fbb02eae0828691eba0ad5f22658475c1a4",
@@ -423,6 +463,9 @@
     ],
     "nori": [
       "нори"
+    ],
+    "kefir": [
+      "кефир"
     ]
   }
 }
