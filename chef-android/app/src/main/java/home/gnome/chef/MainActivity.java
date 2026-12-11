@@ -128,7 +128,8 @@ public final class MainActivity extends Activity {
         planRestoreReminders();
         render();
         if(prefs.getBoolean("profile:nameConfigured",false))handler.postDelayed(()->ChefUpdates.check(this,false),2500);
-        if(!prefs.getBoolean("profile:nameConfigured",false))body.post(()->{if(!isFinishing()&&!prefs.getBoolean("profile:nameConfigured",false))editLocalProfile(true);});
+        if(captureFamilyInvite(getIntent())||!pendingFamilyInvite().isEmpty())body.post(()->{if(!isFinishing())showFamilyInvite();});
+        else if(!prefs.getBoolean("profile:nameConfigured",false))body.post(()->{if(!isFinishing()&&!prefs.getBoolean("profile:nameConfigured",false))editLocalProfile(true);});
     }
     @Override protected void onResume(){
         super.onResume();
@@ -143,7 +144,7 @@ public final class MainActivity extends Activity {
         super.onDestroy();
     }
     @Override protected void onSaveInstanceState(Bundle state){state.putString("pendingExport",pendingExport);state.putString("screen",screen);state.putInt("recipeId",recipeId);state.putString("query",query);state.putBoolean("favoritesOnly",favoritesOnly);state.putString("timerKey",timerKey);state.putString("focusStep",focusStep);super.onSaveInstanceState(state);}
-    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent.getBooleanExtra("openPlan",false)){screen="plan";render();}else if(openTimerIntent(intent))render();else if(intent.hasExtra("pushRecipeId")){readPushIntent(intent);render();refreshBook();}}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(captureFamilyInvite(intent)){showFamilyInvite();return;}if(intent.getBooleanExtra("openPlan",false)){screen="plan";render();}else if(openTimerIntent(intent))render();else if(intent.hasExtra("pushRecipeId")){readPushIntent(intent);render();refreshBook();}}
     private boolean openTimerIntent(Intent intent){
         if(intent==null)return false;
         String key=intent.getStringExtra("timerKey");
@@ -2931,6 +2932,30 @@ public final class MainActivity extends Activity {
         tile.addView(toggle,new LinearLayout.LayoutParams(-2,-2));return tile;
     }
     private FamilyCloud familyCloud;
+    private static final String INVITE_PREF="cloud:pendingFamilyInvite";
+    private String pendingFamilyInvite(){return prefs.getString(INVITE_PREF,"");}
+    private boolean captureFamilyInvite(Intent intent){
+        if(intent==null||!Intent.ACTION_VIEW.equals(intent.getAction()))return false;
+        android.net.Uri u=intent.getData();
+        if(u==null||!"gnomechef".equals(u.getScheme())||!"invite".equals(u.getHost())||!"/join".equals(u.getPath()))return false;
+        String token=u.getQueryParameter("token");
+        if(token==null||!token.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))return false;
+        prefs.edit().putString(INVITE_PREF,token).apply();intent.setData(null);return true;
+    }
+    private void showFamilyInvite(){
+        if(pendingFamilyInvite().isEmpty())return;
+        AlertDialog.Builder d=new AlertDialog.Builder(this).setTitle("Вас пригласили в семью!").setMessage("Готовим вместе. С любовью к семье.\\nИспользуйте электронную почту, на которую оформлено приглашение. После подтверждения аккаунта вы присоединитесь автоматически.");
+        if(familyCloud.hasSession())d.setPositiveButton("Присоединиться",(x,w)->finishFamilyAuth());
+        else d.setPositiveButton("Регистрация",(x,w)->accountCredentials(true)).setNeutralButton("Войти",(x,w)->accountCredentials(false));
+        d.setNegativeButton("Отменить приглашение",(x,w)->prefs.edit().remove(INVITE_PREF).apply()).show();
+    }
+    private void finishFamilyAuth(){
+        renderAtSameScroll();String token=pendingFamilyInvite();
+        if(token.isEmpty()){familyMenu();return;}
+        cloudTask(()->{familyCloud.join(token);return null;},result->{if(token.equals(pendingFamilyInvite()))prefs.edit().remove(INVITE_PREF).apply();renderAtSameScroll();familyMenu();});
+    }
+    private void shareFamilyInvite(Object token){shareText("GNOME CHEF — семейная кулинарная книга\\nГотовим вместе. С любовью к семье.\\nПрисоединяйтесь к нашей семье:\\nhttps://marilenkusha.github.io/GNOME-Recipes/chef/#invite="+token+"\\nДействует 48 часов.");}
+
     private boolean cloudBusy;
     private interface CloudWork{Object run()throws Exception;}
     private interface CloudResult{void run(Object result);}
@@ -2955,6 +2980,7 @@ public final class MainActivity extends Activity {
     private LinearLayout cloudForm(){LinearLayout form=column();form.setPadding(dp(18),dp(10),dp(18),dp(12));form.setBackgroundColor(PAPER);return form;}
     private String cloudEmail(EditText e){String value=e.getText().toString().trim();if(!android.util.Patterns.EMAIL_ADDRESS.matcher(value).matches()){e.setError("Введите адрес почты");return null;}return value;}
     private void accountMenu(){
+        if(!pendingFamilyInvite().isEmpty()){showFamilyInvite();return;}
         if(familyCloud.hasSession()){familyMenu();return;}
         new AlertDialog.Builder(this).setTitle("Семейный аккаунт").setMessage("Вход привязывает эту локальную книгу к одному человеку. Личные данные не отправляются автоматически. На другом устройстве используйте свой аккаунт.").setPositiveButton("Войти",(d,w)->accountCredentials(false)).setNeutralButton("Регистрация",(d,w)->accountCredentials(true)).setNegativeButton("Восстановить пароль",(d,w)->accountRecovery()).show();
     }
@@ -2968,7 +2994,7 @@ public final class MainActivity extends Activity {
             if(mail==null)return;if(pass.length()<(signup?8:1)){password.setError("Проверьте пароль");return;}
             d.dismiss();
             if(signup)cloudTask(()->{familyCloud.signup(mail,pass);return null;},result->accountCode(mail,false));
-            else cloudTask(()->{familyCloud.login(mail,pass);return null;},result->{renderAtSameScroll();familyMenu();});
+            else cloudTask(()->{familyCloud.login(mail,pass);return null;},result->finishFamilyAuth());
         }));d.show();
     }
     private void accountRecovery(){
@@ -2985,7 +3011,7 @@ public final class MainActivity extends Activity {
         d.setOnShowListener(v->{
             d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(x->{String address=cloudEmail(email);if(address==null)return;d.dismiss();cloudTask(()->{if(recovery)familyCloud.recover(address);else familyCloud.resend(address);return null;},result->accountCode(address,recovery));});
             d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{String address=cloudEmail(email),otp=code.getText().toString().trim(),pass=recovery?password.getText().toString():"";if(address==null)return;if(!otp.matches("[0-9]{6,10}")){code.setError("Введите цифровой код");return;}if(recovery&&pass.length()<8){password.setError("Не менее 8 символов");return;}d.dismiss();
-                cloudTask(()->{if(recovery)familyCloud.reset(address,otp,pass);else familyCloud.confirm(address,otp);return null;},result->{if(recovery){cloudNotice("Пароль изменён. Теперь войдите с новым паролем.");}else{renderAtSameScroll();familyMenu();}});
+                cloudTask(()->{if(recovery)familyCloud.reset(address,otp,pass);else familyCloud.confirm(address,otp);return null;},result->{if(recovery){cloudNotice("Пароль изменён. Теперь войдите с новым паролем.");}else{finishFamilyAuth();}});
             });
         });d.show();
     }
@@ -2998,7 +3024,7 @@ public final class MainActivity extends Activity {
                 labels.add("Вступить по приглашению");actions.add(()->cloudPrompt("Код приглашения","Вставьте код от родственника",token->cloudTask(()->{familyCloud.join(token);return null;},x->familyMenu())));
             }else{
                 String id=family.optString("id");boolean owner=family.optString("owner_id").equals(prefs.getString("cloud:owner",""));
-                if(owner){labels.add("Пригласить родственника");actions.add(()->cloudPrompt("Электронная почта родственника","Адрес его аккаунта",email->cloudTask(()->familyCloud.invite(id,email),token->shareText("Приглашение в GNOME CHEF\n\nВойдите под своей почтой, откройте Семейный аккаунт → Вступить по приглашению и вставьте код:\n"+token+"\nДействует 48 часов."))));}
+                if(owner){labels.add("Пригласить родственника");actions.add(()->cloudPrompt("Электронная почта родственника","Адрес его аккаунта",email->cloudTask(()->familyCloud.invite(id,email),token->shareFamilyInvite(token))));}
                 labels.add("Поделиться рецептом с семьёй");actions.add(()->chooseRecipe("Выберите рецепт",recipe->cloudTask(()->{familyCloud.share(id,new JSONObject(recipe.toString()));return null;},x->cloudNotice("Рецепт добавлен в семейную книгу."))));
                 labels.add("Общие рецепты семьи");actions.add(()->cloudTask(()->familyCloud.shared(id),x->familyRead((JSONArray)x)));
                 if(!owner){labels.add("Выйти из семьи");actions.add(()->new AlertDialog.Builder(this).setTitle("Выйти из семьи?").setMessage("Общие рецепты будут недоступны. Личная книга останется.").setPositiveButton("Выйти",(d,w)->cloudTask(()->{familyCloud.leave();return null;},x->familyMenu())).setNegativeButton("Отмена",null).show());}
@@ -3122,7 +3148,7 @@ public final class MainActivity extends Activity {
                         }
                     }else add(details,homeText("Имена и ожидающие приглашения доступны после обновления сервера.",12,false),5);
                     add(details,shoppingButton("Пригласить родственника","family",true,()->cloudPrompt("Электронная почта родственника","Адрес его аккаунта",email->cloudTask(()->familyCloud.invite(id,email),token->{
-                        shareText("Приглашение в GNOME CHEF\\n\\nВойдите под своей почтой, откройте Семейный аккаунт → Вступить по приглашению и вставьте код:\\n"+token+"\\nДействует 48 часов.");
+                        shareFamilyInvite(token);
                         loadFamilyAdminPanel(panel);
                     }))),7);
                 });
