@@ -129,4 +129,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Автосинхронизация рецептов при открытии, офлайн-кэш и push о новых рецептах через Firebase. Серверная авторизация проверена без рассылки." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Исправлено отображение переключателей настроек: оливковый включён, серый выключен; явный статус push. Автосинхронизация и Firebase сохранены." --latest=false

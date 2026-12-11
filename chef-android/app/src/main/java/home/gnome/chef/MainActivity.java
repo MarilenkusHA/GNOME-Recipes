@@ -2814,13 +2814,34 @@ public final class MainActivity extends Activity {
         paper.addView(new LineIcon(this,"heart",ROSE),new FrameLayout.LayoutParams(dp(24),dp(24),Gravity.CENTER));
         FrameLayout.LayoutParams pin=new FrameLayout.LayoutParams(dp(largeLayout()?43:35),dp(largeLayout()?43:36),Gravity.TOP|Gravity.CENTER_HORIZONTAL);pin.topMargin=dp(3);charm.addView(paper,pin);return charm;
     }
+    private GradientDrawable switchShape(int color,int border,int width,int height){
+        GradientDrawable shape=new GradientDrawable();shape.setColor(color);shape.setCornerRadius(dp(height)/2f);
+        shape.setSize(dp(width),dp(height));shape.setStroke(dp(1),border);return shape;
+    }
     private View profileSwitchSetting(String icon,String name,String description,boolean checked,boolean enabled,java.util.function.Consumer<Boolean> action){
         LinearLayout tile=horizontal();tile.setPadding(dp(6),dp(6),dp(6),dp(6));tile.setMinimumHeight(dp(58));tile.setBackground(shoppingSurface(0xfffffaf1,0xfff2e7d8,0xffe5d5bf,12));addIcon(tile,icon,DARK_ROSE,20);
         LinearLayout copy=column();copy.setPadding(dp(5),0,dp(2),0);TextView title=homeText(name,largeLayout()?14:12,true);title.setMaxLines(2);add(copy,title,0);
         TextView sub=homeText(description,largeLayout()?11:10,false);sub.setTextColor(MUTED);sub.setMaxLines(2);add(copy,sub,2);tile.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         Switch toggle=new Switch(this);toggle.setShowText(false);toggle.setChecked(checked);toggle.setEnabled(enabled);toggle.setContentDescription(name);
-        toggle.setThumbTintList(android.content.res.ColorStateList.valueOf(0xfffffcf4));toggle.setTrackTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{OLIVE,0xffc7bca2}));
-        if(enabled)toggle.setOnCheckedChangeListener((v,value)->action.accept(value));tile.addView(toggle,new LinearLayout.LayoutParams(-2,-2));return tile;
+        // Opaque state drawables avoid the platform's translucent default switch track.
+        android.graphics.drawable.StateListDrawable track=new android.graphics.drawable.StateListDrawable();
+        track.addState(new int[]{-android.R.attr.state_enabled},switchShape(0xffddd8ca,0xffc9c1b2,46,24));
+        track.addState(new int[]{android.R.attr.state_checked},switchShape(0xff77804c,0xff626d3d,46,24));
+        track.addState(new int[]{},switchShape(0xffc7c3b9,0xffa9a397,46,24));
+        android.graphics.drawable.StateListDrawable thumb=new android.graphics.drawable.StateListDrawable();
+        thumb.addState(new int[]{-android.R.attr.state_enabled},switchShape(0xffeeeae1,0xffc9c1b2,22,22));
+        thumb.addState(new int[]{android.R.attr.state_checked},switchShape(0xfffffcf4,0xff626d3d,22,22));
+        thumb.addState(new int[]{},switchShape(0xfffffcf4,0xffa9a397,22,22));
+        toggle.setTrackTintList(null);toggle.setThumbTintList(null);
+        toggle.setTrackDrawable(track);toggle.setThumbDrawable(thumb);toggle.setSplitTrack(false);
+        toggle.setSwitchMinWidth(dp(46));
+        boolean showStatus="Новые рецепты".equals(name)&&enabled;
+        if(showStatus)sub.setText(checked?"Push включены":"Push выключены");
+        if(enabled)toggle.setOnCheckedChangeListener((v,value)->{
+            if(showStatus)sub.setText(value?"Push включены":"Push выключены");
+            action.accept(value);
+        });
+        tile.addView(toggle,new LinearLayout.LayoutParams(-2,-2));return tile;
     }
     private FamilyCloud familyCloud;
     private boolean cloudBusy;
