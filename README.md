@@ -30,3 +30,5 @@ APK: https://github.com/MarilenkusHA/GNOME-Recipes/releases/tag/v1.0.0 (тест
 ## Добавление рецептов
 
 Обязательный [регламент GNOME CHEF](RECIPE_STANDARD.md). Проверка: `python3 recipes/validate.py`.
+
+Для импорта нового рецепта следуйте разделу 4.1 регламента: не загружайте внешнюю папку архива; добавьте запись в data.json и опубликуйте в main.
