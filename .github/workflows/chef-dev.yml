@@ -172,4 +172,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Управление выбранными рецептами в покупках: фотографии, удаление отдельного блюда, всех рецептов с сохранением ручных продуктов или всего списка. Кулинарная книга и меню недели не изменяются." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Возвращены исходные размеры и расположение гнома и домика на главной. Текстовый слой поверх иллюстраций, полные надписи без обрезания. Управление покупками и остальные изменения сохранены." --latest=false
