@@ -246,7 +246,7 @@ public final class MainActivity extends Activity {
         body=column();
         body.setPadding(dp(9),0,dp(9),dp(16));
         int width=getResources().getConfiguration().screenWidthDp;
-        int limit=screen.equals("home")?520:840;
+        int limit=840;
         centered.addView(body,new FrameLayout.LayoutParams(width>limit?dp(limit):-1,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
         boolean cooking=screen.equals("cook")||screen.equals("cookTimer");
         // Two shared illustrated headers. Page controls never alter their image geometry.
@@ -1544,7 +1544,7 @@ public final class MainActivity extends Activity {
     }
 
     private int homeWidth() {
-        return Math.min(520,getResources().getConfiguration().screenWidthDp)-18;
+        return Math.min(840,getResources().getConfiguration().screenWidthDp)-18;
     }
 
     private String homeRecipeTitle(JSONObject recipe) {

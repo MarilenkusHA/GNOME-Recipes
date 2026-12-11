@@ -172,4 +172,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Возвращены исходные размеры и расположение гнома и домика на главной. Текстовый слой поверх иллюстраций, полные надписи без обрезания. Управление покупками и остальные изменения сохранены." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Главная использует ту же максимальную ширину, что и остальные страницы. Расчёты карточек и шапки учитывают общую ширину; исходные размеры гнома и домика сохранены." --latest=false
