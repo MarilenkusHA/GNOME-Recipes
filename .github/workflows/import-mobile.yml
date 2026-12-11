@@ -1,0 +1,64 @@
+name: GNOME CHEF mobile import
+on:
+  push:
+    branches: [recipe-inbox]
+    paths: ['inbox/*.zip']
+permissions:
+  contents: write
+concurrency:
+  group: recipe-inbox-import
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          path: incoming
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: review
+      - name: Select exactly one new archive
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          cd incoming
+          mapfile -d '' -t files < <(git diff --name-only -z --diff-filter=A "$BEFORE" "$AFTER" -- 'inbox/*.zip')
+          if [ "${#files[@]}" -ne 1 ]; then
+            echo "Upload exactly one new ZIP with a unique filename" >&2
+            exit 1
+          fi
+          [[ "${files[0]}" =~ ^inbox/[A-Za-z0-9_-]+\.zip$ ]]
+          git show "$AFTER:${files[0]}" > "$RUNNER_TEMP/recipe-package.zip"
+      - name: Install image decoder
+        run: python3 -m pip install --disable-pip-version-check Pillow
+      - name: Validate and prepare review branch
+        working-directory: review
+        run: python3 recipes/import_mobile.py "$RUNNER_TEMP/recipe-package.zip"
+      - name: Publish review branch only
+        working-directory: review
+        env:
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          branch="recipe/import-$RUN_ID-$ATTEMPT"
+          git config user.name "gnome-chef-import[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- data.json recipes/
+          if [ -d import-review ]; then git add -- import-review/; fi
+          if git diff --cached --quiet; then
+            echo "No changes to import" >&2
+            exit 1
+          fi
+          git commit -m "Prepare GNOME CHEF mobile recipe import"
+          git push origin "HEAD:refs/heads/$branch"
+          echo "Review branch: $branch" >> "$GITHUB_STEP_SUMMARY"
+          echo "Not published to main. Complete visual/icon/client checks before merge." >> "$GITHUB_STEP_SUMMARY"
