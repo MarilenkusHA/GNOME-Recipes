@@ -134,6 +134,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){
         super.onResume();
         if(recipes!=null)refreshBook();
+        if(familyCloud!=null&&familyCloud.hasSession()){String display=profileName();new Thread(()->{try{familyCloud.syncDisplayName(display);}catch(Exception ignored){}},"chef-profile-name").start();}
         ChefPush.configure(this);
         handler.removeCallbacks(tick);handler.post(tick);
         handler.removeCallbacks(refreshHomeDate);handler.post(refreshHomeDate);
@@ -2954,6 +2955,13 @@ public final class MainActivity extends Activity {
         if(token.isEmpty()){familyMenu();return;}
         cloudTask(()->{familyCloud.join(token);return null;},result->{if(token.equals(pendingFamilyInvite()))prefs.edit().remove(INVITE_PREF).apply();renderAtSameScroll();familyMenu();});
     }
+    private void inviteRelative(String family,Runnable refresh){
+        LinearLayout form=cloudForm();EditText name=cloudField(form,"Имя родственника",1);EditText email=cloudField(form,"Электронная почта",33);
+        name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});
+        AlertDialog d=new AlertDialog.Builder(this).setTitle("Пригласить родственника").setView(form).setPositiveButton("Отправить ссылку",null).setNegativeButton("Отмена",null).create();
+        d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{String display=name.getText().toString().trim(),mail=cloudEmail(email);if(mail==null)return;if(display.isEmpty()){name.setError("Введите имя");return;}d.dismiss();cloudTask(()->familyCloud.invite(family,mail),token->{prefs.edit().putString("invite:name:"+mail.toLowerCase(java.util.Locale.ROOT),display).apply();shareFamilyInvite(token,display);refresh.run();});}));d.show();
+    }
+    private void shareFamilyInvite(Object token,String name){shareText(name+", приглашаем тебя в GNOME CHEF!\\nГотовим вместе. С любовью к семье.\\nhttps://marilenkusha.github.io/GNOME-Recipes/chef/#invite="+token+"\\nДействует 48 часов.");}
     private void shareFamilyInvite(Object token){shareText("GNOME CHEF — семейная кулинарная книга\\nГотовим вместе. С любовью к семье.\\nПрисоединяйтесь к нашей семье:\\nhttps://marilenkusha.github.io/GNOME-Recipes/chef/#invite="+token+"\\nДействует 48 часов.");}
 
     private boolean cloudBusy;
@@ -2986,6 +2994,7 @@ public final class MainActivity extends Activity {
     }
     private void accountCredentials(boolean signup){
         LinearLayout form=cloudForm();
+        EditText name=signup?cloudField(form,"Ваше имя",1):null;if(name!=null){name.setText(profileName());name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});}
         EditText email=cloudField(form,"Электронная почта",33);email.setText(prefs.getString("cloud:email",""));
         EditText password=cloudField(form,"Пароль (не менее 8 символов)",129);
         AlertDialog d=new AlertDialog.Builder(this).setTitle(signup?"Регистрация":"Вход").setView(form).setPositiveButton(signup?"Зарегистрироваться":"Войти",null).setNeutralButton("Ввести код",(x,w)->accountCode(email.getText().toString().trim(),false)).setNegativeButton("Отмена",null).create();
@@ -2993,7 +3002,7 @@ public final class MainActivity extends Activity {
             String mail=cloudEmail(email),pass=password.getText().toString();
             if(mail==null)return;if(pass.length()<(signup?8:1)){password.setError("Проверьте пароль");return;}
             d.dismiss();
-            if(signup)cloudTask(()->{familyCloud.signup(mail,pass);return null;},result->accountCode(mail,false));
+            if(signup){String display=name.getText().toString().trim();if(display.isEmpty()){cloudNotice("Введите имя при регистрации.");return;}cloudTask(()->{familyCloud.signup(mail,pass,display);return null;},result->{prefs.edit().putString("profile:name",display).putBoolean("profile:nameConfigured",true).apply();accountCode(mail,false);});}
             else cloudTask(()->{familyCloud.login(mail,pass);return null;},result->finishFamilyAuth());
         }));d.show();
     }
@@ -3024,7 +3033,7 @@ public final class MainActivity extends Activity {
                 labels.add("Вступить по приглашению");actions.add(()->cloudPrompt("Код приглашения","Вставьте код от родственника",token->cloudTask(()->{familyCloud.join(token);return null;},x->familyMenu())));
             }else{
                 String id=family.optString("id");boolean owner=family.optString("owner_id").equals(prefs.getString("cloud:owner",""));
-                if(owner){labels.add("Пригласить родственника");actions.add(()->cloudPrompt("Электронная почта родственника","Адрес его аккаунта",email->cloudTask(()->familyCloud.invite(id,email),token->shareFamilyInvite(token))));}
+                if(owner){labels.add("Пригласить родственника");actions.add(()->inviteRelative(id,()->{}));}
                 labels.add("Поделиться рецептом с семьёй");actions.add(()->chooseRecipe("Выберите рецепт",recipe->cloudTask(()->{familyCloud.share(id,new JSONObject(recipe.toString()));return null;},x->cloudNotice("Рецепт добавлен в семейную книгу."))));
                 labels.add("Общие рецепты семьи");actions.add(()->cloudTask(()->familyCloud.shared(id),x->familyRead((JSONArray)x)));
                 if(!owner){labels.add("Выйти из семьи");actions.add(()->new AlertDialog.Builder(this).setTitle("Выйти из семьи?").setMessage("Общие рецепты будут недоступны. Личная книга останется.").setPositiveButton("Выйти",(d,w)->cloudTask(()->{familyCloud.leave();return null;},x->familyMenu())).setNegativeButton("Отмена",null).show());}
@@ -3084,6 +3093,7 @@ public final class MainActivity extends Activity {
         String account=prefs.getString("cloud:owner","");
         new Thread(()->{
             try{
+                try{familyCloud.syncDisplayName(profileName());}catch(Exception ignored){}
                 JSONArray families=familyCloud.families();JSONObject family=families.optJSONObject(0);
                 if(family==null||!account.equals(family.optString("owner_id")))return;
                 String id=family.getString("id");
@@ -3121,8 +3131,9 @@ public final class MainActivity extends Activity {
                         JSONObject member=people.optJSONObject(i);if(member==null)continue;
                         String uid=member.optString("user_id");boolean self=account.equals(uid);
                         String name=member.optString("display_name","");
-                        if(name.isEmpty()||"null".equals(name))name=self?profileName():"";
-                        if(name.isEmpty())name=member.optString("email","");
+                        if(self&&!profileName().isEmpty())name=profileName();
+                        if(name.isEmpty()||"null".equals(name))name="";
+                        String memberEmail=member.optString("email",self?prefs.getString("cloud:email",""):"");
                         if(name.isEmpty()||"null".equals(name))name=self?"Вы":"Участник "+(i+1);
                         final String label=name;
                         LinearLayout row=horizontal();row.setPadding(dp(6),dp(5),dp(6),dp(5));
@@ -3131,6 +3142,7 @@ public final class MainActivity extends Activity {
                         LinearLayout words=column();words.setPadding(dp(8),0,dp(4),0);
                         TextView title=homeText(label,15,true);add(words,title,0);
                         TextView role=homeText(self?"Администратор · Вы":"Участник · Подключён",12,false);role.setTextColor(MUTED);add(words,role,2);
+                        if(!memberEmail.isEmpty()&&!"null".equals(memberEmail)){TextView mail=homeText(memberEmail,11,false);mail.setTextColor(MUTED);add(words,mail,2);}
                         row.addView(words,new LinearLayout.LayoutParams(0,-2,1));
                         if(!self&&"member".equals(member.optString("role"))){
                             TextView remove=homeText("×",25,true);remove.setGravity(Gravity.CENTER);remove.setTextColor(DARK_ROSE);
@@ -3144,13 +3156,10 @@ public final class MainActivity extends Activity {
                     if(detailed){
                         add(details,homeText("Ожидающие приглашения · "+pending.length(),14,true),7);
                         for(int i=0;i<pending.length();i++){
-                            JSONObject invite=pending.optJSONObject(i);if(invite!=null)add(details,homeText(invite.optString("email")+" · Ожидает принятия",12,false),4);
+                            JSONObject invite=pending.optJSONObject(i);if(invite!=null){String mail=invite.optString("email");String display=prefs.getString("invite:name:"+mail.toLowerCase(java.util.Locale.ROOT),"");add(details,homeText((display.isEmpty()?"":display+" · ")+mail+" · Ожидает принятия",12,false),4);}
                         }
                     }else add(details,homeText("Имена и ожидающие приглашения доступны после обновления сервера.",12,false),5);
-                    add(details,shoppingButton("Пригласить родственника","family",true,()->cloudPrompt("Электронная почта родственника","Адрес его аккаунта",email->cloudTask(()->familyCloud.invite(id,email),token->{
-                        shareFamilyInvite(token);
-                        loadFamilyAdminPanel(panel);
-                    }))),7);
+                    add(details,shoppingButton("Пригласить родственника","family",true,()->inviteRelative(id,()->loadFamilyAdminPanel(panel))),7);
                 });
             }catch(Exception ignored){
                 handler.post(()->{if(panel.isAttachedToWindow())panel.setVisibility(View.GONE);});
