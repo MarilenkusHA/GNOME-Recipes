@@ -84,8 +84,8 @@ def validate_art(path, data, kind):
         im.load()
         w, h = im.size
         if kind == "step":
-            if w < 1600 or h < 800 or w != h * 2:
-                fail(f"Step must be native 2:1, at least 1600x800: {path} ({w}x{h})")
+            if w < 1200 or h < 600 or w != h * 2:
+                fail(f"Step must be native 2:1, at least 1200x600: {path} ({w}x{h})")
         elif kind == "dish":
             if w < 1000 or abs(w / h - 16 / 9) > .12:
                 fail(f"Dish must be wide 16:9, width >=1000: {path} ({w}x{h})")
