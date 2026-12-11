@@ -167,4 +167,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "План и покупки: розовый разделитель расположен по центру свободной области между шапкой и заголовком, с равными отступами. Остальной интерфейс сохранён." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Главная: полное название GNOME CHEF и подзаголовок в пределах доступной ширины; изображения масштабируются пропорционально, наложение домика сохранено. Профиль и другие страницы без изменений." --latest=false

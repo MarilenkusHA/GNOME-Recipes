@@ -2573,19 +2573,47 @@ public final class MainActivity extends Activity {
         }).show();
     }
 
+    private void fitHomeHeaderLine(TextView view,int availablePx,int preferredSp){
+        if(Build.VERSION.SDK_INT>=26)view.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);
+        view.setHorizontallyScrolling(false);view.setMaxLines(1);view.setEllipsize(null);
+        view.setTextSize(preferredSp);
+        float measured=view.getPaint().measureText(view.getText().toString());
+        if(measured>availablePx-2&&measured>0){
+            view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
+                    view.getTextSize()*Math.max(1,availablePx-2)/measured);
+        }
+    }
+
     private View profileMasthead(boolean home){
         FrameLayout frame=new FrameLayout(this);frame.setMinimumHeight(dp(largeLayout()?125:113));frame.setClipChildren(false);frame.setClipToPadding(false);frame.setElevation(dp(3));
+        // Home has a 520dp content cap, unlike Profile. Reserve real space for both
+        // illustrations first, then fit the complete wordmark into the remaining width.
+        int innerWidth=Math.min(home?520:840,getResources().getConfiguration().screenWidthDp)-18;
+        int chefWidth=largeLayout()?150:94,chefHeight=largeLayout()?104:83;
+        int houseWidth=largeLayout()?245:157,houseHeight=largeLayout()?121:78;
+        if(home){
+            int originalChef=chefWidth,originalHouse=houseWidth;
+            chefWidth=Math.min(chefWidth,Math.round(innerWidth*.25f));
+            houseWidth=Math.min(houseWidth,Math.round(innerWidth*.35f));
+            chefHeight=Math.round(chefHeight*chefWidth/(float)originalChef);
+            houseHeight=Math.round(houseHeight*houseWidth/(float)originalHouse);
+        }
         ImageView chef=art.exists("decor/catalog_header")?art.catalogHeaderSide(false,dp(160)):art.portrait("characters/chef_spoon",dp(135),.74f);
-        FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(dp(largeLayout()?150:94),dp(largeLayout()?104:83),Gravity.TOP|Gravity.LEFT);cp.topMargin=dp(1);frame.addView(chef,cp);
+        FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(dp(chefWidth),dp(chefHeight),Gravity.TOP|Gravity.LEFT);cp.topMargin=dp(1);frame.addView(chef,cp);
         LinearLayout title=column();title.setGravity(Gravity.CENTER);
         TextView heading=homeText(home?"GNOME CHEF":"Профиль",largeLayout()?30:24,true);heading.setGravity(Gravity.CENTER);heading.setSingleLine(true);if(Build.VERSION.SDK_INT>=26)heading.setAutoSizeTextTypeUniformWithConfiguration(15,largeLayout()?30:24,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         title.addView(heading,new LinearLayout.LayoutParams(-1,dp(largeLayout()?35:30)));
         TextView sub=homeText(home?"— Кулинарная книга —":"— Семейная книга —",largeLayout()?15:11,false);sub.setTextColor(DARK_ROSE);sub.setTypeface(Typeface.create("serif",Typeface.NORMAL));sub.setGravity(Gravity.CENTER);sub.setSingleLine(true);
         if(Build.VERSION.SDK_INT>=26)sub.setAutoSizeTextTypeUniformWithConfiguration(8,largeLayout()?15:11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         title.addView(sub,new LinearLayout.LayoutParams(-1,dp(19)));
-        FrameLayout.LayoutParams tp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);tp.leftMargin=dp(largeLayout()?143:91);tp.rightMargin=dp(largeLayout()?206:64);tp.topMargin=dp(largeLayout()?16:8);frame.addView(title,tp);
-        ImageView cottage=art.view("decor/cottage",dp(largeLayout()?245:157));cottage.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        FrameLayout.LayoutParams hp=new FrameLayout.LayoutParams(dp(largeLayout()?245:157),dp(largeLayout()?121:78),Gravity.BOTTOM|Gravity.RIGHT);hp.bottomMargin=dp(-16);hp.rightMargin=dp(0);frame.addView(cottage,hp);
+        FrameLayout.LayoutParams tp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);tp.leftMargin=dp(home?chefWidth+4:(largeLayout()?143:91));tp.rightMargin=dp(home?houseWidth+4:(largeLayout()?206:64));tp.topMargin=dp(largeLayout()?16:8);frame.addView(title,tp);
+        if(home){
+            int textWidth=Math.max(1,dp(innerWidth)-tp.leftMargin-tp.rightMargin);
+            fitHomeHeaderLine(heading,textWidth,largeLayout()?30:24);
+            fitHomeHeaderLine(sub,textWidth,largeLayout()?15:11);
+        }
+        ImageView cottage=art.view("decor/cottage",dp(houseWidth));cottage.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams hp=new FrameLayout.LayoutParams(dp(houseWidth),dp(houseHeight),Gravity.BOTTOM|Gravity.RIGHT);hp.bottomMargin=dp(-16);hp.rightMargin=dp(0);frame.addView(cottage,hp);
         frame.addView(iconButton("bell","Таймеры",OLIVE,()->navigate("timers")),new FrameLayout.LayoutParams(dp(40),dp(44),Gravity.TOP|Gravity.RIGHT));
         if(home){
             // Preserve the greeting, without the former search bar or extra header height.
@@ -2599,7 +2627,7 @@ public final class MainActivity extends Activity {
             hello.addView(welcome,new LinearLayout.LayoutParams(0,-2,1));
             addIcon(hello,"heart",ROSE,14);
             FrameLayout.LayoutParams position=new FrameLayout.LayoutParams(-1,dp(26),Gravity.BOTTOM|Gravity.LEFT);
-            position.leftMargin=dp(5);position.rightMargin=dp(largeLayout()?245:157);position.bottomMargin=dp(1);
+            position.leftMargin=dp(5);position.rightMargin=dp(houseWidth+4);position.bottomMargin=dp(1);
             frame.addView(hello,position);
         }
         return frame;
