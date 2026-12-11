@@ -121,6 +121,9 @@ final class FamilyCloud {
     void join(String token)throws Exception{synchronized(LOCK){java.util.UUID.fromString(token);rpc("chef_join",object("p_token",token));}}
     void leave()throws Exception{synchronized(LOCK){rpc("chef_leave_family",new JSONObject());}}
     JSONArray members(String family)throws Exception{synchronized(LOCK){return new JSONArray(req("GET","/rest/v1/chef_members?select=user_id,role&family_id=eq."+java.util.UUID.fromString(family),access(),null,null));}}
+    JSONObject adminRoster(String family)throws Exception{
+        synchronized(LOCK){return new JSONObject(rpc("chef_admin_roster",object("p_family",family)));}
+    }
     void remove(String family,String member)throws Exception{synchronized(LOCK){rpc("chef_remove_member",object("p_family",family,"p_user",member));}}
     private String rpc(String name,JSONObject body)throws Exception{
         String value=req("POST","/rest/v1/rpc/"+name,access(),body,null);

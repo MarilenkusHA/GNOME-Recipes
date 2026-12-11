@@ -172,4 +172,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Покупки: фирменное окно множественного выбора рецептов на основе меню недели, бордовые акценты, поиск и фильтры. Нижние разделители приведены к размерам верхнего." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Профиль владельца семьи: отдельный блок Моя семья, список участников, приглашение и исключение. Для имён и ожидающих приглашений нужна миграция Supabase. Профили участников не изменены." --latest=false

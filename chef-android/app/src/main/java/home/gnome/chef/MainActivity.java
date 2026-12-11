@@ -3045,6 +3045,74 @@ public final class MainActivity extends Activity {
         AlertDialog d=new AlertDialog.Builder(this).setTitle(first?"Добро пожаловать в GNOME CHEF":"Мой профиль").setView(form).setPositiveButton("Сохранить",null).setNegativeButton(first?"Позже":"Отмена",(x,w)->{if(first)prefs.edit().putBoolean("profile:nameConfigured",true).apply();}).create();
         d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{String value=input.getText().toString().trim();if(value.isEmpty()){input.setError("Введите имя");return;}prefs.edit().putString("profile:name",value).putBoolean("profile:nameConfigured",true).apply();d.dismiss();renderAtSameScroll();}));d.show();
     }
+    // No cached role grants access: the panel is revealed only after a fresh server check.
+    private void attachFamilyAdminPanel(){
+        if(!familyCloud.hasSession())return;
+        LinearLayout panel=profilePanel(6);panel.setVisibility(View.GONE);
+        loadFamilyAdminPanel(panel);
+    }
+    private void loadFamilyAdminPanel(LinearLayout panel){
+        String account=prefs.getString("cloud:owner","");
+        new Thread(()->{
+            try{
+                JSONArray families=familyCloud.families();JSONObject family=families.optJSONObject(0);
+                if(family==null||!account.equals(family.optString("owner_id")))return;
+                String id=family.getString("id");
+                JSONArray members;JSONArray invites;boolean complete;
+                try{
+                    JSONObject roster=familyCloud.adminRoster(id);
+                    members=roster.getJSONArray("members");invites=roster.getJSONArray("invites");complete=true;
+                }catch(Exception unavailable){
+                    members=familyCloud.members(id);invites=new JSONArray();complete=false;
+                }
+                final JSONArray people=members,pending=invites;final boolean detailed=complete;
+                handler.post(()->{
+                    if(isFinishing()||isDestroyed()||!screen.equals("profile")||!panel.isAttachedToWindow()
+                        ||!familyCloud.hasSession()||!account.equals(prefs.getString("cloud:owner","")))return;
+                    panel.removeAllViews();panel.setVisibility(View.VISIBLE);
+                    profileHeading(panel,"Моя семья","family","Обновить ›",()->loadFamilyAdminPanel(panel));
+                    add(panel,homeText(family.optString("name")+" · Администратор",13,false),3);
+                    for(int i=0;i<people.length();i++){
+                        JSONObject member=people.optJSONObject(i);if(member==null)continue;
+                        String uid=member.optString("user_id");boolean self=account.equals(uid);
+                        String name=member.optString("display_name","");
+                        if(name.isEmpty()||"null".equals(name))name=self?profileName():"";
+                        if(name.isEmpty())name=member.optString("email","");
+                        if(name.isEmpty()||"null".equals(name))name=self?"Вы":"Участник "+(i+1);
+                        final String label=name;
+                        LinearLayout row=horizontal();row.setPadding(dp(6),dp(5),dp(6),dp(5));
+                        row.setBackground(shoppingSurface(0xfffffaf1,0xfff0e5d3,EDGE,13));
+                        addIcon(row,"family",OLIVE,25);
+                        LinearLayout words=column();words.setPadding(dp(8),0,dp(4),0);
+                        TextView title=homeText(label,15,true);add(words,title,0);
+                        TextView role=homeText(self?"Администратор · Вы":"Участник · Подключён",12,false);role.setTextColor(MUTED);add(words,role,2);
+                        row.addView(words,new LinearLayout.LayoutParams(0,-2,1));
+                        if(!self&&"member".equals(member.optString("role"))){
+                            TextView remove=homeText("×",25,true);remove.setGravity(Gravity.CENTER);remove.setTextColor(DARK_ROSE);
+                            row.addView(remove,new LinearLayout.LayoutParams(dp(42),dp(44)));
+                            click(remove,"Исключить "+label,()->new AlertDialog.Builder(this).setTitle("Исключить участника?")
+                                .setMessage(label+" потеряет доступ к общим семейным рецептам. Личный аккаунт и данные сохранятся.")
+                                .setNegativeButton("Отмена",null).setPositiveButton("Исключить",(d,w)->cloudTask(()->{familyCloud.remove(id,uid);return null;},x->loadFamilyAdminPanel(panel))).show());
+                        }
+                        add(panel,row,4);
+                    }
+                    if(detailed){
+                        add(panel,homeText("Ожидающие приглашения · "+pending.length(),14,true),7);
+                        for(int i=0;i<pending.length();i++){
+                            JSONObject invite=pending.optJSONObject(i);if(invite!=null)add(panel,homeText(invite.optString("email")+" · Ожидает принятия",12,false),4);
+                        }
+                    }else add(panel,homeText("Имена и ожидающие приглашения доступны после обновления сервера.",12,false),5);
+                    add(panel,shoppingButton("Пригласить родственника","family",true,()->cloudPrompt("Электронная почта родственника","Адрес его аккаунта",email->cloudTask(()->familyCloud.invite(id,email),token->{
+                        shareText("Приглашение в GNOME CHEF\\n\\nВойдите под своей почтой, откройте Семейный аккаунт → Вступить по приглашению и вставьте код:\\n"+token+"\\nДействует 48 часов.");
+                        loadFamilyAdminPanel(panel);
+                    }))),7);
+                });
+            }catch(Exception ignored){
+                handler.post(()->{if(panel.isAttachedToWindow())panel.setVisibility(View.GONE);});
+            }
+        }).start();
+    }
+
     private void showProfile() {
         List<JSONObject> favorites=new ArrayList<>(),personal=profilePersonal(),familyRecipes=profileFamily();
         JSONArray notes=localArray("journal");
@@ -3093,6 +3161,7 @@ public final class MainActivity extends Activity {
         View[] stats={profileStat("heart",favorites.size(),"Любимые\nрецепты",openFavorites),profileStat("journalCheck",notes.length(),"Заметки после\nготовки",()->profileNotes(notes)),profileStat("stopwatch",timerKeys().size(),"Сохранённые\nтаймеры",()->navigate("timers"))};
         for(int i=0;i<stats.length;i++){if(i>0){View rule=new View(this);rule.setBackgroundColor(0xffdbc9b1);counts.addView(rule,new LinearLayout.LayoutParams(dp(1),dp(43)));}counts.addView(stats[i],new LinearLayout.LayoutParams(0,-2,1));}
         add(banner,counts,3);
+        attachFamilyAdminPanel();
 
         LinearLayout saved=profilePanel(6);profileHeading(saved,"Мои рецепты","catalog","Все мои рецепты ›",()->profileRecipeList("Мои рецепты",profilePersonal(),this::newRecipe));
         LinearLayout personalRow=horizontal();personalRow.setGravity(Gravity.TOP);personalRow.setClipChildren(false);
