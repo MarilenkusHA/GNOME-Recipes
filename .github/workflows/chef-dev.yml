@@ -167,4 +167,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Фирменная акварельная композиция из трёх фоторамок в блоке выбранных рецептов. Фотографии подставляются автоматически; цветы и бант остаются поверх." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "План и покупки: розовый разделитель расположен по центру свободной области между шапкой и заголовком, с равными отступами. Остальной интерфейс сохранён." --latest=false

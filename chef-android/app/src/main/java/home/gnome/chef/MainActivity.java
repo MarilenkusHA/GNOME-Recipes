@@ -389,6 +389,22 @@ public final class MainActivity extends Activity {
         // Retain navigation and timer shortcuts without overlaying either illustration.
         boolean back=Arrays.asList("recipe","recipeSteps","cook","cookTimer","calculator","pantry","categories","timers").contains(screen);
         boolean bell=!screen.equals("timers");
+        // The plan and shopping share a single centered divider band with the bell.
+        // The original rose artwork is 1200x402; visible alpha is only 178px high.
+        // A 65dp band at the original 65dp image height leaves about 18dp above
+        // and below its painted ornament, without clipping or overlapping the title.
+        if(screen.equals("plan")||screen.equals("shopping")){
+            FrameLayout band=new FrameLayout(this);
+            if(art.ready()){
+                int width=Math.min(250,Math.max(120,Math.min(840,getResources().getConfiguration().screenWidthDp)-122));
+                ImageView flowers=art.view("decor/divider_rose",dp(width));
+                flowers.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                band.addView(flowers,new FrameLayout.LayoutParams(dp(width),dp(65),Gravity.CENTER));
+            }
+            if(bell)band.addView(iconButton("bell","Таймеры",OLIVE,()->navigate("timers")),new FrameLayout.LayoutParams(dp(44),dp(40),Gravity.TOP|Gravity.RIGHT));
+            body.addView(band,new LinearLayout.LayoutParams(-1,dp(65)));
+            return;
+        }
         LinearLayout actions=horizontal();
         if(back)actions.addView(iconButton("back","Назад",INK,this::onBackPressed),new LinearLayout.LayoutParams(dp(44),dp(40)));
         actions.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
@@ -1844,8 +1860,7 @@ public final class MainActivity extends Activity {
         @Override public int getOpacity(){return android.graphics.PixelFormat.TRANSLUCENT;}
     }
     private void showShopping() {
-        // Match the weekly plan's floral separator and centered heading.
-        catalogDivider(body,"decor/divider_rose",250,65,29,0);
+        // The shared header supplies the centered floral separator.
         LinearLayout caption=column();caption.setGravity(Gravity.CENTER_HORIZONTAL);
         LinearLayout heading=horizontal();heading.setGravity(Gravity.CENTER);
         addIcon(heading,"basket",DARK_ROSE,largeLayout()?32:25);
@@ -2200,7 +2215,6 @@ public final class MainActivity extends Activity {
         List<WeekDish> dishes=weekDishes(week);
         ArrayList<JSONObject> selected=new ArrayList<>();int pending=0;
         for(WeekDish d:dishes){if(findRecipe(d.entry.optInt("recipe"))!=null)selected.add(d.entry);if(d.date.isEmpty())pending++;}
-        catalogDivider(body,"decor/divider_rose",250,65,29,0);
         LinearLayout heading=horizontal();image(heading,"decor/olive",32,34);LinearLayout words=column();words.setGravity(Gravity.CENTER);
         TextView title=homeText("Меню недели",largeLayout()?26:23,true);title.setGravity(Gravity.CENTER);add(words,title,0);
         TextView dates=homeText(label.format(monday.getTime())+" — "+label.format(sunday.getTime()),13,false);dates.setTextColor(DARK_ROSE);dates.setGravity(Gravity.CENTER);add(words,dates,1);
