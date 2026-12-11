@@ -385,6 +385,10 @@ public final class MainActivity extends Activity {
         frame.addView(words,labels);return frame;
     }
 
+    private int headerDividerWidth(){
+        return Math.min(250,Math.max(120,Math.min(840,getResources().getConfiguration().screenWidthDp)-122));
+    }
+
     private void addHeaderControls(){
         // Retain navigation and timer shortcuts without overlaying either illustration.
         boolean back=Arrays.asList("recipe","recipeSteps","cook","cookTimer","calculator","pantry","categories","timers").contains(screen);
@@ -396,7 +400,7 @@ public final class MainActivity extends Activity {
         if(screen.equals("plan")||screen.equals("shopping")){
             FrameLayout band=new FrameLayout(this);
             if(art.ready()){
-                int width=Math.min(250,Math.max(120,Math.min(840,getResources().getConfiguration().screenWidthDp)-122));
+                int width=headerDividerWidth();
                 ImageView flowers=art.view("decor/divider_rose",dp(width));
                 flowers.setScaleType(ImageView.ScaleType.FIT_CENTER);
                 band.addView(flowers,new FrameLayout.LayoutParams(dp(width),dp(65),Gravity.CENTER));
@@ -1895,7 +1899,7 @@ public final class MainActivity extends Activity {
         add(body,caption,0);
         JSONArray list=localArray("shopping");
         LinearLayout actions=horizontal();
-        weight(actions,shoppingButton("Добавить рецепт →","catalog",true,()->chooseRecipe("Добавить ингредиенты",r->{addShopping(r);render();})));
+        weight(actions,shoppingButton("Добавить рецепт →","catalog",true,this::shoppingPicker));
         weight(actions,shoppingButton("Поделиться","share",false,()->shareShopping(list)));
         add(body,actions,4);
         Map<String,List<JSONObject>> categories=new LinkedHashMap<>();
@@ -1942,7 +1946,7 @@ public final class MainActivity extends Activity {
         checked.setTrackTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{OLIVE,0xffc7bca2}));
         checked.setOnCheckedChangeListener((v,value)->{showBought=value;renderAtSameScroll();});
         toggleRow.addView(checked,new LinearLayout.LayoutParams(0,-2,1));add(toggle,toggleRow,0);
-        catalogDivider(body,"decor/divider_rose",largeLayout()?245:208,50,23,7);
+        catalogDivider(body,"decor/divider_rose",headerDividerWidth(),65,65,0);
         boolean visible=false;
         for (Map.Entry<String,List<JSONObject>> entry:categories.entrySet()) {
             if (entry.getValue().isEmpty()) continue;
@@ -1964,7 +1968,7 @@ public final class MainActivity extends Activity {
                 ()->confirmShoppingRemoval("Очистить весь список покупок?","Будут удалены все продукты, включая добавленные вручную.",()->{
                     saveArray("shopping",new JSONArray());showBought=false;renderAtSameScroll();
                 })),6);
-        catalogDivider(body,"decor/divider_heart",largeLayout()?245:208,50,24,7);
+        catalogDivider(body,"decor/divider_heart",headerDividerWidth(),65,65,0);
     }
 
     private void confirmShoppingRemoval(String title,String message,Runnable confirmed){
@@ -2585,26 +2589,40 @@ public final class MainActivity extends Activity {
     private void appendPlanChip(LinearLayout row,View v){
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(29));lp.rightMargin=dp(4);row.addView(v,lp);
     }
-    private void weekPicker(String week,String date){recipePickerSheet(week,date,false);}
-    private void calculatorPicker(){recipePickerSheet("","",true);}
-    private void recipePickerSheet(String week,String date,boolean calculator){
+    private void weekPicker(String week,String date){recipePickerSheet(week,date,false,false);}
+    private void calculatorPicker(){recipePickerSheet("","",true,false);}
+    private void shoppingPicker(){recipePickerSheet("","",false,true);}
+    private View pickerChip(String label,String icon,boolean selected,boolean shopping,Runnable action){
+        if(!shopping)return planChip(label,icon,selected,action);
+        LinearLayout chip=horizontal();chip.setGravity(Gravity.CENTER);
+        chip.setPadding(dp(7),dp(3),dp(7),dp(3));
+        chip.setBackground(cookingRelief(selected?DARK_ROSE:Color.TRANSPARENT,selected?DARK_ROSE:EDGE));
+        if(!icon.isEmpty())addIcon(chip,icon,selected?Color.WHITE:DARK_ROSE,14);
+        TextView text=homeText(label,11,false);text.setTextColor(selected?Color.WHITE:INK);
+        text.setPadding(dp(icon.isEmpty()?0:4),0,0,0);text.setGravity(Gravity.CENTER);text.setSingleLine(true);
+        chip.addView(text,new LinearLayout.LayoutParams(-2,-2));click(chip,label,action);return chip;
+    }
+    private void recipePickerSheet(String week,String date,boolean calculator,boolean shopping){
+        final int accent=shopping?DARK_ROSE:OLIVE;
+        final int selectedFill=shopping?BLUSH:SAGE;
         final LinkedHashSet<Integer> chosen=new LinkedHashSet<>();
         final int[] quick={0},order={0};final String[] category={""};
         LinearLayout content=column();content.setPadding(dp(9),dp(7),dp(9),dp(9));Dialog[] dialog=new Dialog[1];
-        weekDialogTitle(content,calculator?"Выберите рецепт":"Что будем готовить?",calculator?"Для кулинарного калькулятора":date.isEmpty()?"Выберите блюда на неделю":planDayLabel(date),()->dialog[0].dismiss());
-        LinearLayout searchRow=horizontal();searchRow.setBackground(bg(PAPER,EDGE));searchRow.setPadding(dp(8),0,dp(8),0);addIcon(searchRow,"search",MUTED,19);
+        weekDialogTitle(content,calculator?"Выберите рецепт":shopping?"Добавить рецепты":"Что будем готовить?",calculator?"Для кулинарного калькулятора":shopping?"Выберите блюда для списка покупок":date.isEmpty()?"Выберите блюда на неделю":planDayLabel(date),()->dialog[0].dismiss());
+        LinearLayout searchRow=horizontal();searchRow.setBackground(bg(PAPER,shopping?DARK_ROSE:EDGE));searchRow.setPadding(dp(8),0,dp(8),0);addIcon(searchRow,"search",MUTED,19);
         EditText search=new EditText(this);search.setSingleLine(true);search.setTextSize(13);search.setTextColor(INK);search.setBackgroundColor(Color.TRANSPARENT);search.setHint("Блюдо или ингредиент…");searchRow.addView(search,new LinearLayout.LayoutParams(0,dp(42),1));add(content,searchRow,5);
         LinearLayout filters=horizontal();add(content,filters,5);
         TextView count=homeText("",12,false);count.setTextColor(MUTED);add(content,count,4);
         ArrayList<JSONObject> visible=new ArrayList<>();
         ListView list=new ListView(this);list.setDivider(null);list.setCacheColorHint(Color.TRANSPARENT);list.setClipToPadding(false);list.setPadding(0,dp(2),0,dp(2));
         content.addView(list,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout footer=column();footer.setPadding(dp(7),dp(6),dp(7),dp(7));footer.setBackground(cookingRelief(SAGE,OLIVE));
+        LinearLayout footer=column();footer.setPadding(dp(7),dp(6),dp(7),dp(7));footer.setBackground(shopping?shoppingSurface(0xfffff6ef,0xffefd7ce,DARK_ROSE,16):cookingRelief(SAGE,OLIVE));
         LinearLayout summary=horizontal();TextView selected=homeText("Выбрано блюд: 0",15,true);summary.addView(selected,new LinearLayout.LayoutParams(0,-2,1));
         LinearLayout thumbs=horizontal();summary.addView(thumbs);add(footer,summary,0);
-        View save=weekAction(calculator?"Открыть калькулятор":date.isEmpty()?"Добавить в меню":"Добавить на день","check",DARK_ROSE,()->{
+        View save=weekAction(calculator?"Открыть калькулятор":shopping?"Добавить в покупки":date.isEmpty()?"Добавить в меню":"Добавить на день","check",DARK_ROSE,()->{
             if(chosen.isEmpty())return;
             if(calculator){recipeId=chosen.iterator().next();dialog[0].dismiss();navigate("calculator");return;}
+            if(shopping){for(int id:chosen){JSONObject recipe=findRecipe(id);if(recipe!=null)addShopping(recipe);}dialog[0].dismiss();renderAtSameScroll();return;}
             for(int id:chosen){JSONObject recipe=findRecipe(id);if(recipe==null)continue;JSONObject entry=planEntry(UUID.randomUUID().toString(),recipe,-1,-1,planPortions(recipe));weekStore(week,date,null,entry);}
             if(!date.isEmpty())planByDay=true;dialog[0].dismiss();renderAtSameScroll();
         });add(footer,save,5);add(content,footer,4);
@@ -2616,12 +2634,12 @@ public final class MainActivity extends Activity {
             @Override public View getView(int position,View convert,android.view.ViewGroup parent){
                 JSONObject recipe=visible.get(position);int id=recipe.optInt("id");boolean active=chosen.contains(id);
                 LinearLayout holder=convert instanceof LinearLayout?(LinearLayout)convert:column();holder.removeAllViews();holder.setPadding(dp(1),dp(1),dp(1),dp(3));
-                LinearLayout row=horizontal();row.setPadding(dp(4),dp(3),dp(5),dp(3));GradientDrawable bg=cookingRelief(active?SAGE:Color.TRANSPARENT,active?OLIVE:EDGE);bg.setCornerRadius(dp(15));row.setBackground(bg);
+                LinearLayout row=horizontal();row.setPadding(dp(4),dp(3),dp(5),dp(3));GradientDrawable bg=shopping&&active?shoppingSurface(0xffffeee7,selectedFill,accent,15):cookingRelief(active?selectedFill:Color.TRANSPARENT,active?accent:EDGE);bg.setCornerRadius(dp(15));row.setBackground(bg);
                 row.addView(photo(recipe,60),new LinearLayout.LayoutParams(dp(largeLayout()?115:78),dp(largeLayout()?57:54)));
                 LinearLayout info=column();info.setPadding(dp(6),0,dp(4),0);TextView title=homeText(shortTitle(recipe),largeLayout()?16:14,true);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);add(info,title,0);
                 TextView meta=homeText(recipe.optString("category")+" · "+knownRecipeTime(recipe),11,false);meta.setTextColor(MUTED);meta.setMaxLines(2);add(info,meta,2);row.addView(info,new LinearLayout.LayoutParams(0,-2,1));
                 FrameLayout tap=new FrameLayout(MainActivity.this);TextView mark=homeText(active?"✓":"",18,true);mark.setGravity(Gravity.CENTER);mark.setTextColor(Color.WHITE);
-                GradientDrawable outline=new GradientDrawable();outline.setShape(GradientDrawable.OVAL);outline.setColor(active?OLIVE:Color.TRANSPARENT);outline.setStroke(dp(1.5f),OLIVE);mark.setBackground(outline);
+                GradientDrawable outline=new GradientDrawable();outline.setShape(GradientDrawable.OVAL);outline.setColor(active?accent:Color.TRANSPARENT);outline.setStroke(dp(1.5f),accent);mark.setBackground(outline);
                 tap.addView(mark,new FrameLayout.LayoutParams(dp(25),dp(25),Gravity.CENTER));row.addView(tap,new LinearLayout.LayoutParams(dp(42),dp(44)));
                 Runnable toggle=()->{if(calculator){boolean was=chosen.contains(id);chosen.clear();if(!was)chosen.add(id);}else if(!chosen.add(id))chosen.remove(id);update.run();notifyDataSetChanged();};
                 click(row,(active?"Убрать ":"Выбрать ")+recipe.optString("title"),toggle);click(tap,active?"Снять выбор":"Выбрать",toggle);add(holder,row,0);return holder;
@@ -2647,9 +2665,9 @@ public final class MainActivity extends Activity {
         };
         Runnable[] repaint=new Runnable[1];repaint[0]=()->{
             filters.removeAllViews();
-            View all=planChip("Все","",quick[0]==0&&category[0].isEmpty(),()->{quick[0]=0;category[0]="";repaint[0].run();populate.run();});
-            View fav=planChip("Избранное","heart",quick[0]==1,()->{quick[0]=quick[0]==1?0:1;repaint[0].run();populate.run();});
-            String catLabel=category[0].isEmpty()?"Категории":category[0];View cat=planChip(catLabel+" ⌄","",!category[0].isEmpty(),()->{
+            View all=pickerChip("Все","",quick[0]==0&&category[0].isEmpty(),shopping,()->{quick[0]=0;category[0]="";repaint[0].run();populate.run();});
+            View fav=pickerChip("Избранное","heart",quick[0]==1,shopping,()->{quick[0]=quick[0]==1?0:1;repaint[0].run();populate.run();});
+            String catLabel=category[0].isEmpty()?"Категории":category[0];View cat=pickerChip(catLabel+" ⌄","",!category[0].isEmpty(),shopping,()->{
                 String[] names=new String[CATEGORY_TILES.length+1];names[0]="Все категории";for(int i=0;i<CATEGORY_TILES.length;i++)names[i+1]=CATEGORY_TILES[i][0];
                 new AlertDialog.Builder(this).setTitle("Категории").setItems(names,(x,pos)->{category[0]=pos==0?"":(CATEGORY_TILES[pos-1].length==3?CATEGORY_TILES[pos-1][2]:CATEGORY_TILES[pos-1][0]);repaint[0].run();populate.run();}).setNegativeButton("Закрыть",null).show();
             });
@@ -2657,10 +2675,10 @@ public final class MainActivity extends Activity {
                 LinearLayout chip=(LinearLayout)v;chip.setPadding(dp(3),dp(2),dp(3),dp(2));TextView t=(TextView)chip.getChildAt(chip.getChildCount()-1);t.setMaxLines(1);t.setEllipsize(TextUtils.TruncateAt.END);t.setLayoutParams(new LinearLayout.LayoutParams(0,dp(25),1));
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(38),1);lp.rightMargin=dp(3);filters.addView(v,lp);
             }
-            View more=iconButton("filters","Фильтры и сортировка",OLIVE,()->{
+            View more=iconButton("filters","Фильтры и сортировка",accent,()->{
                 String[] names={"Все рецепты","Недавно приготовленные","До 30 минут","Из продуктов дома","По популярности","По алфавиту","По времени","Сначала новые"};
                 new AlertDialog.Builder(this).setTitle("Фильтры и сортировка").setItems(names,(x,pos)->{if(pos<4)quick[0]=pos==0?0:pos+1;else order[0]=pos-4;repaint[0].run();populate.run();}).setNegativeButton("Закрыть",null).show();
-            });more.setBackground(bg(quick[0]>1?SAGE:PAPER,EDGE));filters.addView(more,new LinearLayout.LayoutParams(dp(42),dp(38)));
+            });more.setBackground(bg(quick[0]>1?selectedFill:PAPER,shopping?DARK_ROSE:EDGE));filters.addView(more,new LinearLayout.LayoutParams(dp(42),dp(38)));
         };repaint[0].run();populate.run();update.run();
         search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){populate.run();}public void afterTextChanged(Editable e){}});
         content.setFocusableInTouchMode(true);content.requestFocus();dialog[0]=weekDialog(content,true);
