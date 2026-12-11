@@ -134,6 +134,7 @@ public final class MainActivity extends Activity {
         super.onResume();
         if(recipes!=null)refreshBook();
         ChefPush.configure(this);
+        ChefAnalytics.refresh(this);
         handler.removeCallbacks(tick);handler.post(tick);
         handler.removeCallbacks(refreshHomeDate);handler.post(refreshHomeDate);
     }
@@ -3229,6 +3230,7 @@ public final class MainActivity extends Activity {
         add(settings,profileSetting("family","Семейный аккаунт",familyCloud.hasSession()?prefs.getString("cloud:email","Подключён"):"Вход, регистрация и семейная книга","",this::accountMenu),5);
         add(settings,profileSwitchSetting("bell","Новые рецепты",ChefPush.available(this)?"Push о новых блюдах":"Push пока не подключён",prefs.getBoolean("push:recipes",true),ChefPush.available(this),enabled->{prefs.edit().putBoolean("push:recipes",enabled).apply();ChefPush.configure(this);}),5);
         add(settings,profileSetting("download","Обновления приложения","Проверить новую версию","",()->ChefUpdates.check(this,true)),5);
+        add(settings,profileSwitchSetting("filters","Статистика использования","Добровольный учёт установки и версии",ChefAnalytics.enabled(this),true,enabled->{if(!enabled){ChefAnalytics.setEnabled(this,false);return;}new AlertDialog.Builder(this).setTitle("Статистика использования").setMessage("При согласии GNOME CHEF отправляет случайный идентификатор установки, платформу и версию приложения. Сервер фиксирует первый и последний запуск. Имя, почта, геолокация и аппаратные идентификаторы не передаются. При отключении запись удаляется при ближайшем доступе к сети.").setPositiveButton("Разрешить",(d,i)->ChefAnalytics.setEnabled(this,true)).setNegativeButton("Отмена",(d,i)->renderAtSameScroll()).setOnCancelListener(d->renderAtSameScroll()).show();}),5);
         LinearLayout accessibility=profilePanel(6);profileHeading(accessibility,"Специальные возможности","filters",null,null);
         add(accessibility,profileSwitchSetting("filters","Масштабирование жестом","Увеличение страницы двумя пальцами",prefs.getBoolean("profile:gestureZoom",false),true,enabled->{prefs.edit().putBoolean("profile:gestureZoom",enabled).apply();if(pageZoom!=null)pageZoom.setZoomEnabled(enabled);}),3);
         catalogDivider(body,"decor/divider_heart",largeLayout()?368:312,75,36,7);

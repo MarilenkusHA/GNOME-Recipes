@@ -172,4 +172,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Специальные возможности: масштабирование страницы двумя пальцами, без изменения размера шрифтов и исходной вёрстки. Настройка сохраняется на устройстве." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Добровольная статистика установок: отдельное согласие, случайный идентификатор, версия приложения и платформа. Без изменений дизайна рецептов и жестов масштабирования." --latest=false
