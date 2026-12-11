@@ -3046,8 +3046,15 @@ public final class MainActivity extends Activity {
         add(form,homeText(first?"Как к вам обращаться?":"Введите новое имя",16,true),0);
         EditText input=new EditText(this);input.setSingleLine(true);input.setHint("Ваше имя");input.setText(profileName());input.setTextColor(INK);input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});add(form,input,7);
         add(form,homeText("Имя хранится на этом устройстве. Ваши заметки, рецепты и покупки сохранятся.",12,false),4);
+        CheckBox analyticsConsent=new CheckBox(this);
+        if(first){
+            analyticsConsent.setText("Разрешаю добровольную статистику использования");
+            analyticsConsent.setTextColor(INK);analyticsConsent.setChecked(false);
+            analyticsConsent.setPadding(0,dp(6),0,dp(6));add(form,analyticsConsent,6);
+            add(form,homeText("Передаются только случайный идентификатор установки, платформа и версия. Сервер фиксирует даты запуска. Имя не передаётся. Отказ не ограничивает приложение; настройку можно изменить в профиле.",12,false),2);
+        }
         AlertDialog d=new AlertDialog.Builder(this).setTitle(first?"Добро пожаловать в GNOME CHEF":"Мой профиль").setView(form).setPositiveButton("Сохранить",null).setNegativeButton(first?"Позже":"Отмена",(x,w)->{if(first)prefs.edit().putBoolean("profile:nameConfigured",true).apply();}).create();
-        d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{String value=input.getText().toString().trim();if(value.isEmpty()){input.setError("Введите имя");return;}prefs.edit().putString("profile:name",value).putBoolean("profile:nameConfigured",true).apply();d.dismiss();renderAtSameScroll();}));d.show();
+        d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{String value=input.getText().toString().trim();if(value.isEmpty()){input.setError("Введите имя");return;}prefs.edit().putString("profile:name",value).putBoolean("profile:nameConfigured",true).apply();if(first&&analyticsConsent.isChecked())ChefAnalytics.setEnabled(this,true);d.dismiss();renderAtSameScroll();}));d.show();
     }
     // No cached role grants access: the panel is revealed only after a fresh server check.
     private void attachFamilyAdminPanel(){
