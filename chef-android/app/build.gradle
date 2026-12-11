@@ -6,8 +6,8 @@ android {
         applicationId 'home.gnome.chef'
         minSdk 24
         targetSdk 35
-        versionCode 58
-        versionName '0.1.57'
+        versionCode 59
+        versionName '0.1.58'
         manifestPlaceholders = [chefLabel: 'GNOME CHEF']
     }
     signingConfigs {
@@ -127,3 +127,12 @@ def prepareRecipeIngredientArt = tasks.register('prepareRecipeIngredientArt', Sy
 }
 android.sourceSets.main.assets.srcDir(generatedIngredientArt)
 tasks.named('preBuild').configure { dependsOn prepareRecipeIngredientArt }
+
+// Shared product artwork is owned by the canonical recipe library.
+def generatedProductArt = layout.buildDirectory.dir('generated/chefProductArt/assets')
+def prepareProductArt = tasks.register('prepareProductArt', Sync) {
+    into generatedProductArt
+    from(rootProject.file('../recipes/product-icons')) { into 'art/product_icons'; include '*.webp' }
+}
+android.sourceSets.main.assets.srcDir(generatedProductArt)
+tasks.named('preBuild').configure { dependsOn prepareProductArt }

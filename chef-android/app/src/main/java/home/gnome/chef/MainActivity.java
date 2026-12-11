@@ -1466,7 +1466,7 @@ public final class MainActivity extends Activity {
                 if (ingredient==null) continue;
                 String art=Art.ingredient(ingredient.optString("name"));
                 if (category.equals("Мясные блюда") && Arrays.asList("ingredients/beef","ingredients/pork","ingredients/chicken").contains(art)) return true;
-                if (category.equals("Рыба и морепродукты") && Arrays.asList("ingredients/fish","ingredients/shrimp").contains(art)) return true;
+                if (category.equals("Рыба и морепродукты") && Arrays.asList("ingredients/fish","ingredients/shrimp","product_icons/crab_sticks","product_icons/roe").contains(art)) return true;
             }
         }
         return false;
@@ -1995,9 +1995,9 @@ public final class MainActivity extends Activity {
     private String shoppingCategory(String name) {
         String ingredient=Art.ingredient(name);
         if (Arrays.asList("ingredients/tomato","ingredients/potato","ingredients/carrot","ingredients/onion","ingredients/garlic","ingredients/greens","ingredients/mushrooms").contains(ingredient))return "Овощи";
-        if (Arrays.asList("ingredients/beef","ingredients/pork","ingredients/chicken","ingredients/fish","ingredients/shrimp").contains(ingredient))return "Мясо и рыба";
+        if (Arrays.asList("ingredients/beef","ingredients/pork","ingredients/chicken","ingredients/fish","ingredients/shrimp","product_icons/crab_sticks","product_icons/roe").contains(ingredient))return "Мясо и рыба";
         if (Arrays.asList("ingredients/milk","ingredients/cream","ingredients/cheese","ingredients/cottage_cheese","ingredients/butter","ingredients/sour_cream").contains(ingredient))return "Молочное";
-        if (Arrays.asList("ingredients/rice","ingredients/flour","ingredients/yeast","ingredients/sugar","ingredients/salt","ingredients/dry_pasta","ingredients/honey","ingredients/vegetable_oil","ingredients/spices","ingredients/teriyaki","ingredients/soy_sauce").contains(ingredient))return "Бакалея";
+        if (Arrays.asList("ingredients/rice","ingredients/flour","ingredients/yeast","ingredients/sugar","ingredients/salt","ingredients/dry_pasta","ingredients/honey","ingredients/vegetable_oil","ingredients/spices","ingredients/teriyaki","ingredients/soy_sauce","product_icons/mayonnaise","product_icons/nori").contains(ingredient))return "Бакалея";
         return "Другое";
     }
 

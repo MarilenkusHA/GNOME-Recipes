@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch canonical recipe data and artwork
         run: |
-          git fetch --depth=1 origin ee28c3150ca46f595f7916e41bf0aee051cb761b
+          git fetch --depth=1 origin b03d963e0ded6b8e675d6cf419588fcb02f8a24e
           git show FETCH_HEAD:data.json > data.json
           test "$(git hash-object data.json)" = "$(jq -er .sourceBlob chef-android/app/src/main/assets/recipes.json)"
           if git cat-file -e FETCH_HEAD:recipes/images 2>/dev/null; then
@@ -24,6 +24,10 @@ jobs:
           if git cat-file -e FETCH_HEAD:recipes/ingredients 2>/dev/null; then
             git archive FETCH_HEAD recipes/ingredients | tar -x
           fi
+          if git cat-file -e FETCH_HEAD:recipes/product-icons 2>/dev/null; then
+            git archive FETCH_HEAD recipes/product-icons | tar -x
+          fi
+          for icon in mayonnaise roe crab_sticks nori; do test -s "recipes/product-icons/$icon.webp"; done
           if git cat-file -e FETCH_HEAD:recipes/photos 2>/dev/null; then
             git archive FETCH_HEAD recipes/photos | tar -x
           fi
@@ -104,4 +108,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Рецепт № 011: ролл-торт в аэрогриле, пять исходных иллюстраций, натюрморт и изображение блюда. Альтернативные начинки — одна позиция покупок." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Рецепт № 011: пять HD-иллюстраций и четыре общие иконки продуктов; рецептура и таймеры без изменений." --latest=false

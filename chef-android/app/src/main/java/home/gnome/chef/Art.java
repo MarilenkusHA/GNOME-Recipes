@@ -78,6 +78,10 @@ final class Art {
     static String recipe(org.json.JSONObject r){return "photos/"+r.optInt("id");}
     static String ingredient(String value){
         String t=value.toLowerCase(java.util.Locale.ROOT).replace('ё','е');
+        String[][] additions={
+            {"mayonnaise","майонез"},{"roe","икр"},{"crab_sticks","крабов"},{"nori","нори"}
+        };
+        for(String[] r:additions)for(int i=1;i<r.length;i++)if(t.contains(r[i]))return "product_icons/"+r[0];
         String[][] rules={
             {"soy_sauce","соев"},{"teriyaki","терияки"},{"tomato_paste","томатная паст"},{"sour_cream","сметан"},{"cottage_cheese","творог","рикотт"},{"cheese","сыр","пармезан"},{"butter","сливочное масло"},{"vegetable_oil","растительное масло"},{"cream","сливки"},{"milk","молок"},{"yeast","дрожж"},{"flour","мук"},{"sugar","сахар"},{"salt","соль"},{"eggs","яйц","яйко"},{"garlic","чеснок"},{"onion","лук"},{"potato","картоф"},{"tomato","помидор","томат"},{"carrot","морков"},{"greens","зелень","петруш","укроп","базилик"},{"mushrooms","гриб"},{"pork","свинин","свиные","карбонат"},{"beef","говядин"},{"chicken","курин","грудк"},{"fish","рыб","лосос"},{"shrimp","кревет"},{"rice","рис"},{"water","вода"},{"dry_pasta","паста","макарон","лапша"},{"honey","мед"},{"mustard","горчиц"},{"prunes","чернослив"},{"walnuts","орех"},{"lemon","лимон"},{"spices","перец","паприк","кориц","ванилин","разрыхлитель","специ"}
         };
