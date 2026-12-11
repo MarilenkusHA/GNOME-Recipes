@@ -22,10 +22,11 @@ final class ChefUpdates {
         if(!manual)autoChecked=true;
         busy=true;
         new Thread(()->{
-            int best=0; String tag="", title="", digest="", error=null; long size=0;
+            int best=0; String tag="", title="", digest="", notes="", currentVersion="", error=null; long size=0;
             HttpURLConnection c=null;
             try {
-                int installed=a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionCode;
+                PackageInfo installedInfo=a.getPackageManager().getPackageInfo(a.getPackageName(),0);
+                int installed=installedInfo.versionCode;currentVersion=installedInfo.versionName;
                 c=(HttpURLConnection)new URL(API).openConnection();
                 c.setConnectTimeout(8000); c.setReadTimeout(10000);
                 c.setRequestProperty("Accept","application/vnd.github+json");
@@ -48,25 +49,35 @@ final class ChefUpdates {
                         JSONObject asset=assets.getJSONObject(j);
                         if(asset.optString("name").equals("GNOME-CHEF.apk")&&asset.optString("browser_download_url").equals(BASE+t+"/GNOME-CHEF.apk")){
                             if(!"uploaded".equals(asset.optString("state")))continue;
-                            best=code;tag=t;title=r.optString("name","GNOME CHEF");digest=asset.optString("digest","");size=asset.optLong("size",0);break;
+                            best=code;tag=t;title=r.optString("name","GNOME CHEF");notes=r.optString("body","");digest=asset.optString("digest","");size=asset.optLong("size",0);break;
                         }
                     }
                 }
             }catch(Exception e){error="Не удалось проверить обновления. Попробуйте позже.";}
             finally{if(c!=null)c.disconnect();}
-            final String resultTag=tag, resultTitle=title, resultError=error, resultDigest=digest; final long resultSize=size; final int resultCode=best;
+            final String resultTag=tag, resultTitle=title, resultError=error, resultDigest=digest, resultNotes=notes, installedVersion=currentVersion; final long resultSize=size; final int resultCode=best;
             a.runOnUiThread(()->{
                 busy=false;if(a.isFinishing()||a.isDestroyed())return;
                 if(resultError!=null){if(manual)new AlertDialog.Builder(a).setMessage(resultError).setPositiveButton("OK",null).show();return;}
                 if(resultTag.isEmpty()){if(manual)new AlertDialog.Builder(a).setTitle("Обновления").setMessage("Новых версий нет.").setPositiveButton("OK",null).show();return;}
                 new AlertDialog.Builder(a).setTitle("Доступно обновление")
-                    .setMessage(resultTitle+"\nОбновление будет скачано в приложении. Android попросит подтвердить установку.")
+                    .setMessage(resultTitle+"\nУстановленная версия: "+installedVersion+"\n\nЧто нового\n"+formatNotes(resultNotes)+"\n\nОбновление будет скачано в приложении. Android попросит подтвердить установку.")
                     .setNegativeButton("Позже",null)
                     .setPositiveButton("Скачать и установить",(d,w)->download(a,resultTag,resultCode,resultSize,resultDigest)).show();
             });
         },"chef-update-check").start();
     }
 
+    private static String formatNotes(String raw){
+        if(raw==null||raw.trim().isEmpty()||"null".equals(raw.trim()))return "Описание изменений не опубликовано.";
+        StringBuilder out=new StringBuilder();
+        for(String line:raw.replace("\r\n","\n").replace('\r','\n').split("\n",-1)){
+            String clean=line.replaceFirst("^\\s*#{1,6}\\s+","").replaceFirst("^\\s*[-*+]\\s+","• ").replace("**","").replace("__","");
+            if(out.length()>0)out.append('\n');
+            out.append(clean);
+        }
+        return out.toString().trim();
+    }
     private static void notice(Activity a,String message){
         if(!a.isFinishing()&&!a.isDestroyed())new AlertDialog.Builder(a).setTitle("GNOME CHEF").setMessage(message).setPositiveButton("Хорошо",null).show();
     }
