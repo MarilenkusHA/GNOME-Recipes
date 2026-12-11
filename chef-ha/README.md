@@ -1,0 +1,2 @@
+# GNOME CHEF HA — work in progress
+Android reference: 2133d15b54edf95285f3d63d0c58e60d3130fb1c (0.1.80). Only HA preview files are modified. Original asset ZIP and shopping frame are copied by Git blob identity. No Android changes, no live HA cutover. Current milestone: home shell and original palette, existing web features reused as provisional implementations; catalog, cooking, shopping, weekly plan, profile and remote navigation still require parity work and visual verification. Preview installer creates a separate directory. Do not deploy as replacement until approved.
