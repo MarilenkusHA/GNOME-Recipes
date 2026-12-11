@@ -43,3 +43,7 @@ dialog::backdrop{background:#020713c9}
 button.primary{color:#fffdf2}
 .photo-open,.recipe-caption,.text-link,.timer-shortcut,.profile-name-button{background:transparent}
 ::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#58658080;border-radius:10px}
+
+/* Match parent iframe color scheme to avoid UA opaque canvas. */
+html,html.dark,body,.dark body{color-scheme:normal!important;background:transparent!important;background-image:none!important}
+.daily-recipe{aspect-ratio:auto;min-height:180px;height:clamp(180px,34vh,250px)}
