@@ -26,15 +26,15 @@ final class Art {
         if(!ready)return view;
         String asset="art/"+path+(path.startsWith("photos/")?".img":".webp");
         int target=Math.max(64,size*2);
-        String key=path+":"+target;
+        String key=RecipeSync.version()+":"+path+":"+target;
         Bitmap image=cache.get(key);
         if(image==null){
             try{
                 BitmapFactory.Options opts=new BitmapFactory.Options();opts.inJustDecodeBounds=true;
-                try(InputStream in=context.getAssets().open(asset)){BitmapFactory.decodeStream(in,null,opts);}
+                try(InputStream in=RecipeSync.open(context,asset)){BitmapFactory.decodeStream(in,null,opts);}
                 opts.inJustDecodeBounds=false;opts.inSampleSize=1;
                 while(Math.max(opts.outWidth,opts.outHeight)/(opts.inSampleSize*2)>=target)opts.inSampleSize*=2;
-                try(InputStream in=context.getAssets().open(asset)){image=BitmapFactory.decodeStream(in,null,opts);}
+                try(InputStream in=RecipeSync.open(context,asset)){image=BitmapFactory.decodeStream(in,null,opts);}
                 if(image!=null)cache.put(key,image);
             }catch(java.io.IOException ignored){}
         }
@@ -68,7 +68,7 @@ final class Art {
     }
 
     boolean exists(String path) {
-        try (InputStream ignored=context.getAssets().open("art/"+path+".webp")) {
+        try (InputStream ignored=RecipeSync.open(context,"art/"+path+".webp")) {
             return true;
         } catch (java.io.IOException ignored) {
             return false;
@@ -77,6 +77,7 @@ final class Art {
 
     static String recipe(org.json.JSONObject r){return "photos/"+r.optInt("id");}
     static String ingredient(String value){
+        String dynamic=RecipeSync.productIcon(value);if(dynamic!=null)return dynamic;
         String t=value.toLowerCase(java.util.Locale.ROOT).replace('ё','е');
         String[][] additions={
             {"mayonnaise","майонез"},{"roe","икр"},{"crab_sticks","крабов"},{"nori","нори"}

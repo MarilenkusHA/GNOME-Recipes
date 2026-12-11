@@ -108,4 +108,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Рецепт № 011: пять HD-иллюстраций и четыре общие иконки продуктов; рецептура и таймеры без изменений." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Автоматическая синхронизация книги при открытии; локальный кэш и загрузка изменённых изображений." --latest=false

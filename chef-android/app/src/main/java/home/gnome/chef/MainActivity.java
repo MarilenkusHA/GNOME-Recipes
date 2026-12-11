@@ -19,6 +19,18 @@ public final class MainActivity extends Activity {
         EDGE=0xffe6d5c0, SAGE=0xffe8e8ce, BLUSH=0xfff1d9d1,
         SAND=0xfff3e5d3, MUTED=0xff705044, DARK_ROSE=0xff874638;
     private JSONArray recipes;
+    private String appliedBookVersion="";
+    private void applySyncedBook() throws JSONException {
+        JSONArray next=RecipeSync.book();JSONArray local=localArray("personalRecipes");
+        for(int i=0;i<local.length();i++)next.put(local.getJSONObject(i));
+        recipes=next;appliedBookVersion=RecipeSync.version();
+    }
+    private void refreshBook(){
+        RecipeSync.refresh(this,()->{
+            if(isFinishing()||isDestroyed()||recipes==null)return;
+            if(!appliedBookVersion.equals(RecipeSync.version())&&!screen.equals("cook")&&!screen.equals("cookTimer"))renderAtSameScroll();
+        });
+    }
     private Art art;
     private ChefTimers timers;
     private boolean showBought, collapseTimers, substitutionTab, fastFilter;
@@ -87,12 +99,9 @@ public final class MainActivity extends Activity {
             prefs.edit().putBoolean("notificationPrompted",true).apply();
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},42);
         }
-        try(java.io.InputStream stream=getAssets().open("recipes.json")){
-            java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
-            byte[] buf=new byte[8192]; int n; while((n=stream.read(buf))!=-1)out.write(buf,0,n);
-            recipes=new JSONObject(new String(out.toByteArray(),StandardCharsets.UTF_8)).getJSONArray("recipes");
-            JSONArray local=localArray("personalRecipes");
-            for (int i=0;i<local.length();i++) recipes.put(local.getJSONObject(i));
+        try{
+            RecipeSync.start(this);
+            applySyncedBook();
         }catch(Exception e){
             TextView error=new TextView(this); error.setText("Не удалось открыть встроенную книгу: "+e.getMessage());setContentView(error);return;
         }
@@ -105,6 +114,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onResume(){
         super.onResume();
+        if(recipes!=null)refreshBook();
         handler.removeCallbacks(tick);handler.post(tick);
         handler.removeCallbacks(refreshHomeDate);handler.post(refreshHomeDate);
     }
@@ -192,6 +202,9 @@ public final class MainActivity extends Activity {
     }
 
     private void render() {
+        if(!screen.equals("cook")&&!screen.equals("cookTimer")&&!appliedBookVersion.equals(RecipeSync.version())){
+            try{applySyncedBook();art=new Art(this);}catch(JSONException ignored){}
+        }
         clocks.clear();
         focusedTimer=null;
         cookingFooter=null;
