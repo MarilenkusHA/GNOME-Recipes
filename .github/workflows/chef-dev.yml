@@ -44,6 +44,11 @@ jobs:
           mkdir -p /tmp/chef-quantity
           javac -encoding UTF-8 -d /tmp/chef-quantity chef-android/app/src/main/java/home/gnome/chef/Quantity.java chef-android/tests/QuantityTest.java
           java -cp /tmp/chef-quantity home.gnome.chef.QuantityTest
+      - name: Test exclusive cooking methods
+        run: |
+          mkdir -p /tmp/chef-route
+          javac -encoding UTF-8 -d /tmp/chef-route chef-android/app/src/main/java/home/gnome/chef/CookingRoute.java chef-android/tests/CookingRouteTest.java
+          java -cp /tmp/chef-route home.gnome.chef.CookingRouteTest
       - name: Test weekly plan duration and schedule
         run: |
           mkdir -p /tmp/chef-plan
@@ -129,4 +134,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Контрастные зелёные переключатели настроек, серое выключенное состояние и явный статус push. Автосинхронизация и Firebase сохранены." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Интерактивное приготовление: обязательный выбор одного способа, общие этапы сохранены, дублирующий список шагов убран, навигация закреплена внизу." --latest=false

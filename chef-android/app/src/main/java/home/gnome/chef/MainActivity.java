@@ -149,7 +149,7 @@ public final class MainActivity extends Activity {
         if(key==null||!prefs.contains("timer:end:"+key))return false;
         intent.removeExtra("timerKey");timerKey=key;
         int id=prefs.getInt("timer:recipe:"+key,-1);
-        if(id>0&&findRecipe(id)!=null){recipeId=id;focusStep=stepOf(key);screen="cookTimer";}else screen="timers";
+        if(id>0&&findRecipe(id)!=null&&canOpenCookingTimer(findRecipe(id),stepOf(key))){recipeId=id;focusStep=stepOf(key);screen="cookTimer";}else screen="timers";
         return true;
     }
     @Override public void onBackPressed(){if(screen.equals("cookTimer")){returnToCooking();return;}if(!screen.equals("home")){screen=(screen.equals("cook")||screen.equals("calculator")||screen.equals("recipeSteps"))?"recipe":screen.equals("recipe")?"catalog":"home";render();}else super.onBackPressed();}
@@ -995,7 +995,7 @@ public final class MainActivity extends Activity {
         add(body,facts,3);
         LinearLayout categories=horizontal();
         String equipment=equipment(recipe);
-        if (recipeId==3||recipeId==4) equipment=prefs.getInt("variant:"+recipeId,0)==0?"Аэрогриль":"Духовка";
+        if(recipeId!=2&&routeOptions(recipe).length>1)equipment=routeOptions(recipe)[selectedRoute(recipe)];
         if(!equipment.isEmpty())categories.addView(recipePill(equipment,"oven",BLUSH,DARK_ROSE));
         View category=recipePill(recipe.optString("category"),"pot",SAGE,OLIVE);
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-2,-2);cp.leftMargin=dp(5);categories.addView(category,cp);
@@ -1134,12 +1134,16 @@ public final class MainActivity extends Activity {
         add(labels,subdued(knownRecipeTime(recipe),13),3);
         top.addView(labels,new LinearLayout.LayoutParams(0,-2,1));add(body,top,5);
         catalogDivider(body,"decor/divider_rose",Math.min(330,getResources().getConfiguration().screenWidthDp-36),69,39,4);
-        if(recipeId==2||recipeId==3||recipeId==4){
-            String[] options=recipeId==2?new String[]{"Хлебопечка","Тестомес"}:new String[]{"Аэрогриль","Духовка"};
-            LinearLayout variants=horizontal();int selected=prefs.getInt("variant:"+recipeId,0);
+        String[] options=routeOptions(recipe);
+        if(options.length>1){
+            add(body,homeText("Способ приготовления",15,true),3);
+            LinearLayout variants=horizontal();int selected=selectedRoute(recipe);
             for(int i=0;i<options.length;i++){final int variant=i;
                 weight(variants,fieldButton(options[i],i==selected?OLIVE:PAPER,i==selected?Color.WHITE:INK,EDGE,()->{
-                    prefs.edit().putInt("variant:"+recipeId,variant).apply();focusStep="";renderAtSameScroll();
+                    if(cookingRouteLocked(recipe)&&variant!=selectedRoute(recipe)){
+                        Toast.makeText(this,"Способ уже выбран для текущего приготовления",Toast.LENGTH_SHORT).show();return;
+                    }
+                    prefs.edit().putInt("variant:"+recipeId,variant).apply();renderAtSameScroll();
                 }));
             }
             add(body,variants,5);
@@ -1243,7 +1247,7 @@ public final class MainActivity extends Activity {
             .setNegativeButton("Продолжить готовить",null)
             .setPositiveButton("Отменить",(d,w)->{
                 if(prefs.getInt("cooking:recipe",-1)!=rid)return;
-                SharedPreferences.Editor edit=prefs.edit().remove("cooking:recipe").remove("cooking:focus");
+                SharedPreferences.Editor edit=prefs.edit().remove("cooking:recipe").remove("cooking:focus").remove("cooking:methodRecipe");
                 JSONArray groups=recipe.optJSONArray("groups");
                 for(int i=0;groups!=null&&i<groups.length();i++){
                     JSONObject g=groups.optJSONObject(i);if(g==null)continue;JSONArray steps=g.optJSONArray("steps");
@@ -3459,17 +3463,24 @@ public final class MainActivity extends Activity {
             prefs.edit().putBoolean(favorite,!prefs.getBoolean(favorite,false)).apply();renderAtSameScroll();
         }),new LinearLayout.LayoutParams(dp(42),dp(40)));
         add(body,row,3);
-        if (recipeId==2||recipeId==3||recipeId==4) {
-            String[] options=recipeId==2?new String[]{"Хлебопечка","Тестомес"}:new String[]{"Аэрогриль","Духовка"};
-            LinearLayout variants=horizontal();
-            int selected=prefs.getInt("variant:"+recipeId,0);
-            for (int i=0;i<options.length;i++) {
-                int variant=i;
-                weight(variants,fieldButton(options[i],i==selected?SAGE:PAPER,INK,EDGE,()->{
-                    prefs.edit().putInt("variant:"+recipeId,variant).apply();focusStep="";navigate("cook");
-                }));
+        String[] options=routeOptions(recipe);
+        if(options.length>1){
+            if(!cookingRouteLocked(recipe)){
+                LinearLayout choice=recipePanel(body);
+                recipeSectionHeading(choice,recipeId==2?"Как замесим тесто?":"В чём будем готовить?","oven",null);
+                add(choice,subdued("Выбери один способ. Покажем только его шаги и общие этапы.",13),4);
+                for(int i=0;i<options.length;i++){
+                    final int variant=i;
+                    add(choice,recipeAction(options[i],"arrowRight",true,()->chooseCookingRoute(recipe,variant)),6);
+                }
+                add(body,fieldButton("Назад к рецепту",PAPER,INK,EDGE,()->navigate("recipe")),8);
+                return;
             }
-            add(body,variants,2);
+            LinearLayout method=horizontal();
+            addIcon(method,"oven",OLIVE,19);
+            TextView label=homeText("Способ: "+options[selectedRoute(recipe)],largeLayout()?16:14,true);
+            label.setPadding(dp(6),0,0,0);method.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+            add(body,method,2);
         }
         showActiveStep(recipe);
         cookingAdvice(recipe);
@@ -3477,7 +3488,8 @@ public final class MainActivity extends Activity {
     }
     private ArrayList<JSONObject> activeSteps(JSONObject r){
         ArrayList<JSONObject> steps=new ArrayList<>();JSONArray groups=r.optJSONArray("groups");
-        for(int i=0;i<groups.length();i++){JSONObject g=groups.optJSONObject(i);if(!visibleGroup(g))continue;JSONArray ss=g.optJSONArray("steps");for(int j=0;j<ss.length();j++)steps.add(ss.optJSONObject(j));}return steps;
+        if(groups==null)return steps;
+        for(int i=0;i<groups.length();i++){JSONObject g=groups.optJSONObject(i);if(g==null||!visibleGroup(g,r.optInt("id")))continue;JSONArray ss=g.optJSONArray("steps");for(int j=0;ss!=null&&j<ss.length();j++)if(ss.optJSONObject(j)!=null)steps.add(ss.optJSONObject(j));}return steps;
     }
 
     private void showActiveStep(JSONObject recipe) {
@@ -3530,7 +3542,6 @@ public final class MainActivity extends Activity {
             String key=id+":"+i;
             inlineTimer(key,durations.optJSONObject(i));
         }
-        add(body,stepTimeline(steps,index),8);
         cookingFooter=horizontal();
         cookingFooter.setPadding(dp(9),dp(8),dp(9),dp(12));
         cookingFooter.setClipChildren(false);cookingFooter.setClipToPadding(false);
@@ -3554,7 +3565,7 @@ public final class MainActivity extends Activity {
             }else{
                 SharedPreferences.Editor completed=prefs.edit();
                 for(JSONObject item:steps)completed.putBoolean("step:"+item.optString("id"),true);
-                completed.putLong("recipe:cooked:"+recipeId,System.currentTimeMillis()).remove("cooking:recipe").remove("cooking:focus").apply();
+                completed.putLong("recipe:cooked:"+recipeId,System.currentTimeMillis()).remove("cooking:recipe").remove("cooking:focus").remove("cooking:methodRecipe").apply();
                 navigate("recipe");noteDialog(recipe);
             }
         }),nextSlot);
@@ -3613,57 +3624,6 @@ public final class MainActivity extends Activity {
         dots.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         row.addView(dots,new LinearLayout.LayoutParams(0,dp(28),1));
         return row;
-    }
-
-    private View stepTimeline(List<JSONObject> steps,int active) {
-        LinearLayout list=column();
-        list.setClipChildren(false);list.setClipToPadding(false);
-        for(int i=0;i<steps.size();i++){
-            final JSONObject step=steps.get(i);final int position=i;
-            boolean done=prefs.getBoolean("step:"+step.optString("id"),false),current=i==active;
-            // Paint the timeline in the row itself, without a MATCH_PARENT-height
-            // child competing with the label for height inside the ScrollView.
-            LinearLayout row=new LinearLayout(this){
-                final android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-                @Override protected void onDraw(android.graphics.Canvas canvas){
-                    super.onDraw(canvas);
-                    float x=dp(13),y=getHeight()/2f,r=dp(8);
-                    p.setStyle(android.graphics.Paint.Style.STROKE);
-                    p.setColor(OLIVE);p.setStrokeWidth(dp(1));p.setPathEffect(new android.graphics.DashPathEffect(new float[]{dp(3),dp(3)},0));
-                    if(position>0)canvas.drawLine(x,0,x,y-r,p);
-                    if(position<steps.size()-1)canvas.drawLine(x,y+r,x,getHeight(),p);
-                    p.setPathEffect(null);drawCookingMarker(canvas,p,x,y,r,done&&!current,current);
-                }
-            };
-            row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setBaselineAligned(false);row.setWillNotDraw(false);
-            row.setClipChildren(false);row.setClipToPadding(false);
-            row.setPadding(dp(28),dp(3),dp(2),dp(5));
-            LinearLayout label=horizontal();label.setMinimumHeight(dp(34));label.setPadding(dp(9),dp(4),dp(7),dp(4));
-            label.setBackground(cookingRelief(current?SAGE:Color.TRANSPARENT,current?OLIVE:EDGE));
-            label.setElevation(dp(current?2:1));
-            TextView name=homeText(stepTitle(step),largeLayout()?15:13,false);
-            name.setTypeface(Typeface.create("serif",Typeface.NORMAL));
-            label.addView(name,new LinearLayout.LayoutParams(0,-2,1));
-            JSONArray ts=step.optJSONArray("timers");String running=null;
-            for(int j=0;ts!=null&&j<ts.length();j++){
-                String key=step.optString("id")+":"+j;
-                if(timers.exists(key)&&timers.remaining(key)>0){running=key;break;}
-            }
-            if(running!=null){
-                final String key=running;addIcon(label,"clock",OLIVE,16);
-                TextView time=homeText("",12,false);time.setTextColor(OLIVE);time.setPadding(dp(3),0,0,0);
-                label.addView(time,new LinearLayout.LayoutParams(-2,-2));
-                Runnable update=()->updateLabel(time,timers.remaining(key)==0?"Готово":fmt((timers.remaining(key)+999)/1000));
-                clocks.add(update);update.run();
-            }
-            // Read-only timeline. Only footer arrows advance or rewind cooking.
-            label.setContentDescription("Шаг "+(i+1)+": "+stepTitle(step)+(current?", текущий":done?", выполнен":""));
-            label.setClickable(false);label.setFocusable(false);
-            row.addView(label,new LinearLayout.LayoutParams(-1,-2));
-            add(list,row,0);
-        }
-        return list;
     }
 
     private int cookingBlend(int color,int other,float fraction){
@@ -3830,15 +3790,78 @@ public final class MainActivity extends Activity {
 
     private String clean(String value){return value.replace("**","").replace("__","").replaceAll("(?m)^#{1,6}\\s*","").replaceAll("(?m)^- ","• ").replaceAll("(?m)^\\*([^*]+)\\*$","$1");}
 
+    private boolean[] routeFlags(JSONObject recipe){
+        JSONArray groups=recipe==null?null:recipe.optJSONArray("groups");
+        boolean[] flags=new boolean[groups==null?0:groups.length()];
+        for(int i=0;i<flags.length;i++){JSONObject g=groups.optJSONObject(i);flags[i]=g!=null&&g.optBoolean("alternative");}
+        return flags;
+    }
+    private String[] routeOptions(JSONObject recipe){
+        int id=recipe.optInt("id");
+        boolean[] flags=routeFlags(recipe);
+        int[] options=CookingRoute.options(id,flags);
+        if(options.length<2)return new String[0];
+        if(id==2)return new String[]{"Хлебопечка","Тестомес"};
+        String[] labels=new String[options.length];JSONArray groups=recipe.optJSONArray("groups");
+        for(int i=0;i<options.length;i++){
+            String label=groups.optJSONObject(options[i]).optString("title").replace(" (вариант)","").trim();
+            if(label.startsWith("В "))label=label.substring(2);
+            labels[i]=label.isEmpty()?"Вариант "+(i+1):label.substring(0,1).toUpperCase(Locale.ROOT)+label.substring(1);
+        }
+        // Keep natural Russian equipment names for canonical baking groups.
+        for(int i=0;i<labels.length;i++){
+            if(labels[i].equals("Духовке"))labels[i]="Духовка";
+            if(labels[i].equals("Аэрогриле"))labels[i]="Аэрогриль";
+        }
+        return labels;
+    }
+    private int selectedRoute(JSONObject recipe){
+        return CookingRoute.selected(recipe.optInt("id"),routeFlags(recipe),prefs.getInt("variant:"+recipe.optInt("id"),0));
+    }
+    private boolean cookingRouteLocked(JSONObject recipe){
+        int id=recipe.optInt("id");
+        return prefs.getInt("cooking:recipe",-1)==id&&prefs.getInt("cooking:methodRecipe",-1)==id;
+    }
+    private void chooseCookingRoute(JSONObject recipe,int selected){
+        int id=recipe.optInt("id");
+        boolean resume=prefs.getInt("cooking:recipe",-1)==id;
+        SharedPreferences.Editor edit=prefs.edit().putInt("variant:"+id,selected)
+                .putInt("cooking:recipe",id).putInt("cooking:methodRecipe",id);
+        if(!resume){
+            JSONArray groups=recipe.optJSONArray("groups");
+            for(int i=0;groups!=null&&i<groups.length();i++){
+                JSONObject g=groups.optJSONObject(i);JSONArray steps=g==null?null:g.optJSONArray("steps");
+                for(int j=0;steps!=null&&j<steps.length();j++){JSONObject step=steps.optJSONObject(j);if(step!=null)edit.remove("step:"+step.optString("id"));}
+            }
+            edit.remove("cooking:focus");focusStep="";
+        }else if(focusStep.isEmpty())focusStep=prefs.getString("cooking:focus","");
+        edit.apply();
+        // Keep a common step on resume; never display the unselected branch.
+        if(!isStepVisible(recipe,focusStep))focusStep="";
+        timerKey="";navigate("cook");
+    }
+    private boolean canOpenCookingTimer(JSONObject recipe,String stepId){
+        // A timer from another method remains available in Timers, not as an
+        // instruction to switch the currently chosen cooking route.
+        if(routeOptions(recipe).length>1&&!cookingRouteLocked(recipe))return false;
+        return isStepVisible(recipe,stepId);
+    }
+    private boolean isStepVisible(JSONObject recipe,String stepId){
+        if(stepId==null||stepId.isEmpty())return false;
+        for(JSONObject step:activeSteps(recipe))if(stepId.equals(step.optString("id")))return true;
+        return false;
+    }
     private boolean visibleGroup(JSONObject group) {
         return visibleGroup(group,recipeId);
     }
-
     private boolean visibleGroup(JSONObject group,int id) {
-        int variant=prefs.getInt("variant:"+id,0);
-        String title=group.optString("title");
-        if(id==2&&((variant==0&&group.optBoolean("alternative"))||(variant==1&&!group.optBoolean("alternative"))))return false;
-        return !((id==3||id==4)&&((title.startsWith("Аэрогриль")&&variant==1)||(title.startsWith("Духовка")&&variant==0)));
+        JSONObject recipe=findRecipe(id);
+        if(recipe==null||group==null)return false;
+        JSONArray groups=recipe.optJSONArray("groups");
+        boolean[] flags=routeFlags(recipe);
+        for(int i=0;i<flags.length;i++)if(groups.optJSONObject(i)==group)
+            return CookingRoute.visible(id,flags,selectedRoute(recipe),i);
+        return false;
     }
 
     private void updateLabel(TextView view,String value) {
@@ -3978,6 +4001,7 @@ public final class MainActivity extends Activity {
         }
         if (complete) add(c,row,0);
         if(recipe!=null) click(row,"Открыть в приготовлении "+label,()->{
+            if(!canOpenCookingTimer(recipe,stepOf(key))){Toast.makeText(this,"Таймер доступен на этой странице",Toast.LENGTH_SHORT).show();return;}
             recipeId=recipe.optInt("id");timerKey=key;focusStep=stepOf(key);navigate("cookTimer");
         });
     }
