@@ -1,0 +1,29 @@
+name: Publish GNOME CHEF recipe sync manifest
+on:
+  push:
+    branches: [main]
+    paths: ['data.json', 'recipes/images/**', 'recipes/photos/**', 'recipes/ingredients/**', 'recipes/product-icons/**', 'recipes/publish_sync.py', '.github/workflows/publish-recipe-sync.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: recipe-sync-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 recipes/validate.py
+      - run: python3 recipes/publish_sync.py
+      - name: Publish only the manifest
+        run: |
+          set -eu
+          git add recipes/sync-manifest.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "gnome-chef-sync[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Publish recipe sync manifest"
+          git push origin HEAD:main

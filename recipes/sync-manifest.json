@@ -1,0 +1,428 @@
+{
+  "schema": 1,
+  "ref": "b03d963e0ded6b8e675d6cf419588fcb02f8a24e",
+  "files": {
+    "data.json": {
+      "sha": "3a4d9db8995d15ff5de242fa3ff777695285c305",
+      "size": 77448
+    },
+    "recipes/images/001/1-1-1.webp": {
+      "sha": "92b6781e7423560e128049a7e2e2bc26b8c652e8",
+      "size": 505434
+    },
+    "recipes/images/001/1-1-2.webp": {
+      "sha": "b741bb49f7541c427eef4ad8ce0fe748c866b4c1",
+      "size": 489668
+    },
+    "recipes/images/001/1-1-3.webp": {
+      "sha": "1192941f3ee130503edd7aa1df071097b6075535",
+      "size": 467930
+    },
+    "recipes/images/001/1-1-4.webp": {
+      "sha": "a0e1c0401a70c5fe8b528171738f55839bce23f9",
+      "size": 452790
+    },
+    "recipes/images/001/1-1-5.webp": {
+      "sha": "aee4a1bbca22cbc92394077a17a6648c800489b5",
+      "size": 517866
+    },
+    "recipes/images/002/2-1-1.webp": {
+      "sha": "348e440fdde2f383f278e8ffb1f0fae32ec52182",
+      "size": 566018
+    },
+    "recipes/images/002/2-1-2.webp": {
+      "sha": "08629a0401678bbe28529c9fa79002c8652da1cf",
+      "size": 510564
+    },
+    "recipes/images/002/2-1-3.webp": {
+      "sha": "8009ed81635851785f5b932277efaa8de7e36abd",
+      "size": 450708
+    },
+    "recipes/images/002/2-1-4.webp": {
+      "sha": "b17a8bc9b2d9815055a8094553695a395d3b1a1e",
+      "size": 432240
+    },
+    "recipes/images/002/2-2-1.webp": {
+      "sha": "710c2ab7fbf5a9887123e937c9715fbbeab47234",
+      "size": 481318
+    },
+    "recipes/images/002/2-2-2.webp": {
+      "sha": "bc86d62bec04fe896a5563f362617e06dfd3b9be",
+      "size": 475538
+    },
+    "recipes/images/002/2-2-3.webp": {
+      "sha": "2f7669b544e4df7f3aa3c09cb3502221245406b3",
+      "size": 457008
+    },
+    "recipes/images/002/2-2-4.webp": {
+      "sha": "d36cacd55945f0320240ef6ef4c22533fff81714",
+      "size": 491178
+    },
+    "recipes/images/002/2-2-5.webp": {
+      "sha": "6a21ae9cee995ff6c4238d281773713db1b9076a",
+      "size": 453300
+    },
+    "recipes/images/002/2-2-6.webp": {
+      "sha": "15935373200a122d32138f8378e1d9546424e091",
+      "size": 447286
+    },
+    "recipes/images/002/mantou-serving.webp": {
+      "sha": "2530d4ad0c35c32f59c260ffdee12dedd7e07ad0",
+      "size": 407924
+    },
+    "recipes/images/003/3-1-1.webp": {
+      "sha": "b0146b4b56cfce13aeeb0b6130c802d67131ff12",
+      "size": 531528
+    },
+    "recipes/images/003/3-1-2.webp": {
+      "sha": "d9d66b8cc8d49773f9b83823873be4cc4f77a66b",
+      "size": 471254
+    },
+    "recipes/images/003/3-1-3.webp": {
+      "sha": "d86fd46166569abca3a5377881e27dc182405f45",
+      "size": 581476
+    },
+    "recipes/images/003/3-1-4.webp": {
+      "sha": "2228338264b7e0d6658ef1add90d1bace0b49391",
+      "size": 540896
+    },
+    "recipes/images/003/3-1-5.webp": {
+      "sha": "9087dda5344eec370527f7d3f3c0d06a86d12094",
+      "size": 525372
+    },
+    "recipes/images/003/3-1-6.webp": {
+      "sha": "b5fb5b2e61437a9fc3710815ae68f7a3fdb7e935",
+      "size": 536154
+    },
+    "recipes/images/003/3-air-1.webp": {
+      "sha": "ee94fda3d61f4ccf81ec7a9a55b9e8181e99f25f",
+      "size": 507258
+    },
+    "recipes/images/003/3-oven.webp": {
+      "sha": "b2ce7f2eeef0fab1a6f87d6ddc3414f44e9e5c6b",
+      "size": 585156
+    },
+    "recipes/images/003/chicken-serving.webp": {
+      "sha": "0fcf50ba01dc541b3b4884f70fc50389095c7750",
+      "size": 509062
+    },
+    "recipes/images/004/4-1-1.webp": {
+      "sha": "6e2f03c356489bbe1ec949e09a9fe51ea41d60bf",
+      "size": 2216858
+    },
+    "recipes/images/004/4-1-2.webp": {
+      "sha": "5862403f34cb382f1cdcd53056ec8c9597b05f01",
+      "size": 2317892
+    },
+    "recipes/images/004/4-1-3.webp": {
+      "sha": "897cff4e3d6a8291e8e09afb53668ef02f201269",
+      "size": 2245186
+    },
+    "recipes/images/004/4-1-4.webp": {
+      "sha": "b15890cfee6759f0e659261421eb87c8a69ccd4d",
+      "size": 2122178
+    },
+    "recipes/images/004/4-1-5.webp": {
+      "sha": "ab928d92084a65d0e493196029d16171f936c2ea",
+      "size": 2286328
+    },
+    "recipes/images/004/4-1-6.webp": {
+      "sha": "b565ac2a15d07a3e4944fdfead1123ae28ed3058",
+      "size": 2207860
+    },
+    "recipes/images/004/4-1-7.webp": {
+      "sha": "657c3702a5b063e1adfd949b1f88976e2ced5de0",
+      "size": 2136694
+    },
+    "recipes/images/004/4-air-1.webp": {
+      "sha": "6cffbbc8d7ecf15be617fde24b7a374885ada941",
+      "size": 2185642
+    },
+    "recipes/images/004/4-air-2.webp": {
+      "sha": "07e916f866b031f0bbeece578b972fb6e5911f3c",
+      "size": 2322640
+    },
+    "recipes/images/004/4-oven.webp": {
+      "sha": "b1bb4c4ef5cae7ddc766b3850d409e81951bed17",
+      "size": 2372294
+    },
+    "recipes/images/004/4-rest.webp": {
+      "sha": "d5b18ded5d6ee499c94407e60a7ea07f997381c6",
+      "size": 2387776
+    },
+    "recipes/images/005/5-1-1.webp": {
+      "sha": "ebe1153aa2d999c27687e0c42f82fdf9278c0b1c",
+      "size": 553490
+    },
+    "recipes/images/005/5-1-2.webp": {
+      "sha": "db9facc1a4ee7822fde9809e15837726b9c0701c",
+      "size": 560358
+    },
+    "recipes/images/005/5-1-3.webp": {
+      "sha": "744b7eb27505eefde6f55ac13914a609400c413d",
+      "size": 507572
+    },
+    "recipes/images/005/5-1-4.webp": {
+      "sha": "2cf507ed88ee8a6f3d3e9ece480f343511fdd1b5",
+      "size": 537270
+    },
+    "recipes/images/005/5-1-5.webp": {
+      "sha": "49292823f461d53c7cd94275498118f8911198bc",
+      "size": 553012
+    },
+    "recipes/images/006/6-2-1.webp": {
+      "sha": "3ea5a31dd4872bc66f14e165c66acd42d458664f",
+      "size": 2265620
+    },
+    "recipes/images/006/6-2-2.webp": {
+      "sha": "783a0423cfd25e2db9875b821aca87fffb500bee",
+      "size": 2016424
+    },
+    "recipes/images/006/6-2-3.webp": {
+      "sha": "73840d6222cb43f2b8d46cb2a1c9f01b0c35ded2",
+      "size": 2217746
+    },
+    "recipes/images/006/6-3-1.webp": {
+      "sha": "4b433f03e31459ec1012e41f9b9a83ceba738b5c",
+      "size": 2410248
+    },
+    "recipes/images/006/6-3-2.webp": {
+      "sha": "1f00d39568495320fd413e284199ea6ce1757cd3",
+      "size": 2270276
+    },
+    "recipes/images/006/6-3-3.webp": {
+      "sha": "7248324b35b483358e7bb3c9b90415024121dc24",
+      "size": 2271132
+    },
+    "recipes/images/006/6-3-4.webp": {
+      "sha": "b23c3270338e5a1cdfbc3b9c0e01d14669d249e1",
+      "size": 2333366
+    },
+    "recipes/images/006/6-4-1.webp": {
+      "sha": "94916069e63ffc00c5de610336a762139280f112",
+      "size": 2061702
+    },
+    "recipes/images/006/6-4-2.webp": {
+      "sha": "1958c5457229d3027f09d58d1741e1bb179b161a",
+      "size": 2188450
+    },
+    "recipes/images/007/7-1-1.webp": {
+      "sha": "9d84f636bd34b5fceead13f35ed67fc68d20f4ff",
+      "size": 546464
+    },
+    "recipes/images/007/7-1-2.webp": {
+      "sha": "c3813507c67e83543fd6bb2e530d1c0225360fe3",
+      "size": 560408
+    },
+    "recipes/images/007/7-1-3.webp": {
+      "sha": "e95bf7813efb61c0592761b5bf064897a80830e1",
+      "size": 543516
+    },
+    "recipes/images/007/7-1-4.webp": {
+      "sha": "4a81fb82b8952c8feb766ced494b7d60c3fc9134",
+      "size": 518314
+    },
+    "recipes/images/007/7-1-5.webp": {
+      "sha": "c629125a9e892b2c8838695c05f6d7dfb480dcf5",
+      "size": 516144
+    },
+    "recipes/images/007/7-1-6.webp": {
+      "sha": "bb308dcf3701aa5c1f954f11f9cc2b2c5a858f6b",
+      "size": 528422
+    },
+    "recipes/images/007/7-1-7.webp": {
+      "sha": "a216f1ed2839ca4bf70b8c758aff995bd3f0a27b",
+      "size": 593262
+    },
+    "recipes/images/008/8-1-1.webp": {
+      "sha": "9b8bbf237daf338f8791befc40e90268f734744d",
+      "size": 538742
+    },
+    "recipes/images/008/8-1-2.webp": {
+      "sha": "0486ace97a9578cb8a7d5ab05786a832c3bfdf48",
+      "size": 560138
+    },
+    "recipes/images/008/8-1-3.webp": {
+      "sha": "cc23266a69840410ec1edd86979c4cdd1d97cd9e",
+      "size": 2287958
+    },
+    "recipes/images/008/8-1-4.webp": {
+      "sha": "850974ae1a84ba7c853bd4730aad31e10a22fe6a",
+      "size": 497702
+    },
+    "recipes/images/008/8-1-5.webp": {
+      "sha": "90060ca0398963dfc13240da846be09cf2dcf5d1",
+      "size": 529054
+    },
+    "recipes/images/008/8-1-6.webp": {
+      "sha": "bc4dea009b158be5de8cec0d64e2b4921a6f05cf",
+      "size": 572712
+    },
+    "recipes/images/009/9-1-1.webp": {
+      "sha": "e92754947179c822b79fb50dc5ea70faefd1c949",
+      "size": 489512
+    },
+    "recipes/images/009/9-1-2.webp": {
+      "sha": "09165df4ff8bb0d464ef881dfa3bc97d4628853a",
+      "size": 457784
+    },
+    "recipes/images/009/9-1-3.webp": {
+      "sha": "94128c6c0b35607d0ea7bd8818c16f4c163f798e",
+      "size": 483058
+    },
+    "recipes/images/009/9-1-4.webp": {
+      "sha": "e2f45fd6bfbb79fcca6bb923cd3a3db28ce32fe7",
+      "size": 2168850
+    },
+    "recipes/images/009/9-1-5.webp": {
+      "sha": "925dec62c0808b60b985e1dbddf909d2e3514239",
+      "size": 467504
+    },
+    "recipes/images/009/9-1-6.webp": {
+      "sha": "2517f92fa0722ae229ed20c4bedcbc450a2b0771",
+      "size": 2198430
+    },
+    "recipes/images/009/9-1-7.webp": {
+      "sha": "036c02f73d58ad3115b1a65465ac07ef97d16597",
+      "size": 448668
+    },
+    "recipes/images/010/10-2-1.webp": {
+      "sha": "ea9e092db531dc90fee800c90fc28eb7e73b9a4d",
+      "size": 324498
+    },
+    "recipes/images/010/10-2-2.webp": {
+      "sha": "72d42b05ec91971edb55732d31aab0964ac0b3e9",
+      "size": 430108
+    },
+    "recipes/images/010/10-2-3.webp": {
+      "sha": "9524134bec17a15a646757f2b29b9abbc272b641",
+      "size": 393556
+    },
+    "recipes/images/010/10-2-4.webp": {
+      "sha": "cf3fdbb68360a5235088d57aee08a72141553566",
+      "size": 295194
+    },
+    "recipes/images/010/10-2-5.webp": {
+      "sha": "f10974cccf8feaae68623dce61bdd939a203ba96",
+      "size": 400358
+    },
+    "recipes/images/010/10-2-6.webp": {
+      "sha": "5fd38ad1f286752b7511457e46194aad87585826",
+      "size": 448402
+    },
+    "recipes/images/010/10-3-1.webp": {
+      "sha": "8c94d6b82008a67644d945c75c8e74c8c8c52f85",
+      "size": 258660
+    },
+    "recipes/images/010/10-3-2.webp": {
+      "sha": "3c4aec3146875acd6955f46175f5e7814304851a",
+      "size": 285998
+    },
+    "recipes/images/010/10-3-3.webp": {
+      "sha": "ef7684dfd9f1c43815ed67620ba2076f18110772",
+      "size": 343954
+    },
+    "recipes/images/010/10-3-4.webp": {
+      "sha": "6d0cb09abb9bf7f19e1bf4006f8c40e31681438f",
+      "size": 329878
+    },
+    "recipes/images/011/11-1-1.webp": {
+      "sha": "5dc1ee8b78bfccbb5aed9ebbd0c7adb8a3f2f78d",
+      "size": 545088
+    },
+    "recipes/images/011/11-1-2.webp": {
+      "sha": "d92b9155d8a6f7982fe9a018d87bdcd9c934b29a",
+      "size": 515312
+    },
+    "recipes/images/011/11-1-3.webp": {
+      "sha": "6f48903f35d5d7845be926b5418db35b88132262",
+      "size": 540532
+    },
+    "recipes/images/011/11-1-4.webp": {
+      "sha": "2d749a261fd89326cc3634e0e796cb052defea2b",
+      "size": 442764
+    },
+    "recipes/images/011/11-1-5.webp": {
+      "sha": "e88b1c392c8390ba5fdf3f9fe25caeddea97463a",
+      "size": 583080
+    },
+    "recipes/ingredients/001.webp": {
+      "sha": "76db5bb1da6c23338c056548950d714480202867",
+      "size": 37354
+    },
+    "recipes/ingredients/002.webp": {
+      "sha": "8c3ac3e8278a37ca71e612dbacd423c6229fdee8",
+      "size": 32860
+    },
+    "recipes/ingredients/003.webp": {
+      "sha": "4f3ac8a7c13938778c628d243c27f9b6252b3e02",
+      "size": 37842
+    },
+    "recipes/ingredients/004.webp": {
+      "sha": "c5f08c2b80a4ddc3071ba3747de22c2d9751d9a7",
+      "size": 37654
+    },
+    "recipes/ingredients/005.webp": {
+      "sha": "b33299532168b52c2526401a397e7948f51a182e",
+      "size": 31932
+    },
+    "recipes/ingredients/006.webp": {
+      "sha": "8b7d7bdd4455b394927a957692fc0956bcea2e51",
+      "size": 31162
+    },
+    "recipes/ingredients/007.webp": {
+      "sha": "328e063eb30a0c1ef389b47977d4e5c9f276d9c8",
+      "size": 42208
+    },
+    "recipes/ingredients/008.webp": {
+      "sha": "55e2dc844988bdb5ba25f376223a3db32773cf84",
+      "size": 39356
+    },
+    "recipes/ingredients/009.webp": {
+      "sha": "4cef5c8a6382461c97394da41eff84a06c31c5cd",
+      "size": 34566
+    },
+    "recipes/ingredients/010.webp": {
+      "sha": "6df6e0c37424bfb1e9a41dc75d2259f43a283f16",
+      "size": 36042
+    },
+    "recipes/ingredients/011.webp": {
+      "sha": "81640dac6be38ce629ce43c86b73868a0c942bcb",
+      "size": 53990
+    },
+    "recipes/photos/011.webp": {
+      "sha": "9a7dc570656ef7e90056e14c37d24a672195f551",
+      "size": 340400
+    },
+    "recipes/product-icons/crab_sticks.webp": {
+      "sha": "ca8f6fff97f706611b169539d6957530ec463164",
+      "size": 388288
+    },
+    "recipes/product-icons/mayonnaise.webp": {
+      "sha": "5d877fbb02eae0828691eba0ad5f22658475c1a4",
+      "size": 304684
+    },
+    "recipes/product-icons/nori.webp": {
+      "sha": "6ee27c9839b9373bd4fab4583d91e6c2616b7844",
+      "size": 434832
+    },
+    "recipes/product-icons/roe.webp": {
+      "sha": "31d9cc753d0f4d2422e11c9b657e6a1db057df0d",
+      "size": 330772
+    }
+  },
+  "iconRules": {
+    "mayonnaise": [
+      "майонез"
+    ],
+    "roe": [
+      "икр"
+    ],
+    "crab_sticks": [
+      "крабов"
+    ],
+    "nori": [
+      "нори"
+    ]
+  }
+}
