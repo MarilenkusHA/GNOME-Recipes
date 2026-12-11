@@ -172,4 +172,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Добровольное согласие на статистику при первом вводе имени. Необязательный чекбокс без предварительной отметки. Настройка в профиле сохранена." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Явный выбор при первом вводе имени: разрешить или не разрешить статистику. Без предварительного выбора. Управление перенесено в компактный пункт настроек." --latest=false
