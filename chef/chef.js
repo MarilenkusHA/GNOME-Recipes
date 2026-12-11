@@ -8,8 +8,8 @@ function validInvite(v){return typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0
 function pendingInvite(){try{return sessionStorage.getItem(INVITE_KEY)||''}catch{return ''}}
 function storeInvite(v){sessionStorage.setItem(INVITE_KEY,v)}
 function clearInvite(){sessionStorage.removeItem(INVITE_KEY)}
-function inviteLink(token){const u=new URL('./',location.href);u.hash='invite='+encodeURIComponent(token);return u.href}
-const incomingInvite=new URLSearchParams(location.hash.slice(1)).get('invite')||new URL(location.href).searchParams.get('invite');
+function inviteLink(token){const u=new URL('./',location.href);u.hash='';u.searchParams.set('invite',token);return u.href}
+const incomingInvite=new URL(location.href).searchParams.get('invite')||new URLSearchParams(location.hash.slice(1)).get('invite');
 if(validInvite(incomingInvite)){try{storeInvite(incomingInvite);const u=new URL(location.href);u.searchParams.delete('invite');u.hash='';history.replaceState(null,'',u.href)}catch{}page='family'}
 function showConfirm(email){const form=el('div','','form'),otp=field(form,'Код из письма');otp.inputMode='numeric';otp.autocomplete='one-time-code';form.append(btn('Подтвердить почту',()=>cloud(async()=>{if(!/^[0-9]{6,10}$/.test(otp.value.trim()))throw Error('Введите код из письма');const result=await request('/auth/v1/verify',{method:'POST',body:{email,token:otp.value.trim(),type:'email'}});if(!result?.access_token)throw Error('Не удалось подтвердить почту');session=result;dlg.close();await loadFamily();try{await acceptPending()}finally{familyPage()}}),'primary'),btn('Отправить код снова',()=>cloud(async()=>{await request('/auth/v1/resend',{method:'POST',body:{email,type:'signup'}});toast('Код отправлен')})));dialog('Подтверждение почты',form)}
 function inviteAndroidLink(token){const a=el('a','Открыть приглашение в Android','invite-app-link');a.href='gnomechef://invite/join?token='+encodeURIComponent(token);return a}
