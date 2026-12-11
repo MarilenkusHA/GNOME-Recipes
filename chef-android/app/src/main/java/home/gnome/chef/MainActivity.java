@@ -1361,16 +1361,35 @@ public final class MainActivity extends Activity {
         String[] graphics={"categories/baking","categories/frying_pan","categories/air_fryer",
                 "categories/bread_maker","ingredients/dry_pasta"};
         int[] colors={SAND,SAGE,BLUSH,SAND,BLUSH};
+        String[] labels={"Выпечка","Основные\nблюда","Аэрогриль","Хлебопечка","Паста"};
+        // Fit a single row against the actual label metrics at the current font scale.
+        // On narrow phones show fewer categories; the full catalog remains one tap away.
+        TextView probe=homeText("",12,true);
+        int available=dp(homeWidth()),visible=1,minimumSlot=dp(84);
+        int widest=minimumSlot;
+        for(int i=0;i<labels.length;i++){
+            for(String line:labels[i].split("\n"))
+                widest=Math.max(widest,(int)Math.ceil(probe.getPaint().measureText(line))+dp(12));
+            if((long)widest*(i+1)>available)break;
+            visible=i+1;
+        }
+        int labelHeight=Math.max(dp(30),(int)Math.ceil(probe.getPaint().getFontSpacing()*2)+dp(4));
+        int iconWidth=Math.min(78,Math.max(1,homeWidth()/visible-10));
         LinearLayout row=horizontal();row.setGravity(Gravity.TOP);
-        for (int i=0;i<categories.length;i++) {
+        for (int i=0;i<visible;i++) {
             String category=categories[i];
-            LinearLayout tile=column();tile.setGravity(Gravity.CENTER);
+            LinearLayout tile=column();tile.setGravity(Gravity.CENTER_HORIZONTAL);
             tile.setPadding(dp(2),dp(4),dp(2),dp(3));tile.setBackground(bg(colors[i],0));
-            image(tile,graphics[i],Math.min(78,homeWidth()/5-7),44);
-            TextView name=homeText(i==4?"Паста":category,12,true);name.setGravity(Gravity.CENTER);name.setMinLines(2);
-            add(tile,name,0);
+            // Reserve exactly the same illustration and two-line caption slots for all tiles.
+            ImageView picture=art.view(graphics[i],dp(Math.max(iconWidth,44)));
+            picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            tile.addView(picture,new LinearLayout.LayoutParams(dp(iconWidth),dp(44)));
+            TextView name=homeText(labels[i],12,true);name.setGravity(Gravity.CENTER);
+            name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);
+            tile.addView(name,new LinearLayout.LayoutParams(-1,labelHeight));
             click(tile,category,()->showCategory(category,false));
-            weight(row,tile);
+            LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,dp(44+7)+labelHeight,1);
+            slot.setMargins(dp(3),0,dp(3),0);row.addView(tile,slot);
         }
         add(body,row,2);
         if (homeRecipes.size()>1) {
