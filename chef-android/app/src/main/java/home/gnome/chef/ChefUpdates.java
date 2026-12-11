@@ -2,6 +2,12 @@ package home.gnome.chef;
 import android.app.*;
 import android.content.*;
 import android.net.Uri;
+import android.content.pm.*;
+import android.os.Build;
+import android.provider.Settings;
+import java.security.MessageDigest;
+import java.util.Arrays;
+import java.util.Locale;
 import org.json.*;
 import java.net.*;
 import java.io.*;
@@ -16,7 +22,7 @@ final class ChefUpdates {
         if(!manual)autoChecked=true;
         busy=true;
         new Thread(()->{
-            int best=0; String tag="", title="", error=null;
+            int best=0; String tag="", title="", digest="", error=null; long size=0;
             HttpURLConnection c=null;
             try {
                 int installed=a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionCode;
@@ -41,25 +47,101 @@ final class ChefUpdates {
                     for(int j=0;j<assets.length();j++){
                         JSONObject asset=assets.getJSONObject(j);
                         if(asset.optString("name").equals("GNOME-CHEF.apk")&&asset.optString("browser_download_url").equals(BASE+t+"/GNOME-CHEF.apk")){
-                            best=code;tag=t;title=r.optString("name","GNOME CHEF");break;
+                            if(!"uploaded".equals(asset.optString("state")))continue;
+                            best=code;tag=t;title=r.optString("name","GNOME CHEF");digest=asset.optString("digest","");size=asset.optLong("size",0);break;
                         }
                     }
                 }
             }catch(Exception e){error="Не удалось проверить обновления. Попробуйте позже.";}
             finally{if(c!=null)c.disconnect();}
-            final String resultTag=tag, resultTitle=title, resultError=error;
+            final String resultTag=tag, resultTitle=title, resultError=error, resultDigest=digest; final long resultSize=size; final int resultCode=best;
             a.runOnUiThread(()->{
                 busy=false;if(a.isFinishing()||a.isDestroyed())return;
                 if(resultError!=null){if(manual)new AlertDialog.Builder(a).setMessage(resultError).setPositiveButton("OK",null).show();return;}
                 if(resultTag.isEmpty()){if(manual)new AlertDialog.Builder(a).setTitle("Обновления").setMessage("Новых версий нет.").setPositiveButton("OK",null).show();return;}
                 new AlertDialog.Builder(a).setTitle("Доступно обновление")
-                    .setMessage(resultTitle+"\nСкачайте APK и откройте его. Android попросит подтвердить обновление. Ваши данные сохранятся при совпадении подписи.")
+                    .setMessage(resultTitle+"\nОбновление будет скачано в приложении. Android попросит подтвердить установку.")
                     .setNegativeButton("Позже",null)
-                    .setPositiveButton("Скачать",(d,w)->{
-                        try{a.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(BASE+resultTag+"/GNOME-CHEF.apk")));}
-                        catch(ActivityNotFoundException e){new AlertDialog.Builder(a).setMessage("Откройте GitHub Releases в браузере.").setPositiveButton("OK",null).show();}
-                    }).show();
+                    .setPositiveButton("Скачать и установить",(d,w)->download(a,resultTag,resultCode,resultSize,resultDigest)).show();
             });
         },"chef-update-check").start();
+    }
+
+    private static void notice(Activity a,String message){
+        if(!a.isFinishing()&&!a.isDestroyed())new AlertDialog.Builder(a).setTitle("GNOME CHEF").setMessage(message).setPositiveButton("Хорошо",null).show();
+    }
+    private static void download(Activity a,String tag,int code,long size,String digest){
+        if(busy||a.isFinishing()||a.isDestroyed())return;
+        if(Build.VERSION.SDK_INT>=26&&!a.getPackageManager().canRequestPackageInstalls()){
+            new AlertDialog.Builder(a).setTitle("Разрешение на обновление")
+                .setMessage("Разрешите установку приложений из GNOME CHEF. Затем вернитесь в книгу и снова нажмите «Скачать и установить».")
+                .setNegativeButton("Отмена",null).setPositiveButton("Разрешить",(d,w)->{
+                    try{a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+a.getPackageName())));}
+                    catch(Exception e){notice(a,"Не удалось открыть настройки установки.");}
+                }).show();return;
+        }
+        busy=true;
+        ProgressDialog progress=new ProgressDialog(a);
+        progress.setTitle("Обновление GNOME CHEF");progress.setMessage("Скачиваем новую версию…");
+        progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);progress.setMax(100);
+        progress.setIndeterminate(size<=0);progress.setCancelable(false);
+        java.util.concurrent.atomic.AtomicBoolean cancelled=new java.util.concurrent.atomic.AtomicBoolean(false);
+        progress.setButton(DialogInterface.BUTTON_NEGATIVE,"Отменить",(d,w)->cancelled.set(true));progress.show();
+        new Thread(()->{
+            File apk=new File(a.getCacheDir(),"chef-update-"+code+".apk");
+            HttpURLConnection connection=null;String failure=null;
+            try{
+                if(size<=0||size>536870912L)throw new IOException("Недопустимый размер обновления.");
+                connection=(HttpURLConnection)new URL(BASE+tag+"/GNOME-CHEF.apk").openConnection();
+                connection.setConnectTimeout(15000);connection.setReadTimeout(30000);
+                connection.setRequestProperty("User-Agent","GNOME-CHEF");
+                if(connection.getResponseCode()!=200||!"https".equals(connection.getURL().getProtocol()))throw new IOException("Не удалось скачать обновление.");
+                MessageDigest hash=MessageDigest.getInstance("SHA-256");long count=0;int last=-1;
+                try(InputStream in=connection.getInputStream();FileOutputStream out=new FileOutputStream(apk)){
+                    byte[] buf=new byte[65536];int n;
+                    while((n=in.read(buf))!=-1){
+                        if(cancelled.get())throw new InterruptedIOException();
+                        count+=n;if(count>size)throw new IOException("Размер обновления не совпадает.");
+                        out.write(buf,0,n);hash.update(buf,0,n);
+                        int percent=(int)(count*100/size);
+                        if(percent!=last){last=percent;final int p=percent;a.runOnUiThread(()->{if(!a.isDestroyed())progress.setProgress(p);});}
+                    }
+                    out.getFD().sync();
+                }
+                if(count!=size)throw new IOException("Загрузка не завершена.");
+                if(digest!=null&&!digest.isEmpty()&&!"null".equals(digest)){
+                    StringBuilder hex=new StringBuilder("sha256:");
+                    for(byte x:hash.digest())hex.append(String.format(Locale.ROOT,"%02x",x&255));
+                    if(!hex.toString().equalsIgnoreCase(digest))throw new IOException("Контрольная сумма обновления не совпадает.");
+                }
+                verify(a,apk,code);
+                if(cancelled.get())throw new InterruptedIOException();
+            }catch(Exception e){failure=cancelled.get()?"":e instanceof IOException&&e.getMessage()!=null?e.getMessage():"Не удалось проверить обновление.";}
+            finally{if(connection!=null)connection.disconnect();}
+            final String error=failure;
+            a.runOnUiThread(()->{
+                busy=false;if(!a.isDestroyed())progress.dismiss();
+                if(error!=null||cancelled.get()||a.isFinishing()||a.isDestroyed()){apk.delete();if(error!=null&&!error.isEmpty())notice(a,error);return;}
+                try{
+                    Uri uri=Uri.parse("content://"+a.getPackageName()+".updates/"+apk.getName());
+                    Intent install=new Intent(Intent.ACTION_VIEW);
+                    install.setDataAndType(uri,"application/vnd.android.package-archive");
+                    install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    install.setClipData(ClipData.newRawUri("GNOME CHEF update",uri));
+                    a.startActivity(install);
+                }catch(Exception e){apk.delete();notice(a,"Не удалось открыть системный установщик Android.");}
+            });
+        },"chef-update-download").start();
+    }
+    @SuppressWarnings("deprecation")
+    private static void verify(Activity a,File apk,int code)throws Exception{
+        PackageManager pm=a.getPackageManager();
+        PackageInfo installed=pm.getPackageInfo(a.getPackageName(),PackageManager.GET_SIGNATURES);
+        PackageInfo candidate=pm.getPackageArchiveInfo(apk.getAbsolutePath(),PackageManager.GET_SIGNATURES);
+        if(candidate==null||!a.getPackageName().equals(candidate.packageName)||candidate.versionCode!=code||candidate.versionCode<=installed.versionCode)
+            throw new IOException("Обновление не соответствует установленному приложению.");
+        if(installed.signatures==null||candidate.signatures==null||installed.signatures.length==0||
+            !new java.util.HashSet<Signature>(Arrays.asList(installed.signatures)).equals(new java.util.HashSet<Signature>(Arrays.asList(candidate.signatures))))
+            throw new IOException("Цифровая подпись обновления не совпадает. Установка отменена.");
     }
 }
