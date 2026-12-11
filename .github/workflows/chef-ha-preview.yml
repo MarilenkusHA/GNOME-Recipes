@@ -13,4 +13,5 @@ jobs:
           sh -n ha/install-chef-ha-preview.sh
           unzip -t chef-ha/android-art.zip >/dev/null
           unzip -Z1 chef-ha/android-art.zip | grep -Fx art/decor/cottage.webp
-          unzip -Z1 chef-ha/android-art.zip | grep -Fx art/decor/catalog_header.webp
+          test -s chef-ha/art/decor/catalog_header.webp
+          test -s chef-ha/art/decor/paper_main.webp

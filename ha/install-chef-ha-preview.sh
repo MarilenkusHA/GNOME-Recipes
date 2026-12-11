@@ -11,6 +11,9 @@ for f in index.html chef.js chef.css landscape.js cooking.js planning.js profile
 done
 unzip -t "$TMP/chef-ha/android-art.zip" >/dev/null
 unzip -q "$TMP/chef-ha/android-art.zip" -d "$TMP/chef-ha"
+for f in catalog_header.webp paper_main.webp; do
+ wget -q -O "$TMP/chef-ha/art/decor/$f" "$BASE/chef-ha/art/decor/$f"
+done
 wget -q -O "$TMP/data.json" "https://raw.githubusercontent.com/MarilenkusHA/GNOME-Recipes/main/data.json"
 wget -q -O "$TMP/index.html" "https://raw.githubusercontent.com/MarilenkusHA/GNOME-Recipes/main/index.html"
 # Existing canonical HTML contains embedded photos; individual recipe assets are
