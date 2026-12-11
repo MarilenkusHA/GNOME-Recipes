@@ -138,4 +138,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Единые шапки: главная и профиль используют один шаблон с наложением домика, остальные страницы — эталон каталога рецептов. Поиск на главной убран; навигация и таймеры сохранены." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Меню недели: розовый цветочный разделитель после шапки, удаление блюда из плана в окне выбора дня с подтверждением. Рецепты книги сохранены." --latest=false

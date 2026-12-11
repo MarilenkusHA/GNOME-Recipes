@@ -2191,6 +2191,7 @@ public final class MainActivity extends Activity {
         List<WeekDish> dishes=weekDishes(week);
         ArrayList<JSONObject> selected=new ArrayList<>();int pending=0;
         for(WeekDish d:dishes){if(findRecipe(d.entry.optInt("recipe"))!=null)selected.add(d.entry);if(d.date.isEmpty())pending++;}
+        catalogDivider(body,"decor/divider_rose",250,65,29,0);
         LinearLayout heading=horizontal();image(heading,"decor/olive",32,34);LinearLayout words=column();words.setGravity(Gravity.CENTER);
         TextView title=homeText("Меню недели",largeLayout()?26:23,true);title.setGravity(Gravity.CENTER);add(words,title,0);
         TextView dates=homeText(label.format(monday.getTime())+" — "+label.format(sunday.getTime()),13,false);dates.setTextColor(DARK_ROSE);dates.setGravity(Gravity.CENTER);add(words,dates,1);
@@ -2298,14 +2299,29 @@ public final class MainActivity extends Activity {
         JSONObject recipe=findRecipe(entry.optInt("recipe"));if(recipe==null)return;
         LinearLayout content=column();content.setPadding(dp(12),dp(8),dp(12),dp(12));Dialog[] d=new Dialog[1];
         weekDialogTitle(content,"Выберите день",shortTitle(recipe),()->d[0].dismiss());
+        ScrollView choices=new ScrollView(this);
+        choices.setFillViewport(false);choices.setVerticalScrollBarEnabled(false);
+        LinearLayout days=column();choices.addView(days,new FrameLayout.LayoutParams(-1,-2));
         Calendar c=planCalendar(week);java.text.SimpleDateFormat dateLabel=new java.text.SimpleDateFormat("d MMM",new Locale("ru"));
         for(int i=0;i<7;i++){
             final String date=planDate(c);
             String caption=WEEK_DAYS[i]+" · "+dateLabel.format(c.getTime());
             View row=planChip(caption,date.equals(from)?"check":"plan",date.equals(from),()->{moveWeekDish(week,from,date,entry);d[0].dismiss();renderAtSameScroll();});
-            row.setMinimumHeight(dp(43));add(content,row,4);c.add(Calendar.DATE,1);
+            row.setMinimumHeight(dp(43));add(days,row,4);c.add(Calendar.DATE,1);
         }
-        if(!from.isEmpty())add(content,planChip("Пока без дня","back",false,()->{moveWeekDish(week,from,"",entry);d[0].dismiss();renderAtSameScroll();}),6);
+        if(!from.isEmpty())add(days,planChip("Пока без дня","back",false,()->{moveWeekDish(week,from,"",entry);d[0].dismiss();renderAtSameScroll();}),6);
+        // Keep the destructive action visible below the scrollable dates, including on small screens.
+        int maxDays=Math.max(dp(100),getResources().getDisplayMetrics().heightPixels-dp(210));
+        int preferredDays=dp(7*47+(from.isEmpty()?0:43));
+        content.addView(choices,new LinearLayout.LayoutParams(-1,Math.min(maxDays,preferredDays)));
+        LinearLayout remove=horizontal();remove.setGravity(Gravity.CENTER);
+        remove.setBackground(bg(0xfff8e6e1,DARK_ROSE));remove.setMinimumHeight(dp(43));
+        TextView removeLabel=homeText("Удалить из плана",13,true);removeLabel.setTextColor(DARK_ROSE);remove.addView(removeLabel);
+        click(remove,"Удалить из плана",()->new AlertDialog.Builder(this)
+            .setMessage("Убрать блюдо из меню недели?")
+            .setNegativeButton("Отмена",null)
+            .setPositiveButton("Удалить",(x,y)->{weekStore(week,from,entry,null);d[0].dismiss();renderAtSameScroll();}).show());
+        add(content,remove,6);
         d[0]=weekDialog(content,false);
     }
     private View weekSetting(String label,String value,String icon,Runnable action){
