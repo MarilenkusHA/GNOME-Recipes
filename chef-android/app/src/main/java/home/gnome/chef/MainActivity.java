@@ -1844,13 +1844,21 @@ public final class MainActivity extends Activity {
         @Override public int getOpacity(){return android.graphics.PixelFormat.TRANSLUCENT;}
     }
     private void showShopping() {
-        // The shopping page retains its own section title below the shared masthead.
-        LinearLayout heading=horizontal();addIcon(heading,"basket",DARK_ROSE,largeLayout()?32:25);
-        LinearLayout caption=column();caption.setPadding(dp(6),0,0,0);
-        add(caption,homeText("Список покупок",largeLayout()?25:21,true),0);
-        TextView desc=homeText("— На неделю —",largeLayout()?13:11,false);desc.setTextColor(MUTED);add(caption,desc,2);
-        heading.addView(caption,new LinearLayout.LayoutParams(0,-2,1));
-        add(body,heading,0);
+        // Match the weekly plan's floral separator and centered heading.
+        catalogDivider(body,"decor/divider_rose",250,65,29,0);
+        LinearLayout caption=column();caption.setGravity(Gravity.CENTER_HORIZONTAL);
+        LinearLayout heading=horizontal();heading.setGravity(Gravity.CENTER);
+        addIcon(heading,"basket",DARK_ROSE,largeLayout()?32:25);
+        TextView shoppingTitle=homeText("Список покупок",largeLayout()?25:21,true);
+        shoppingTitle.setGravity(Gravity.CENTER);
+        shoppingTitle.setPadding(dp(6),0,0,0);
+        heading.addView(shoppingTitle,new LinearLayout.LayoutParams(-2,-2));
+        caption.addView(heading,new LinearLayout.LayoutParams(-2,-2));
+        TextView desc=homeText("— На неделю —",largeLayout()?13:11,false);
+        desc.setTextColor(MUTED);desc.setGravity(Gravity.CENTER);
+        add(caption,desc,2);
+        caption.setPadding(0,0,0,dp(7));
+        add(body,caption,0);
         JSONArray list=localArray("shopping");
         LinearLayout actions=horizontal();
         weight(actions,shoppingButton("Добавить рецепт →","catalog",true,()->chooseRecipe("Добавить ингредиенты",r->{addShopping(r);render();})));
