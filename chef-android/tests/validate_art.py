@@ -9,6 +9,7 @@ if not pack.exists():
 with zipfile.ZipFile(pack) as z:
     assert z.testzip() is None
     names = z.namelist()
+    assert all("art/categories/"+n+".webp" in names for n in ("oven","air_fryer","bread_maker","mixer","steamer","frying_pan")), "Cooking method art missing"
     assert len(names) == len(set(names))
     manifest = json.loads(z.read("art/manifest.json"))
     files = manifest["files"]

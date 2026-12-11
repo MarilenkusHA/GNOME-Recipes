@@ -3451,6 +3451,48 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private String cookingMethodArt(String option){
+        String name=option.toLowerCase(Locale.ROOT);
+        if(name.contains("аэрогрил"))return "categories/air_fryer";
+        if(name.contains("духов"))return "categories/oven";
+        if(name.contains("хлебопеч"))return "categories/bread_maker";
+        if(name.contains("тестомес")||name.contains("миксер"))return "categories/mixer";
+        if(name.contains("паровар"))return "categories/steamer";
+        if(name.contains("сковород"))return "categories/frying_pan";
+        return "";
+    }
+
+    private View cookingMethodCard(String option,Runnable action){
+        LinearLayout tile=column();tile.setGravity(Gravity.CENTER_HORIZONTAL);
+        tile.setPadding(dp(8),dp(10),dp(8),dp(8));
+        GradientDrawable surface=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xfffffaf1,0xfff5ead9});
+        surface.setCornerRadius(dp(15));surface.setStroke(Math.max(1,dp(1)),EDGE);
+        tile.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x2077804c),surface,null));
+        int available=Math.min(840,getResources().getConfiguration().screenWidthDp)-66;
+        int artSize=Math.max(80,Math.min(largeLayout()?170:124,available/2-12));
+        String path=cookingMethodArt(option);
+        View picture;
+        if(!path.isEmpty()&&art.exists(path)){
+            ImageView illustration=art.view(path,dp(artSize));
+            illustration.setScaleType(ImageView.ScaleType.FIT_CENTER);picture=illustration;
+        }else{
+            FrameLayout fallback=new FrameLayout(this);
+            fallback.addView(new LineIcon(this,"oven",OLIVE),new FrameLayout.LayoutParams(dp(54),dp(54),Gravity.CENTER));
+            picture=fallback;
+        }
+        tile.addView(picture,new LinearLayout.LayoutParams(dp(artSize),dp(artSize)));
+        TextView caption=homeText(option,largeLayout()?19:16,true);
+        caption.setGravity(Gravity.CENTER);caption.setMaxLines(2);
+        caption.setEllipsize(TextUtils.TruncateAt.END);
+        if(Build.VERSION.SDK_INT>=26)caption.setAutoSizeTextTypeUniformWithConfiguration(11,largeLayout()?19:16,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        LinearLayout.LayoutParams labelSlot=new LinearLayout.LayoutParams(-1,dp(largeLayout()?48:42));
+        labelSlot.topMargin=dp(5);tile.addView(caption,labelSlot);
+        click(tile,"Выбрать: "+option,action);
+        return tile;
+    }
+
     private void showCook(JSONObject recipe) {
         LinearLayout row=horizontal();
         addIcon(row,"pot",DARK_ROSE,25);
@@ -3469,9 +3511,18 @@ public final class MainActivity extends Activity {
                 LinearLayout choice=recipePanel(body);
                 recipeSectionHeading(choice,recipeId==2?"Как замесим тесто?":"В чём будем готовить?","oven",null);
                 add(choice,subdued("Выбери один способ. Покажем только его шаги и общие этапы.",13),4);
-                for(int i=0;i<options.length;i++){
-                    final int variant=i;
-                    add(choice,recipeAction(options[i],"arrowRight",true,()->chooseCookingRoute(recipe,variant)),6);
+                // Two equal illustrated equipment cards per row, using the existing art pack.
+                for(int i=0;i<options.length;i+=2){
+                    LinearLayout pair=horizontal();pair.setGravity(Gravity.TOP);
+                    for(int j=0;j<2;j++){
+                        final int variant=i+j;
+                        LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,1);
+                        if(j==0)slot.rightMargin=dp(4);else slot.leftMargin=dp(4);
+                        if(variant<options.length)
+                            pair.addView(cookingMethodCard(options[variant],()->chooseCookingRoute(recipe,variant)),slot);
+                        else pair.addView(new View(this),slot);
+                    }
+                    add(choice,pair,8);
                 }
                 add(body,fieldButton("Назад к рецепту",PAPER,INK,EDGE,()->navigate("recipe")),8);
                 return;

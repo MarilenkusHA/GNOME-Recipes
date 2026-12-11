@@ -138,4 +138,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Три фирменных варианта значка: классический, адаптивный и круглый. Декоративные рамки защищены дополнительными полями. Остальные функции сохранены." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Выбор способа приготовления: две компактные карточки с тонкими рамками и фирменными акварельными иконками кухонной техники. Логика шагов и остальные экраны сохранены." --latest=false
