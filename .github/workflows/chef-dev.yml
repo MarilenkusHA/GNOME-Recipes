@@ -67,6 +67,18 @@ jobs:
             echo "::error::Persistent signing key is required"
             exit 1
           fi
+      - name: Restore optional Firebase Android configuration
+        env:
+          CHEF_FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.CHEF_FIREBASE_GOOGLE_SERVICES_JSON }}
+        run: |
+          set -eu
+          if [ -n "$CHEF_FIREBASE_GOOGLE_SERVICES_JSON" ]; then
+            umask 077
+            printf %s "$CHEF_FIREBASE_GOOGLE_SERVICES_JSON" > chef-android/app/google-services.json
+            jq -e '[.client[].client_info.android_client_info.package_name] | (index("home.gnome.chef") != null and index("home.gnome.chef.review.home") != null)' chef-android/app/google-services.json >/dev/null
+          else
+            echo "Firebase project not configured; recipe sync works, remote push inactive."
+          fi
       - name: Compile independent debug APK
         working-directory: chef-android
         run: gradle --no-daemon :app:assembleDebug :app:assembleReview
@@ -108,4 +120,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Автоматическая синхронизация книги при открытии; локальный кэш и загрузка изменённых изображений." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Автосинхронизация книги, офлайн-кэш и подготовка push о новых рецептах (нужна конфигурация Firebase)." --latest=false

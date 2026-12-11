@@ -29,7 +29,8 @@ final class RecipeSync {
         return out.toByteArray();
     }
     private static JSONObject json(byte[] b)throws JSONException{return new JSONObject(new String(b,StandardCharsets.UTF_8));}
-    static JSONArray start(Context c)throws Exception {
+    static synchronized JSONArray start(Context c)throws Exception {
+        if(bundled!=null)return book();
         try(InputStream in=c.getAssets().open("recipes.json")){bundled=json(read(in,MAX_FILE)).getJSONArray("recipes");}
         try{JSONObject old=json(state(c).readFully());validateState(c,old);current=old;}
         catch(Exception e){current=null;}
@@ -86,12 +87,14 @@ final class RecipeSync {
     private static boolean validBlob(Context c,String hash,long size){
         File f=blob(c,hash);return f.isFile()&&f.length()==size;
     }
+    private static long apkVersion(Context c)throws Exception {return c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionCode;}
     private static void validateState(Context c,JSONObject s)throws Exception{
+        boolean sameApk=s.optLong("apkVersion",-1)==apkVersion(c);
         s.getJSONArray("recipes");JSONObject files=s.getJSONObject("art");
         for(Iterator<String> it=files.keys();it.hasNext();){
             String key=it.next();JSONObject x=files.getJSONObject(key);String h=x.getString("sha");long n=x.getLong("size");
             if(!sha(h)||n<1||n>MAX_FILE)throw new IOException("state");
-            if(x.optBoolean("bundled")){if(!sameAsset(c,key,h,n))throw new IOException("APK changed");}
+            if(x.optBoolean("bundled")){if(!sameApk&&!sameAsset(c,key,h,n))throw new IOException("APK changed");}
             else if(!validBlob(c,h,n))throw new IOException("missing cache");
         }
     }
@@ -203,7 +206,7 @@ final class RecipeSync {
             }
             art.put(target,new JSONObject().put("sha",h).put("size",n).put("bundled",embedded));
         }
-        JSONObject next=new JSONObject().put("version",version).put("recipes",recipes).put("art",art).put("iconRules",rules);
+        JSONObject next=new JSONObject().put("version",version).put("apkVersion",apkVersion(c)).put("recipes",recipes).put("art",art).put("iconRules",rules);
         AtomicFile file=state(c);FileOutputStream stream=file.startWrite();
         try{stream.write(next.toString().getBytes(StandardCharsets.UTF_8));file.finishWrite(stream);}catch(Exception e){file.failWrite(stream);throw e;}
         current=next;

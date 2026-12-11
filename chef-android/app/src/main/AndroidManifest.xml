@@ -9,6 +9,9 @@
     <application android:allowBackup="false" android:label="${chefLabel}"
         android:icon="@drawable/ic_chef" android:theme="@style/ChefTheme"
         android:usesCleartextTraffic="false" android:supportsRtl="true">
+        <service android:name=".ChefPush" android:exported="false">
+            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT"/></intent-filter>
+        </service>
         <receiver android:name=".TimerAlarm" android:exported="false"/>
         <receiver android:name=".PlanAlarm" android:exported="false"/>
         <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">

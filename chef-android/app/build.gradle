@@ -6,8 +6,8 @@ android {
         applicationId 'home.gnome.chef'
         minSdk 24
         targetSdk 35
-        versionCode 60
-        versionName '0.1.59'
+        versionCode 61
+        versionName '0.1.60'
         manifestPlaceholders = [chefLabel: 'GNOME CHEF']
     }
     signingConfigs {
@@ -136,3 +136,7 @@ def prepareProductArt = tasks.register('prepareProductArt', Sync) {
 }
 android.sourceSets.main.assets.srcDir(generatedProductArt)
 tasks.named('preBuild').configure { dependsOn prepareProductArt }
+
+// Optional project configuration is injected by CI, never committed.
+if (file('google-services.json').exists()) { apply plugin: 'com.google.gms.google-services' }
+dependencies { implementation 'com.google.firebase:firebase-messaging:24.1.0' }

@@ -20,6 +20,19 @@ public final class MainActivity extends Activity {
         SAND=0xfff3e5d3, MUTED=0xff705044, DARK_ROSE=0xff874638;
     private JSONArray recipes;
     private String appliedBookVersion="";
+    private int pendingPushRecipe=-1;
+    private boolean readPushIntent(Intent intent){
+        if(intent==null)return false;
+        int id=intent.getIntExtra("pushRecipeId",-1);intent.removeExtra("pushRecipeId");
+        if(id<1||id>=1000)return false;
+        pendingPushRecipe=id;screen="catalog";
+        return openPendingPush();
+    }
+    private boolean openPendingPush(){
+        if(pendingPushRecipe<1)return false;
+        JSONObject r=findRecipe(pendingPushRecipe);if(r==null)return false;
+        recipeId=pendingPushRecipe;pendingPushRecipe=-1;screen="recipe";focusStep="";allRecipeSteps=false;return true;
+    }
     private void applySyncedBook() throws JSONException {
         JSONArray next=RecipeSync.book();JSONArray local=localArray("personalRecipes");
         for(int i=0;i<local.length();i++)next.put(local.getJSONObject(i));
@@ -28,7 +41,11 @@ public final class MainActivity extends Activity {
     private void refreshBook(){
         RecipeSync.refresh(this,()->{
             if(isFinishing()||isDestroyed()||recipes==null)return;
-            if(!appliedBookVersion.equals(RecipeSync.version())&&!screen.equals("cook")&&!screen.equals("cookTimer"))renderAtSameScroll();
+            if(!screen.equals("cook")&&!screen.equals("cookTimer")){
+                boolean changed=!appliedBookVersion.equals(RecipeSync.version());
+                if(changed){try{applySyncedBook();art=new Art(this);}catch(JSONException ignored){}}
+                if(openPendingPush())render();else if(changed&&scroll!=null)renderAtSameScroll();
+            }
         });
     }
     private Art art;
@@ -106,7 +123,7 @@ public final class MainActivity extends Activity {
             TextView error=new TextView(this); error.setText("Не удалось открыть встроенную книгу: "+e.getMessage());setContentView(error);return;
         }
         if(state!=null){pendingExport=state.getString("pendingExport");screen=state.getString("screen","home");recipeId=state.getInt("recipeId",-1);query=state.getString("query","");favoritesOnly=state.getBoolean("favoritesOnly",false);timerKey=state.getString("timerKey","");focusStep=state.getString("focusStep","");}
-        if(getIntent().getBooleanExtra("openPlan",false))screen="plan";else openTimerIntent(getIntent());
+        if(getIntent().getBooleanExtra("openPlan",false))screen="plan";else if(!openTimerIntent(getIntent()))readPushIntent(getIntent());
         planRestoreReminders();
         render();
         if(prefs.getBoolean("profile:nameConfigured",false))handler.postDelayed(()->ChefUpdates.check(this,false),2500);
@@ -115,6 +132,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){
         super.onResume();
         if(recipes!=null)refreshBook();
+        ChefPush.configure(this);
         handler.removeCallbacks(tick);handler.post(tick);
         handler.removeCallbacks(refreshHomeDate);handler.post(refreshHomeDate);
     }
@@ -124,7 +142,7 @@ public final class MainActivity extends Activity {
         super.onDestroy();
     }
     @Override protected void onSaveInstanceState(Bundle state){state.putString("pendingExport",pendingExport);state.putString("screen",screen);state.putInt("recipeId",recipeId);state.putString("query",query);state.putBoolean("favoritesOnly",favoritesOnly);state.putString("timerKey",timerKey);state.putString("focusStep",focusStep);super.onSaveInstanceState(state);}
-    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent.getBooleanExtra("openPlan",false)){screen="plan";render();}else if(openTimerIntent(intent))render();}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent.getBooleanExtra("openPlan",false)){screen="plan";render();}else if(openTimerIntent(intent))render();else if(intent.hasExtra("pushRecipeId")){readPushIntent(intent);render();refreshBook();}}
     private boolean openTimerIntent(Intent intent){
         if(intent==null)return false;
         String key=intent.getStringExtra("timerKey");
@@ -3016,6 +3034,7 @@ public final class MainActivity extends Activity {
         LinearLayout second=horizontal();weight(second,profileSetting("download","Офлайн-режим","Рецепты на устройстве","✓",null));
         weight(second,profileSetting("export","Экспорт","Рецепты и заметки в файл","",()->profileExport(notes)));add(settings,second,4);
         add(settings,profileSetting("family","Семейный аккаунт",familyCloud.hasSession()?prefs.getString("cloud:email","Подключён"):"Вход, регистрация и семейная книга","",this::accountMenu),5);
+        add(settings,profileSwitchSetting("bell","Новые рецепты",ChefPush.available(this)?"Push о новых блюдах":"Push пока не подключён",prefs.getBoolean("push:recipes",true),ChefPush.available(this),enabled->{prefs.edit().putBoolean("push:recipes",enabled).apply();ChefPush.configure(this);}),5);
         add(settings,profileSetting("download","Обновления приложения","Проверить новую версию","",()->ChefUpdates.check(this,true)),5);
         catalogDivider(body,"decor/divider_heart",largeLayout()?368:312,75,36,7);
     }
