@@ -1906,9 +1906,8 @@ public final class MainActivity extends Activity {
         for (int i=0;i<list.length();i++) {
             JSONObject product=list.optJSONObject(i);
             if (product==null) continue;
-            String source=product.optString("source");
-            int colon=source.indexOf(':');
-            if (colon>0) try {recipeIds.add(Integer.parseInt(source.substring(0,colon)));} catch(NumberFormatException ignored){}
+            int sourceId=ShoppingSelection.recipeId(product.optString("source"));
+            if(sourceId>0)recipeIds.add(sourceId);
             if (product.optBoolean("checked")) bought++;
             if (product.optBoolean("checked")==showBought) categories.get(shoppingCategory(product.optString("name"))).add(product);
         }
@@ -1932,14 +1931,7 @@ public final class MainActivity extends Activity {
             TextView namesLabel=homeText(namesPreview.toString(),largeLayout()?12:10,false);namesLabel.setTextColor(MUTED);namesLabel.setMaxLines(2);namesLabel.setEllipsize(TextUtils.TruncateAt.END);add(copy,namesLabel,2);
             row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
             FrameLayout arrow=new FrameLayout(this);arrow.setBackground(bg(0xffeddfc7,0));arrow.addView(new LineIcon(this,"chevron",OLIVE),new FrameLayout.LayoutParams(dp(16),dp(16),Gravity.CENTER));row.addView(arrow,new LinearLayout.LayoutParams(dp(26),dp(26)));
-            click(row,"Выбранные рецепты",()->{
-                List<JSONObject> selected=new ArrayList<>();
-                for (int id:recipeIds) {JSONObject recipe=findRecipe(id);if(recipe!=null)selected.add(recipe);}
-                String[] names=new String[selected.size()];
-                for(int i=0;i<names.length;i++) names[i]=selected.get(i).optString("title");
-                new AlertDialog.Builder(this).setTitle("Выбранные рецепты").setItems(names,(d,i)->selectRecipe(selected.get(i)))
-                        .setNegativeButton("Закрыть",null).show();
-            });
+            click(row,"Выбранные рецепты",this::showShoppingRecipeManager);
             add(panel,row,0);
         }
         LinearLayout toggle=shoppingCard(5),toggleRow=horizontal();addIcon(toggleRow,"bagCheck",OLIVE,23);
@@ -1968,7 +1960,97 @@ public final class MainActivity extends Activity {
             saveArray("shopping",kept);render();
         }));
         add(body,bottom,8);
+        if(list.length()>0)add(body,shoppingRemovalButton("Очистить весь список покупок",true,
+                ()->confirmShoppingRemoval("Очистить весь список покупок?","Будут удалены все продукты, включая добавленные вручную.",()->{
+                    saveArray("shopping",new JSONArray());showBought=false;renderAtSameScroll();
+                })),6);
         catalogDivider(body,"decor/divider_heart",largeLayout()?245:208,50,24,7);
+    }
+
+    private void confirmShoppingRemoval(String title,String message,Runnable confirmed){
+        new AlertDialog.Builder(this).setTitle(title).setMessage(message+" Кулинарная книга и меню недели останутся без изменений.")
+                .setNegativeButton("Отмена",null).setPositiveButton("Удалить",(dialog,which)->confirmed.run()).show();
+    }
+
+    private View shoppingRemovalButton(String label,boolean filled,Runnable action){
+        LinearLayout row=horizontal();row.setGravity(Gravity.CENTER);row.setPadding(dp(8),dp(8),dp(8),dp(8));
+        row.setMinimumHeight(dp(44));
+        row.setBackground(shoppingSurface(filled?0xffbe806f:0xfffff8ef,filled?0xffa15c4d:0xfff4e3db,filled?0xfff1d9d1:DARK_ROSE,16));
+        int color=filled?Color.WHITE:DARK_ROSE;
+        TextView text=homeText(label,largeLayout()?15:13,true);text.setTextColor(color);text.setGravity(Gravity.CENTER);
+        text.setMaxLines(2);row.addView(text,new LinearLayout.LayoutParams(0,-2,1));
+        click(row,label,action);return row;
+    }
+
+    private void removeShoppingRecipes(int recipeId){
+        JSONArray latest=localArray("shopping"),kept=new JSONArray();
+        for(int i=0;i<latest.length();i++){
+            JSONObject item=latest.optJSONObject(i);
+            if(item!=null&&!ShoppingSelection.remove(item.optString("source"),recipeId))kept.put(item);
+        }
+        saveArray("shopping",kept);
+    }
+
+    private void showShoppingRecipeManager(){
+        JSONArray latest=localArray("shopping");
+        LinkedHashMap<Integer,Integer> counts=new LinkedHashMap<>();
+        Map<Integer,String> titles=new HashMap<>();
+        for(int i=0;i<latest.length();i++){
+            JSONObject item=latest.optJSONObject(i);if(item==null)continue;
+            int id=ShoppingSelection.recipeId(item.optString("source"));if(id<=0)continue;
+            counts.put(id,counts.getOrDefault(id,0)+1);
+            titles.put(id,item.optString("recipe","Рецепт № "+id));
+        }
+        LinearLayout content=column();content.setPadding(dp(12),dp(8),dp(12),dp(12));
+        Dialog[] dialog=new Dialog[1];
+        weekDialogTitle(content,"Выбранные рецепты","Рецептов: "+counts.size()+" · Продуктов: "+latest.length(),()->dialog[0].dismiss());
+        catalogDivider(content,"decor/divider_rose",190,44,32,1);
+        ScrollView scrollItems=new ScrollView(this);scrollItems.setVerticalScrollBarEnabled(false);
+        LinearLayout items=column();scrollItems.addView(items,new FrameLayout.LayoutParams(-1,-2));
+        if(counts.isEmpty()){
+            TextView empty=homeText("Нет выбранных рецептов",15,false);empty.setGravity(Gravity.CENTER);empty.setTextColor(MUTED);
+            empty.setPadding(dp(5),dp(12),dp(5),dp(12));add(items,empty,0);
+        }
+        for(Map.Entry<Integer,Integer> pair:counts.entrySet()){
+            final int id=pair.getKey();
+            JSONObject recipe=findRecipe(id);
+            String name=recipe==null?titles.get(id):recipe.optString("title");
+            if(name==null||name.isEmpty())name="Рецепт № "+id;
+            final String label=name;
+            LinearLayout tile=horizontal();tile.setPadding(dp(5),dp(5),dp(5),dp(5));
+            tile.setBackground(shoppingSurface(0xfffffaf1,0xfff2e5d4,EDGE,13));
+            if(recipe!=null){
+                ImageView thumb=photo(recipe,58);
+                tile.addView(thumb,new LinearLayout.LayoutParams(dp(largeLayout()?88:65),dp(58)));
+                click(thumb,"Открыть "+label,()->{dialog[0].dismiss();selectRecipe(recipe);});
+            }else image(tile,"kitchen/cookbook",65,58);
+            LinearLayout copy=column();copy.setPadding(dp(8),0,dp(4),0);
+            TextView title=homeText(label,largeLayout()?16:14,true);title.setMaxLines(3);title.setEllipsize(TextUtils.TruncateAt.END);add(copy,title,0);
+            TextView count=homeText("Позиций: "+pair.getValue(),12,false);count.setTextColor(MUTED);add(copy,count,3);
+            tile.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+            if(recipe!=null)click(copy,"Открыть "+label,()->{dialog[0].dismiss();selectRecipe(recipe);});
+            TextView remove=homeText("×",26,true);remove.setTextColor(DARK_ROSE);remove.setGravity(Gravity.CENTER);
+            remove.setBackground(bg(BLUSH,0));
+            tile.addView(remove,new LinearLayout.LayoutParams(dp(42),dp(44)));
+            click(remove,"Убрать "+label+" из покупок",()->confirmShoppingRemoval("Убрать рецепт из покупок?",label+". Все его позиции будут удалены из покупок.",()->{
+                removeShoppingRecipes(id);dialog[0].dismiss();renderAtSameScroll();
+                if(localArray("shopping").length()>0)showShoppingRecipeManager();
+            }));
+            add(items,tile,4);
+        }
+        // Only the list scrolls. Keep both destructive actions reachable on small screens.
+        int maxHeight=Math.max(dp(72),getResources().getDisplayMetrics().heightPixels-dp(290));
+        int wanted=dp(Math.max(66,counts.size()*92));
+        content.addView(scrollItems,new LinearLayout.LayoutParams(-1,Math.min(maxHeight,wanted)));
+        if(!counts.isEmpty())add(content,shoppingRemovalButton("Удалить все выбранные рецепты",false,()->
+                confirmShoppingRemoval("Удалить все выбранные рецепты?","Ингредиенты рецептов будут удалены. Продукты, добавленные вручную, останутся.",()->{
+                    removeShoppingRecipes(ShoppingSelection.ALL_RECIPES);dialog[0].dismiss();renderAtSameScroll();
+                })),8);
+        if(latest.length()>0)add(content,shoppingRemovalButton("Очистить весь список покупок",true,()->
+                confirmShoppingRemoval("Очистить весь список покупок?","Будут удалены все продукты, включая добавленные вручную.",()->{
+                    saveArray("shopping",new JSONArray());showBought=false;dialog[0].dismiss();renderAtSameScroll();
+                })),6);
+        dialog[0]=weekDialog(content,false);
     }
 
     private String shoppingCategory(String name) {

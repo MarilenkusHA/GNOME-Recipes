@@ -62,6 +62,11 @@ jobs:
           mkdir -p /tmp/chef-quantity
           javac -encoding UTF-8 -d /tmp/chef-quantity chef-android/app/src/main/java/home/gnome/chef/Quantity.java chef-android/tests/QuantityTest.java
           java -cp /tmp/chef-quantity home.gnome.chef.QuantityTest
+      - name: Test shopping recipe selection removal
+        run: |
+          mkdir -p /tmp/chef-shopping
+          javac -encoding UTF-8 -d /tmp/chef-shopping chef-android/app/src/main/java/home/gnome/chef/ShoppingSelection.java chef-android/tests/ShoppingSelectionTest.java
+          java -cp /tmp/chef-shopping home.gnome.chef.ShoppingSelectionTest
       - name: Test exclusive cooking methods
         run: |
           mkdir -p /tmp/chef-route
@@ -167,4 +172,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Главная: количество карточек категорий адаптируется к ширине экрана и размеру текста. Иконки и подписи имеют одинаковую высоту; полный каталог доступен по ссылке Все категории." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Управление выбранными рецептами в покупках: фотографии, удаление отдельного блюда, всех рецептов с сохранением ручных продуктов или всего списка. Кулинарная книга и меню недели не изменяются." --latest=false
