@@ -16,9 +16,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
       - run: python3 recipes/validate.py
+      - name: Record previous recipe source
+        id: previous
+        run: echo "ref=$(jq -er .ref recipes/sync-manifest.json)" >> "$GITHUB_OUTPUT"
       - run: python3 recipes/publish_sync.py
       - name: Publish only the manifest
+        id: publish
         run: |
           set -eu
           git add recipes/sync-manifest.json
@@ -27,3 +32,16 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Publish recipe sync manifest"
           git push origin HEAD:main
+          echo "ref=$(jq -er .ref recipes/sync-manifest.json)" >> "$GITHUB_OUTPUT"
+      - name: Notify about new public recipes
+        if: steps.publish.outputs.ref != ''
+        env:
+          CHEF_FIREBASE_SERVICE_ACCOUNT: ${{ secrets.CHEF_FIREBASE_SERVICE_ACCOUNT }}
+          OLD_REF: ${{ steps.previous.outputs.ref }}
+          NEW_REF: ${{ steps.publish.outputs.ref }}
+        run: |
+          set -eu
+          if [ -n "$CHEF_FIREBASE_SERVICE_ACCOUNT" ]; then
+            python3 -m pip install --disable-pip-version-check google-auth requests
+          fi
+          python3 recipes/send_recipe_push.py "$OLD_REF" "$NEW_REF"
