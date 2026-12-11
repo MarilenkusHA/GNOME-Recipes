@@ -103,6 +103,16 @@ class Recipes(unittest.TestCase):
             header = path.read_bytes()[:12]
             self.assertEqual(header[:4], b"RIFF")
             self.assertEqual(header[8:12], b"WEBP")
+    def test_recipe_011(self):
+        recipe = next(r for r in self.data["recipes"] if r["id"] == 11)
+        source = next(r for r in self.raw if r["id"] == 11)
+        self.assertEqual(recipe["ingredients"], source["ingredients"])
+        alternatives = [i for i in recipe["ingredients"] if "Крабовые палочки" in i["name"] or "красная рыба" in i["name"]]
+        self.assertEqual(len(alternatives), 1)
+        self.assertIn("или", alternatives[0]["name"])
+        self.assertEqual(recipe["dishImage"], source["dishImage"])
+        self.assertTrue((ROOT / recipe["dishImage"]).is_file())
+        self.assertEqual(len(recipe["groups"][0]["steps"]), 5)
     def test_paper_texture(self):
         path = ROOT / "chef-android/app/src/main/assets/art/decor/paper_main.webp"
         header = path.read_bytes()[:12]

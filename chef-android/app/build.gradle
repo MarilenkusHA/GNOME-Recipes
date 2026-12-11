@@ -6,8 +6,8 @@ android {
         applicationId 'home.gnome.chef'
         minSdk 24
         targetSdk 35
-        versionCode 57
-        versionName '0.1.56'
+        versionCode 58
+        versionName '0.1.57'
         manifestPlaceholders = [chefLabel: 'GNOME CHEF']
     }
     signingConfigs {
@@ -57,6 +57,7 @@ def snapshot = file('src/main/assets/recipes.json')
 def generatedPhotos = layout.buildDirectory.dir('generated/chefPhotos/assets')
 def prepareRecipePhotos = tasks.register('prepareRecipePhotos') {
     inputs.files(bookHtml, snapshot)
+    inputs.dir(rootProject.file('../recipes/photos')).optional()
     outputs.dir(generatedPhotos)
     doLast {
         def slurper = new groovy.json.JsonSlurper()
@@ -78,6 +79,17 @@ def prepareRecipePhotos = tasks.register('prepareRecipePhotos') {
         target.mkdirs()
         int count = 0
         snapshotRecipes.each { recipe ->
+            if (recipe.dishImage) {
+                def expected = String.format('recipes/photos/%03d.webp', recipe.id as int)
+                if (recipe.dishImage != expected) throw new GradleException('Invalid canonical dish path: '+recipe.title)
+                def source = rootProject.file('../'+expected)
+                if (!source.isFile()) throw new GradleException('Missing canonical dish image: '+recipe.title)
+                byte[] bytes = source.bytes
+                if (bytes.length < 12 || new String(bytes,0,4,'US-ASCII') != 'RIFF' || new String(bytes,8,4,'US-ASCII') != 'WEBP') throw new GradleException('Invalid canonical WebP: '+recipe.title)
+                new File(target, recipe.id.toString()+'.img').bytes = bytes
+                count++
+                return
+            }
             def index = byTitle[recipe.title]
             if (index == null || !photos.containsKey(index.toString())) {
                 logger.warn('No legacy dish illustration: '+recipe.title)

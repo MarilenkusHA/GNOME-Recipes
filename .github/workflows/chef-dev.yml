@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch canonical recipe data and artwork
         run: |
-          git fetch --depth=1 origin 22ba1c2db3841557de745fafa2b61c7b57bfa4bb
+          git fetch --depth=1 origin ee28c3150ca46f595f7916e41bf0aee051cb761b
           git show FETCH_HEAD:data.json > data.json
           test "$(git hash-object data.json)" = "$(jq -er .sourceBlob chef-android/app/src/main/assets/recipes.json)"
           if git cat-file -e FETCH_HEAD:recipes/images 2>/dev/null; then
@@ -23,6 +23,9 @@ jobs:
           fi
           if git cat-file -e FETCH_HEAD:recipes/ingredients 2>/dev/null; then
             git archive FETCH_HEAD recipes/ingredients | tar -x
+          fi
+          if git cat-file -e FETCH_HEAD:recipes/photos 2>/dev/null; then
+            git archive FETCH_HEAD recipes/photos | tar -x
           fi
       - name: Verify artwork archive
         run: python3 chef-android/tests/validate_art.py
@@ -101,4 +104,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Пять акварельных иллюстраций шагов белого хлеба на молоке. Постоянная подпись проверена перед публикацией." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Рецепт № 011: ролл-торт в аэрогриле, пять исходных иллюстраций, натюрморт и изображение блюда. Альтернативные начинки — одна позиция покупок." --latest=false
