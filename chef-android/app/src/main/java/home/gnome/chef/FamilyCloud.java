@@ -69,8 +69,8 @@ final class FamilyCloud {
         c.init(Cipher.DECRYPT_MODE,key(),new GCMParameterSpec(128,all,1,n));
         return new JSONObject(new String(c.doFinal(all,n+1,all.length-n-1),StandardCharsets.UTF_8));
     }
-    void signup(String email,String password)throws Exception{
-        req("POST","/auth/v1/signup",null,object("email",email,"password",password),null);
+    void signup(String email,String password,String name)throws Exception{
+        req("POST","/auth/v1/signup",null,object("email",email,"password",password,"data",object("display_name",name)),null);
     }
     void recover(String email)throws Exception{req("POST","/auth/v1/recover",null,object("email",email),null);}
     void resend(String email)throws Exception{req("POST","/auth/v1/resend",null,object("email",email,"type","signup"),null);}
@@ -112,6 +112,7 @@ final class FamilyCloud {
         if(!id.equals(next.getJSONObject("user").getString("id")))throw new IOException("Сессия не соответствует профилю");
         storeSession(next,id);return next.getString("access_token");
     }
+    void syncDisplayName(String name)throws Exception{synchronized(LOCK){if(name.isEmpty()||!hasSession())return;String token=access();JSONObject user=new JSONObject(req("GET","/auth/v1/user",token,null,null));JSONObject meta=user.optJSONObject("user_metadata");if(meta==null||!name.equals(meta.optString("display_name")))req("PUT","/auth/v1/user",token,object("data",object("display_name",name)),null);}}
     void logout()throws Exception{
         synchronized(LOCK){try{if(hasSession())req("POST","/auth/v1/logout?scope=local",access(),null,null);}finally{file.delete();}}
     }
