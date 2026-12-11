@@ -35,6 +35,20 @@ jobs:
         run: |
           python3 -m pip install --disable-pip-version-check Pillow
           python3 chef-android/tests/validate_launcher.py
+      - name: Verify shopping recipe frame
+        run: |
+          python3 - <<'PY'
+          from PIL import Image
+          import hashlib
+          p="chef-android/app/src/main/assets/shopping_recipe_frames.webp"
+          with open(p,"rb") as f:
+              assert hashlib.sha256(f.read()).hexdigest()=="93bc6eca1c9b081574295f625b1a138259b239900a8eec1193cc2aa5abd818be", "Approved artwork differs from original"
+          im=Image.open(p)
+          assert im.format=="WEBP" and im.size==(1774,887) and im.mode=="RGBA"
+          for xy in [(0,0),(330,320),(887,320),(1430,320)]:
+              assert im.getpixel(xy)[3]<10, "Expected transparent frame window"
+          print("Approved shopping frame and all three windows verified")
+          PY
       - name: Verify artwork archive
         run: python3 chef-android/tests/validate_art.py
       - name: Validate source recipe fidelity
@@ -153,4 +167,4 @@ jobs:
             echo "Version already published; refusing to replace immutable update"
             exit 1
           fi
-          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Список покупок: заголовок и корзина по центру, розовый цветочный разделитель после шапки и компактный отступ до кнопок. Остальные блоки сохранены." --latest=false
+          gh release create "gnome-chef-$code" /tmp/GNOME-CHEF.apk --target "$GITHUB_SHA" --title "GNOME CHEF $name" --notes "Фирменная акварельная композиция из трёх фоторамок в блоке выбранных рецептов. Фотографии подставляются автоматически; цветы и бант остаются поверх." --latest=false

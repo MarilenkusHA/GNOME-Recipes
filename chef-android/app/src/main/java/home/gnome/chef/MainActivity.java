@@ -1880,15 +1880,16 @@ public final class MainActivity extends Activity {
         }
         if (!recipeIds.isEmpty()) {
             LinearLayout panel=shoppingCard(6),row=horizontal();row.setClipChildren(false);row.setClipToPadding(false);panel.setClipChildren(false);
-            FrameLayout collage=new FrameLayout(this);collage.setClipChildren(false);collage.setClipToPadding(false);
-            int photos=0;int photoW=largeLayout()?44:32,photoH=largeLayout()?47:36,step=largeLayout()?35:25;
+            int collageWidth=largeLayout()?162:116;
+            ArrayList<android.graphics.Bitmap> previews=new ArrayList<>();
             for(int id:recipeIds){
-                JSONObject recipe=findRecipe(id);if(recipe==null||photos>=3)continue;
-                LinearLayout polaroid=column();polaroid.setPadding(dp(3),dp(3),dp(3),dp(6));polaroid.setBackground(bg(0xfffffcf4,0xffd5c2a8));polaroid.setElevation(dp(2));
-                polaroid.addView(photo(recipe,photoH),new LinearLayout.LayoutParams(-1,0,1));polaroid.setRotation(photos==0?-9:photos==2?9:2);
-                FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(dp(photoW),dp(photoH),Gravity.CENTER_VERTICAL|Gravity.LEFT);p.leftMargin=dp(3+photos*step);collage.addView(polaroid,p);photos++;
+                JSONObject recipe=findRecipe(id);if(recipe==null||previews.size()>=3)continue;
+                ImageView image=art.view(Art.recipe(recipe),dp(collageWidth));
+                if(image.getDrawable() instanceof android.graphics.drawable.BitmapDrawable)
+                    previews.add(((android.graphics.drawable.BitmapDrawable)image.getDrawable()).getBitmap());
             }
-            row.addView(collage,new LinearLayout.LayoutParams(dp(photoW+2*step+8),dp(photoH+10)));
+            View collage=new ShoppingRecipeCollage(this,previews);
+            row.addView(collage,new LinearLayout.LayoutParams(dp(collageWidth),dp(collageWidth/2)));
             LinearLayout copy=column();copy.setPadding(dp(7),0,dp(3),0);
             TextView title=homeText("Рецептов выбрано: "+recipeIds.size(),largeLayout()?17:14,true);add(copy,title,0);
             StringBuilder namesPreview=new StringBuilder();int n=0;
