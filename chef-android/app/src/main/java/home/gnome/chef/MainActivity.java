@@ -977,8 +977,9 @@ public final class MainActivity extends Activity {
         int size=compact?(largeLayout()?94:72):(largeLayout()?116:85);
         FrameLayout photo=new FrameLayout(this);photo.setBackground(bg(SAND,EDGE));photo.setClipToOutline(true);
         String path=stepArt(step);
-        if(art.exists(path)){
-            ImageView view=art.view(path,dp(size*2));view.setScaleType(stepImageScaleType(path));
+        android.graphics.Bitmap own=recipeBitmap(step.optString("userPhoto"));
+        if(own!=null||art.exists(path)){
+            ImageView view=own==null?art.view(path,dp(size*2)):new ImageView(this);if(own!=null)view.setImageBitmap(own);view.setScaleType(own==null?stepImageScaleType(path):ImageView.ScaleType.CENTER_CROP);
             photo.addView(view,new FrameLayout.LayoutParams(-1,-1));
         } else {
             // An honest temporary illustration-free state; no unrelated dish photo.
@@ -1172,7 +1173,7 @@ public final class MainActivity extends Activity {
     private LinearLayout horizontal(){LinearLayout r=new LinearLayout(this);r.setGravity(Gravity.CENTER_VERTICAL);r.setBaselineAligned(false);return r;}
     private void weight(LinearLayout row,View v){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(3),0,dp(3),0);row.addView(v,lp);}
     private ImageView photo(JSONObject r,int height){
-        ImageView v=art.view(Art.recipe(r),dp(height));v.setScaleType(ImageView.ScaleType.CENTER_CROP);v.setBackground(bg(EDGE,0));v.setClipToOutline(true);return v;
+        ImageView v=art.view(Art.recipe(r),dp(height));android.graphics.Bitmap own=recipeBitmap(r.optString("userPhoto"));if(own!=null)v.setImageBitmap(own);v.setScaleType(ImageView.ScaleType.CENTER_CROP);v.setBackground(bg(EDGE,0));v.setClipToOutline(true);return v;
     }
     private void dishPhoto(LinearLayout parent,JSONObject r,int height){
         ImageView v=photo(r,height);parent.addView(v,new LinearLayout.LayoutParams(-1,dp(height)));
@@ -3058,7 +3059,7 @@ public final class MainActivity extends Activity {
         }).setNegativeButton("Закрыть",null).show();
     }
     private void cloudBackup(){
-        new AlertDialog.Builder(this).setTitle("Создать личную резервную копию?").setMessage("В облако будут отправлены избранное, личные рецепты, заметки, покупки, продукты дома и меню. Фотографии и активные таймеры не входят. Восстановление пока не подключено.").setNegativeButton("Отмена",null).setPositiveButton("Создать",(d,w)->{
+        new AlertDialog.Builder(this).setTitle("Создать личную резервную копию?").setMessage("В облако будут отправлены избранное, личные рецепты, заметки, покупки, продукты дома и меню. Фотографии личных рецептов входят в копию. Аватар и активные таймеры не входят. Восстановление пока не подключено.").setNegativeButton("Отмена",null).setPositiveButton("Создать",(d,w)->{
             try{JSONObject payload=new JSONObject();
                 for(Map.Entry<String,?> entry:prefs.getAll().entrySet()){
                     String k=entry.getKey();
@@ -3289,58 +3290,138 @@ public final class MainActivity extends Activity {
     }
 
 
+    private static final int RECIPE_IMAGE_REQUEST=105;
+    private RecipePhotoField pendingRecipePhoto;
+    private class RecipePhotoField {
+        String encoded="";
+        final ImageView preview;
+        RecipePhotoField(LinearLayout parent,String label){
+            add(parent,homeText(label,14,true),4);
+            preview=new ImageView(MainActivity.this);preview.setScaleType(ImageView.ScaleType.FIT_CENTER);preview.setBackground(bg(SAND,EDGE));preview.setVisibility(View.GONE);
+            parent.addView(preview,new LinearLayout.LayoutParams(-1,dp(140)));
+            LinearLayout actions=horizontal();
+            weight(actions,shoppingButton("Выбрать фото","catalog",false,()->{
+                pendingRecipePhoto=this;
+                Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+                startActivityForResult(pick,RECIPE_IMAGE_REQUEST);
+            }));
+            weight(actions,shoppingButton("Удалить фото","catalog",false,()->{encoded="";preview.setImageDrawable(null);preview.setVisibility(View.GONE);}));
+            add(parent,actions,3);
+        }
+        void set(String data){encoded=data;android.graphics.Bitmap bitmap=recipeBitmap(data);preview.setImageBitmap(bitmap);preview.setVisibility(bitmap==null?View.GONE:View.VISIBLE);}
+    }
+    private android.graphics.Bitmap recipeBitmap(String encoded){
+        if(encoded==null||encoded.isEmpty()||encoded.length()>300000)return null;
+        try{byte[] bytes=android.util.Base64.decode(encoded,android.util.Base64.NO_WRAP);
+            android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();bounds.inJustDecodeBounds=true;
+            android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length,bounds);
+            if(bounds.outWidth<=0||bounds.outHeight<=0||bounds.outWidth>1600||bounds.outHeight>1600)return null;
+            return android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length);
+        }catch(RuntimeException e){return null;}
+    }
+    private String importRecipePhoto(android.net.Uri uri)throws java.io.IOException{
+        android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();bounds.inJustDecodeBounds=true;
+        try(java.io.InputStream in=getContentResolver().openInputStream(uri)){android.graphics.BitmapFactory.decodeStream(in,null,bounds);}
+        if(bounds.outWidth<=0||bounds.outHeight<=0)throw new java.io.IOException("image");
+        android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();
+        opts.inSampleSize=1;while(Math.max(bounds.outWidth,bounds.outHeight)/opts.inSampleSize>1600)opts.inSampleSize*=2;
+        android.graphics.Bitmap bmp;
+        try(java.io.InputStream in=getContentResolver().openInputStream(uri)){bmp=android.graphics.BitmapFactory.decodeStream(in,null,opts);}
+        if(bmp==null)throw new java.io.IOException("image");
+        float scale=Math.min(1f,960f/Math.max(bmp.getWidth(),bmp.getHeight()));
+        if(scale<1){android.graphics.Bitmap scaled=android.graphics.Bitmap.createScaledBitmap(bmp,Math.max(1,Math.round(bmp.getWidth()*scale)),Math.max(1,Math.round(bmp.getHeight()*scale)),true);if(scaled!=bmp)bmp.recycle();bmp=scaled;}
+        java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+        try{for(int quality=82;quality>=32;quality-=10){out.reset();bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG,quality,out);if(out.size()<=150000)return android.util.Base64.encodeToString(out.toByteArray(),android.util.Base64.NO_WRAP);}
+            throw new java.io.IOException("size");
+        }finally{bmp.recycle();}
+    }
+    private LinearLayout recipeEditorPanel(LinearLayout parent,String title){
+        LinearLayout p=column();p.setPadding(dp(9),dp(8),dp(9),dp(8));p.setBackground(shoppingSurface(0xfffffaf1,0xfff4e7d6,EDGE,15));
+        add(p,homeText(title,18,true),0);add(parent,p,8);return p;
+    }
+    private EditText labeledRecipeField(LinearLayout p,String label,String hint,int lines){
+        add(p,homeText(label,13,true),3);return editorField(p,hint,lines);
+    }
+    private EditText recipeNumber(LinearLayout p,String label,String hint){
+        EditText e=labeledRecipeField(p,label,hint,1);e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);return e;
+    }
+    private int optionalRecipeNumber(EditText e,int max){
+        String v=e.getText().toString().trim();if(v.isEmpty())return 0;
+        try{int n=Integer.parseInt(v);if(n>0&&n<=max)return n;}catch(NumberFormatException ignored){}
+        e.setError("Введите число от 1 до "+max);return -1;
+    }
     private void newRecipe() {
-        ScrollView viewport=new ScrollView(this);
-        LinearLayout form=column();form.setPadding(dp(16),dp(10),dp(16),dp(14));
-        form.setBackgroundColor(PAPER);
-        viewport.addView(form);
-        EditText title=editorField(form,"Название",1);
-        EditText duration=editorField(form,"Время приготовления, мин",1);
-        duration.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        EditText ingredients=editorField(form,"Ингредиенты · «продукт — количество» с новой строки",3);
-        EditText instructions=editorField(form,"Шаги приготовления · один шаг на строку",4);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Мой рецепт").setView(viewport)
-                .setNegativeButton("Отмена",null).setPositiveButton("Сохранить",null).create();
+        ScrollView viewport=new ScrollView(this);viewport.setFillViewport(true);
+        LinearLayout form=column();form.setPadding(dp(12),dp(8),dp(12),dp(14));form.setBackgroundColor(PAPER);viewport.addView(form);
+        LinearLayout basic=recipeEditorPanel(form,"О рецепте");
+        EditText title=labeledRecipeField(basic,"Название *","Название блюда",1);
+        EditText category=labeledRecipeField(basic,"Категория","Семейные рецепты",1);
+        EditText duration=recipeNumber(basic,"Время приготовления, мин","Например, 45");
+        EditText portions=recipeNumber(basic,"Количество порций","Например, 4");
+        EditText difficulty=labeledRecipeField(basic,"Сложность","Легко / Средне / Сложно",1);
+        RecipePhotoField cover=new RecipePhotoField(recipeEditorPanel(form,"Фотография блюда"),"Главная фотография");
+        LinearLayout productsPanel=recipeEditorPanel(form,"Ингредиенты");
+        LinearLayout productRows=column();add(productsPanel,productRows,2);
+        List<EditText[]> products=new ArrayList<>();
+        Runnable addProduct=()->{
+            LinearLayout row=horizontal();EditText name=new EditText(this),amount=new EditText(this);name.setSingleLine(true);amount.setSingleLine(true);name.setHint("Продукт");amount.setHint("Количество");name.setTextSize(14);amount.setTextSize(14);
+            row.addView(name,new LinearLayout.LayoutParams(0,-2,1.3f));row.addView(amount,new LinearLayout.LayoutParams(0,-2,1));
+            EditText[] fields={name,amount};products.add(fields);
+            row.addView(iconButton("close","Удалить ингредиент",DARK_ROSE,()->{products.remove(fields);productRows.removeView(row);}),new LinearLayout.LayoutParams(dp(36),dp(40)));
+            add(productRows,row,2);
+        };
+        addProduct.run();add(productsPanel,shoppingButton("+ Добавить ингредиент","catalog",false,addProduct),4);
+        LinearLayout stepsPanel=recipeEditorPanel(form,"Приготовление");
+        LinearLayout stepRows=column();add(stepsPanel,stepRows,2);
+        class DraftStep {
+            LinearLayout row;TextView number;EditText heading,description,timer;RecipePhotoField image;
+        }
+        List<DraftStep> drafts=new ArrayList<>();
+        Runnable renumber=()->{for(int i=0;i<drafts.size();i++)drafts.get(i).number.setText("Шаг "+(i+1));};
+        Runnable addStep=()->{
+            DraftStep step=new DraftStep();step.row=column();step.row.setPadding(dp(7),dp(6),dp(7),dp(6));step.row.setBackground(bg(PAPER,EDGE));
+            LinearLayout head=horizontal();step.number=homeText("",16,true);head.addView(step.number,new LinearLayout.LayoutParams(0,-2,1));
+            head.addView(iconButton("close","Удалить шаг",DARK_ROSE,()->{if(drafts.size()==1){Toast.makeText(this,"Нужен хотя бы один шаг",Toast.LENGTH_SHORT).show();return;}drafts.remove(step);stepRows.removeView(step.row);renumber.run();}),new LinearLayout.LayoutParams(dp(36),dp(36)));add(step.row,head,0);
+            step.heading=labeledRecipeField(step.row,"Название шага","Например, замесить тесто",1);
+            step.description=labeledRecipeField(step.row,"Описание *","Что нужно сделать",3);
+            step.image=new RecipePhotoField(step.row,"Фотография шага");
+            step.timer=recipeNumber(step.row,"Таймер, мин","Необязательно");
+            drafts.add(step);add(stepRows,step.row,6);renumber.run();
+        };
+        addStep.run();add(stepsPanel,shoppingButton("+ Добавить шаг","catalog",false,addStep),4);
+        EditText note=labeledRecipeField(recipeEditorPanel(form,"Заметки автора"),"Советы и особенности","Замены ингредиентов, температура, секреты приготовления…",4);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Мой рецепт").setView(viewport).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",null).create();
+        dialog.setOnDismissListener(d->pendingRecipePhoto=null);
         dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(clicked->{
-            String name=title.getText().toString().trim();
-            String method=instructions.getText().toString().trim();
-            if (name.isEmpty()) {title.setError("Введите название");return;}
-            if (method.isEmpty()) {instructions.setError("Добавьте шаг приготовления");return;}
-            int minutes=durationMinutes(duration);
-            if (minutes==0) return;
-            int next=1000;
-            for (int i=0;i<recipes.length();i++) next=Math.max(next,recipes.optJSONObject(i).optInt("id")+1);
-            JSONArray products=new JSONArray(), steps=new JSONArray();
-            StringBuilder source=new StringBuilder("## Ингредиенты\n");
-            try {
-                for (String line:ingredients.getText().toString().split("\\R")) {
-                    if (line.trim().isEmpty()) continue;
-                    String[] parts=line.trim().split("\\s+[—–-]\\s+",2);
-                    products.put(new JSONObject().put("group","Ингредиенты").put("name",parts[0])
-                            .put("quantity",parts.length==2?parts[1]:""));
-                    source.append("- ").append(line.trim()).append('\n');
-                }
+            String name=title.getText().toString().trim();if(name.isEmpty()){title.setError("Введите название");return;}
+            int minutes=optionalRecipeNumber(duration,10080),servings=optionalRecipeNumber(portions,10000);if(minutes<0||servings<0)return;
+            int next=1000;for(int i=0;i<recipes.length();i++){JSONObject existing=recipes.optJSONObject(i);if(existing!=null)next=Math.max(next,existing.optInt("id")+1);}
+            JSONArray ingredients=new JSONArray(),steps=new JSONArray(),notes=new JSONArray();StringBuilder source=new StringBuilder("## Ингредиенты\n");
+            try{
+                for(EditText[] f:products){String product=f[0].getText().toString().trim(),qty=f[1].getText().toString().trim();if(product.isEmpty()){if(!qty.isEmpty()){f[0].setError("Введите продукт");return;}continue;}
+                    ingredients.put(new JSONObject().put("group","Ингредиенты").put("name",product).put("quantity",qty));source.append("- ").append(product).append(qty.isEmpty()?"":" — "+qty).append('\n');}
                 source.append("\n## Приготовление\n");
-                for (String line:method.split("\\R")) {
-                    if (line.trim().isEmpty()) continue;
-                    steps.put(new JSONObject().put("id",next+"-1-"+(steps.length()+1))
-                            .put("text",line.trim()).put("timers",new JSONArray()));
-                    source.append(steps.length()).append(". ").append(line.trim()).append('\n');
+                for(DraftStep draft:drafts){
+                    String heading=draft.heading.getText().toString().trim(),description=draft.description.getText().toString().trim();
+                    if(description.isEmpty()){draft.description.setError("Добавьте описание шага");draft.description.requestFocus();return;}
+                    int timer=optionalRecipeNumber(draft.timer,10080);if(timer<0)return;
+                    String sid=next+"-1-"+(steps.length()+1);
+                    JSONArray timing=new JSONArray();if(timer>0)timing.put(new JSONObject().put("id",sid+"-t1").put("label",heading.isEmpty()?"Шаг "+(steps.length()+1):heading).put("minSeconds",timer*60).put("maxSeconds",timer*60));
+                    JSONObject step=new JSONObject().put("id",sid).put("text",description).put("timers",timing);
+                    if(!heading.isEmpty())step.put("title",heading);if(!draft.image.encoded.isEmpty())step.put("userPhoto",draft.image.encoded);
+                    steps.put(step);source.append(steps.length()).append(". ").append(heading.isEmpty()?"":heading+" — ").append(description).append('\n');
                 }
-                JSONObject recipe=new JSONObject().put("id",next).put("title",name).put("category","Семейные рецепты")
-                        .put("ingredients",products).put("groups",new JSONArray().put(new JSONObject()
-                                .put("title","Приготовление").put("steps",steps))).put("notes",new JSONArray())
-                        .put("sourceMarkdown",source.toString()).put("cookingTime",human(minutes*60L))
-                        .put("catalogLabel","Домашний рецепт").put("catalogIcon","heart");
-                JSONArray local=localArray("personalRecipes");local.put(recipe);
-                saveArray("personalRecipes",local);
-                prefs.edit().putBoolean("favorite:"+next,true).apply();
-                recipes.put(recipe);dialog.dismiss();selectRecipe(recipe);
-            } catch(JSONException e) {
-                Toast.makeText(this,"Не удалось сохранить рецепт",Toast.LENGTH_SHORT).show();
-            }
-        }));
-        dialog.show();
+                String memo=note.getText().toString().trim();if(!memo.isEmpty()){notes.put(new JSONObject().put("title","Заметки автора").put("text",memo));source.append("\n## Заметки автора\n").append(memo).append('\n');}
+                String cat=category.getText().toString().trim();
+                JSONObject recipe=new JSONObject().put("id",next).put("title",name).put("category",cat.isEmpty()?"Семейные рецепты":cat).put("ingredients",ingredients).put("groups",new JSONArray().put(new JSONObject().put("title","Приготовление").put("steps",steps))).put("notes",notes).put("sourceMarkdown",source.toString()).put("cookingTime",minutes>0?human(minutes*60L):"").put("catalogLabel","Домашний рецепт").put("catalogIcon","heart");
+                if(servings>0)recipe.put("basePortions",servings).put("yieldLabel",servings+" порц.");
+                String level=difficulty.getText().toString().trim();if(!level.isEmpty())recipe.put("difficulty",level);
+                if(!cover.encoded.isEmpty())recipe.put("userPhoto",cover.encoded);
+                if(recipe.toString().getBytes(StandardCharsets.UTF_8).length>1500000){Toast.makeText(this,"Рецепт слишком большой. Уменьшите число фотографий.",Toast.LENGTH_LONG).show();return;}
+                JSONArray local=localArray("personalRecipes");local.put(recipe);saveArray("personalRecipes",local);
+                prefs.edit().putBoolean("favorite:"+next,true).apply();recipes.put(recipe);dialog.dismiss();selectRecipe(recipe);
+            }catch(JSONException e){Toast.makeText(this,"Не удалось сохранить рецепт",Toast.LENGTH_SHORT).show();}
+        }));dialog.show();
     }
 
     private EditText editorField(LinearLayout form,String hint,int lines) {
@@ -3369,6 +3450,7 @@ public final class MainActivity extends Activity {
         super.onActivityResult(request,result,data);
         if (result!=RESULT_OK||data==null||data.getData()==null) return;
         android.net.Uri uri=data.getData();
+        if(request==RECIPE_IMAGE_REQUEST){RecipePhotoField target=pendingRecipePhoto;pendingRecipePhoto=null;if(target!=null){try{target.set(importRecipePhoto(uri));}catch(Exception failure){Toast.makeText(this,"Не удалось загрузить фото. Выберите другое изображение.",Toast.LENGTH_LONG).show();}}return;}
         if (request==103) {
             int read=data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION;
             try {
@@ -3769,12 +3851,13 @@ public final class MainActivity extends Activity {
         LinearLayout active=column();
         active.setBackground(recipePanelBorder());
         active.setClipToOutline(true);
-        if (art.exists(stepArt(step))) {
+        android.graphics.Bitmap own=recipeBitmap(step.optString("userPhoto"));
+        if (own!=null||art.exists(stepArt(step))) {
             int width=Math.min(840,getResources().getConfiguration().screenWidthDp)-18;
             int height=Math.max(164,Math.min(350,Math.round(width*.48f)));
             // The active step's own canonical illustration, never a generic dish photo.
-            ImageView image=art.view(stepArt(step),dp(width));
-            image.setScaleType(stepImageScaleType(stepArt(step)));
+            ImageView image=own==null?art.view(stepArt(step),dp(width)):new ImageView(this);if(own!=null)image.setImageBitmap(own);
+            image.setScaleType(own==null?stepImageScaleType(stepArt(step)):ImageView.ScaleType.FIT_CENTER);
             image.setContentDescription(stepTitle(step));
             active.addView(image,new LinearLayout.LayoutParams(-1,dp(height)));
         }
