@@ -3069,9 +3069,25 @@ public final class MainActivity extends Activity {
                 handler.post(()->{
                     if(isFinishing()||isDestroyed()||!screen.equals("profile")||!panel.isAttachedToWindow()
                         ||!familyCloud.hasSession()||!account.equals(prefs.getString("cloud:owner","")))return;
+                    boolean expanded=Boolean.TRUE.equals(panel.getTag());
                     panel.removeAllViews();panel.setVisibility(View.VISIBLE);
-                    profileHeading(panel,"Моя семья","family","Обновить ›",()->loadFamilyAdminPanel(panel));
-                    add(panel,homeText(family.optString("name")+" · Администратор",13,false),3);
+                    LinearLayout header=horizontal();header.setMinimumHeight(dp(44));header.setPadding(dp(4),dp(2),dp(4),dp(2));
+                    addIcon(header,"family",OLIVE,25);
+                    LinearLayout heading=column();heading.setPadding(dp(8),0,dp(4),0);
+                    add(heading,homeText("Моя семья",largeLayout()?19:16,true),0);
+                    TextView summary=homeText("Участников: "+people.length()+(detailed&&pending.length()>0?" · Приглашений: "+pending.length():""),12,false);
+                    summary.setTextColor(MUTED);add(heading,summary,2);
+                    header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
+                    LineIcon arrow=new LineIcon(this,"chevron",OLIVE);arrow.setRotation(expanded?90:0);
+                    header.addView(arrow,new LinearLayout.LayoutParams(dp(24),dp(24)));
+                    add(panel,header,0);
+                    LinearLayout details=column();details.setVisibility(expanded?View.VISIBLE:View.GONE);
+                    add(panel,details,0);
+                    click(header,"Моя семья. Раскрыть или свернуть список",()->{
+                        boolean open=details.getVisibility()!=View.VISIBLE;
+                        panel.setTag(open);details.setVisibility(open?View.VISIBLE:View.GONE);arrow.setRotation(open?90:0);
+                    });
+                    profileHeading(details,family.optString("name")+" · Администратор","family", "Обновить ›",()->loadFamilyAdminPanel(panel));
                     for(int i=0;i<people.length();i++){
                         JSONObject member=people.optJSONObject(i);if(member==null)continue;
                         String uid=member.optString("user_id");boolean self=account.equals(uid);
@@ -3094,15 +3110,15 @@ public final class MainActivity extends Activity {
                                 .setMessage(label+" потеряет доступ к общим семейным рецептам. Личный аккаунт и данные сохранятся.")
                                 .setNegativeButton("Отмена",null).setPositiveButton("Исключить",(d,w)->cloudTask(()->{familyCloud.remove(id,uid);return null;},x->loadFamilyAdminPanel(panel))).show());
                         }
-                        add(panel,row,4);
+                        add(details,row,4);
                     }
                     if(detailed){
-                        add(panel,homeText("Ожидающие приглашения · "+pending.length(),14,true),7);
+                        add(details,homeText("Ожидающие приглашения · "+pending.length(),14,true),7);
                         for(int i=0;i<pending.length();i++){
-                            JSONObject invite=pending.optJSONObject(i);if(invite!=null)add(panel,homeText(invite.optString("email")+" · Ожидает принятия",12,false),4);
+                            JSONObject invite=pending.optJSONObject(i);if(invite!=null)add(details,homeText(invite.optString("email")+" · Ожидает принятия",12,false),4);
                         }
-                    }else add(panel,homeText("Имена и ожидающие приглашения доступны после обновления сервера.",12,false),5);
-                    add(panel,shoppingButton("Пригласить родственника","family",true,()->cloudPrompt("Электронная почта родственника","Адрес его аккаунта",email->cloudTask(()->familyCloud.invite(id,email),token->{
+                    }else add(details,homeText("Имена и ожидающие приглашения доступны после обновления сервера.",12,false),5);
+                    add(details,shoppingButton("Пригласить родственника","family",true,()->cloudPrompt("Электронная почта родственника","Адрес его аккаунта",email->cloudTask(()->familyCloud.invite(id,email),token->{
                         shareText("Приглашение в GNOME CHEF\\n\\nВойдите под своей почтой, откройте Семейный аккаунт → Вступить по приглашению и вставьте код:\\n"+token+"\\nДействует 48 часов.");
                         loadFamilyAdminPanel(panel);
                     }))),7);
