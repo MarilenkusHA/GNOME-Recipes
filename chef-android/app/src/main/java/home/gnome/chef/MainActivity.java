@@ -136,6 +136,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){
         super.onResume();
         startInbox();
+        if(returnNotebookPhoto!=null){NotebookForm form=returnNotebookPhoto;returnNotebookPhoto=null;handler.post(form::resume);}
         if(recipes!=null)refreshBook();
         if(homeFamilyRefresh!=null&&screen.equals("home"))homeFamilyRefresh.run();
         if(familyCloud!=null&&familyCloud.hasSession()){String display=profileName();new Thread(()->{try{familyCloud.syncDisplayName(display);}catch(Exception ignored){}},"chef-profile-name").start();}
@@ -1988,16 +1989,200 @@ public final class MainActivity extends Activity {
             }
         });
     }
+    // Section 6: a real one-page family notebook. All entry reads are authorized by RPC.
     private void familyNotebook(){
-        // Temporary entry only; the illustrated family notebook is a separate task.
-        familyTask(()->familyCloud.people(),value->{
-            if(!screen.equals("home"))return;
-            LinearLayout content=column();Dialog dialog=reviewDialog(content,true);
-            add(content,masterTitle("Семейные секреты",22),0);
-            add(content,reviewCapsule("Закрыть","",false,false,dialog::dismiss),8);
-            privateSheet(dialog);
+        familyTask(()->familyCloud.people().getString("family"),value->{
+            if(screen.equals("home"))notebookPage(String.valueOf(value),0,null,null,0);
         });
     }
+    private void showNotebookSheet(Dialog dialog){
+        if(familySheet!=null)familySheet.dismiss();
+        familySheet=dialog;Window window=dialog.getWindow();
+        if(window!=null)window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        dialog.setOnDismissListener(d->{if(familySheet==dialog)familySheet=null;});
+        dialog.show();if(window!=null){
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.setLayout(-1,-1);
+        }
+    }
+    private String notebookDate(String iso){
+        if(iso==null||iso.length()<10)return "";
+        String date=iso.substring(0,10);
+        return date.substring(8,10)+"."+date.substring(5,7)+"."+date.substring(0,4);
+    }
+    private TextView notebookText(String value,int size,boolean heading){
+        TextView t=homeText(value,size,heading);t.setTextColor(0xff604323);
+        t.setTypeface(Typeface.create("serif",heading?Typeface.BOLD_ITALIC:Typeface.ITALIC));
+        t.setLineSpacing(dp(5),1f);return t;
+    }
+    private FrameLayout notebookPhoto(String encoded){
+        FrameLayout frame=new FrameLayout(this);
+        android.graphics.Bitmap bitmap=recipeBitmap(encoded);
+        if(bitmap==null){
+            frame.addView(art.view("ui_v1/decor/recipe_photo_placeholder",dp(250)),new FrameLayout.LayoutParams(-1,-1));
+        }else{
+            ImageView image=new ImageView(this);image.setImageBitmap(bitmap);image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            FrameLayout.LayoutParams pic=new FrameLayout.LayoutParams(-1,-1);pic.setMargins(dp(22),dp(15),dp(22),dp(19));frame.addView(image,pic);
+            ImageView outline=art.view("ui_v1/decor/recipe_photo_frame",dp(280));outline.setScaleType(ImageView.ScaleType.FIT_XY);
+            frame.addView(outline,new FrameLayout.LayoutParams(-1,-1));
+        }
+        return frame;
+    }
+    private final class NotebookScroll extends ScrollView{
+        private float startX,startY;private boolean horizontalSwipe;
+        final Runnable back,forward;
+        NotebookScroll(Runnable back,Runnable forward){super(MainActivity.this);this.back=back;this.forward=forward;}
+        @Override public boolean dispatchTouchEvent(android.view.MotionEvent e){
+            int action=e.getActionMasked();
+            if(action==android.view.MotionEvent.ACTION_DOWN){startX=e.getX();startY=e.getY();horizontalSwipe=false;}
+            if(action==android.view.MotionEvent.ACTION_MOVE&&!horizontalSwipe){
+                float x=e.getX()-startX,y=e.getY()-startY;
+                if(Math.abs(x)>dp(48)&&Math.abs(x)>Math.abs(y)*1.7f&&Math.abs(y)<dp(70)){
+                    horizontalSwipe=true;android.view.MotionEvent cancel=android.view.MotionEvent.obtain(e);
+                    cancel.setAction(android.view.MotionEvent.ACTION_CANCEL);super.dispatchTouchEvent(cancel);cancel.recycle();
+                }
+            }
+            if(horizontalSwipe){
+                if(action==android.view.MotionEvent.ACTION_UP){
+                    float x=e.getX()-startX;horizontalSwipe=false;
+                    if(x>dp(60))back.run();else if(x<-dp(60))forward.run();
+                }else if(action==android.view.MotionEvent.ACTION_CANCEL)horizontalSwipe=false;
+                return true;
+            }
+            return super.dispatchTouchEvent(e);
+        }
+    }
+    private void notebookPage(String family,int pageIndex,String id,String kind,int direction){
+        familyTask(()->new JSONObject(familyCloud.call("chef_notebook_page","p_family",family,"p_index",pageIndex,
+            "p_id",id==null?JSONObject.NULL:id,"p_kind",kind==null?JSONObject.NULL:kind)),value->{
+            if(!screen.equals("home"))return;
+            JSONObject result=(JSONObject)value;int total=result.optInt("total"),index=result.optInt("index");
+            JSONObject item=result.optJSONObject("item");
+            if(item==null&&total>0&&id!=null){notebookPage(family,0,null,null,0);return;}
+            Dialog d=new Dialog(this);d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+            LinearLayout root=column();root.setBackground(paperBackground());root.setPadding(dp(7),dp(4),dp(7),dp(5));
+            int width=getResources().getConfiguration().screenWidthDp;
+            int headerHeight=Math.max(54,Math.min(126,(width-14)/4));
+            ImageView header=art.view("ui_v1/headers/family_secrets",dp(Math.min(width,680)));
+            root.addView(header,new LinearLayout.LayoutParams(-1,dp(headerHeight)));
+            LinearLayout tools=horizontal();
+            weight(tools,reviewCapsule("Оглавление","",false,false,()->{d.dismiss();notebookContents(family,"",0);}));
+            weight(tools,reviewCapsule("+ Записка","note",false,false,()->{d.dismiss();new NotebookForm(family,null,false,false).show();}));
+            weight(tools,reviewCapsule("Закрыть","",false,false,d::dismiss));add(root,tools,3);
+            FrameLayout book=new FrameLayout(this);LinearLayout.LayoutParams bookLp=new LinearLayout.LayoutParams(-1,0,1);bookLp.topMargin=dp(3);root.addView(book,bookLp);
+            ImageView pageArt=art.view("ui_v1/notebook/page",dp(850));pageArt.setScaleType(ImageView.ScaleType.FIT_XY);
+            FrameLayout.LayoutParams pageLp=new FrameLayout.LayoutParams(-1,-1);pageLp.leftMargin=dp(12);book.addView(pageArt,pageLp);
+            Runnable previous=()->{if(index>0&&!cloudBusy){d.dismiss();notebookPage(family,index-1,null,null,-1);}};
+            Runnable next=()->{if(index+1<total&&!cloudBusy){d.dismiss();notebookPage(family,index+1,null,null,1);}};
+            NotebookScroll scrollPage=new NotebookScroll(previous,next);scrollPage.setFillViewport(true);
+            scrollPage.setPadding(dp(47),dp(28),dp(25),dp(37));scrollPage.setClipToPadding(true);
+            LinearLayout text=column();text.setPadding(dp(4),0,dp(1),0);scrollPage.addView(text,new ScrollView.LayoutParams(-1,-2));
+            book.addView(scrollPage,new FrameLayout.LayoutParams(-1,-1));
+            ImageView rings=art.view("ui_v1/notebook/rings",dp(680));rings.setScaleType(ImageView.ScaleType.FIT_XY);
+            FrameLayout.LayoutParams ringsLp=new FrameLayout.LayoutParams(dp(35),-1,Gravity.LEFT);ringsLp.topMargin=dp(42);ringsLp.bottomMargin=dp(42);book.addView(rings,ringsLp);
+            if(item==null){
+                TextView empty=notebookText("Здесь будут кулинарные записки вашей семьи",21,true);empty.setGravity(Gravity.CENTER);add(text,empty,8);
+                add(text,notebookText("Откройте первую страницу: добавьте любимый семейный рецепт или небольшой секрет приготовления.",17,false),18);
+            }else{
+                TextView title=notebookText(item.optString("title"),24,true);title.setGravity(Gravity.CENTER);add(text,title,3);
+                FrameLayout photo=notebookPhoto(item.optString("photo",""));LinearLayout.LayoutParams photoLp=new LinearLayout.LayoutParams(-1,dp(largeLayout()?200:126));photoLp.topMargin=dp(6);text.addView(photo,photoLp);
+                String ingredients=item.optString("ingredients",""),preparation=item.optString("preparation","");
+                if(item.isNull("preparation")||preparation.isEmpty())add(text,notebookText(item.optString("body").replaceAll("(?m)^#{1,6} +",""),17,false),8);
+                else{
+                    if(!ingredients.isEmpty()&&!item.isNull("ingredients"))add(text,notebookText("Ингредиенты: "+ingredients,17,false),8);
+                    add(text,notebookText("Приготовление: "+preparation,17,false),6);
+                }
+                TextView author=notebookText(item.optString("author_name")+" · "+notebookDate(item.optString("created_at")),12,false);author.setGravity(Gravity.END);add(text,author,12);
+                add(text,reviewCapsule("Отправить участнику семьи","share",false,true,()->{d.dismiss();pickRecipient(family,item.optString("kind"),item.optString("id"));}),8);
+                if(item.optBoolean("mine")&&"note".equals(item.optString("kind"))){
+                    add(text,reviewCapsule("Редактировать записку","note",false,false,()->{d.dismiss();new NotebookForm(family,item,false,false).show();}),4);
+                    add(text,reviewCapsule("Удалить записку","",false,false,()->{
+                        d.dismiss();LinearLayout confirm=column();Dialog q=reviewDialog(confirm,true);
+                        add(confirm,masterTitle("Удалить записку?",22),0);add(confirm,homeText("Она исчезнет из семейного блокнота у всех участников.",15,false),6);
+                        add(confirm,reviewCapsule("Удалить","",false,false,()->{q.dismiss();familyTask(()->familyCloud.call("chef_delete_own_note","p_family",family,"p_id",item.optString("id")),removed->{
+                            if(!"true".equals(String.valueOf(removed)))familyMessage("Записка недоступна.");else notebookPage(family,index,null,null,0);
+                        });}),6);
+                        add(confirm,reviewCapsule("Отмена","",false,false,()->{q.dismiss();notebookPage(family,index,null,null,0);}),4);privateSheet(q);
+                    }),4);
+                }
+            }
+            LinearLayout navigation=horizontal();navigation.setGravity(Gravity.CENTER_VERTICAL);
+            View back=reviewCapsule("‹ Назад","",false,false,previous),forward=reviewCapsule("Далее ›","",false,false,next);
+            back.setEnabled(index>0);back.setAlpha(index>0?1f:.45f);forward.setEnabled(index+1<total);forward.setAlpha(index+1<total?1f:.45f);
+            weight(navigation,back);TextView number=notebookText(total==0?"0 / 0":(index+1)+" / "+total,14,true);number.setGravity(Gravity.CENTER);
+            navigation.addView(number,new LinearLayout.LayoutParams(dp(72),-2));weight(navigation,forward);add(root,navigation,3);
+            d.setContentView(root);showNotebookSheet(d);
+            if(direction!=0&&(Build.VERSION.SDK_INT<26||android.animation.ValueAnimator.areAnimatorsEnabled())){
+                text.setTranslationX(dp(24)*direction);text.setAlpha(.2f);text.animate().translationX(0).alpha(1f).setDuration(180).start();
+            }
+        });
+    }
+    private void notebookContents(String family,String search,int offset){
+        familyTask(()->new JSONObject(familyCloud.call("chef_notebook_contents","p_family",family,"p_search",search,"p_offset",offset)),value->{
+            if(!screen.equals("home"))return;
+            JSONObject result=(JSONObject)value;JSONArray items=result.optJSONArray("items");int total=result.optInt("total");
+            LinearLayout content=column();Dialog d=reviewDialog(content,true);add(content,masterTitle("Оглавление",22),0);
+            EditText field=cloudField(content,"Название или ингредиент",1);field.setText(search);field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(200)});
+            add(content,reviewCapsule("Найти","",false,false,()->{String term=field.getText().toString().trim();d.dismiss();notebookContents(family,term,0);}),4);
+            add(content,homeText("Найдено записей: "+total,14,false),6);
+            if(items!=null)for(int i=0;i<items.length();i++){
+                JSONObject item=items.optJSONObject(i);if(item==null)continue;LinearLayout tile=column();reviewFrame(tile,8,7);
+                add(tile,homeText(item.optString("title"),16,true),0);add(tile,homeText(item.optString("author_name")+" · "+notebookDate(item.optString("created_at")),12,false),3);
+                click(tile,item.optString("title"),()->{d.dismiss();notebookPage(family,0,item.optString("id"),item.optString("kind"),0);});add(content,tile,4);
+            }
+            if(offset>0)add(content,reviewCapsule("Предыдущие","",false,false,()->{d.dismiss();notebookContents(family,search,Math.max(0,offset-40));}),5);
+            if(offset+40<total)add(content,reviewCapsule("Ещё записи","",false,true,()->{d.dismiss();notebookContents(family,search,offset+40);}),5);
+            add(content,reviewCapsule("В блокнот","",false,false,()->{d.dismiss();notebookPage(family,0,null,null,0);}),5);privateSheet(d);
+        });
+    }
+    private static final int NOTEBOOK_PHOTO_REQUEST=218;
+    private NotebookForm pendingNotebookPhoto,returnNotebookPhoto;
+    private final class NotebookForm{
+        final String family,id,expected,account;
+        final boolean own,showAdd;
+        String title,ingredients,preparation,photo;
+        NotebookForm(String family,JSONObject item,boolean own,boolean showAdd){
+            this.family=family;this.own=own;this.showAdd=showAdd;account=prefs.getString("cloud:owner","");
+            id=item==null?java.util.UUID.randomUUID().toString():item.optString("id");
+            expected=item==null?null:item.optString("updated_at",null);
+            title=item==null?"":item.optString("title");ingredients=item==null||item.isNull("ingredients")?"":item.optString("ingredients");
+            preparation=item==null?"":item.isNull("preparation")?item.optString("body"):item.optString("preparation");
+            photo=item==null||item.isNull("photo")?"":item.optString("photo");
+        }
+        void back(){if(own){if(showAdd)listOwnNotes(family);else profileMyRecipesAdd();}else notebookPage(family,0,expected==null?null:id,expected==null?null:"note",0);}
+        void resume(){
+            if(!account.equals(prefs.getString("cloud:owner",""))||!familyCloud.hasSession())return;
+            familyTask(()->familyCloud.people().getString("family"),value->{if(family.equals(String.valueOf(value)))show();else familyMessage("Состав семьи изменился.");});
+        }
+        void show(){
+            LinearLayout form=column();Dialog d=reviewDialog(form,false);add(form,masterTitle(expected==null?"Новая кулинарная записка":"Редактировать записку",22),0);
+            add(form,homeText("Запись доступна только участникам вашей семьи.",13,false),4);
+            EditText name=workshopField(recipeEditorPanel(form,"Название"),"Название блюда *","Например, бабушкины пирожки",1,200);name.setText(title);
+            EditText ing=workshopField(recipeEditorPanel(form,"Ингредиенты"),"По желанию","Продукты и количество",4,30000);ing.setText(ingredients);
+            EditText prep=workshopField(recipeEditorPanel(form,"Приготовление"),"Текст записки *","Ваш способ приготовления или секрет",6,30000);prep.setText(preparation);
+            Runnable capture=()->{title=name.getText().toString();ingredients=ing.getText().toString();preparation=prep.getText().toString();};
+            LinearLayout pictures=recipeEditorPanel(form,"Фотография");add(pictures,notebookPhoto(photo),3);
+            // Give the preview a real height; the original master frame remains unchanged.
+            pictures.getChildAt(pictures.getChildCount()-1).setLayoutParams(new LinearLayout.LayoutParams(-1,dp(152)));
+            LinearLayout photoActions=horizontal();
+            weight(photoActions,reviewCapsule("Выбрать фото","",false,false,()->{capture.run();pendingNotebookPhoto=this;
+                try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE),NOTEBOOK_PHOTO_REQUEST);}
+                catch(RuntimeException e){pendingNotebookPhoto=null;familyMessage("Не удалось открыть выбор фотографии.");}
+            }));
+            weight(photoActions,reviewCapsule("Убрать фото","",false,false,()->{capture.run();photo="";d.dismiss();show();}));add(pictures,photoActions,3);
+            add(form,reviewCapsule("Сохранить для семьи","note",false,false,()->{
+                capture.run();if(title.trim().isEmpty()){name.setError("Введите название");return;}if(preparation.trim().isEmpty()){prep.setError("Введите текст");return;}
+                if(ingredients.trim().length()+preparation.trim().length()+40>30000){prep.setError("Сократите текст записки");return;}
+                familyTask(()->familyCloud.call("chef_notebook_save","p_family",family,"p_id",id,"p_expected_updated",expected==null?JSONObject.NULL:expected,
+                    "p_title",title,"p_ingredients",ingredients,"p_preparation",preparation,"p_photo",photo),value->{
+                    if(!"true".equals(String.valueOf(value))){familyMessage("Запись изменена или недоступна. Скопируйте свой текст и откройте её заново.");return;}
+                    d.dismiss();if(own){refreshProfileOwnNotesCount();loadOwnNote(family,id,showAdd);}else notebookPage(family,0,id,"note",0);
+                });
+            }),8);
+            add(form,reviewCapsule("Отмена","",false,false,()->{d.dismiss();back();}),4);privateSheet(d);
+        }
+    }
+
     private void listOwnNotes(String family){listOwnNotes(family,true);}
     private void listOwnNotes(String family,boolean showAdd){
         familyTask(()->new JSONArray(familyCloud.call("chef_own_notes","p_family",family)),value->{
@@ -2026,6 +2211,11 @@ public final class MainActivity extends Activity {
             add(content,masterTitle(item.optString("title"),22),0);
             TextView note=homeText(item.optString("body"),16,false);
             note.setTypeface(Typeface.create("serif",Typeface.ITALIC));add(content,note,10);
+            if(!item.isNull("photo")&&!item.optString("photo").isEmpty()){
+                FrameLayout picture=notebookPhoto(item.optString("photo"));content.addView(picture,new LinearLayout.LayoutParams(-1,dp(152)));
+            }
+            if(!item.isNull("updated_at")&&!item.optString("updated_at").isEmpty())
+                add(content,reviewCapsule("Редактировать записку","note",false,false,()->{dialog.dismiss();new NotebookForm(family,item,true,showAdd).show();}),5);
             add(content,reviewCapsule("Отправить участнику семьи","share",false,true,()->{
                 dialog.dismiss();pickRecipient(family,"note",id);
             }),10);
@@ -2085,23 +2275,7 @@ public final class MainActivity extends Activity {
     private void writeNote(String family){writeNote(family,false);}
     private void writeNote(String family,boolean own){writeNote(family,own,true);}
     private void writeNote(String family,boolean own,boolean showAdd){
-        LinearLayout content=column();Dialog dialog=reviewDialog(content,true);
-        add(content,masterTitle("Записка для семьи",20),0);
-        EditText title=cloudField(content,"Название",1),note=cloudField(content,"Текст записки",1);
-        note.setSingleLine(false);note.setMinLines(5);note.setGravity(Gravity.TOP);
-        title.setSaveEnabled(false);note.setSaveEnabled(false);
-        title.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(200)});
-        note.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(30000)});
-        add(content,reviewCapsule("Сохранить для семьи","note",false,false,()->{
-            String name=title.getText().toString().trim(),bodyText=note.getText().toString().trim();
-            if(name.isEmpty()||bodyText.isEmpty()){familyMessage("Введите название и текст.");return;}
-            familyTask(()->familyCloud.call("chef_write_note","p_family",family,"p_title",name,"p_body",bodyText),value->{
-                String id=String.valueOf(value);
-                if(id.isEmpty()||id.equals("null")){familyMessage("Нет доступа к этой семье.");return;}
-                dialog.dismiss();if(own){refreshProfileOwnNotesCount();loadOwnNote(family,id,showAdd);}else loadFamilyItem(family,"note",id);
-            });
-        }),8);
-        add(content,reviewCapsule("Отмена","",false,false,()->{dialog.dismiss();if(own){if(showAdd)listOwnNotes(family);else if(screen.equals("profile"))profileMyRecipesAdd();}}),6);privateSheet(dialog);
+        new NotebookForm(family,null,own,showAdd).show();
     }
 
     private void attachInbox(){
@@ -4892,6 +5066,17 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if(request==NOTEBOOK_PHOTO_REQUEST){
+            NotebookForm form=pendingNotebookPhoto;pendingNotebookPhoto=null;
+            if(form!=null){
+                if(result==RESULT_OK&&data!=null&&data.getData()!=null){
+                    try{form.photo=importRecipePhoto(data.getData());}catch(Exception e){Toast.makeText(this,"Не удалось загрузить фото.",Toast.LENGTH_LONG).show();}
+                }
+                returnNotebookPhoto=form;
+                if(foreground){returnNotebookPhoto=null;handler.post(form::resume);}
+            }
+            return;
+        }
         if (result!=RESULT_OK||data==null||data.getData()==null) return;
         android.net.Uri uri=data.getData();
         if(request==RECIPE_IMAGE_REQUEST){RecipePhotoField target=pendingRecipePhoto;pendingRecipePhoto=null;if(target!=null){try{target.set(importRecipePhoto(uri));}catch(Exception failure){Toast.makeText(this,"Не удалось загрузить фото. Выберите другое изображение.",Toast.LENGTH_LONG).show();}}return;}
