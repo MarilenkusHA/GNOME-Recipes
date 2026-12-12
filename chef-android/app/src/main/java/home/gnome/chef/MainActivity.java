@@ -4643,6 +4643,7 @@ public final class MainActivity extends Activity {
             }else add(copy,profileAction("Семейный аккаунт","family",true,false,true,this::accountMenu),5);
         }
         row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));add(card,row,2);
+        if(family!=null)add(card,reviewCapsule("Оформленные рецепты семьи","catalog",false,true,()->familyResults(family.optString("id"),0)),4);
     }
     // Section 5: use the original V1.0 thin frame and additive approved sprite art only.
     private TextView profileOwnNotesBadge,profileWorkshopBadge;
@@ -4768,6 +4769,8 @@ public final class MainActivity extends Activity {
             LinearLayout content=column();Dialog d=reviewDialog(content,false);add(content,masterTitle(item.optString("title"),22),0);
             add(content,homeText(workshopStatus(item.optString("status")),15,true),5);
             add(content,homeText("family".equals(item.optString("visibility"))?"Готовый рецепт: только нашей семье":"Готовый рецепт: для всех",13,false),3);
+            if("published".equals(item.optString("status"))&&"family".equals(item.optString("visibility")))
+                add(content,reviewCapsule("Открыть готовый рецепт","catalog",false,true,()->{d.dismiss();openOwnFamilyResult(id);}),6);
             String msg=item.optString("editor_message");if(!msg.isEmpty()){LinearLayout panel=recipeEditorPanel(content,"Сообщение Гнома");add(panel,homeText(msg,14,false),2);}
             LinearLayout ing=recipeEditorPanel(content,"Ингредиенты");add(ing,homeText(item.optString("ingredients"),14,false),2);
             LinearLayout prep=recipeEditorPanel(content,"Приготовление");add(prep,homeText(item.optString("preparation"),14,false),2);
@@ -4776,6 +4779,126 @@ public final class MainActivity extends Activity {
             add(content,reviewCapsule("Назад","",false,false,()->{d.dismiss();profileWorkshopList(offset);}),8);privateSheet(d);
         });
     }
+    // Section 8: private recipes never enter public/local recipe arrays, backups or external sharing.
+    private void openOwnFamilyResult(String id){
+        familyTask(()->familyCloud.call("chef_workshop_result","p_id",id),value->{
+            try{
+                if("null".equals(String.valueOf(value))){familyMessage("Готовый рецепт недоступен.");return;}
+                JSONObject link=new JSONObject(String.valueOf(value));
+                openFamilyResult(link.getString("family"),link.getString("id"));
+            }catch(JSONException e){familyMessage("Готовый рецепт недоступен.");}
+        });
+    }
+    private void familyResults(String family,int offset){
+        familyTask(()->new JSONArray(familyCloud.call("chef_family_results","p_family",family,"p_offset",offset)),value->{
+            JSONArray items=(JSONArray)value;LinearLayout content=column();Dialog d=reviewDialog(content,true);
+            add(content,masterTitle("Оформленные рецепты семьи",22),0);
+            if(items.length()==0)add(content,homeText("Готовых рецептов пока нет.",15,false),8);
+            for(int i=0;i<items.length();i++){
+                JSONObject item=items.optJSONObject(i);if(item==null)continue;
+                add(content,reviewCapsule(item.optString("title"),"catalog",false,true,()->{d.dismiss();openFamilyResult(family,item.optString("id"));}),5);
+            }
+            if(offset>0)add(content,reviewCapsule("Предыдущие","",false,false,()->{d.dismiss();familyResults(family,Math.max(0,offset-40));}),5);
+            if(items.length()==40)add(content,reviewCapsule("Ещё рецепты","",false,true,()->{d.dismiss();familyResults(family,offset+40);}),5);
+            add(content,reviewCapsule("Закрыть","",false,false,d::dismiss),8);privateSheet(d);
+        });
+    }
+    private void openFamilyResult(String family,String id){
+        familyTask(()->new JSONArray(familyCloud.call("chef_family_results","p_family",family,"p_id",id)).optJSONObject(0),value->{
+            JSONObject item=(JSONObject)value;
+            if(item==null||!id.equals(item.optString("id"))||item.optJSONObject("recipe")==null){familyMessage("Рецепт недоступен.");return;}
+            new FamilyResultReader(family,item).show();
+        });
+    }
+    private final class FamilyResultReader{
+        final String family,id,account;final JSONObject item,recipe;final Dialog dialog;final LinearLayout content;
+        final ArrayList<android.os.CountDownTimer> active=new ArrayList<>();
+        final java.util.concurrent.ExecutorService media=java.util.concurrent.Executors.newSingleThreadExecutor();
+        boolean closed=false;int viewGeneration=0,step=-1,portions;
+        final Runnable recheck=new Runnable(){public void run(){
+            if(!live())return;
+            new Thread(()->{
+                boolean ok=false;
+                try{JSONArray a=new JSONArray(familyCloud.call("chef_family_results","p_family",family,"p_id",id));ok=a.length()==1;}catch(Exception ignored){}
+                final boolean valid=ok;handler.post(()->{if(!live())return;if(!valid){dialog.dismiss();familyMessage("Семейный рецепт больше недоступен.");}else handler.postDelayed(this,30000);});
+            },"chef-family-result-access").start();
+        }};
+        FamilyResultReader(String family,JSONObject item){
+            this.family=family;this.item=item;id=item.optString("id");recipe=item.optJSONObject("recipe");account=prefs.getString("cloud:owner","");
+            portions=recipe.optInt("portions",1);content=column();dialog=reviewDialog(content,false);
+        }
+        boolean live(){return !closed&&foreground&&dialog.isShowing()&&familyCloud.hasSession()&&account.equals(prefs.getString("cloud:owner",""));}
+        void show(){
+            render();privateSheet(dialog);
+            dialog.setOnDismissListener(d->{closed=true;viewGeneration++;handler.removeCallbacks(recheck);media.shutdownNow();
+                for(android.os.CountDownTimer t:active)t.cancel();active.clear();content.removeAllViews();if(familySheet==dialog)familySheet=null;});
+            handler.postDelayed(recheck,30000);
+        }
+        void picture(LinearLayout target,String slot,int height){
+            ImageView image=new ImageView(MainActivity.this);image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setContentDescription("Иллюстрация рецепта");
+            target.addView(image,new LinearLayout.LayoutParams(-1,dp(height)));final int generation=viewGeneration;
+            media.submit(()->{
+                android.graphics.Bitmap decoded=null;boolean denied=false;
+                try{String raw=familyCloud.call("chef_family_result_media","p_family",family,"p_id",id,"p_slot",slot);
+                    if(!"null".equals(raw))decoded=recipeBitmap(new JSONObject(raw).optString("jpeg"));else denied=true;
+                }catch(Exception e){denied=true;}
+                final android.graphics.Bitmap bmp=decoded;final boolean failure=denied;
+                handler.post(()->{if(!live()||generation!=viewGeneration){if(bmp!=null)bmp.recycle();return;}
+                    if(failure){dialog.dismiss();familyMessage("Не удалось получить закрытую иллюстрацию.");return;}
+                    if(bmp!=null)image.setImageBitmap(bmp);else image.setContentDescription("Иллюстрация не декодирована");});
+            });
+        }
+        void render(){
+            viewGeneration++;for(android.os.CountDownTimer t:active)t.cancel();active.clear();content.removeAllViews();
+            add(content,masterTitle(recipe.optString("title"),24),0);
+            add(content,homeText("Только нашей семье",13,true),3);
+            String credit=item.optString("credit");if(!credit.isEmpty())add(content,homeText("Автор: "+credit,13,false),3);
+            JSONArray steps=recipe.optJSONArray("steps");
+            if(step<0){
+                picture(content,"cover",largeLayout()?260:180);
+                add(content,homeText(human(recipe.optInt("minutes")*60L)+" · "+recipe.optString("difficulty")+" · "+recipe.optString("category"),14,false),6);
+                LinearLayout ingredients=recipePanel(content);recipeSectionHeading(ingredients,"Ингредиенты","basket",null);
+                LinearLayout control=horizontal();TextView count=homeText("Порции: "+portions,16,true);count.setGravity(Gravity.CENTER);
+                weight(control,reviewCapsule("−","",false,false,()->{if(portions>1){portions--;render();}}));
+                weight(control,count);weight(control,reviewCapsule("+","",false,false,()->{if(portions<60){portions++;render();}}));add(ingredients,control,3);
+                JSONArray items=recipe.optJSONArray("ingredients");double factor=(double)portions/Math.max(1,recipe.optInt("portions",1));
+                for(int i=0;items!=null&&i<items.length();i++){
+                    JSONObject ing=items.optJSONObject(i);if(ing==null)continue;
+                    String original=ing.optString("quantity"),scaled=Quantity.scale(original,factor);
+                    add(ingredients,styledCheck(ing.optString("name")+" — "+(scaled==null?original:scaled)),2);
+                }
+                picture(ingredients,"ingredients",largeLayout()?220:145);
+                if(steps!=null&&steps.length()>0)add(content,reviewCapsule("Начать готовить","",false,true,()->{step=0;render();}),8);
+                String tip=recipe.optString("tip");if(!tip.isEmpty()){LinearLayout panel=recipeEditorPanel(content,"Совет Гнома");add(panel,homeText(tip,15,false),3);}
+            }else if(steps!=null&&step<steps.length()){
+                JSONObject part=steps.optJSONObject(step);
+                add(content,homeText("Шаг "+(step+1)+" из "+steps.length(),14,true),5);
+                picture(content,"step-"+(step+1),largeLayout()?270:190);
+                add(content,masterTitle(part.optString("title"),21),6);add(content,homeText(part.optString("text"),17,false),4);
+                JSONArray ts=part.optJSONArray("timers");for(int i=0;ts!=null&&i<ts.length();i++)timer(ts.optJSONObject(i));
+                LinearLayout controls=horizontal();weight(controls,reviewCapsule("Назад","",false,false,()->{step--;render();}));
+                weight(controls,reviewCapsule(step+1<steps.length()?"Следующий шаг":"Завершить","",false,true,()->{if(step+1<steps.length())step++;else step=-1;render();}));add(content,controls,8);
+            }
+            add(content,reviewCapsule("Закрыть","",false,false,dialog::dismiss),8);
+        }
+        void timer(JSONObject t){
+            if(t==null)return;int seconds=t.optInt("minSeconds",0),maximum=t.optInt("maxSeconds",seconds);
+            if(seconds<1||maximum<seconds||maximum>604800)return;
+            LinearLayout panel=recipeEditorPanel(content,t.optString("label"));
+            TextView remaining=homeText(human(seconds)+(maximum>seconds?" – "+human(maximum):""),18,true);add(panel,remaining,4);
+            final android.os.CountDownTimer[] running={null};
+            Runnable stop=()->{if(running[0]!=null){running[0].cancel();active.remove(running[0]);running[0]=null;}remaining.setText(human(seconds));};
+            add(panel,reviewCapsule("Запустить таймер","clock",false,false,()->{
+                stop.run();android.os.CountDownTimer countdown=new android.os.CountDownTimer(seconds*1000L,1000){
+                    public void onTick(long ms){if(live())remaining.setText(human((ms+999)/1000));}
+                    public void onFinish(){active.remove(this);running[0]=null;if(live())remaining.setText("Готово!");}
+                };running[0]=countdown;active.add(countdown);countdown.start();
+            }),4);
+            add(panel,reviewCapsule("Сбросить","",false,false,stop),3);
+            add(panel,homeText("Таймер работает, пока открыт этот шаг.",12,false),3);
+        }
+    }
+
     private EditText workshopField(LinearLayout panel,String label,String hint,int lines,int limit){
         EditText field=labeledRecipeField(panel,label,hint,lines);field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(limit)});field.setSaveEnabled(false);return field;
     }

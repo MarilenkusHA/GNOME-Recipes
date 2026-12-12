@@ -2,7 +2,7 @@
 const BASE='https://xekbzeeiohkuboxveezn.supabase.co';
 const KEY='sb_publishable_35ANz4qnpr5UTEhANCrF8A_gy8_hOTs';
 const stages={received:'В очереди',review:'В работе',needs_info:'На уточнении',ready:'Готовы к публикации',completed:'Завершённые'};
-const names={received:'Получен',review:'В работе',needs_info:'На уточнении',published:'Опубликован',rejected:'Отклонён',withdrawn:'Отозван',begin:'Взят в работу',save_draft:'Черновик сохранён',mark_ready:'Готов к публикации',reject:'Отклонён'};
+const names={received:'Получен',review:'В работе',needs_info:'На уточнении',published:'Опубликован',rejected:'Отклонён',withdrawn:'Отозван',begin:'Взят в работу',save_draft:'Черновик сохранён',mark_ready:'Готов к публикации',reject:'Отклонён',publish_family:'Опубликован только семье'};
 const $=id=>document.getElementById(id);
 let token=null,stage='received',offset=0,selected=null,dirty=false,busy=false;
 function el(tag,text,cls){const node=document.createElement(tag);if(text!=null)node.textContent=String(text);if(cls)node.className=cls;return node;}
@@ -66,7 +66,22 @@ async function open(id){
   act('needs_info','Запросить уточнение');act('reject','Отклонить','danger');
   root.append(actions);
  }else draft.readOnly=true;
- if(item.stage==='ready')root.append(el('p','Публикация пока отключена. Нужна отдельная проверка готового рецепта и выбранной автором видимости.','meta'));
+ if(item.stage==='ready'&&item.visibility==='family'){
+  const publish=el('section',null,'section');
+  publish.append(el('h3','Публикация только семье'),el('p','Импортируйте проверенный JSON-комплект готового рецепта с иллюстрациями JPEG. Он будет передан прямо в закрытое хранилище, без GitHub.'));
+  const file=el('input');file.type='file';file.accept='.json,application/json';publish.append(file);
+  const agree=el('label');const checkbox=el('input');checkbox.type='checkbox';agree.append(checkbox,document.createTextNode(' Проверены текст, количества, шаги, таймеры, иллюстрации и семейная видимость'));publish.append(agree);
+  publish.append(button('Опубликовать только семье',()=>guard(async()=>{
+   if(!checkbox.checked||!file.files?.[0]){notice('Выберите комплект и подтвердите проверку.',true);return;}
+   if(dirty){notice('Сначала сохраните черновик и снова отметьте готовность.',true);return;}
+   if(file.files[0].size>6200000){notice('Комплект превышает 6,2 МБ.',true);return;}
+   let pack;try{pack=JSON.parse(await file.files[0].text());}catch{notice('Некорректный JSON.',true);return;}
+   if(!confirm('Опубликовать «'+item.title+'» ТОЛЬКО для этой семьи? Материал не будет добавлен в общий каталог.'))return;
+   const ok=await rpc('publish_family',{p_id:id,p_expected_updated:item.updated_at,p_package:pack});
+   if(ok!==true){notice('Заявка изменилась или публикация запрещена.',true);return;}
+   file.value='';dirty=false;stage='completed';offset=0;await load();await open(id);notice('Рецепт опубликован в закрытом семейном каталоге.');
+  }),'primary'));root.append(publish);
+ }else if(item.stage==='ready')root.append(el('p','Публичная публикация: требуется отдельная проверка канонического каталога и подтверждение выпуска. Автоматическая публикация отключена.','meta'));
  const history=el('section',null,'section');history.append(el('h3','История обработки'));for(const event of item.events||[])history.append(el('p',date(event.created_at)+' · '+(names[event.action]||event.action)+(event.message?' — '+event.message:'')));if(!item.events?.length)history.append(el('p','Действий пока нет.'));root.append(history);
 }
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});

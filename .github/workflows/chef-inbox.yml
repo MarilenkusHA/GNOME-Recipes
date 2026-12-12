@@ -2,7 +2,7 @@ name: Chef isolated inbox
 on:
   push:
     branches: [feature/chef-087]
-    paths: ['supabase/**', 'ops/chef087-own-notes.sql', 'ops/chef087-workshop.sql', 'ops/chef087-workshop-panel.sql', 'ops/chef087-notebook.sql', 'workshop/**', '.github/workflows/chef-inbox.yml']
+    paths: ['supabase/**', 'ops/chef087-own-notes.sql', 'ops/chef087-workshop.sql', 'ops/chef087-workshop-panel.sql', 'ops/chef087-notebook.sql', 'ops/chef087-family-results.sql', 'workshop/**', '.github/workflows/chef-inbox.yml']
 permissions:
   contents: read
 jobs:
@@ -40,6 +40,9 @@ jobs:
           supabase migration new chef087_notebook
           cp ops/chef087-notebook.sql "$(find supabase/migrations -name '*_chef087_notebook.sql' -print -quit)"
           psql -X -1 -v ON_ERROR_STOP=1 -f ops/chef087-notebook.sql
+          supabase migration new chef087_family_results
+          cp ops/chef087-family-results.sql "$(find supabase/migrations -name '*_chef087_family_results.sql' -print -quit)"
+          psql -X -1 -v ON_ERROR_STOP=1 -f ops/chef087-family-results.sql
           npm install --ignore-scripts --no-save pg@8
           node supabase/tests/inbox.cjs 54322
           psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/family_access.sql
@@ -47,6 +50,7 @@ jobs:
           ANON_KEY="$(supabase status -o json | jq -r .ANON_KEY)" node supabase/tests/workshop.cjs
           ANON_KEY="$(supabase status -o json | jq -r .ANON_KEY)" node supabase/tests/workshop-panel.cjs
           ANON_KEY="$(supabase status -o json | jq -r .ANON_KEY)" node supabase/tests/notebook.cjs
+          ANON_KEY="$(supabase status -o json | jq -r .ANON_KEY)" node supabase/tests/family-results.cjs
           python server/test_push.py
           python ops/chef087.py disable > "$RUNNER_TEMP/disable.sql"
           psql -X -1 -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/disable.sql"
