@@ -25,3 +25,6 @@ for f in [p/'RECIPE-TEMPLATE.json', *sorted((p/'examples').glob('recipe-*.json')
 PY
 ```
 Для legacy проверки делать checkout main/подготовленную ветку импорта и python3 recipes/validate.py; затем тесты Android отдельно при разрешении. Перед merge сравнить data.json и все рабочие файлы по Git blob SHA, проверить diff только docs.
+
+## ТЗ №2 — обязательный программный gate
+Схема Draft 2020-12 проверяет форму и реальные date-time (rfc3339-validator); Python validate_recipe.py проверяет межполевые ограничения, связь исходного и структурированного количества, маршруты/покрытие, ссылки, таймеры, даты и ресурсы. validate_ingredients.py сверяет точные алиасы и актуальный каталог. validate_artwork.py декодирует реальные файлы и ZIP-оригиналы. validate_package.py проверяет ZIP без распаковки. Подробные команды в VALIDATOR-USAGE.md, результаты CI в VALIDATOR-TEST-RESULTS.md. Старые результаты выше — исторические, не заменяют новые тесты.

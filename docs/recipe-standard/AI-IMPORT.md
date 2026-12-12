@@ -13,3 +13,13 @@
 9. Проверить JSON Schema, смысловые связи, ID, таймеры, artwork и существующий recipes/validate.py для legacy-проекции; сверить исходник. Отдельно проверить отсутствие приватных данных в публичном пакете.
 10. Передать владельцу ZIP и отчёт с пробелами/результатами. После разрешения использовать поддерживаемый маршрут импорта, не записывать пакет в main автоматически. Проверить повторное резервирование ID, дубли, diff и CI. Закрытая семья только через авторизованный локальный механизм, никогда в публичный GitHub.
 11. После отдельного разрешения и успешной публикации проверить наличие записи в каноническом data.json, manifest, HTTP 200 и хеши ресурсов, клиентские проверки Android/PWA/HA и Supabase ID/title. Только папка с файлом — не интеграция. Честно перечислять непройденные проверки.
+
+## Обязательные команды проверки V1.0 (ТЗ №2)
+Работать с актуальным feature/chef-087 и отдельным canonical main checkout. Справочник: docs/recipe-standard/registry/ingredients.json, units.json, ingredient-aliases.json, artwork-registry.json. Отсутствие старой иконки проверять по оригинальным архивам и актуальному отчёту, а не только по названию файла.
+```bash
+python -m pip install -r tools/recipe-standard/requirements.txt
+python tools/recipe-standard/validate_recipe.py recipe-NNN.json --mode draft --canonical-root ../GNOME-Recipes-main --json-report recipe-report.json
+python tools/recipe-standard/validate_recipe.py recipe-NNN.json --mode ready --canonical-root ../GNOME-Recipes-main --json-report ready-report.json
+python tools/recipe-standard/validate_package.py package.zip --canonical-root ../GNOME-Recipes-main --json-report package-report.json
+```
+Статус ready выставлять только после заполнения и подтверждения обязательных данных. Ошибки ERROR блокируют, WARNING требуют решения, MISSING в draft — незавершённость. --allow-draft допустим лишь для передачи неполного ZIP на проверку. Не подменять отсутствие ошибок подтверждением публикации. До внедрения интерфейса использовать существующий legacy workflow по согласованию владельца; не загружать V1.0 ZIP в старую приёмную без адаптера.

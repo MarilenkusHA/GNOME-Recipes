@@ -8,3 +8,7 @@
 - Демонстрации [хачапури](examples/recipe-005.json), [белый хлеб](examples/recipe-001.json), [батон с двумя вариантами](examples/recipe-012.json), [пример справочника](examples/ingredient-registry.json). Это черновики на реальных рецептах, не новые записи. Не импортировать в действующий каталог. Неизвестные значения явно null и перечислены в provenance.missing.
 
 - [Справочник](registry/README.md), [четыре состояния Гнома](examples/recipe-012-gnome.json). Тексты демонстрации предложены для согласования.
+
+## ТЗ №2 — автономные инструменты
+- [Команды валидатора](VALIDATOR-USAGE.md), [результаты тестов](VALIDATOR-TEST-RESULTS.md), [ингредиенты](INGREDIENTS-AUDIT.md), [графика](ARTWORK-AUDIT.md), [недостающие ресурсы](MISSING-ARTWORK.md), [готовность каталога](CATALOG-READINESS.md).
+- [Поведение Гнома](GNOME-BEHAVIOR.md), [чек-лист миграции](MIGRATION-CHECKLIST.md), [Python инструменты](../../tools/recipe-standard/README.md).
