@@ -51,7 +51,27 @@ async function request(path,token,body){
   assert.equal((await sql("chef_book($1,'note',$2)",f,note))[0].body,'Synthetic');
   assert.equal(await rpc('send',{p_family:f,p_to:owner,p_kind:'note',p_id:note,p_request:crypto.randomUUID()}),'sent');
   assert.equal((await sql('chef_inbox()')).id,note);
+  // Profile notes are personal even though the family notebook is shared.
+  const ownerNote=await sql("chef_write_note($1,'Owner note','Owner body')",f);
+  assert.deepEqual((await rpc('own_notes',{p_family:f})).map(n=>n.id),[note]);
+  assert.deepEqual(await rpc('own_notes',{p_family:f,p_id:ownerNote}),[]);
+  assert.equal((await rpc('own_notes',{p_family:f,p_id:note}))[0].body,'Synthetic');
+  assert.equal(await rpc('delete_own_note',{p_family:f,p_id:ownerNote}),false);
+  assert.equal(await sql('chef_delete_own_note($1,$2)',f,note),false);
+  assert.equal(await rpc('delete_own_note',{p_family:crypto.randomUUID(),p_id:note}),false);
+  for(const name of ['chef_own_notes','chef_delete_own_note']){
+    assert([401,403].includes((await request('rest/v1/rpc/'+name,key,{p_family:f,p_id:note})).status));
+  }
+  assert.equal(await rpc('delete_own_note',{p_family:f,p_id:note}),true);
+  assert.equal(await rpc('delete_own_note',{p_family:f,p_id:note}),false);
+  assert.deepEqual(await rpc('own_notes',{p_family:f}),[]);
+  assert.deepEqual(await rpc('book',{p_family:f,p_kind:'note',p_id:note}),[]);
+  assert.equal(await sql('chef_inbox()'),null);
+  const leavingNote=await rpc('write_note',{p_family:f,p_title:'Leave test',p_body:'Synthetic'});
   await sql('chef_remove_member($1,$2)',f,user.id);
+  assert.equal(await rpc('delete_own_note',{p_family:f,p_id:leavingNote}),false);
+  assert.deepEqual(await rpc('own_notes',{p_family:f}),[]);
+  console.log('PASS own notes, foreign author denial, deletion cascade and membership revoke');
   assert.deepEqual(await rpc('book',{p_family:f}),[]);
   assert.equal(await sql('chef_inbox()'),null);
   assert(await rpc('device',{p_device:dev,p_token:null}));
