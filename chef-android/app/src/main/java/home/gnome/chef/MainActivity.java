@@ -1581,7 +1581,6 @@ public final class MainActivity extends Activity {
         if(!homeRecipes.isEmpty())masterFeatured(homeRecipes.get(0));
         JSONObject resume=findRecipe(prefs.getInt("cooking:recipe",-1));
         if(resume!=null)homeCooking(resume);
-        searchField("","Найти рецепт…",false,()->showCategory("",false));
         masterHeading("Категории рецептов");
         String[] titles={"Первые\nблюда","Основные\nблюда","Салаты","Выпечка","Десерты","Все\nкатегории"};
         String[] cats={"Супы","Основные блюда","Салаты","Выпечка","Десерты",""};
@@ -1817,7 +1816,7 @@ public final class MainActivity extends Activity {
         if(!homeRecipes.isEmpty())home11Featured(homeRecipes.get(0));
         JSONObject resume=findRecipe(prefs.getInt("cooking:recipe",-1));
         if(resume!=null)homeCooking(resume);
-        home11Search();home11Heading("Категории рецептов",false);
+        home11Heading("Категории рецептов",false);
         String[] titles={"Первые\nблюда","Основные\nблюда","Салаты","Выпечка","Десерты","Все\nкатегории"};
         String[] cats={"Супы","Основные блюда","Салаты","Выпечка","Десерты",""};
         String[] pics={"categories/soups","categories/main_dishes","categories/salads","categories/baking","categories/desserts","kitchen/cookbook"};
