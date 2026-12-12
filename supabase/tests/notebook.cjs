@@ -32,7 +32,11 @@ async function rpc(a,name,data={},status=200){const r=await req('rest/v1/rpc/che
  assert.equal((await rpc(owner,'notebook_page',{p_family:family,p_index:200})).item.id,legacy);
  for(const name of ['notebook_page','notebook_contents','notebook_save']){
  const p=name==='notebook_save'?data:{p_family:family};const res=await req('rest/v1/rpc/chef_'+name,key,p);assert([401,403].includes(res.status));}
- await rpc(owner,'remove_member',{p_family:family,p_user:author.user.id});
+ const removed=await req('rest/v1/rpc/chef_remove_member',owner.access_token,{p_family:family,p_user:author.user.id});
+ assert.equal(removed.status,204,'remove_member returns void');
+ assert.equal(await removed.text(),'');
  await rpc(author,'notebook_page',{p_family:family},403);
+ await rpc(author,'notebook_contents',{p_family:family},403);
+ await rpc(author,'notebook_save',{...data,p_id:crypto.randomUUID()},403);
  console.log('PASS family notebook: membership, legacy text, search, one-page reads, idempotent creation, author-only edit/delete, stale writes and revocation');
  }finally{await db.end();}})().catch(e=>{console.error(e);process.exit(1);});
