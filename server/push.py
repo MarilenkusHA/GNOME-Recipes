@@ -61,6 +61,18 @@ def run_batch(db, post, project):
     print("Queue processing finished")
 
 
+def rehearse(db):
+    """Check both RPC signatures and session locking without retaining claims."""
+    import uuid
+    with db.transaction(force_rollback=True):
+        if not db.execute("select pg_catalog.pg_try_advisory_xact_lock(%s)", (LOCK,)).fetchone()[0]:
+            raise WorkerError("Queue busy during rehearsal")
+        db.execute("select count(*) from chef_private.claim_push()").fetchone()
+        db.execute("select chef_private.finish_push(%s,%s,%s,false)",
+                   (uuid.uuid4(), uuid.uuid4(), ""))
+    print("Queue RPC rehearsal PASS: rolled back, no FCM messages")
+
+
 def connection_options(raw, parse):
     if not raw or raw != raw.strip() or not raw.startswith(("postgres://", "postgresql://")):
         raise WorkerError("CHECK URI format or whitespace")
@@ -142,6 +154,9 @@ def main():
                 stage = "queue or FCM"
                 with AuthorizedSession(credentials) as session:
                     run_batch(db, session.post, project)
+            elif os.environ.get("REHEARSE") == "true":
+                stage = "queue rehearsal"
+                rehearse(db)
             else:
                 print("Preflight only: no queue claims or FCM messages")
     except WorkerError as exc:

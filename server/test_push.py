@@ -1,5 +1,5 @@
 import os
-from unittest.mock import Mock
+from unittest.mock import Mock, MagicMock, patch
 from push import drain, run_batch, message, connection_options, WorkerError
 
 row = ("delivery-id","device-id","target-token")
@@ -35,7 +35,8 @@ for status, receipt, invalid, expected in [
 
 db,post=Mock(),Mock()
 db.execute.return_value.fetchone.return_value=(False,)
-run_batch(db,post,"isolated")
+with patch("builtins.print"):
+    run_batch(db,post,"isolated")
 assert db.execute.call_count==1 and not post.called
 db.execute.return_value.fetchone.side_effect=[(True,),row]
 post.side_effect=TimeoutError()
@@ -52,10 +53,16 @@ def parse(_):
                 dbname="postgres",password="test",sslmode="disable")
 uri="postgres://test%40@example.invalid"
 assert connection_options(uri,parse)["sslmode"]=="verify-full"
-for patch in [dict(user="other"),dict(port="6543"),dict(hostaddr="127.0.0.1"),dict(host="example.invalid")]:
+for override in [dict(user="other"),dict(port="6543"),dict(hostaddr="127.0.0.1"),dict(host="example.invalid")]:
     try:
-        connection_options(uri,lambda raw:dict(parse(raw),**patch))
+        connection_options(uri,lambda raw:dict(parse(raw),**override))
     except WorkerError:
         continue
     raise AssertionError()
+from push import rehearse
+db=MagicMock()
+with patch("builtins.print"):
+    rehearse(db)
+db.transaction.assert_called_once_with(force_rollback=True)
+assert len(db.execute.call_args_list)==3
 print("PASS routing, receipts, transient errors, invalidation, batch exclusion and URI checks")
