@@ -2593,7 +2593,7 @@ public final class MainActivity extends Activity {
         LinearLayout group=horizontal();group.setGravity(Gravity.CENTER);
         group.addView(home11Art("icons/chef_hat",hat),new LinearLayout.LayoutParams(dp(hat),dp(hat)));
         TextView heading=masterTitle("Таймеры",Math.round(right*.105f));
-        heading.setPadding(dp(6),0,0,0);heading.setSingleLine(true);
+        heading.setPadding(dp(6),0,0,0);heading.setMaxLines(1);heading.setHorizontallyScrolling(false);
         if(Build.VERSION.SDK_INT>=26)heading.setAutoSizeTextTypeUniformWithConfiguration(14,Math.round(right*.105f),1,android.util.TypedValue.COMPLEX_UNIT_DIP);
         group.addView(heading,new LinearLayout.LayoutParams(-2,dp(leaf*.68f)));
         headingRow.addView(group,new LinearLayout.LayoutParams(0,-2,1));
@@ -2601,12 +2601,12 @@ public final class MainActivity extends Activity {
         olive.setScaleType(ImageView.ScaleType.FIT_CENTER);
         headingRow.addView(olive,new LinearLayout.LayoutParams(dp(leaf),dp(leaf*.72f)));
         add(copy,headingRow,0);
-        int ribbonWidth=Math.round(right*.74f);
+        int ribbonWidth=Math.round(right*.76f);
         TextView count=masterTitle("",Math.round(right*.063f));
         int ribbon=getResources().getIdentifier("chef087_parchment_ribbon","drawable",getPackageName());
         if(ribbon!=0)count.setBackgroundResource(ribbon);
-        count.setPadding(dp(ribbonWidth*.10f),0,dp(ribbonWidth*.10f),dp(2));
-        count.setSingleLine(true);
+        count.setPadding(dp(ribbonWidth*.085f),0,dp(ribbonWidth*.085f),dp(2));
+        count.setMaxLines(1);count.setHorizontallyScrolling(false);
         if(Build.VERSION.SDK_INT>=26)count.setAutoSizeTextTypeUniformWithConfiguration(9,Math.round(right*.063f),1,android.util.TypedValue.COMPLEX_UNIT_DIP);
         copy.addView(count,new LinearLayout.LayoutParams(dp(ribbonWidth),dp(ribbonWidth*.205f)));
 
@@ -2627,6 +2627,8 @@ public final class MainActivity extends Activity {
         LinearLayout list=column();
         lower.addView(list,new LinearLayout.LayoutParams(0,-2,1));
         FrameLayout next=home11Button("action_next","Открыть таймеры",false,false,openCurrent);
+        int arrow=dp(right*.125f);
+        next.getChildAt(0).setLayoutParams(new FrameLayout.LayoutParams(arrow,arrow,Gravity.CENTER));
         lower.addView(next,new LinearLayout.LayoutParams(dp(right*.15f),dp(Math.max(48,right*.15f))));
         for(int i=0;i<previewCount;i++){
             final int index=i;
@@ -2648,7 +2650,7 @@ public final class MainActivity extends Activity {
                         for(String word:getText().toString().split("\\s+"))longest=Math.max(longest,paint.measureText(word));
                         size=Math.min(size,size*(available-2)/longest);
                     }
-                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,Math.max(dp(10),size));
+                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,Math.max(dp(9),size));
                     super.onMeasure(w,h);
                 }
             };
@@ -2658,7 +2660,7 @@ public final class MainActivity extends Activity {
             title.setMaxLines(4);title.setEllipsize(TextUtils.TruncateAt.END);titles[i]=title;
             line.addView(title,new LinearLayout.LayoutParams(0,-2,1));
             TextView clock=masterTitle("",wide?23:15);
-            clock.setTypeface(Typeface.create("serif",Typeface.BOLD));clock.setSingleLine(true);times[i]=clock;
+            clock.setTypeface(Typeface.create("serif",Typeface.BOLD));clock.setMaxLines(1);clock.setHorizontallyScrolling(false);times[i]=clock;
             LinearLayout timeBox=horizontal();timeBox.setGravity(Gravity.CENTER);
             GradientDrawable plate=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xfffff9e9,0xffffedc6});
             plate.setStroke(dp(1),0xffdcb87c);plate.setCornerRadius(dp(right*.029f));
@@ -2711,7 +2713,14 @@ public final class MainActivity extends Activity {
                 String label=prefs.getString("timer:label:"+key,"Кухонный таймер");
                 String name=dish==null?label:homeRecipeTitle(dish);
                 updateLabel(titles[i],(timers.paused(key)?"Пауза · ":"")+name);
-                updateLabel(times[i],fmt((left+999)/1000));
+                String value=fmt((left+999)/1000);
+                if(value.length()!=times[i].length()){
+                    View box=(View)times[i].getParent();
+                    android.view.ViewGroup.LayoutParams lp=box.getLayoutParams();
+                    lp.width=dp(right*(value.length()>5?.365f:.294f));
+                    box.setLayoutParams(lp);
+                }
+                updateLabel(times[i],value);
                 tracks[i].setProgress(timers.progress(key,left));
                 previews[i].setContentDescription((dish==null?name:dish.optString("title",name))+", "+label+", "+(timers.paused(key)?"пауза, ":"")+times[i].getText());
             }
