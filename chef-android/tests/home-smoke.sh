@@ -46,3 +46,43 @@ XML
   }
   if grep -Eq 'С вами поделились|Семейные секреты|Фильтры рецептов' captures/"$mode"*.xml; then exit 1; fi
 done
+
+# Isolated offline artwork review on the already verified clean emulator.
+for width in 360 390 412 600 768; do
+  adb shell wm size "$((width*2))x$((width*3+600))"
+  sleep 1
+  for rows in 1 2; do
+    adb shell am force-stop "$pkg"
+    now=$(adb shell date +%s | tr -d '\r')
+    {
+      echo '<map><boolean name="profile:nameConfigured" value="true"/><boolean name="notificationPrompted" value="true"/>'
+      echo "<long name=\"timer:end:manual-chicken\" value=\"$((now*1000+558000))\"/>"
+      echo '<long name="timer:duration:manual-chicken" value="720000"/><int name="timer:recipe:manual-chicken" value="3"/>'
+      if [[ $rows == 2 ]]; then
+        echo "<long name=\"timer:end:manual-ribs\" value=\"$((now*1000+4550000))\"/>"
+        echo '<long name="timer:duration:manual-ribs" value="7200000"/><int name="timer:recipe:manual-ribs" value="10"/>'
+      fi
+      echo '</map>'
+    } | adb shell "run-as $pkg sh -c 'cat > shared_prefs/chef.xml'"
+    adb shell am start -W -n "$pkg/home.gnome.chef.MainActivity"
+    sleep 4
+    adb exec-out screencap -p > "captures/card-$width-$rows.png"
+    adb shell uiautomator dump /sdcard/card.xml
+    adb exec-out cat /sdcard/card.xml > "captures/card-$width-$rows.xml"
+    test "$(grep -o 'content-desc="Активные таймеры"' "captures/card-$width-$rows.xml" | wc -l)" = 1
+  done
+done
+adb shell am force-stop "$pkg"
+now=$(adb shell date +%s | tr -d '\r')
+echo "<map><boolean name=\"profile:nameConfigured\" value=\"true\"/><boolean name=\"notificationPrompted\" value=\"true\"/><long name=\"timer:end:manual-last\" value=\"$((now*1000+13000))\"/></map>" | adb shell "run-as $pkg sh -c 'cat > shared_prefs/chef.xml'"
+adb shell am start -W -n "$pkg/home.gnome.chef.MainActivity"
+sleep 3
+adb shell uiautomator dump /sdcard/before.xml
+adb exec-out cat /sdcard/before.xml > captures/before.xml
+grep -q 'Активные таймеры' captures/before.xml
+sleep 12
+adb shell uiautomator dump /sdcard/after.xml
+adb exec-out cat /sdcard/after.xml > captures/after.xml
+grep -q "$pkg" captures/after.xml
+if grep -q 'Активные таймеры' captures/after.xml; then exit 1; fi
+adb exec-out screencap -p > captures/after.png
