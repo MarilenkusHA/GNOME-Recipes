@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Мастерская Гнома — GNOME CHEF</title><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
+<body><header><div><span class="eyebrow">GNOME CHEF · РЕДАКЦИЯ</span><h1>Мастерская Гнома</h1><p>Рабочий стол редактора кулинарной книги</p></div><button id="logout" hidden>Выйти</button></header>
+<main><section id="login" class="login panel"><h2>Вход редактора</h2><p>Используйте существующий аккаунт GNOME CHEF с редакторским доступом.</p><form id="loginForm"><label>Электронная почта<input id="email" type="email" autocomplete="username" required></label><label>Пароль<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit">Войти</button></form></section>
+<p id="notice" role="status" aria-live="polite"></p>
+<section id="workspace" hidden><div id="stages" class="stages"></div><div class="toolbar"><h2 id="stageTitle"></h2><button id="refresh">Обновить</button></div><div class="layout"><aside class="panel"><div id="queue"></div><div class="pager"><button id="previous">Назад</button><button id="next">Далее</button></div></aside><article id="detail" class="panel"><p>Выберите заявку из списка.</p></article></div></section>
+</main><footer>Закрытая рабочая панель · черновики не публикуются автоматически</footer></body></html>
