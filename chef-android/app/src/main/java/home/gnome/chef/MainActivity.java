@@ -1964,8 +1964,16 @@ public final class MainActivity extends Activity {
     private void sendOne(String family,String recipient,String kind,String object,String request){
         familyTask(()->{
             try{return familyCloud.call("chef_send","p_family",family,"p_to",recipient,"p_kind",kind,"p_id",object,"p_request",request);}
-            catch(java.io.IOException e){return "retry";}
+            catch(FamilyFailure e){
+                if(e.kind==FamilyFailure.Kind.NETWORK||e.kind==FamilyFailure.Kind.SERVER)return e;
+                throw e;
+            }
         },value->{
+            if(value instanceof FamilyFailure){
+                reviewMenu("Нет подтверждения",FamilyFailure.safe((FamilyFailure)value),
+                    new String[]{"Повторить"},new Runnable[]{()->sendOne(family,recipient,kind,object,request)},"Закрыть");
+                return;
+            }
             switch(String.valueOf(value)){
                 case "sent":familyMessage("Отправлено.");break;
                 case "busy":familyMessage("Получатель ещё не открыл предыдущую запись. Попробуйте позже.");break;
@@ -1980,7 +1988,7 @@ public final class MainActivity extends Activity {
         familyTask(()->familyCloud.people(),value->listBook(((JSONObject)value).optString("family")));
     }
     private void listBook(String family){
-        familyTask(()->new JSONArray(familyCloud.call("chef_book","p_family",family)),value->{
+        familyTask(()->familyCloud.book(family),value->{
             JSONArray items=(JSONArray)value;
             LinearLayout content=column();Dialog dialog=reviewDialog(content,true);
             add(content,masterTitle("Семейные секреты",22),0);
@@ -3730,8 +3738,7 @@ public final class MainActivity extends Activity {
             try{result=work.run();}catch(Exception e){failure=e;}
             final Object value=result;final Exception error=failure;
             handler.post(()->{cloudBusy=false;if(isFinishing()||isDestroyed())return;wait.dismiss();
-                if(error!=null){String msg=error instanceof java.net.SocketTimeoutException?"Сервер не ответил. Проверьте интернет.":error instanceof java.net.UnknownHostException?"Нет связи с сервером. Проверьте интернет.":error instanceof IllegalArgumentException?"Проверьте введённые данные.":error instanceof java.io.IOException?error.getMessage():"Не удалось выполнить операцию. Попробуйте снова.";
-                    if(foreground)familyMessage(msg);return;}
+                if(error!=null){if(foreground)familyMessage(FamilyFailure.safe(error));return;}
                 done.run(value);
             });
         }).start();

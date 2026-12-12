@@ -38,15 +38,24 @@ final class FamilyCloud {
             if(data!=null){c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");byte[] b=data.toString().getBytes(StandardCharsets.UTF_8);c.setFixedLengthStreamingMode(b.length);try(OutputStream out=c.getOutputStream()){out.write(b);}}
             int code=c.getResponseCode();
             if(code<200||code>=300){
-                if(code==429)throw new IOException("Слишком много запросов. Попробуйте позже.");
-                if(code==401||code==403)throw new IOException("Доступ не разрешён. Проверьте вход и права.");
-                if(path.startsWith("/auth/v1/"))throw new IOException("Не удалось выполнить операцию. Проверьте почту, пароль или срок действия кода.");
-                throw new IOException("Сервер отклонил запрос ("+code+"). Проверьте приглашение или права.");
+                String reason="",detail="";
+                try(InputStream stream=c.getErrorStream()){
+                    if(stream!=null){
+                        byte[] bytes=new byte[4096];int used=0,n;
+                        while(used<bytes.length&&(n=stream.read(bytes,used,bytes.length-used))>0)used+=n;
+                        JSONObject error=new JSONObject(new String(bytes,0,used,StandardCharsets.UTF_8));
+                        reason=error.optString("error_code",error.optString("code",""));
+                        detail=error.optString("message","");
+                    }
+                }catch(Exception ignored){ /* status is still available */ }
+                throw FamilyFailure.http(code,path,reason,detail);
             }
             try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
-                byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(out.size()+n>8*1024*1024)throw new IOException("Слишком большой ответ");out.write(b,0,n);}return new String(out.toByteArray(),StandardCharsets.UTF_8);
+                byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(out.size()+n>8*1024*1024)throw new FamilyFailure(FamilyFailure.Kind.TOO_LARGE);out.write(b,0,n);}return new String(out.toByteArray(),StandardCharsets.UTF_8);
             }
-        }finally{c.disconnect();}
+        }catch(FamilyFailure known){throw known;}
+        catch(IOException offline){throw new FamilyFailure(FamilyFailure.Kind.NETWORK);}
+        finally{c.disconnect();}
     }
     private javax.crypto.SecretKey key()throws Exception{
         KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);
@@ -91,11 +100,11 @@ final class FamilyCloud {
         String token=session.getString("access_token");
         JSONObject user=new JSONObject(req("GET","/auth/v1/user",token,null,null));
         String id=user.getString("id");java.util.UUID.fromString(id);
-        if(user.isNull("email_confirmed_at")||user.optString("email_confirmed_at").isEmpty())throw new IOException("Сначала подтвердите электронную почту.");
+        if(user.isNull("email_confirmed_at")||user.optString("email_confirmed_at").isEmpty())throw new FamilyFailure(FamilyFailure.Kind.VERIFY_EMAIL);
         String bound=prefs.getString("cloud:owner","");
         if(!bound.isEmpty()&&!bound.equals(id)){
             try{req("POST","/auth/v1/logout?scope=local",token,null,null);}catch(Exception ignored){}
-            throw new IOException("Это устройство уже связано с другим аккаунтом. Личные данные не будут смешиваться.");
+            throw new FamilyFailure(FamilyFailure.Kind.BOUND);
         }
         if(!prefs.edit().putString("cloud:owner",id).putString("cloud:email",user.getString("email")).commit())throw new IOException("Не удалось сохранить привязку");
         storeSession(session,id);
@@ -106,10 +115,10 @@ final class FamilyCloud {
     }
     private String access()throws Exception{
         JSONObject stored=read();String id=stored.getString("uid");
-        if(!id.equals(prefs.getString("cloud:owner","")))throw new IOException("Сессия не соответствует профилю");
+        if(!id.equals(prefs.getString("cloud:owner","")))throw new FamilyFailure(FamilyFailure.Kind.AUTH);
         if(stored.getLong("expires")>System.currentTimeMillis()/1000+90)return stored.getString("access");
         JSONObject next=new JSONObject(req("POST","/auth/v1/token?grant_type=refresh_token",null,object("refresh_token",stored.getString("refresh")),null));
-        if(!id.equals(next.getJSONObject("user").getString("id")))throw new IOException("Сессия не соответствует профилю");
+        if(!id.equals(next.getJSONObject("user").getString("id")))throw new FamilyFailure(FamilyFailure.Kind.AUTH);
         storeSession(next,id);return next.getString("access_token");
     }
     void syncDisplayName(String name)throws Exception{synchronized(LOCK){if(name.isEmpty()||!hasSession())return;String token=access();JSONObject user=new JSONObject(req("GET","/auth/v1/user",token,null,null));JSONObject meta=user.optJSONObject("user_metadata");if(meta==null||!name.equals(meta.optString("display_name")))req("PUT","/auth/v1/user",token,object("data",object("display_name",name)),null);}}
@@ -122,8 +131,14 @@ final class FamilyCloud {
     }
     JSONObject people()throws Exception{
         String raw=call("chef_people");
-        if(raw.isEmpty()||raw.equals("null"))throw new IOException("Сначала вступите в семью.");
+        if(raw.isEmpty()||raw.equals("null"))throw new FamilyFailure(FamilyFailure.Kind.MEMBERSHIP);
         return new JSONObject(raw);
+    }
+    JSONArray book(String family)throws Exception{
+        JSONArray items=new JSONArray(call("chef_book","p_family",family));
+        if(items.length()==0&&!family.equals(people().optString("family")))
+            throw new FamilyFailure(FamilyFailure.Kind.MEMBERSHIP);
+        return items;
     }
     void device(String token)throws Exception{
         synchronized(LOCK){
