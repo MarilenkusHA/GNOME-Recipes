@@ -4289,11 +4289,26 @@ public final class MainActivity extends Activity {
         row.addView(label,new LinearLayout.LayoutParams(0,dp(36),1));addIcon(row,"chevron",INK,12);
         click(row,title,action);return row;
     }
+    private void profileAddFamilyNote(){
+        if(!familyCloud.hasSession()){
+            reviewMenu("Семейная записка","Для добавления записки войдите в семейный аккаунт.",new String[]{"Семейный аккаунт"},new Runnable[]{this::accountMenu},"Закрыть");
+            return;
+        }
+        familyTask(()->familyCloud.people(),value->{
+            if(!screen.equals("profile"))return;
+            String family=((JSONObject)value).optString("family","");
+            if(family.isEmpty()||"null".equals(family)){
+                reviewMenu("Семейная записка","Чтобы добавить записку, создайте семью или примите приглашение.",new String[]{"Семейный аккаунт"},new Runnable[]{this::accountMenu},"Закрыть");
+                return;
+            }
+            writeNote(family);
+        });
+    }
     private void showProfile11(){
         profileIdentity11();profileFamily11();profileContribution11();
-        String[] labels={"Избранные\nрецепты","Мои\nзаметки","Мой план\nпитания","Мои\nпокупки"};
-        String[] icons={"favorites","notes","plan","shopping"};
-        Runnable[] actions={()->{favoritesOnly=true;query="";categoryFilter="";fastFilter=false;navigate("catalog");},()->profileNotes(localArray("journal")),()->navigate("plan"),()->navigate("shopping")};
+        String[] labels={"Избранные\nрецепты","Мои\nзаметки","Добавить\nзаписку","Мои\nпокупки"};
+        String[] icons={"favorites","notes","notes","shopping"};
+        Runnable[] actions={()->{favoritesOnly=true;query="";categoryFilter="";fastFilter=false;navigate("catalog");},()->profileNotes(localArray("journal")),this::profileAddFamilyNote,()->navigate("shopping")};
         LinearLayout quick=horizontal();quick.setGravity(Gravity.TOP);
         int height=largeLayout()?62:Math.min(44,Math.max(30,homeWidth()/8));
         for(int i=0;i<4;i++){LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,-2,1);cell.leftMargin=dp(2);cell.rightMargin=dp(2);quick.addView(home11Tile(labels[i],"ui_v1/icons/"+icons[i],actions[i],height,true),cell);}
