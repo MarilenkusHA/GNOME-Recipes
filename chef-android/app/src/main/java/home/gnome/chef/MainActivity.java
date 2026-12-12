@@ -1872,24 +1872,53 @@ public final class MainActivity extends Activity {
         String id=item.optString("delivery"),kind=item.optString("kind");
         boolean note=kind.equals("note");
         JSONObject dish=kind.equals("public")?findRecipe(item.optInt("id",-1)):null;
-        LinearLayout row=horizontal();masterCard(row,8,8);
-        int size=largeLayout()?104:62;
-        ImageView pic=dish!=null?photo(dish,size):art.view("ui_v1/decor/family_notebook",dp(size*2));
-        row.addView(pic,new LinearLayout.LayoutParams(dp(size),dp(size)));
-        LinearLayout copy=column();copy.setPadding(dp(6),0,dp(4),0);
-        LinearLayout top=horizontal();top.setGravity(Gravity.CENTER);
-        top.addView(home11Art("icons/chef_hat",20),new LinearLayout.LayoutParams(dp(20),dp(20)));
-        top.addView(art.view("ui_v12/decor/badge_new",dp(80)),new LinearLayout.LayoutParams(dp(50),dp(28)));
-        add(copy,top,0);
-        add(copy,masterTitle("С вами поделились "+(note?"запиской":"рецептом"),largeLayout()?19:15),2);
-        TextView title=homeText(item.optString("title"),largeLayout()?17:14,true);
-        title.setGravity(Gravity.CENTER);title.setMaxLines(3);title.setEllipsize(TextUtils.TruncateAt.END);add(copy,title,4);
-        TextView sender=homeText("От кого · "+item.optString("name"),13,false);
-        sender.setGravity(Gravity.CENTER);sender.setMaxLines(2);sender.setEllipsize(TextUtils.TruncateAt.END);add(copy,sender,4);
-        row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-        row.addView(home11Button("action_next","Открыть",false,false,()->openDelivery(id)),new LinearLayout.LayoutParams(dp(44),dp(44)));
-        click(row,item.optString("title"),()->openDelivery(id));
-        add(inboxSlot,row,0);inboxSlot.setVisibility(View.VISIBLE);
+        boolean wide=largeLayout();
+        LinearLayout panel=column();masterCard(panel,9,8);
+        Runnable open=()->openDelivery(id);
+        LinearLayout ornament=horizontal();ornament.setGravity(Gravity.CENTER);
+        ornament.addView(art.view("ui_v12/decor/olive_flourish",dp(72)),new LinearLayout.LayoutParams(dp(wide?65:42),dp(22)));
+        ornament.addView(home11Art("icons/chef_hat",27),new LinearLayout.LayoutParams(dp(27),dp(27)));
+        ImageView right=art.view("ui_v12/decor/olive_flourish",dp(72));right.setScaleX(-1);
+        ornament.addView(right,new LinearLayout.LayoutParams(dp(wide?65:42),dp(22)));
+        add(panel,ornament,0);
+        TextView heading=masterTitle("С вами поделились "+(note?"запиской":"рецептом"),wide?24:18);
+        heading.setMaxLines(2);heading.setEllipsize(TextUtils.TruncateAt.END);add(panel,heading,2);
+        LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
+        int pictureWidth=wide?176:Math.max(92,Math.min(126,Math.round(homeWidth()*.30f)));
+        FrameLayout picture=new FrameLayout(this);
+        ImageView pic=dish!=null?photo(dish,pictureWidth*2):art.view("ui_v1/decor/family_notebook",dp(pictureWidth*2));
+        if(dish!=null){pic.setBackground(bg(EDGE,0));pic.setClipToOutline(true);}
+        FrameLayout.LayoutParams pp=new FrameLayout.LayoutParams(-1,-1);pp.topMargin=dp(12);picture.addView(pic,pp);
+        ImageView badge=art.view("ui_v12/decor/badge_new",dp(110));
+        picture.addView(badge,new FrameLayout.LayoutParams(dp(wide?86:66),dp(wide?45:35),Gravity.TOP|Gravity.LEFT));
+        row.addView(picture,new LinearLayout.LayoutParams(dp(pictureWidth),dp(wide?190:140)));
+        LinearLayout copy=column();copy.setPadding(dp(7),0,0,0);
+        LinearLayout senderRow=horizontal();senderRow.setGravity(Gravity.CENTER_VERTICAL);
+        String senderName=item.optString("name","Участник семьи");
+        int avatarSize=wide?60:41;
+        senderRow.addView(profileAvatar11(senderName,false,false,avatarSize),new LinearLayout.LayoutParams(dp(avatarSize),dp(avatarSize)));
+        LinearLayout senderCopy=column();senderCopy.setPadding(dp(4),0,0,0);
+        TextView sender=homeText(senderName,wide?19:15,true);sender.setMaxLines(2);sender.setEllipsize(TextUtils.TruncateAt.END);
+        add(senderCopy,sender,0);
+        TextView verb=homeText(note?"Поделились запиской":"Поделились рецептом",wide?15:11,false);verb.setTypeface(Typeface.create("serif",Typeface.ITALIC));verb.setMaxLines(2);
+        add(senderCopy,verb,2);senderRow.addView(senderCopy,new LinearLayout.LayoutParams(0,-2,1));
+        if(wide)senderRow.addView(art.view("ui_v12/decor/lavender_corner_bow",dp(100)),new LinearLayout.LayoutParams(dp(52),dp(50)));
+        add(copy,senderRow,0);
+        LinearLayout ribbon=column();
+        int ribbonId=getResources().getIdentifier("chef087_parchment_ribbon","drawable",getPackageName());
+        if(ribbonId!=0)ribbon.setBackgroundResource(ribbonId);else ribbon.setBackground(bg(0xffefd39b,0xffd5b37a));
+        ribbon.setPadding(dp(8),dp(6),dp(8),dp(6));
+        TextView title=masterTitle(item.optString("title"),wide?22:16);
+        title.setMaxLines(3);title.setEllipsize(TextUtils.TruncateAt.END);add(ribbon,title,0);
+        add(copy,ribbon,4);
+        LinearLayout bottom=horizontal();bottom.setGravity(Gravity.CENTER_VERTICAL);
+        TextView cta=homeText(note?"Откройте записку":"Откройте рецепт",wide?16:12,true);
+        cta.setTypeface(Typeface.create("serif",Typeface.ITALIC));cta.setGravity(Gravity.CENTER);cta.setMaxLines(2);
+        bottom.addView(cta,new LinearLayout.LayoutParams(0,-2,1));
+        bottom.addView(home11Button("action_next","Открыть",false,false,open),new LinearLayout.LayoutParams(dp(44),dp(44)));
+        add(copy,bottom,0);row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+        add(panel,row,4);click(panel,heading.getText()+": "+item.optString("title")+", "+senderName,open);
+        add(inboxSlot,panel,0);inboxSlot.setVisibility(View.VISIBLE);
     }
     private void familyMessage(String message){
         reviewMenu("Семейная книга",message,new String[0],new Runnable[0],"Закрыть");
@@ -2518,69 +2547,112 @@ public final class MainActivity extends Activity {
         body.addView(footer,new LinearLayout.LayoutParams(-1,dp(Math.max(28,homeWidth()/8f))));
     }
 
+    private String homeTimerCount(int n){
+        int last=n%10, lastTwo=n%100;
+        if(lastTwo>=11&&lastTwo<=14)return n+" активных таймеров";
+        if(last==1)return n+" активный таймер";
+        if(last>=2&&last<=4)return n+" активных таймера";
+        return n+" активных таймеров";
+    }
+
     private void homeActiveTimers12(){
         if(!uiV12())return;
-        LinearLayout panel=column();masterCard(panel,9,7);
+        boolean wide=largeLayout();
+        LinearLayout panel=column();masterCard(panel,8,8);
         panel.setVisibility(View.GONE);
         LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
-        String asset="ui_v12/decor/timer_main_art";
-        ImageView timerArt=art.view(asset,dp(largeLayout()?224:180));
-        row.addView(timerArt,new LinearLayout.LayoutParams(dp(largeLayout()?126:86),dp(largeLayout()?148:110)));
-        LinearLayout copy=column();copy.setPadding(dp(6),0,dp(4),0);
+        int artWidth=wide?150:Math.max(68,Math.min(93,Math.round(homeWidth()*.23f)));
+        ImageView timerArt=art.view("ui_v12/decor/timer_main_art",dp(artWidth*2));
+        row.addView(timerArt,new LinearLayout.LayoutParams(dp(artWidth),dp(Math.round(artWidth*1.35f))));
+        LinearLayout copy=column();copy.setPadding(dp(5),0,dp(2),0);
         LinearLayout headingRow=horizontal();headingRow.setGravity(Gravity.CENTER);
-        headingRow.addView(art.view("ui_v12/icons/icon_timer_small",dp(44)),new LinearLayout.LayoutParams(dp(22),dp(22)));
-        TextView heading=masterTitle("Таймеры",largeLayout()?24:20);
-        heading.setPadding(dp(3),0,0,0);
-        headingRow.addView(heading,new LinearLayout.LayoutParams(-2,-2));
+        headingRow.addView(home11Art("icons/chef_hat",22),new LinearLayout.LayoutParams(dp(22),dp(22)));
+        TextView heading=masterTitle("Таймеры",wide?25:20);heading.setPadding(dp(3),0,0,0);
+        headingRow.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
+        headingRow.addView(art.view("ui_v12/decor/timer_olive_corner",dp(80)),new LinearLayout.LayoutParams(dp(wide?45:28),dp(32)));
         add(copy,headingRow,0);
-        TextView count=homeText("",largeLayout()?15:12,true);count.setGravity(Gravity.CENTER);
+        TextView count=masterTitle("",wide?17:13);count.setGravity(Gravity.CENTER);
         int ribbon=getResources().getIdentifier("chef087_parchment_ribbon","drawable",getPackageName());
         if(ribbon!=0)count.setBackgroundResource(ribbon);
-        count.setPadding(dp(8),0,dp(8),0);
-        copy.addView(count,new LinearLayout.LayoutParams(-1,dp(30)));
-        TextView caption=homeText("",largeLayout()?14:12,false);
-        caption.setGravity(Gravity.CENTER);caption.setMaxLines(2);caption.setEllipsize(TextUtils.TruncateAt.END);
-        add(copy,caption,1);
-        TextView clock=masterTitle("",largeLayout()?30:24);clock.setGravity(Gravity.CENTER);
-        int timePlate=getResources().getIdentifier("chef087_timer_time_plate","drawable",getPackageName());
-        if(timePlate!=0)clock.setBackgroundResource(timePlate);
-        clock.setPadding(dp(8),0,dp(8),0);clock.setSingleLine(true);
-        if(Build.VERSION.SDK_INT>=26)clock.setAutoSizeTextTypeUniformWithConfiguration(14,largeLayout()?30:24,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-        copy.addView(clock,new LinearLayout.LayoutParams(-1,dp(48)));
-        ProgressBar track=progress(10000,0);add(copy,track,3);
-        row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-        FrameLayout side=new FrameLayout(this);
-        side.addView(art.view("ui_v12/decor/timer_olive_corner",dp(88)),new FrameLayout.LayoutParams(dp(largeLayout()?58:40),dp(largeLayout()?60:40),Gravity.TOP|Gravity.RIGHT));
-        final List<String> homeKeys=timerKeys();
+        count.setPadding(dp(5),dp(2),dp(5),dp(2));
+        count.setMaxLines(2);add(copy,count,2);
+
+        final int previewCount=2;
+        LinearLayout[] previews=new LinearLayout[previewCount];
+        FrameLayout[] pictures=new FrameLayout[previewCount];
+        TextView[] titles=new TextView[previewCount],times=new TextView[previewCount];
+        ProgressBar[] tracks=new ProgressBar[previewCount];
+        String[] displayed=new String[previewCount];
         final String[] current={null};
         Runnable openCurrent=()->{
             String key=current[0];
-            // Open the actual timer controls, not the associated recipe or its overview.
             homeTimerFocus=key!=null&&prefs.contains("timer:end:"+key)?key:"";
-            collapseTimers=false;
-            navigate("timers");
+            collapseTimers=false;navigate("timers");
         };
-        side.addView(home11Button("action_next","Открыть таймеры",false,false,openCurrent),new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.BOTTOM|Gravity.RIGHT));
-        row.addView(side,new LinearLayout.LayoutParams(dp(largeLayout()?62:44),dp(largeLayout()?148:116)));
-        add(panel,row,0);click(panel,"Активные таймеры",openCurrent);
-        add(body,panel,7);
+        int pictureSize=wide?52:32;
+        for(int i=0;i<previewCount;i++){
+            final int index=i;
+            LinearLayout preview=column();previews[i]=preview;
+            if(i>0){View divider=new View(this);divider.setBackgroundColor(0xffc7aa72);preview.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));}
+            LinearLayout item=horizontal();item.setGravity(Gravity.CENTER_VERTICAL);
+            FrameLayout icon=new FrameLayout(this);pictures[i]=icon;
+            item.addView(icon,new LinearLayout.LayoutParams(dp(pictureSize),dp(pictureSize)));
+            LinearLayout data=column();data.setPadding(dp(4),0,0,0);
+            LinearLayout line=horizontal();line.setGravity(Gravity.CENTER_VERTICAL);
+            TextView title=homeText("",wide?17:12,true);title.setTextColor(0xff48311f);title.setTypeface(Typeface.create("serif",Typeface.BOLD));
+            title.setMaxLines(3);title.setEllipsize(TextUtils.TruncateAt.END);titles[i]=title;
+            line.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+            TextView clock=masterTitle("",wide?21:15);clock.setGravity(Gravity.CENTER);clock.setSingleLine(true);times[i]=clock;
+            int plate=getResources().getIdentifier("chef087_timer_time_plate","drawable",getPackageName());
+            if(plate!=0)clock.setBackgroundResource(plate);else clock.setBackground(bg(0xfffff2d5,0xffd9ba84));
+            clock.setPadding(dp(3),0,dp(3),0);
+            if(Build.VERSION.SDK_INT>=26)clock.setAutoSizeTextTypeUniformWithConfiguration(9,wide?21:15,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+            LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(dp(wide?94:60),dp(wide?34:27));tp.leftMargin=dp(3);line.addView(clock,tp);
+            add(data,line,0);
+            ProgressBar track=progress(10000,0);tracks[i]=track;
+            LinearLayout.LayoutParams tr=new LinearLayout.LayoutParams(-1,dp(9));tr.topMargin=dp(3);data.addView(track,tr);
+            item.addView(data,new LinearLayout.LayoutParams(0,-2,1));add(preview,item,4);
+            preview.setPadding(0,0,0,dp(4));add(copy,preview,3);
+            click(preview,"Открыть таймер",()->{
+                String key=displayed[index];
+                if(key!=null&&timers.remaining(key)>0){homeTimerFocus=key;collapseTimers=false;navigate("timers");}
+            });
+        }
+        TextView more=homeText("",wide?14:11,false);more.setGravity(Gravity.CENTER);more.setTextColor(MUTED);add(copy,more,0);
+        row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+        row.addView(home11Button("action_next","Открыть таймеры",false,false,openCurrent),new LinearLayout.LayoutParams(dp(44),dp(44)));
+        add(panel,row,0);click(panel,"Активные таймеры",openCurrent);add(body,panel,7);
         Runnable refresh=()->{
-            String next=null;long remaining=Long.MAX_VALUE;int active=0,paused=0;
-            for(String key:homeKeys){
-                long left=timers.remaining(key);
-                if(left<=0)continue;
-                active++;if(timers.paused(key))paused++;
-                if(next==null||(timers.paused(next)&&!timers.paused(key))||(timers.paused(next)==timers.paused(key)&&left<remaining)){remaining=left;next=key;}
+            List<String> active=new ArrayList<>();
+            for(String key:timerKeys())if(timers.remaining(key)>0)active.add(key);
+            active.sort((a,b)->{
+                int paused=Boolean.compare(timers.paused(a),timers.paused(b));
+                return paused!=0?paused:Long.compare(timers.remaining(a),timers.remaining(b));
+            });
+            current[0]=active.isEmpty()?null:active.get(0);
+            panel.setVisibility(active.isEmpty()?View.GONE:View.VISIBLE);
+            if(active.isEmpty())return;
+            updateLabel(count,homeTimerCount(active.size()));
+            for(int i=0;i<previewCount;i++){
+                if(i>=active.size()){previews[i].setVisibility(View.GONE);displayed[i]=null;continue;}
+                String key=active.get(i);long left=timers.remaining(key);
+                previews[i].setVisibility(View.VISIBLE);
+                if(!key.equals(displayed[i])){
+                    pictures[i].removeAllViews();
+                    JSONObject dish=findRecipe(prefs.getInt("timer:recipe:"+key,-1));
+                    ImageView pic=dish!=null?photo(dish,pictureSize*2):art.view("ui_v12/icons/icon_timer_small",dp(pictureSize*2));
+                    pictures[i].addView(pic,new FrameLayout.LayoutParams(-1,-1));displayed[i]=key;
+                }
+                JSONObject dish=findRecipe(prefs.getInt("timer:recipe:"+key,-1));
+                String label=prefs.getString("timer:label:"+key,"Кухонный таймер");
+                String name=dish==null?label:dish.optString("title",label);
+                updateLabel(titles[i],(timers.paused(key)?"Пауза · ":"")+name);
+                updateLabel(times[i],fmt((left+999)/1000));
+                tracks[i].setProgress(timers.progress(key,left));
+                previews[i].setContentDescription(name+", "+label+", "+(timers.paused(key)?"пауза, ":"")+times[i].getText());
             }
-            current[0]=next;
-            panel.setVisibility(active==0?View.GONE:View.VISIBLE);
-            if(next!=null){
-                updateLabel(count,"Активных: "+active);
-                updateLabel(caption,(timers.paused(next)?"Пауза · ":"")+prefs.getString("timer:label:"+next,"Кухонный таймер"));
-                updateLabel(clock,fmt((remaining+999)/1000));
-                track.setProgress(timers.progress(next,remaining));
-                panel.setContentDescription("Активных таймеров: "+active+(paused>0?", на паузе: "+paused:"")+". "+caption.getText()+", "+clock.getText());
-            }
+            more.setVisibility(active.size()>previewCount?View.VISIBLE:View.GONE);
+            if(active.size()>previewCount)updateLabel(more,"Ещё "+(active.size()-previewCount)+" · Все таймеры");
         };
         clocks.add(refresh);refresh.run();
     }
