@@ -99,6 +99,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Test family error messages
+        run: |
+          mkdir -p /tmp/chef-family
+          javac -encoding UTF-8 -d /tmp/chef-family chef-android/app/src/main/java/home/gnome/chef/FamilyFailure.java chef-android/tests/FamilyFailureTest.java
+          java -cp /tmp/chef-family home.gnome.chef.FamilyFailureTest
       - name: Test delivery validation
         run: |
           mkdir -p /tmp/chef-gate
