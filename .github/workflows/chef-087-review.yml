@@ -7,6 +7,7 @@ on:
       - "chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.0.zip"
       - "chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.1.zip"
       - "chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.2.zip"
+      - "chef-android/GNOME-CHEF-MY-RECIPES-ART-V1.0.zip"
       - "chef-android/app/**"
       - ".github/workflows/chef-087-review.yml"
 permissions:
@@ -54,6 +55,21 @@ jobs:
               assert len({a['path'] for a in assets})==25
               for a in assets:
                   assert hashlib.sha256(z.read(a['path'])).hexdigest()==a['sha256'], a['path']
+          PY
+      - name: Verify approved My Recipes artwork
+        run: |
+          echo 'd196e64318a1ee9fcc94f43eafa86a14c7ad6de6148225914eaf58e9d059e3a5  chef-android/GNOME-CHEF-MY-RECIPES-ART-V1.0.zip' | sha256sum --check
+          python3 - <<'PY'
+          import hashlib, json, zipfile
+          with zipfile.ZipFile('chef-android/GNOME-CHEF-MY-RECIPES-ART-V1.0.zip') as z:
+              assert z.testzip() is None
+              assets=json.loads(z.read('manifest.json'))['assets']
+              expected={'assets/art/ui_my_recipes/'+n+'.webp' for n in ('my_notes','personal_recipes','gnome_review','count_badge','view_history')}
+              expected.add('res/drawable-xxxhdpi/chef087_my_recipes_add.9.png')
+              assert len(assets)==6 and {a['path'] for a in assets}==expected
+              for a in assets:
+                  assert hashlib.sha256(z.read(a['path'])).hexdigest()==a['sha256'], a['path']
+          print('PASS all six approved My Recipes assets')
           PY
       - name: Fetch canonical recipe data and artwork
         run: |
@@ -186,6 +202,16 @@ jobs:
             sleep "$((attempt * 30))"
           done
           exit 1
+      - name: Verify My Recipes artwork inside APK
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('chef-android/app/build/outputs/apk/review/app-review.apk') as z:
+              names=set(z.namelist())
+              for n in ('my_notes','personal_recipes','gnome_review','count_badge','view_history'):
+                  assert 'assets/art/ui_my_recipes/'+n+'.webp' in names, n
+          print('PASS My Recipes artwork packaged in APK')
+          PY
       - name: Verify actual APK signing certificate
         run: |
           set -eu
