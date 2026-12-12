@@ -9,7 +9,7 @@ $id='16611714705'
 $expected='c0cb836c262ac39e27f0aca53887bf4eb90ba098c3573a9c4baeb254f9e246bd'
 $repo='MarilenkusHA/GNOME-Recipes'
 $web="https://github.com/$repo/actions/runs/$run/artifacts/$id"
-$work=Join-Path ([IO.Path]::GetTempPath()) ("Chef087-"+[guid]::NewGuid())
+$work=Join-Path (Split-Path (Split-Path (Split-Path $adb))) ("Chef087-"+[guid]::NewGuid())
 New-Item -ItemType Directory -Path $work | Out-Null
 $zip=Join-Path $work 'review.zip'
 if(!(Test-Path -LiteralPath $adb)){throw "ADB missing: $adb"}
@@ -57,7 +57,8 @@ try {
     $aapt=Get-ChildItem $build -Recurse -Filter aapt.exe -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
     if($aapt){
         $info=& $aapt.FullName dump badging $apk
-        if($LASTEXITCODE -ne 0 -or !($info -match "^package: name='home\.gnome\.chef\.review\.home'")){throw 'Wrong package.'}
+        if($LASTEXITCODE -ne 0){throw "aapt could not read the verified APK at $apk"}
+        if(!($info -match "^package: name='home\.gnome\.chef\.review\.home'")){throw 'Wrong package.'}
     }
     & $adb start-server
     function Find-ChefTablet {
