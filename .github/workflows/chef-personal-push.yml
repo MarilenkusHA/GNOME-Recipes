@@ -31,6 +31,12 @@ jobs:
         run: |
           python3 -m pip install --disable-pip-version-check 'psycopg[binary]==3.3.10' 'google-auth==2.40.3' 'requests==2.32.5'
           python3 server/test_push.py
+      - name: Verify Supabase Root 2021 CA
+        run: |
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 --max-time 15 https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt -o chef-root.crt
+          echo '700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7  chef-root.crt' | sha256sum -c -
+          openssl x509 -in chef-root.crt -checkend 86400 -noout
       - name: Verify connection and process queue when scheduled
         env:
           CHEF_PUSH_DSN: ${{ secrets.CHEF_PUSH_DSN }}
@@ -82,7 +88,7 @@ jobs:
               stage = "connect"
               with psycopg.connect(os.environ["CHEF_PUSH_DSN"], autocommit=True,
                                    connect_timeout=15, sslmode="verify-full",
-                                   sslrootcert="system") as conn:
+                                   sslrootcert=os.path.join(os.environ["RUNNER_TEMP"],"chef-root.crt")) as conn:
                   stage = "role or grants"
                   row = conn.execute("""select current_user,
                       has_function_privilege(current_user,'chef_private.claim_push()','execute'),
