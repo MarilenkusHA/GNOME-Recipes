@@ -115,6 +115,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Verify notebook handwriting and pagination
+        run: |
+          test "$(git hash-object chef-android/app/src/main/assets/fonts/MarckScript-Regular.ttf)" = "024294bb007f565dab86593181b4a86aeba56338"
+          test -s chef-android/app/src/main/assets/fonts/MarckScript-OFL.txt
+          mkdir -p /tmp/chef-notebook
+          javac -encoding UTF-8 -d /tmp/chef-notebook chef-android/app/src/main/java/home/gnome/chef/NotebookPagination.java chef-android/tests/NotebookPaginationTest.java
+          java -cp /tmp/chef-notebook home.gnome.chef.NotebookPaginationTest
       - name: Test family error messages
         run: |
           mkdir -p /tmp/chef-family
@@ -202,6 +209,16 @@ jobs:
             sleep "$((attempt * 30))"
           done
           exit 1
+      - name: Verify notebook font packaged
+        run: |
+          python3 - <<'PY'
+          import hashlib,zipfile
+          with zipfile.ZipFile('chef-android/app/build/outputs/apk/review/app-review.apk') as z:
+              for n in ('MarckScript-Regular.ttf','MarckScript-OFL.txt'):
+                  path='assets/fonts/'+n
+                  assert z.read(path)==open('chef-android/app/src/main/'+path,'rb').read()
+          print('PASS notebook handwriting font and license in APK')
+          PY
       - name: Verify My Recipes artwork inside APK
         run: |
           python3 - <<'PY'

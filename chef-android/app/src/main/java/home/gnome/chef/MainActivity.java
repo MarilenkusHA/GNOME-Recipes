@@ -1989,7 +1989,12 @@ public final class MainActivity extends Activity {
             }
         });
     }
-    // Section 6: a real one-page family notebook. All entry reads are authorized by RPC.
+    // Section 6 approved reader: only header, photo on page one, ruled handwritten text and arrows.
+    private Typeface notebookTypeface;
+    private Typeface notebookHandwriting(){
+        if(notebookTypeface==null)notebookTypeface=Typeface.createFromAsset(getAssets(),"fonts/MarckScript-Regular.ttf");
+        return notebookTypeface;
+    }
     private void familyNotebook(){
         familyTask(()->familyCloud.people().getString("family"),value->{
             if(screen.equals("home"))notebookPage(String.valueOf(value),0,null,null,0);
@@ -2005,16 +2010,6 @@ public final class MainActivity extends Activity {
             window.setLayout(-1,-1);
         }
     }
-    private String notebookDate(String iso){
-        if(iso==null||iso.length()<10)return "";
-        String date=iso.substring(0,10);
-        return date.substring(8,10)+"."+date.substring(5,7)+"."+date.substring(0,4);
-    }
-    private TextView notebookText(String value,int size,boolean heading){
-        TextView t=homeText(value,size,heading);t.setTextColor(0xff604323);
-        t.setTypeface(Typeface.create("serif",heading?Typeface.BOLD_ITALIC:Typeface.ITALIC));
-        t.setLineSpacing(dp(5),1f);return t;
-    }
     private FrameLayout notebookPhoto(String encoded){
         FrameLayout frame=new FrameLayout(this);
         android.graphics.Bitmap bitmap=recipeBitmap(encoded);
@@ -2028,28 +2023,76 @@ public final class MainActivity extends Activity {
         }
         return frame;
     }
-    private final class NotebookScroll extends ScrollView{
-        private float startX,startY;private boolean horizontalSwipe;
-        final Runnable back,forward;
-        NotebookScroll(Runnable back,Runnable forward){super(MainActivity.this);this.back=back;this.forward=forward;}
-        @Override public boolean dispatchTouchEvent(android.view.MotionEvent e){
+    private FrameLayout notebookControl(String symbol,String description,Runnable action){
+        FrameLayout touch=new FrameLayout(this);masterCard(touch,0,0);
+        TextView glyph=homeText(symbol,26,true);glyph.setTextColor(0xff675b37);glyph.setGravity(Gravity.CENTER);
+        glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        touch.addView(glyph,new FrameLayout.LayoutParams(-1,-1));click(touch,description,action);return touch;
+    }
+    private String notebookValue(JSONObject item,String key){
+        return item==null||item.isNull(key)?"":item.optString(key,"");
+    }
+    private String notebookManuscript(JSONObject item){
+        if(item==null)return "Семейный блокнот пока пуст.";
+        StringBuilder text=new StringBuilder(notebookValue(item,"title"));
+        String ingredients=notebookValue(item,"ingredients").trim();
+        String preparation=notebookValue(item,"preparation");
+        if(!ingredients.isEmpty()){
+            text.append("\nИнгредиенты:\n").append(ingredients.replaceAll(";[ \\t]*","\n"));
+        }
+        if(!item.isNull("preparation")){
+            text.append("\nПриготовление:\n").append(preparation);
+        }else{
+            // Legacy free text is kept as it was written; no invented ingredients or section headings.
+            String legacy=notebookValue(item,"body");
+            if(!legacy.isEmpty())text.append("\n").append(legacy);
+        }
+        return text.toString().replace("\r\n","\n").replace('\r','\n');
+    }
+    private final class NotebookPaper extends FrameLayout{
+        float x,y;
+        Runnable previous,next;
+        boolean swipe;
+        NotebookPaper(){super(MainActivity.this);}
+        @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e){
+            if(e.getActionMasked()==android.view.MotionEvent.ACTION_DOWN){x=e.getX();y=e.getY();swipe=false;}
+            if(e.getActionMasked()==android.view.MotionEvent.ACTION_MOVE&&Math.abs(e.getX()-x)>dp(40)&&Math.abs(e.getX()-x)>Math.abs(e.getY()-y)*1.5f){swipe=true;return true;}
+            return false;
+        }
+        @Override public boolean onTouchEvent(android.view.MotionEvent e){
             int action=e.getActionMasked();
-            if(action==android.view.MotionEvent.ACTION_DOWN){startX=e.getX();startY=e.getY();horizontalSwipe=false;}
-            if(action==android.view.MotionEvent.ACTION_MOVE&&!horizontalSwipe){
-                float x=e.getX()-startX,y=e.getY()-startY;
-                if(Math.abs(x)>dp(48)&&Math.abs(x)>Math.abs(y)*1.7f&&Math.abs(y)<dp(70)){
-                    horizontalSwipe=true;android.view.MotionEvent cancel=android.view.MotionEvent.obtain(e);
-                    cancel.setAction(android.view.MotionEvent.ACTION_CANCEL);super.dispatchTouchEvent(cancel);cancel.recycle();
-                }
+            if(action==android.view.MotionEvent.ACTION_DOWN){x=e.getX();y=e.getY();swipe=false;return true;}
+            if(action==android.view.MotionEvent.ACTION_UP){
+                float dx=e.getX()-x,dy=e.getY()-y;
+                if(Math.abs(dx)>dp(55)&&Math.abs(dx)>Math.abs(dy)*1.5f){if(dx>0&&previous!=null)previous.run();else if(dx<0&&next!=null)next.run();}
+                else performClick();return true;
             }
-            if(horizontalSwipe){
-                if(action==android.view.MotionEvent.ACTION_UP){
-                    float x=e.getX()-startX;horizontalSwipe=false;
-                    if(x>dp(60))back.run();else if(x<-dp(60))forward.run();
-                }else if(action==android.view.MotionEvent.ACTION_CANCEL)horizontalSwipe=false;
-                return true;
+            return true;
+        }
+        @Override public boolean performClick(){super.performClick();return true;}
+    }
+    // Text is drawn from Android's real shaped text layout, not a bitmap. Rule baselines use the same layout.
+    private final class NotebookInk extends View{
+        final android.text.StaticLayout layout;
+        final int first,end,row;
+        final android.graphics.Paint rule=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        NotebookInk(android.text.StaticLayout layout,int first,int end,int row,String manuscript){
+            super(MainActivity.this);this.layout=layout;this.first=first;this.end=end;this.row=row;
+            rule.setColor(0x50876a40);rule.setStrokeWidth(Math.max(1f,dp(.65f)));
+            setContentDescription(manuscript.substring(layout.getLineStart(first),layout.getLineEnd(end-1)));
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        }
+        @Override protected void onDraw(android.graphics.Canvas canvas){
+            super.onDraw(canvas);
+            int top=layout.getLineTop(first);
+            float last=0;
+            for(int i=first;i<end;i++){
+                last=layout.getLineBaseline(i)-top+dp(3);
+                if(last<getHeight())canvas.drawLine(0,last,getWidth(),last,rule);
             }
-            return super.dispatchTouchEvent(e);
+            for(float y=last+row;y<getHeight();y+=row)canvas.drawLine(0,y,getWidth(),y,rule);
+            canvas.save();canvas.clipRect(0,0,getWidth(),Math.min(getHeight(),layout.getLineTop(end)-top));
+            canvas.translate(0,-top);layout.draw(canvas);canvas.restore();
         }
     }
     private void notebookPage(String family,int pageIndex,String id,String kind,int direction){
@@ -2059,81 +2102,99 @@ public final class MainActivity extends Activity {
             JSONObject result=(JSONObject)value;int total=result.optInt("total"),index=result.optInt("index");
             JSONObject item=result.optJSONObject("item");
             if(item==null&&total>0&&id!=null){notebookPage(family,0,null,null,0);return;}
-            Dialog d=new Dialog(this);d.requestWindowFeature(Window.FEATURE_NO_TITLE);
-            LinearLayout root=column();root.setBackground(paperBackground());root.setPadding(dp(7),dp(4),dp(7),dp(5));
-            int width=getResources().getConfiguration().screenWidthDp;
-            int headerHeight=Math.max(54,Math.min(126,(width-14)/4));
-            ImageView header=art.view("ui_v1/headers/family_secrets",dp(Math.min(width,680)));
-            root.addView(header,new LinearLayout.LayoutParams(-1,dp(headerHeight)));
-            LinearLayout tools=horizontal();
-            weight(tools,reviewCapsule("Оглавление","",false,false,()->{d.dismiss();notebookContents(family,"",0);}));
-            weight(tools,reviewCapsule("+ Записка","note",false,false,()->{d.dismiss();new NotebookForm(family,null,false,false).show();}));
-            weight(tools,reviewCapsule("Закрыть","",false,false,d::dismiss));add(root,tools,3);
-            FrameLayout book=new FrameLayout(this);LinearLayout.LayoutParams bookLp=new LinearLayout.LayoutParams(-1,0,1);bookLp.topMargin=dp(3);root.addView(book,bookLp);
-            ImageView pageArt=art.view("ui_v1/notebook/page",dp(850));pageArt.setScaleType(ImageView.ScaleType.FIT_XY);
-            FrameLayout.LayoutParams pageLp=new FrameLayout.LayoutParams(-1,-1);pageLp.leftMargin=dp(12);book.addView(pageArt,pageLp);
-            Runnable previous=()->{if(index>0&&!cloudBusy){d.dismiss();notebookPage(family,index-1,null,null,-1);}};
-            Runnable next=()->{if(index+1<total&&!cloudBusy){d.dismiss();notebookPage(family,index+1,null,null,1);}};
-            NotebookScroll scrollPage=new NotebookScroll(previous,next);scrollPage.setFillViewport(true);
-            scrollPage.setPadding(dp(47),dp(28),dp(25),dp(37));scrollPage.setClipToPadding(true);
-            LinearLayout text=column();text.setPadding(dp(4),0,dp(1),0);scrollPage.addView(text,new ScrollView.LayoutParams(-1,-2));
-            book.addView(scrollPage,new FrameLayout.LayoutParams(-1,-1));
-            ImageView rings=art.view("ui_v1/notebook/rings",dp(680));rings.setScaleType(ImageView.ScaleType.FIT_XY);
-            FrameLayout.LayoutParams ringsLp=new FrameLayout.LayoutParams(dp(35),-1,Gravity.LEFT);ringsLp.topMargin=dp(42);ringsLp.bottomMargin=dp(42);book.addView(rings,ringsLp);
-            if(item==null){
-                TextView empty=notebookText("Здесь будут кулинарные записки вашей семьи",21,true);empty.setGravity(Gravity.CENTER);add(text,empty,8);
-                add(text,notebookText("Откройте первую страницу: добавьте любимый семейный рецепт или небольшой секрет приготовления.",17,false),18);
-            }else{
-                TextView title=notebookText(item.optString("title"),24,true);title.setGravity(Gravity.CENTER);add(text,title,3);
-                FrameLayout photo=notebookPhoto(item.optString("photo",""));LinearLayout.LayoutParams photoLp=new LinearLayout.LayoutParams(-1,dp(largeLayout()?200:126));photoLp.topMargin=dp(6);text.addView(photo,photoLp);
-                String ingredients=item.optString("ingredients",""),preparation=item.optString("preparation","");
-                if(item.isNull("preparation")||preparation.isEmpty())add(text,notebookText(item.optString("body").replaceAll("(?m)^#{1,6} +",""),17,false),8);
-                else{
-                    if(!ingredients.isEmpty()&&!item.isNull("ingredients"))add(text,notebookText("Ингредиенты: "+ingredients,17,false),8);
-                    add(text,notebookText("Приготовление: "+preparation,17,false),6);
-                }
-                TextView author=notebookText(item.optString("author_name")+" · "+notebookDate(item.optString("created_at")),12,false);author.setGravity(Gravity.END);add(text,author,12);
-                add(text,reviewCapsule("Отправить участнику семьи","share",false,true,()->{d.dismiss();pickRecipient(family,item.optString("kind"),item.optString("id"));}),8);
-                if(item.optBoolean("mine")&&"note".equals(item.optString("kind"))){
-                    add(text,reviewCapsule("Редактировать записку","note",false,false,()->{d.dismiss();new NotebookForm(family,item,false,false).show();}),4);
-                    add(text,reviewCapsule("Удалить записку","",false,false,()->{
-                        d.dismiss();LinearLayout confirm=column();Dialog q=reviewDialog(confirm,true);
-                        add(confirm,masterTitle("Удалить записку?",22),0);add(confirm,homeText("Она исчезнет из семейного блокнота у всех участников.",15,false),6);
-                        add(confirm,reviewCapsule("Удалить","",false,false,()->{q.dismiss();familyTask(()->familyCloud.call("chef_delete_own_note","p_family",family,"p_id",item.optString("id")),removed->{
-                            if(!"true".equals(String.valueOf(removed)))familyMessage("Записка недоступна.");else notebookPage(family,index,null,null,0);
-                        });}),6);
-                        add(confirm,reviewCapsule("Отмена","",false,false,()->{q.dismiss();notebookPage(family,index,null,null,0);}),4);privateSheet(q);
-                    }),4);
-                }
-            }
-            LinearLayout navigation=horizontal();navigation.setGravity(Gravity.CENTER_VERTICAL);
-            View back=reviewCapsule("‹ Назад","",false,false,previous),forward=reviewCapsule("Далее ›","",false,false,next);
-            back.setEnabled(index>0);back.setAlpha(index>0?1f:.45f);forward.setEnabled(index+1<total);forward.setAlpha(index+1<total?1f:.45f);
-            weight(navigation,back);TextView number=notebookText(total==0?"0 / 0":(index+1)+" / "+total,14,true);number.setGravity(Gravity.CENTER);
-            navigation.addView(number,new LinearLayout.LayoutParams(dp(72),-2));weight(navigation,forward);add(root,navigation,3);
-            d.setContentView(root);showNotebookSheet(d);
-            if(direction!=0&&(Build.VERSION.SDK_INT<26||android.animation.ValueAnimator.areAnimatorsEnabled())){
-                text.setTranslationX(dp(24)*direction);text.setAlpha(.2f);text.animate().translationX(0).alpha(1f).setDuration(180).start();
-            }
+            new NotebookReader(family,index,total,item,direction).show();
         });
     }
-    private void notebookContents(String family,String search,int offset){
-        familyTask(()->new JSONObject(familyCloud.call("chef_notebook_contents","p_family",family,"p_search",search,"p_offset",offset)),value->{
-            if(!screen.equals("home"))return;
-            JSONObject result=(JSONObject)value;JSONArray items=result.optJSONArray("items");int total=result.optInt("total");
-            LinearLayout content=column();Dialog d=reviewDialog(content,true);add(content,masterTitle("Оглавление",22),0);
-            EditText field=cloudField(content,"Название или ингредиент",1);field.setText(search);field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(200)});
-            add(content,reviewCapsule("Найти","",false,false,()->{String term=field.getText().toString().trim();d.dismiss();notebookContents(family,term,0);}),4);
-            add(content,homeText("Найдено записей: "+total,14,false),6);
-            if(items!=null)for(int i=0;i<items.length();i++){
-                JSONObject item=items.optJSONObject(i);if(item==null)continue;LinearLayout tile=column();reviewFrame(tile,8,7);
-                add(tile,homeText(item.optString("title"),16,true),0);add(tile,homeText(item.optString("author_name")+" · "+notebookDate(item.optString("created_at")),12,false),3);
-                click(tile,item.optString("title"),()->{d.dismiss();notebookPage(family,0,item.optString("id"),item.optString("kind"),0);});add(content,tile,4);
+    private final class NotebookReader{
+        final String family,manuscript;final int index,total,entryDirection;final JSONObject item;
+        final Dialog dialog;final NotebookPaper book;
+        FrameLayout sheet;FrameLayout left,right;
+        android.text.StaticLayout layout;
+        java.util.List<NotebookPagination.Page> pages=java.util.Collections.emptyList();
+        int current,bodyLeft,bodyRight,bodyTop,bodyBottom,bodyWidth,bodyHeight,photoHeight,rowHeight;
+        int measuredWidth=-1,measuredHeight=-1;
+        NotebookReader(String family,int index,int total,JSONObject item,int direction){
+            this.family=family;this.index=index;this.total=total;this.item=item;entryDirection=direction;manuscript=notebookManuscript(item);
+            dialog=new Dialog(MainActivity.this);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+            book=new NotebookPaper();
+        }
+        void show(){
+            LinearLayout root=column();root.setBackground(paperBackground());root.setPadding(dp(3),0,dp(3),dp(3));
+            int width=getResources().getConfiguration().screenWidthDp;
+            int headerHeight=Math.max(54,Math.min(180,(width-6)/4));
+            FrameLayout header=new FrameLayout(MainActivity.this);
+            ImageView headerArt=art.view("ui_v1/headers/family_secrets",dp(Math.min(width,1000)));headerArt.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            header.addView(headerArt,new FrameLayout.LayoutParams(-1,-1));
+            FrameLayout close=notebookControl("×","Закрыть семейный блокнот",dialog::dismiss);
+            FrameLayout.LayoutParams closeLp=new FrameLayout.LayoutParams(dp(42),dp(42),Gravity.TOP|Gravity.RIGHT);closeLp.topMargin=dp(3);closeLp.rightMargin=dp(3);header.addView(close,closeLp);
+            root.addView(header,new LinearLayout.LayoutParams(-1,dp(headerHeight)));
+            root.addView(book,new LinearLayout.LayoutParams(-1,0,1));
+            ImageView paper=art.view("ui_v1/notebook/page",dp(900));paper.setScaleType(ImageView.ScaleType.FIT_XY);
+            FrameLayout.LayoutParams paperLp=new FrameLayout.LayoutParams(-1,-1);paperLp.leftMargin=dp(9);book.addView(paper,paperLp);
+            sheet=new FrameLayout(MainActivity.this);book.addView(sheet,new FrameLayout.LayoutParams(-1,-1));
+            ImageView rings=art.view("ui_v1/notebook/rings",dp(800));rings.setScaleType(ImageView.ScaleType.FIT_XY);
+            FrameLayout.LayoutParams ringsLp=new FrameLayout.LayoutParams(dp(32),-1,Gravity.LEFT);ringsLp.topMargin=dp(27);ringsLp.bottomMargin=dp(30);book.addView(rings,ringsLp);
+            left=notebookControl("‹","Предыдущая страница",()->turn(-1));
+            right=notebookControl("›","Следующая страница",()->turn(1));
+            FrameLayout.LayoutParams l=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.BOTTOM|Gravity.LEFT);l.leftMargin=dp(46);l.bottomMargin=dp(10);book.addView(left,l);
+            FrameLayout.LayoutParams r=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.BOTTOM|Gravity.RIGHT);r.rightMargin=dp(24);r.bottomMargin=dp(10);book.addView(right,r);
+            book.previous=()->turn(-1);book.next=()->turn(1);
+            book.addOnLayoutChangeListener((v,a,b,c,d,oa,ob,oc,od)->{if(dialog.isShowing())measure(c-a,d-b);});
+            dialog.setContentView(root);showNotebookSheet(dialog);book.post(()->{if(dialog.isShowing())measure(book.getWidth(),book.getHeight());});
+        }
+        void measure(int w,int h){
+            if(w<=dp(120)||h<=dp(100)||(w==measuredWidth&&h==measuredHeight))return;
+            boolean firstMeasure=measuredWidth<0;
+            int anchor=pages.isEmpty()?0:layout.getLineStart(pages.get(current).first);
+            measuredWidth=w;measuredHeight=h;
+            bodyLeft=Math.max(dp(47),Math.round(w*.16f));bodyRight=Math.max(dp(24),Math.round(w*.085f));
+            bodyTop=Math.max(dp(36),Math.round(h*.055f));bodyBottom=Math.max(dp(65),Math.round(h*.12f));
+            bodyWidth=Math.max(dp(48),w-bodyLeft-bodyRight);
+            bodyHeight=Math.max(dp(20),h-bodyTop-bodyBottom);
+            android.text.TextPaint ink=new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            ink.setTypeface(notebookHandwriting());ink.setColor(0xff624123);
+            ink.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,largeLayout()?26:21,getResources().getDisplayMetrics()));
+            android.graphics.Paint.FontMetrics fm=ink.getFontMetrics();
+            float natural=(float)Math.ceil(fm.descent-fm.ascent);
+            rowHeight=Math.max(dp(largeLayout()?37:30),(int)Math.ceil(natural+dp(3)));
+            // A minimum of two handwritten lines must fit under the first-page photo.
+            photoHeight=item==null?0:Math.max(0,Math.min(Math.min(dp(largeLayout()?225:158),Math.round(bodyHeight*.30f)),bodyHeight-2*rowHeight-dp(8)));
+            int photoSpace=photoHeight>0?photoHeight+dp(8):0;
+            layout=android.text.StaticLayout.Builder.obtain(manuscript,0,manuscript.length(),ink,bodyWidth)
+                .setAlignment(android.text.Layout.Alignment.ALIGN_NORMAL).setIncludePad(false)
+                .setLineSpacing(Math.max(0,rowHeight-natural),1f).setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)
+                .setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE).build();
+            int[] tops=new int[layout.getLineCount()+1];for(int i=0;i<tops.length;i++)tops[i]=layout.getLineTop(i);
+            pages=NotebookPagination.split(tops,Math.max(1,bodyHeight-photoSpace),Math.max(1,bodyHeight));
+            current=firstMeasure&&entryDirection<0?pages.size()-1:0;
+            if(!firstMeasure)for(int i=0;i<pages.size();i++){if(layout.getLineStart(pages.get(i).first)<=anchor)current=i;else break;}
+            render(0);
+        }
+        void render(int direction){
+            if(pages.isEmpty())return;
+            sheet.removeAllViews();int top=bodyTop;
+            if(current==0&&photoHeight>0){
+                FrameLayout picture=notebookPhoto(notebookValue(item,"photo"));
+                int pictureWidth=Math.min(bodyWidth,Math.round(photoHeight*1.65f));
+                FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(pictureWidth,photoHeight,Gravity.TOP|Gravity.LEFT);p.leftMargin=bodyLeft+(bodyWidth-pictureWidth)/2;p.topMargin=top;
+                sheet.addView(picture,p);top+=photoHeight+dp(8);
             }
-            if(offset>0)add(content,reviewCapsule("Предыдущие","",false,false,()->{d.dismiss();notebookContents(family,search,Math.max(0,offset-40));}),5);
-            if(offset+40<total)add(content,reviewCapsule("Ещё записи","",false,true,()->{d.dismiss();notebookContents(family,search,offset+40);}),5);
-            add(content,reviewCapsule("В блокнот","",false,false,()->{d.dismiss();notebookPage(family,0,null,null,0);}),5);privateSheet(d);
-        });
+            NotebookPagination.Page page=pages.get(current);
+            NotebookInk ink=new NotebookInk(layout,page.first,page.end,rowHeight,manuscript);
+            FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(bodyWidth,Math.max(1,measuredHeight-bodyBottom-top),Gravity.TOP|Gravity.LEFT);p.leftMargin=bodyLeft;p.topMargin=top;sheet.addView(ink,p);
+            boolean canBack=current>0||index>0,canNext=current+1<pages.size()||index+1<total;
+            left.setEnabled(canBack);left.setAlpha(canBack?1f:.38f);right.setEnabled(canNext);right.setAlpha(canNext?1f:.38f);
+            if(direction!=0&&(Build.VERSION.SDK_INT<26||android.animation.ValueAnimator.areAnimatorsEnabled())){
+                sheet.animate().cancel();sheet.setTranslationX(dp(20)*direction);sheet.setAlpha(.35f);sheet.animate().translationX(0).alpha(1f).setDuration(180).start();
+            }
+        }
+        void turn(int direction){
+            if(pages.isEmpty()||!dialog.isShowing()||cloudBusy)return;
+            int next=current+direction;
+            if(next>=0&&next<pages.size()){current=next;render(direction);return;}
+            int nextEntry=index+direction;
+            if(nextEntry>=0&&nextEntry<total){dialog.dismiss();notebookPage(family,nextEntry,null,null,direction);}
+        }
     }
     private static final int NOTEBOOK_PHOTO_REQUEST=218;
     private NotebookForm pendingNotebookPhoto,returnNotebookPhoto;
