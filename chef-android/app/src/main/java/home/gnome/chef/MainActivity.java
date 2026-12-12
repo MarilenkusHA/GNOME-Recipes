@@ -422,6 +422,7 @@ public final class MainActivity extends Activity {
     }
 
     private View bottomNavigation() {
+        if(uiV1()&&(screen.equals("home")||screen.equals("profile")))return masterNavigation();
         LinearLayout nav=horizontal();
         boolean home=screen.equals("home");
         nav.setBackground(bg(PAPER,home?0xffefe0cf:EDGE));
@@ -1356,6 +1357,7 @@ public final class MainActivity extends Activity {
     }
 
     private void showHome() {
+        if(uiV1()){showHome087();return;}
         chooseHomeRecipes();
         if (!homeRecipes.isEmpty()) {
             FrameLayout heroSlot=new FrameLayout(this);
@@ -1428,6 +1430,201 @@ public final class MainActivity extends Activity {
                 this::calculatorPicker));
         add(body,extras,7);
         homeDivider(body,true);
+    }
+
+
+    // GNOME CHEF MASTER UI PACK V1.0: isolated visual implementation.
+    // Existing dark theme and legacy art remain available, including offline use.
+    private boolean uiV1(){return art!=null&&art.exists("ui_v1/headers/home")&&!prefs.getBoolean("profile:dark",false);}
+    private void masterCard(View view,int horizontal,int vertical){
+        int frame=getResources().getIdentifier("chef087_card","drawable",getPackageName());
+        if(frame!=0)view.setBackgroundResource(frame);else view.setBackground(bg(0xfffff2d5,0xffd9ba84));
+        view.setPadding(dp(horizontal),dp(vertical),dp(horizontal),dp(vertical));
+    }
+    private View masterMasthead(boolean home){
+        LinearLayout result=column();
+        ImageView banner=art.view("ui_v1/headers/"+(home?"home":"profile"),dp(homeWidth()));
+        banner.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        result.addView(banner,new LinearLayout.LayoutParams(-1,dp(Math.max(1,homeWidth()/4f))));
+        LinearLayout tools=horizontal();
+        if(home){
+            int hour=Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+            String greeting=hour<5?"Доброй ночи":hour<12?"Доброе утро":hour<18?"Добрый день":"Добрый вечер";
+            TextView hello=homeText(profileGreeting(greeting),largeLayout()?17:14,true);
+            hello.setTextColor(0xff5d4a2d);tools.addView(hello,new LinearLayout.LayoutParams(0,-2,1));
+        }else tools.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
+        tools.addView(iconButton("bell","Таймеры",OLIVE,()->navigate("timers")),new LinearLayout.LayoutParams(dp(44),dp(44)));
+        tools.addView(iconButton("filters","Настройки профиля",OLIVE,()->navigate("profile")),new LinearLayout.LayoutParams(dp(44),dp(44)));
+        add(result,tools,0);return result;
+    }
+    private TextView masterTitle(String title,int size){
+        TextView t=homeText(title,size,true);t.setTypeface(Typeface.create("serif",Typeface.BOLD_ITALIC));
+        t.setTextColor(0xff48311f);t.setGravity(Gravity.CENTER);return t;
+    }
+    private void masterHeading(String title){
+        LinearLayout row=horizontal();
+        image(row,"decor/olive",28,24);
+        TextView t=masterTitle(title,largeLayout()?23:18);
+        row.addView(t,new LinearLayout.LayoutParams(0,-2,1));
+        ImageView right=art.view("decor/olive",dp(64));right.setScaleX(-1);
+        row.addView(right,new LinearLayout.LayoutParams(dp(28),dp(24)));
+        add(body,row,9);
+    }
+    private View masterTile(String title,String asset,Runnable action,int imageHeight){
+        LinearLayout tile=column();tile.setGravity(Gravity.CENTER);masterCard(tile,6,6);
+        ImageView picture=art.view(asset,dp(imageHeight*2));
+        tile.addView(picture,new LinearLayout.LayoutParams(-1,dp(imageHeight)));
+        TextView label=homeText(title,largeLayout()?16:13,true);label.setTextColor(0xff493421);
+        label.setGravity(Gravity.CENTER);label.setMinLines(2);label.setMaxLines(3);
+        label.setEllipsize(TextUtils.TruncateAt.END);add(tile,label,3);
+        click(tile,title,action);return tile;
+    }
+    private void masterFeatured(JSONObject recipe){
+        LinearLayout row=horizontal();masterCard(row,7,7);
+        int height=largeLayout()?160:116;
+        ImageView picture=photo(recipe,height*2);row.addView(picture,new LinearLayout.LayoutParams(0,dp(height),.48f));
+        LinearLayout copy=column();copy.setPadding(dp(9),0,dp(3),0);
+        TextView badge=masterTitle("Рецепт дня",largeLayout()?18:14);
+        badge.setBackground(bg(0xfff0cc87,0xffd6b36f));badge.setPadding(dp(5),dp(4),dp(5),dp(4));add(copy,badge,0);
+        TextView title=masterTitle(homeRecipeTitle(recipe),largeLayout()?25:19);title.setGravity(Gravity.LEFT);
+        title.setMaxLines(3);title.setEllipsize(TextUtils.TruncateAt.END);add(copy,title,6);
+        TextView time=homeText(knownRecipeTime(recipe),12,false);time.setTextColor(MUTED);add(copy,time,4);
+        TextView open=homeText("Открыть рецепт  ›",13,true);open.setTextColor(OLIVE);add(copy,open,6);
+        row.addView(copy,new LinearLayout.LayoutParams(0,-2,.52f));
+        click(row,"Рецепт дня: "+recipe.optString("title"),()->selectRecipe(recipe));add(body,row,2);
+    }
+    private View masterRecipeTile(JSONObject recipe){
+        LinearLayout tile=column();masterCard(tile,5,5);
+        FrameLayout cover=new FrameLayout(this);
+        int height=largeLayout()?118:74;
+        cover.addView(photo(recipe,height*2),new FrameLayout.LayoutParams(-1,dp(height)));
+        favorite(cover,recipe.optInt("id"),Color.WHITE,true);add(tile,cover,0);
+        TextView title=homeText(homeRecipeTitle(recipe),largeLayout()?15:12,true);
+        title.setGravity(Gravity.CENTER);title.setMinLines(3);title.setMaxLines(3);title.setEllipsize(TextUtils.TruncateAt.END);add(tile,title,5);
+        click(tile,"Открыть рецепт "+recipe.optString("title"),()->selectRecipe(recipe));return tile;
+    }
+    private void masterSuggestions(){
+        if(homeRecipes.size()<2)return;
+        masterHeading("Сегодня можно приготовить");
+        final int count=Math.min(12,homeRecipes.size()-1);
+        final int[] start={0};
+        LinearLayout container=column();
+        LinearLayout row=horizontal();row.setGravity(Gravity.TOP);add(container,row,0);
+        LinearLayout control=horizontal();
+        TextView page=homeText("",13,false);page.setGravity(Gravity.CENTER);
+        Runnable paint=()->{
+            row.removeAllViews();
+            for(int i=start[0];i<Math.min(start[0]+3,count);i++)weight(row,masterRecipeTile(homeRecipes.get(i+1)));
+            page.setText((start[0]/3+1)+" / "+((count+2)/3));
+        };
+        control.addView(iconButton("back","Предыдущие блюда",INK,()->{start[0]=start[0]==0?((count-1)/3)*3:start[0]-3;paint.run();}),new LinearLayout.LayoutParams(dp(44),dp(44)));
+        control.addView(page,new LinearLayout.LayoutParams(0,-2,1));
+        control.addView(iconButton("chevron","Следующие блюда",INK,()->{start[0]=start[0]+3<count?start[0]+3:0;paint.run();}),new LinearLayout.LayoutParams(dp(44),dp(44)));
+        add(container,control,0);paint.run();add(body,container,3);
+    }
+    // A design-preview entry is visible only after live membership verification.
+    // No old personal or professionally shared recipes are reclassified as notebook notes.
+    private void masterFamilyPreview(){
+        if(!familyCloud.hasSession())return;
+        LinearLayout card=horizontal();card.setVisibility(View.GONE);
+        masterCard(card,8,7);add(body,card,7);
+        String account=prefs.getString("cloud:owner","");
+        new Thread(()->{
+            try{
+                JSONArray families=familyCloud.families();
+                if(families.optJSONObject(0)==null)return;
+                handler.post(()->{
+                    if(isFinishing()||isDestroyed()||!screen.equals("home")||!card.isAttachedToWindow()
+                      ||!familyCloud.hasSession()||!account.equals(prefs.getString("cloud:owner","")))return;
+                    card.addView(art.view("ui_v1/decor/family_notebook",dp(240)),new LinearLayout.LayoutParams(dp(largeLayout()?175:115),dp(largeLayout()?146:100)));
+                    LinearLayout copy=column();
+                    add(copy,masterTitle("Семейные секреты",largeLayout()?25:19),0);
+                    TextView sub=homeText("Записки с домашней кухни",largeLayout()?16:13,false);sub.setGravity(Gravity.CENTER);add(copy,sub,6);
+                    card.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+                    card.addView(iconButton("chevron","Предпросмотр блокнота",OLIVE,()->masterNotebookPreview()),new LinearLayout.LayoutParams(dp(44),dp(44)));
+                    click(card,"Семейные секреты — тестовый макет",this::masterNotebookPreview);
+                    card.setVisibility(View.VISIBLE);
+                });
+            }catch(Exception ignored){}
+        }).start();
+    }
+    private void masterNotebookPreview(){
+        // Preview only: no family writes, no cached or fabricated family records.
+        if(!familyCloud.hasSession())return;
+        cloudTask(()->familyCloud.families(),value->{
+            if(((JSONArray)value).optJSONObject(0)==null){renderAtSameScroll();return;}
+            LinearLayout preview=column();preview.setPadding(dp(8),dp(5),dp(8),dp(8));
+            ImageView header=art.view("ui_v1/headers/family_secrets",dp(homeWidth()));
+            preview.addView(header,new LinearLayout.LayoutParams(-1,dp(homeWidth()/4f)));
+            FrameLayout page=new FrameLayout(this);
+            ImageView paper=art.view("ui_v1/notebook/page",dp(700));paper.setScaleType(ImageView.ScaleType.FIT_XY);
+            page.addView(paper,new FrameLayout.LayoutParams(-1,-1));
+            ImageView rings=art.view("ui_v1/notebook/rings",dp(700));rings.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            page.addView(rings,new FrameLayout.LayoutParams(dp(28),-1,Gravity.LEFT));
+            LinearLayout words=column();words.setPadding(dp(36),dp(20),dp(22),dp(18));
+            add(words,masterTitle("Кулинарные записки",22),0);
+            ImageView frame=art.view("ui_v1/decor/recipe_photo_placeholder",dp(250));
+            words.addView(frame,new LinearLayout.LayoutParams(-1,dp(105)));
+            TextView note=homeText("Предпросмотр оформления.\nСемейные записки, редактирование и перелистывание будут подключены после проверки дизайна.",16,false);
+            note.setTypeface(Typeface.create("serif",Typeface.ITALIC));add(words,note,8);
+            page.addView(words,new FrameLayout.LayoutParams(-1,-2));
+            preview.addView(page,new LinearLayout.LayoutParams(-1,dp(largeLayout()?480:370)));
+            ScrollView sc=new ScrollView(this);sc.addView(preview);
+            new AlertDialog.Builder(this).setTitle("Семейные секреты · тест").setView(sc).setPositiveButton("Закрыть",null).show();
+        });
+    }
+    private void showHome087(){
+        chooseHomeRecipes();
+        if(!homeRecipes.isEmpty())masterFeatured(homeRecipes.get(0));
+        JSONObject resume=findRecipe(prefs.getInt("cooking:recipe",-1));
+        if(resume!=null)homeCooking(resume);
+        searchField("","Найти рецепт…",false,()->showCategory("",false));
+        masterHeading("Категории рецептов");
+        String[] titles={"Первые\nблюда","Основные\nблюда","Салаты","Выпечка","Десерты","Все\nкатегории"};
+        String[] cats={"Супы","Основные блюда","Салаты","Выпечка","Десерты",""};
+        String[] pics={"categories/soups","categories/main_dishes","categories/salads","categories/baking","categories/desserts","kitchen/cookbook"};
+        for(int start=0;start<6;start+=3){
+            LinearLayout row=horizontal();row.setGravity(Gravity.TOP);
+            for(int i=start;i<start+3;i++){
+                final String category=cats[i];
+                weight(row,masterTile(titles[i],pics[i],()->{if(category.isEmpty())navigate("categories");else showCategory(category,false);},largeLayout()?75:53));
+            }add(body,row,5);
+        }
+        masterFamilyPreview();
+        masterSuggestions();
+        String[] labels={"Таймеры","Список\nпокупок","Продукты\nдома","Калькулятор"};
+        String[] icons={"timer","shopping","pantry","calculator"};
+        Runnable[] actions={()->navigate("timers"),()->navigate("shopping"),()->navigate("pantry"),this::calculatorPicker};
+        int columns=homeWidth()>=350?4:2;
+        for(int start=0;start<4;start+=columns){
+            LinearLayout row=horizontal();row.setGravity(Gravity.TOP);
+            for(int i=start;i<Math.min(start+columns,4);i++)weight(row,masterTile(labels[i],"ui_v1/icons/"+icons[i],actions[i],largeLayout()?70:44));
+            add(body,row,7);
+        }
+        homeDivider(body,true);
+    }
+    private View masterNavigation(){
+        LinearLayout nav=horizontal();nav.setBackground(bg(0xfffff5df,EDGE));nav.setPadding(dp(3),dp(4),dp(3),dp(4));
+        String[] labels={"Главная","Рецепты","Готовим","План","Профиль"};
+        String[] icons={"home","recipes","cook","plan","profile"};
+        for(int i=0;i<5;i++){
+            final int index=i;
+            LinearLayout item=column();item.setGravity(Gravity.CENTER);item.setPadding(dp(2),dp(4),dp(2),dp(4));
+            boolean current=(screen.equals("home")&&i==0)||(screen.equals("profile")&&i==4);
+            if(current)item.setBackground(bg(OLIVE,0));
+            item.addView(art.view("ui_v1/icons/"+icons[i],dp(64)),new LinearLayout.LayoutParams(dp(30),dp(30)));
+            TextView label=homeText(labels[i],12,true);label.setGravity(Gravity.CENTER);label.setTextColor(current?Color.WHITE:INK);add(item,label,2);
+            click(item,labels[i],()->{
+                switch(index){
+                    case 0:navigate("home");break;
+                    case 1:showCategory("",false);break;
+                    case 2:JSONObject active=findRecipe(prefs.getInt("cooking:recipe",-1));if(active!=null)resumeCooking(active);else chooseRecipe("Что приготовим?",this::selectRecipe);break;
+                    case 3:navigate("plan");break;
+                    default:navigate("profile");
+                }
+            });
+            nav.addView(item,new LinearLayout.LayoutParams(0,-2,1));
+        }return nav;
     }
 
     private static final String[][] CATEGORY_TILES={
@@ -2710,6 +2907,7 @@ public final class MainActivity extends Activity {
     }
 
     private View profileMasthead(boolean home){
+        if(uiV1())return masterMasthead(home);
         FrameLayout frame=new FrameLayout(this);frame.setMinimumHeight(dp(largeLayout()?125:113));frame.setClipChildren(false);frame.setClipToPadding(false);frame.setElevation(dp(3));
         ImageView chef=art.exists("decor/catalog_header")?art.catalogHeaderSide(false,dp(160)):art.portrait("characters/chef_spoon",dp(135),.74f);
         FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(dp(largeLayout()?150:94),dp(largeLayout()?104:83),Gravity.TOP|Gravity.LEFT);cp.topMargin=dp(1);frame.addView(chef,cp);
@@ -2758,7 +2956,7 @@ public final class MainActivity extends Activity {
 
     private LinearLayout profilePanel(int top){
         LinearLayout panel=column();panel.setPadding(dp(7),dp(6),dp(7),dp(6));
-        panel.setBackground(shoppingSurface(0xfffffaf1,0xfff5e8d8,0xffe6d5bd,15));panel.setElevation(dp(1));
+        if(uiV1())masterCard(panel,7,6);else{panel.setBackground(shoppingSurface(0xfffffaf1,0xfff5e8d8,0xffe6d5bd,15));panel.setElevation(dp(1));}
         add(body,panel,top);return panel;
     }
     private void profileHeading(LinearLayout panel,String label,String icon,String action,Runnable run){
@@ -3192,18 +3390,18 @@ public final class MainActivity extends Activity {
         JSONArray notes=localArray("journal");
         for(int i=0;i<recipes.length();i++){JSONObject recipe=recipes.optJSONObject(i);if(recipe!=null&&prefs.getBoolean("favorite:"+recipe.optInt("id"),false))favorites.add(recipe);}
         Runnable openFavorites=()->{favoritesOnly=true;query="";categoryFilter="";fastFilter=false;navigate("catalog");};
-        LinearLayout banner=profilePanel(3);banner.setBackground(profileBannerBackground());banner.setClipChildren(false);banner.setClipToPadding(false);banner.setPadding(dp(5),dp(8),dp(5),dp(5));LinearLayout row=horizontal();row.setClipChildren(false);row.setClipToPadding(false);row.setPadding(dp(3),0,dp(2),0);
+        LinearLayout banner=profilePanel(3);if(!uiV1())banner.setBackground(profileBannerBackground());banner.setClipChildren(false);banner.setClipToPadding(false);banner.setPadding(dp(5),dp(8),dp(5),dp(5));LinearLayout row=horizontal();row.setClipChildren(false);row.setClipToPadding(false);row.setPadding(dp(3),0,dp(2),0);
         int avatarSize=largeLayout()?125:98;
         FrameLayout portrait=new FrameLayout(this);
         String avatar=prefs.getString("profile:avatar","");
         ImageView profilePhoto=new ImageView(this);
         if(!avatar.isEmpty()){try{profilePhoto.setImageURI(android.net.Uri.parse(avatar));}catch(RuntimeException ignored){}}
-        int photoSize=largeLayout()?92:72;
+        int photoSize=uiV1()?Math.round(avatarSize*.68f):(largeLayout()?92:72);
         if(profilePhoto.getDrawable()!=null){profilePhoto.setScaleType(ImageView.ScaleType.CENTER_CROP);GradientDrawable circle=new GradientDrawable();circle.setShape(GradientDrawable.OVAL);circle.setColor(SAND);profilePhoto.setBackground(circle);profilePhoto.setClipToOutline(true);portrait.addView(profilePhoto,new FrameLayout.LayoutParams(dp(photoSize),dp(photoSize),Gravity.CENTER));}
         else {FrameLayout placeholder=new FrameLayout(this);GradientDrawable circle=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xfff8edd5,0xffdfc5a0});circle.setShape(GradientDrawable.OVAL);circle.setStroke(dp(1),0xffccb18a);placeholder.setBackground(circle);
             TextView monogram=homeText(profileInitial(),largeLayout()?34:29,true);monogram.setGravity(Gravity.CENTER);monogram.setTextColor(OLIVE);placeholder.addView(monogram,new FrameLayout.LayoutParams(-1,-1));
             portrait.addView(placeholder,new FrameLayout.LayoutParams(dp(photoSize),dp(photoSize),Gravity.CENTER));}
-        if(art.ready())portrait.addView(art.view("decor/wreath_avatar",dp(avatarSize)),new FrameLayout.LayoutParams(-1,-1));
+        if(art.ready())portrait.addView(art.view(uiV1()?"ui_v1/decor/avatar_frame":"decor/wreath_avatar",dp(avatarSize)),new FrameLayout.LayoutParams(-1,-1));
         click(portrait,"Выбрать аватар из файлов",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,103);});
         row.addView(portrait,new LinearLayout.LayoutParams(dp(avatarSize),dp(avatarSize)));
         LinearLayout words=column();words.setPadding(dp(6),0,0,0);

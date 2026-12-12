@@ -6,8 +6,8 @@ android {
         applicationId 'home.gnome.chef'
         minSdk 24
         targetSdk 35
-        versionCode 87
-        versionName '0.1.86'
+        versionCode 88
+        versionName '0.1.87'
         manifestPlaceholders = [chefLabel: 'GNOME CHEF']
     }
     signingConfigs {
@@ -156,4 +156,31 @@ android.sourceSets.main.res.srcDir(launcherRes)
 tasks.named('preBuild').configure { dependsOn prepareLauncherArt }
 tasks.configureEach {
     if (name.startsWith('merge') && name.endsWith('Resources')) dependsOn prepareLauncherArt
+}
+
+// MASTER UI PACK V1.0. Additive assets; keep the original artwork archive unchanged.
+def masterUiZip = rootProject.file('GNOME-CHEF-MASTER-UI-PACK-V1.0.zip')
+def masterUiAssets = layout.buildDirectory.dir('generated/masterUi/assets')
+def masterUiRes = layout.buildDirectory.dir('generated/masterUi/res')
+def prepareMasterUiAssets = tasks.register('prepareMasterUiAssets', Sync) {
+    into masterUiAssets
+    if (masterUiZip.exists()) from(zipTree(masterUiZip)) {
+        include 'assets/art/ui_v1/**'
+        eachFile { path = path.substring('assets/'.length()) }
+        includeEmptyDirs = false
+    }
+}
+def prepareMasterUiRes = tasks.register('prepareMasterUiRes', Sync) {
+    into masterUiRes
+    if (masterUiZip.exists()) from(zipTree(masterUiZip)) {
+        include 'res/drawable-xxxhdpi/chef087_card.9.png'
+        eachFile { path = path.substring('res/'.length()) }
+        includeEmptyDirs = false
+    }
+}
+android.sourceSets.main.assets.srcDir(masterUiAssets)
+android.sourceSets.main.res.srcDir(masterUiRes)
+tasks.named('preBuild').configure { dependsOn prepareMasterUiAssets, prepareMasterUiRes }
+tasks.configureEach {
+    if (name.startsWith('merge') && name.endsWith('Resources')) dependsOn prepareMasterUiRes
 }

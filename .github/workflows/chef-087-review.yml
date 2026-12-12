@@ -1,0 +1,173 @@
+name: GNOME CHEF 0.1.87 phone review (NO RELEASE)
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/chef-087]
+    paths:
+      - "chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.0.zip"
+      - "chef-android/app/**"
+      - ".github/workflows/chef-087-review.yml"
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/feature/chef-087'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify MASTER UI PACK V1.0
+        run: |
+          echo '2db247a24fa5a11bd49a460300c9f6340ce61550e0495d8eadfe238fa3c76815  chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.0.zip' | sha256sum --check
+          python3 - <<'PY'
+          import hashlib, json, zipfile
+          with zipfile.ZipFile('chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.0.zip') as z:
+              assert z.testzip() is None
+              assets=json.loads(z.read('manifest.json'))['assets']
+              assert len(assets)==32
+              for a in assets:
+                  assert hashlib.sha256(z.read(a['path'])).hexdigest()==a['sha256'], a['path']
+          PY
+      - name: Fetch canonical recipe data and artwork
+        run: |
+          git fetch --depth=1 origin b03d963e0ded6b8e675d6cf419588fcb02f8a24e
+          git show FETCH_HEAD:data.json > data.json
+          test "$(git hash-object data.json)" = "$(jq -er .sourceBlob chef-android/app/src/main/assets/recipes.json)"
+          if git cat-file -e FETCH_HEAD:recipes/images 2>/dev/null; then
+            git archive FETCH_HEAD recipes/images | tar -x
+          fi
+          if git cat-file -e FETCH_HEAD:recipes/ingredients 2>/dev/null; then
+            git archive FETCH_HEAD recipes/ingredients | tar -x
+          fi
+          if git cat-file -e FETCH_HEAD:recipes/product-icons 2>/dev/null; then
+            git archive FETCH_HEAD recipes/product-icons | tar -x
+          fi
+          for icon in mayonnaise roe crab_sticks nori; do test -s "recipes/product-icons/$icon.webp"; done
+          if git cat-file -e FETCH_HEAD:recipes/photos 2>/dev/null; then
+            git archive FETCH_HEAD recipes/photos | tar -x
+          fi
+      - name: Verify approved launcher artwork
+        run: |
+          python3 -m pip install --disable-pip-version-check Pillow
+          python3 chef-android/tests/validate_launcher.py
+      - name: Verify shopping recipe frame
+        run: |
+          python3 - <<'PY'
+          from PIL import Image
+          import hashlib
+          p="chef-android/app/src/main/assets/shopping_recipe_frames.webp"
+          with open(p,"rb") as f:
+              assert hashlib.sha256(f.read()).hexdigest()=="93bc6eca1c9b081574295f625b1a138259b239900a8eec1193cc2aa5abd818be", "Approved artwork differs from original"
+          im=Image.open(p)
+          assert im.format=="WEBP" and im.size==(1774,887) and im.mode=="RGBA"
+          for xy in [(0,0),(330,320),(887,320),(1430,320)]:
+              assert im.getpixel(xy)[3]<10, "Expected transparent frame window"
+          print("Approved shopping frame and all three windows verified")
+          PY
+      - name: Verify artwork archive
+        run: python3 chef-android/tests/validate_art.py
+      - name: Validate source recipe fidelity
+        run: python3 chef-android/tests/validate_recipes.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Test ingredient quantity scaling
+        run: |
+          mkdir -p /tmp/chef-quantity
+          javac -encoding UTF-8 -d /tmp/chef-quantity chef-android/app/src/main/java/home/gnome/chef/Quantity.java chef-android/tests/QuantityTest.java
+          java -cp /tmp/chef-quantity home.gnome.chef.QuantityTest
+      - name: Test shopping recipe selection removal
+        run: |
+          mkdir -p /tmp/chef-shopping
+          javac -encoding UTF-8 -d /tmp/chef-shopping chef-android/app/src/main/java/home/gnome/chef/ShoppingSelection.java chef-android/tests/ShoppingSelectionTest.java
+          java -cp /tmp/chef-shopping home.gnome.chef.ShoppingSelectionTest
+      - name: Test exclusive cooking methods
+        run: |
+          mkdir -p /tmp/chef-route
+          javac -encoding UTF-8 -d /tmp/chef-route chef-android/app/src/main/java/home/gnome/chef/CookingRoute.java chef-android/tests/CookingRouteTest.java
+          java -cp /tmp/chef-route home.gnome.chef.CookingRouteTest
+      - name: Test weekly plan duration and schedule
+        run: |
+          mkdir -p /tmp/chef-plan
+          javac -encoding UTF-8 -d /tmp/chef-plan chef-android/app/src/main/java/home/gnome/chef/PlanMath.java chef-android/tests/PlanMathTest.java
+          java -cp /tmp/chef-plan home.gnome.chef.PlanMathTest
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+          cache-read-only: false
+      - name: Restore persistent review signing key
+        env:
+          CHEF_DEBUG_KEYSTORE_B64: ${{ secrets.CHEF_DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$CHEF_DEBUG_KEYSTORE_B64" ]; then
+            umask 077
+            key="$RUNNER_TEMP/gnome-chef-signing.jks"
+            printf '%s' "$CHEF_DEBUG_KEYSTORE_B64" | base64 --decode > "$key"
+            keytool -list -keystore "$key" -storepass android -alias androiddebugkey >/dev/null
+            echo "CHEF_SIGNING_FILE=$key" >> "$GITHUB_ENV"
+            echo "Persistent signing key restored"
+          else
+            echo "::error::Persistent signing key is required"
+            exit 1
+          fi
+      - name: Restore Firebase Android configuration
+        env:
+          CHEF_FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.CHEF_FIREBASE_GOOGLE_SERVICES_JSON }}
+        run: |
+          set -eu
+          if [ -n "$CHEF_FIREBASE_GOOGLE_SERVICES_JSON" ]; then
+            umask 077
+            printf %s "$CHEF_FIREBASE_GOOGLE_SERVICES_JSON" > chef-android/app/google-services.json
+            jq -e '[.client[].client_info.android_client_info.package_name] | (index("home.gnome.chef") != null and index("home.gnome.chef.review.home") != null)' chef-android/app/google-services.json >/dev/null
+          else
+            echo "::error::Firebase Android configuration is required for this release."
+            exit 1
+          fi
+      - name: Validate Firebase sender without delivery
+        env:
+          CHEF_FIREBASE_SERVICE_ACCOUNT: ${{ secrets.CHEF_FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set -eu
+          test -n "$CHEF_FIREBASE_SERVICE_ACCOUNT"
+          python3 -m pip install --disable-pip-version-check google-auth requests
+          python3 chef-android/tests/validate_fcm.py
+      - name: Compile independent debug APK
+        working-directory: chef-android
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            log="$RUNNER_TEMP/chef-gradle-$attempt.log"
+            if gradle --no-daemon :app:assembleDebug :app:assembleReview 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            if ! grep -Eq 'Received status code (429|502|503|504) from server' "$log" || [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            echo "::warning::Temporary dependency repository failure; retry $attempt of 2."
+            sleep "$((attempt * 30))"
+          done
+          exit 1
+      - name: Verify actual APK signing certificate
+        run: |
+          set -eu
+          expected=$(keytool -exportcert -keystore "$CHEF_SIGNING_FILE" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
+          tool=$(find "${ANDROID_HOME:?}/build-tools" -type f -name apksigner | sort -V | tail -1)
+          test -n "$tool"
+          "$tool" verify --verbose --print-certs chef-android/app/build/outputs/apk/review/app-review.apk > /tmp/chef-signature.txt
+          cat /tmp/chef-signature.txt
+          actual=$(sed -nE 's/^(Signer #1|V2 Signer):? certificate SHA-256 digest: ([0-9a-fA-F]{64})$/\2/p' /tmp/chef-signature.txt | tr '[:upper:]' '[:lower:]' | sort -u)
+          test "$actual" = '6fe1c1c41732b2776d1f6d2095dcf40d4d3478551804d3321c955d54d12fdba6'
+          test -n "$expected" && test "$actual" = "$expected"
+          echo "Verified persistent certificate SHA-256: $actual"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GNOME-CHEF-0.1.87-debug
+          path: chef-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GNOME-CHEF-0.1.87-phone-review
+          path: chef-android/app/build/outputs/apk/review/app-review.apk
+          if-no-files-found: error
+
