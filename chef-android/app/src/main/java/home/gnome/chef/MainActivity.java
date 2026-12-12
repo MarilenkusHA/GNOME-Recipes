@@ -169,7 +169,7 @@ public final class MainActivity extends Activity {
     private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     private void add(LinearLayout target,View child,int top){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(top);target.addView(child,p);}
     private LinearLayout card(LinearLayout target){LinearLayout c=column();c.setPadding(dp(9),dp(6),dp(9),dp(8));c.setBackground(bg(PAPER,EDGE));add(target,c,8);return c;}
-    private Button button(String label,Runnable action){Button b=new Button(this);b.setAllCaps(false);b.setText(label);b.setTextSize(16);b.setTextColor(Color.WHITE);b.setMinHeight(dp(48));b.setBackground(actionBackground(OLIVE,0));b.setOnClickListener(v->action.run());return b;}
+    private Button button(String label,Runnable action){Button b=new Button(this);b.setAllCaps(false);b.setText(label);b.setTextSize(16);b.setTextColor(Color.WHITE);b.setMinHeight(dp(48));if(uiV11()){reviewFrame(b,9,5);b.setTextColor(INK);}else b.setBackground(actionBackground(OLIVE,0));b.setOnClickListener(v->action.run());return b;}
     private CheckBox styledCheck(String label){
         CheckBox c=new CheckBox(this);c.setText(label);c.setTextSize(16);c.setTextColor(INK);c.setMinHeight(dp(52));c.setGravity(Gravity.CENTER_VERTICAL);
         c.setButtonDrawable(new RoundCheckDrawable());c.setCompoundDrawablePadding(dp(9));c.setPadding(dp(4),dp(5),dp(4),dp(5));return c;
@@ -336,7 +336,7 @@ public final class MainActivity extends Activity {
         view.setTextSize(14);
         view.setPadding(dp(9),dp(6),dp(9),dp(6));
         view.setTextColor(foreground);
-        view.setBackground(actionBackground(color,border));
+        if(uiV11()){reviewFrame(view,9,6);view.setTextColor(foreground==Color.WHITE?(color==DARK_ROSE?DARK_ROSE:INK):foreground);}else view.setBackground(actionBackground(color,border));
         return view;
     }
 
@@ -2336,7 +2336,7 @@ public final class MainActivity extends Activity {
     private View shoppingButton(String caption,String icon,boolean primary,Runnable action){
         LinearLayout b=horizontal();b.setGravity(Gravity.CENTER);b.setPadding(dp(5),dp(3),dp(5),dp(3));b.setMinimumHeight(dp(40));
         b.setBackground(primary?shoppingSurface(0xffbf8270,0xff9a5243,0xffffe8d8,22):shoppingSurface(0xfffffaf0,0xfff4ecd8,OLIVE,22));
-        b.setElevation(dp(1.5f));int color=primary?Color.WHITE:INK;addIcon(b,icon,primary?Color.WHITE:OLIVE,19);
+        if(uiV11())reviewFrame(b,5,3);else b.setElevation(dp(1.5f));int color=primary&&!uiV11()?Color.WHITE:INK;addIcon(b,icon,primary&&!uiV11()?Color.WHITE:OLIVE,19);
         TextView t=homeText(caption,largeLayout()?15:12,false);t.setTextColor(color);t.setGravity(Gravity.CENTER);t.setPadding(dp(5),0,0,0);t.setSingleLine(true);
         if(Build.VERSION.SDK_INT>=26)t.setAutoSizeTextTypeUniformWithConfiguration(9,largeLayout()?15:12,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         b.addView(t,new LinearLayout.LayoutParams(0,dp(27),1));click(b,caption,action);return b;
@@ -2459,7 +2459,8 @@ public final class MainActivity extends Activity {
         LinearLayout row=horizontal();row.setGravity(Gravity.CENTER);row.setPadding(dp(8),dp(8),dp(8),dp(8));
         row.setMinimumHeight(dp(44));
         row.setBackground(shoppingSurface(filled?0xffbe806f:0xfffff8ef,filled?0xffa15c4d:0xfff4e3db,filled?0xfff1d9d1:DARK_ROSE,16));
-        int color=filled?Color.WHITE:DARK_ROSE;
+        if(uiV11())reviewFrame(row,8,8);
+        int color=filled&&!uiV11()?Color.WHITE:DARK_ROSE;
         TextView text=homeText(label,largeLayout()?15:13,true);text.setTextColor(color);text.setGravity(Gravity.CENTER);
         text.setMaxLines(2);row.addView(text,new LinearLayout.LayoutParams(0,-2,1));
         click(row,label,action);return row;
@@ -3740,38 +3741,41 @@ public final class MainActivity extends Activity {
     }
     private View profileSmallAction11(String title,String icon,boolean green,Runnable action){
         LinearLayout row=horizontal();row.setGravity(Gravity.CENTER);
-        row.setBackground(vintageAction(green));
+        reviewFrame(row,9,4);
         row.setPadding(dp(9),dp(4),dp(9),dp(4));
         LinearLayout group=horizontal();group.setGravity(Gravity.CENTER_VERTICAL);row.addView(group,new LinearLayout.LayoutParams(-2,-2));
         String asset=icon.equals("note")?"profile_edit_pencil":icon.equals("info")?"profile_about":icon.equals("family_invite")?"family_invite":icon.equals("family")?"family_account":"";
         if(!icon.isEmpty()){
             if(uiV12()&&!asset.isEmpty())group.addView(profileArt12("icons/"+asset,22),new LinearLayout.LayoutParams(dp(18),dp(18)));
             else if(icon.equals("settings"))group.addView(home11Art("icons/settings",22),new LinearLayout.LayoutParams(dp(21),dp(21)));
-            else addIcon(group,icon.equals("family_invite")?"family":icon,green?Color.WHITE:0xff62482d,20);
+            else addIcon(group,icon.equals("family_invite")?"family":icon,green?OLIVE:0xff62482d,20);
         }
-        TextView label=homeText(title.replace('\n',' '),largeLayout()?15:12,true);label.setTextColor(green?Color.WHITE:0xff493421);label.setGravity(Gravity.CENTER);
+        TextView label=homeText(title.replace('\n',' '),largeLayout()?15:12,true);label.setTextColor(green?OLIVE:0xff493421);label.setGravity(Gravity.CENTER);
         label.setPadding(dp(3),0,dp(3),0);profileOneLine(label,9,largeLayout()?15:12);group.addView(label,new LinearLayout.LayoutParams(-2,dp(36),1));
         row.setMinimumHeight(dp(48));click(row,title,action);return row;
     }
 
     // Compact visible capsule with an independent, accessible touch target.
     private View reviewCapsule(String title,String icon,boolean green,boolean arrow,Runnable action){
+        return profileAction(title,icon,green,arrow,false,action);
+    }
+    private View profileAction(String title,String icon,boolean green,boolean arrow,boolean raised,Runnable action){
         FrameLayout touch=new FrameLayout(this);touch.setMinimumHeight(dp(48));
         LinearLayout row=horizontal();row.setGravity(Gravity.CENTER);
-        row.setBackground(vintageAction(green));
+        if(raised)row.setBackground(vintageAction(green));else reviewFrame(row,6,0);
         row.setPadding(dp(6),0,dp(6),0);
         LinearLayout group=horizontal();group.setGravity(Gravity.CENTER_VERTICAL);row.addView(group,new LinearLayout.LayoutParams(-2,-1));
         String asset=icon.equals("note")?"profile_edit_pencil":icon.equals("family_invite")?"family_invite":icon.equals("family")?"family_account":icon.equals("info")?"profile_about":"";
         if(!icon.isEmpty()){
             if(uiV12()&&!asset.isEmpty())group.addView(profileArt12("icons/"+asset,20),new LinearLayout.LayoutParams(dp(16),dp(16)));
             else if(icon.equals("settings"))group.addView(home11Art("icons/settings",20),new LinearLayout.LayoutParams(dp(16),dp(16)));
-            else addIcon(group,icon,green?Color.WHITE:0xff62482d,16);
+            else addIcon(group,icon,raised&&green?Color.WHITE:0xff62482d,16);
         }
-        TextView label=homeText(title,largeLayout()?14:11,true);label.setTextColor(green?Color.WHITE:0xff493421);label.setGravity(Gravity.CENTER);label.setPadding(dp(2),0,dp(2),0);
+        TextView label=homeText(title,largeLayout()?14:11,true);label.setTextColor(raised&&green?Color.WHITE:0xff493421);label.setGravity(Gravity.CENTER);label.setPadding(dp(2),0,dp(2),0);
         label.setSingleLine(false);label.setMaxLines(2);label.setEllipsize(null);
         if(Build.VERSION.SDK_INT>=26)label.setAutoSizeTextTypeUniformWithConfiguration(8,largeLayout()?14:11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         group.addView(label,new LinearLayout.LayoutParams(-2,dp(30),1));
-        if(arrow)addIcon(group,"chevron",green?Color.WHITE:0xff62482d,12);
+        if(arrow)addIcon(group,"chevron",raised&&green?Color.WHITE:0xff62482d,12);
         touch.addView(row,new FrameLayout.LayoutParams(-1,dp(48),Gravity.CENTER));
         click(touch,title,action);return touch;
     }
@@ -3821,7 +3825,7 @@ public final class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=26)motto.setAutoSizeTextTypeUniformWithConfiguration(9,largeLayout()?17:12,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         copy.addView(motto,new LinearLayout.LayoutParams(-1,dp(largeLayout()?46:32)));
         row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-        row.addView(reviewCapsule("Редактировать\nпрофиль","note",false,false,this::profileEdit11),new LinearLayout.LayoutParams(dp(buttonWidth),dp(48)));
+        row.addView(profileAction("Изменить","note",false,false,true,this::profileEdit11),new LinearLayout.LayoutParams(dp(buttonWidth),dp(48)));
         card.addView(row,new FrameLayout.LayoutParams(-1,-2));add(body,card,-2);
     }
 
@@ -3857,7 +3861,7 @@ public final class MainActivity extends Activity {
                 if(profileFamily11Live(card,account)){
                     card.removeAllViews();add(card,masterTitle("Моя семья",19),0);
                     add(card,homeText("Не удалось обновить состав семьи.",13,false),5);
-                    add(card,profileSmallAction11("Семейный аккаунт","family",false,this::accountMenu),5);
+                    add(card,profileAction("Семейный аккаунт","family",true,false,true,this::accountMenu),5);
                 }
             });}
         }).start();
@@ -3882,7 +3886,7 @@ public final class MainActivity extends Activity {
         if(family==null){
             TextView hint=homeText(!familyCloud.hasSession()?"Войдите, чтобы готовить вместе.":loaded?"Создайте семью или примите приглашение.":"Загрузка состава семьи…",14,false);
             hint.setTextColor(MUTED);add(copy,hint,0);
-            if(!familyCloud.hasSession()||loaded)add(copy,reviewCapsule("Семейный аккаунт","family",true,false,this::accountMenu),7);
+            if(!familyCloud.hasSession()||loaded)add(copy,profileAction("Семейный аккаунт","family",true,false,true,this::accountMenu),7);
         }else{
             final String familyId=family.optString("id");
             String account=prefs.getString("cloud:owner","");boolean owner=account.equals(family.optString("owner_id"));
@@ -3911,7 +3915,7 @@ public final class MainActivity extends Activity {
             if(owner){
                 add(copy,reviewCapsule("Пригласить в семью","family_invite",true,false,()->inviteRelative(familyId,this::renderAtSameScroll)),5);
                 TextView manage=homeText("Управление семьёй ›",12,true);manage.setGravity(Gravity.CENTER);manage.setTextColor(OLIVE);manage.setMinHeight(dp(40));click(manage,"Управление семьёй",this::profileFamilyManage11);add(copy,manage,1);
-            }else add(copy,reviewCapsule("Семейный аккаунт","family",true,false,this::accountMenu),5);
+            }else add(copy,profileAction("Семейный аккаунт","family",true,false,true,this::accountMenu),5);
         }
         row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));add(card,row,2);
     }
@@ -4818,8 +4822,7 @@ public final class MainActivity extends Activity {
     private LinearLayout cookControl(String caption,String icon,int fill,int foreground,int border,Runnable action){
         LinearLayout button=horizontal();button.setGravity(Gravity.CENTER);button.setPadding(dp(5),dp(4),dp(5),dp(4));
         button.setClipChildren(false);button.setClipToPadding(false);
-        button.setBackground(cookingRelief(fill,border));
-        button.setElevation(dp(2));
+        if(uiV11()){reviewFrame(button,5,4);if(foreground==Color.WHITE)foreground=INK;}else{button.setBackground(cookingRelief(fill,border));button.setElevation(dp(2));}
         boolean trailing="arrowRight".equals(icon);
         if(caption.isEmpty()){
             addIcon(button,icon,foreground,23);click(button,"Предыдущий шаг",action);return button;
