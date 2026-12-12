@@ -1,24 +1,61 @@
+import os
 from unittest.mock import Mock
-from push import drain
+from push import drain, run_batch, message, connection_options, WorkerError
 
-db, post = Mock(), Mock()
-row = ("delivery-id", "device-id", "target-token")
-db.execute.return_value.fetchone.side_effect = [row, None]
-post.return_value.status_code = 200
-drain(db, post, "isolated")
-payload = post.call_args.kwargs["json"]["message"]
-assert payload["token"] == row[2] and "topic" not in payload
-assert payload["data"] == {"type": "chef_inbox", "delivery": row[0]}
-assert db.execute.call_args_list[1].args[1] == (*row, False)
+row = ("delivery-id","device-id","target-token")
+assert message(row)["message"] == {
+    "token":row[2], "android":{"priority":"high","ttl":"300s"},
+    "data":{"type":"chef_inbox","delivery":row[0]}}
 
-for status, invalid in ((404, True), (503, False)):
-    db, post = Mock(), Mock()
-    db.execute.return_value.fetchone.side_effect = [row, None]
-    post.return_value.status_code = status
-    post.return_value.ok = False
-    post.return_value.json.return_value = {"error":{"details":[{"errorCode":"UNREGISTERED"}]}}
-    drain(db, post, "isolated")
-    if invalid:
-        assert db.execute.call_args_list[1].args[1] == (*row, True)
-    else:
-        assert all("finish_push" not in c.args[0] for c in db.execute.call_args_list)
+for status, receipt, invalid, expected in [
+    (200, "projects/isolated/messages/one", False, True),
+    (200, "projects/other/messages/one", False, False),
+    (200, None, False, False), (404, None, True, True),
+    (404, None, False, False), (301,None,False,False),
+    (400,None,False,False), (401,None,False,False), (403,None,False,False),
+    (429,None,False,False), (503,None,False,False), (0,None,False,False)
+]:
+    db,post=Mock(),Mock()
+    db.execute.return_value.fetchone.side_effect=[row,None]
+    post.return_value.status_code=status
+    if not status:
+        post.side_effect=TimeoutError()
+    post.return_value.json.return_value={"name":receipt,"error":{"details":[{
+        "@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError" if invalid else "",
+        "errorCode":"UNREGISTERED"}]}}
+    try:
+        drain(db,post,"isolated")
+        assert expected
+    except (WorkerError,TimeoutError):
+        assert not expected
+    assert post.call_count==1 and not post.call_args.kwargs["allow_redirects"]
+    assert post.call_args.kwargs["json"]==message(row)
+    finishes=[call.args[1] for call in db.execute.call_args_list if "finish_push" in call.args[0]]
+    assert finishes==([(*row,invalid)] if expected else [])
+
+db,post=Mock(),Mock()
+db.execute.return_value.fetchone.return_value=(False,)
+run_batch(db,post,"isolated")
+assert db.execute.call_count==1 and not post.called
+db.execute.return_value.fetchone.side_effect=[(True,),row]
+post.side_effect=TimeoutError()
+try:
+    run_batch(db,post,"isolated")
+except TimeoutError:
+    assert "pg_advisory_unlock" in db.execute.call_args.args[0]
+else:
+    raise AssertionError()
+
+os.environ["CHEF_CA_FILE"]="test.crt"
+def parse(_):
+    return dict(user="chef_push_worker.xekbzeeiohkuboxveezn",host="aws-0-eu-west-1.pooler.supabase.com",
+                dbname="postgres",password="test",sslmode="disable")
+uri="postgres://test%40@example.invalid"
+assert connection_options(uri,parse)["sslmode"]=="verify-full"
+for patch in [dict(user="other"),dict(port="6543"),dict(hostaddr="127.0.0.1"),dict(host="example.invalid")]:
+    try:
+        connection_options(uri,lambda raw:dict(parse(raw),**patch))
+    except WorkerError:
+        continue
+    raise AssertionError()
+print("PASS routing, receipts, transient errors, invalidation, batch exclusion and URI checks")
