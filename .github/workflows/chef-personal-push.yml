@@ -36,7 +36,7 @@ jobs:
           CHEF_PUSH_DSN: ${{ secrets.CHEF_PUSH_DSN }}
           CHEF_FIREBASE_SERVICE_ACCOUNT: ${{ secrets.CHEF_FIREBASE_SERVICE_ACCOUNT }}
           CHEF_FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.CHEF_FIREBASE_GOOGLE_SERVICES_JSON }}
-          DELIVER: ${{ github.event_name == 'schedule' || inputs.deliver == true }}
+          DELIVER: 'false'
         run: |
           PYTHONPATH=server python3 - <<'PY'
           import json, os, sys
@@ -57,10 +57,33 @@ jobs:
           except Exception:
               sys.exit("Firebase credential verification failed (details suppressed)")
           print("Firebase credential refresh PASS")
+          stage = "URI"
           try:
+              import re
+              from psycopg.conninfo import conninfo_to_dict
+              raw = os.environ["CHEF_PUSH_DSN"]
+              print("libpq", psycopg.pq.version(), flush=True)
+              if not raw or raw != raw.strip() or not raw.startswith(("postgres://","postgresql://")):
+                  sys.exit("CHECK URI format or whitespace")
+              if raw.count("@") != 1 or re.search(r"%(?![0-9A-Fa-f]{2})", raw):
+                  sys.exit("CHECK password URI encoding")
+              params = conninfo_to_dict(raw)
+              for key, ok in {
+                  "role/project":params.get("user")=="chef_push_worker.xekbzeeiohkuboxveezn",
+                  "session port":params.get("port","5432")=="5432",
+                  "pooler region":bool(re.fullmatch(r"aws-[0-9]+-eu-west-1\.pooler\.supabase\.com",params.get("host",""))),
+                  "database":params.get("dbname")=="postgres",
+                  "password present":bool(params.get("password")),
+                  "options":not set(params).difference({"host","port","user","dbname","password","sslmode","sslrootcert"})
+              }.items():
+                  if not ok:
+                      sys.exit("CHECK "+key)
+              print("Session URI PASS", flush=True)
+              stage = "connect"
               with psycopg.connect(os.environ["CHEF_PUSH_DSN"], autocommit=True,
                                    connect_timeout=15, sslmode="verify-full",
                                    sslrootcert="system") as conn:
+                  stage = "role or grants"
                   row = conn.execute("""select current_user,
                       has_function_privilege(current_user,'chef_private.claim_push()','execute'),
                       has_function_privilege(current_user,'chef_private.finish_push(uuid,uuid,text,boolean)','execute')""").fetchone()
@@ -72,6 +95,11 @@ jobs:
                       print("Queue processing finished")
                   else:
                       print("Preflight only: no queue claims or FCM messages")
-          except Exception:
-              sys.exit("Worker database or queue operation failed (details suppressed)")
+          except Exception as exc:
+              reason = "unclassified"
+              for term in ("password authentication failed","tenant or user not found","certificate verify failed","does not match","could not translate","timeout","authentication","ssl","connection refused","permission denied","pool size","invalid percent","invalid uri","not permitted"):
+                  if term in str(exc).lower():
+                      reason = term
+                      break
+              sys.exit("CHECK "+stage+" / "+type(exc).__name__+" / "+reason)
           PY
