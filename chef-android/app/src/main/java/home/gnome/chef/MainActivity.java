@@ -63,6 +63,7 @@ public final class MainActivity extends Activity {
     private String timerKey="", focusStep="", categoryFilter="";
     private ScrollView scroll;
     private View focusedTimer;
+    private String homeTimerFocus="";
     private LinearLayout cookingFooter;
     private boolean allRecipeSteps;
     private boolean planByDay=false;
@@ -302,15 +303,19 @@ public final class MainActivity extends Activity {
         }
         if (cooking) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (screen.equals("cookTimer") && focusedTimer!=null) {
+        boolean fromHomeTimer=screen.equals("timers")&&!homeTimerFocus.isEmpty();
+        if ((screen.equals("cookTimer")||fromHomeTimer) && focusedTimer!=null) {
             View timer=focusedTimer;
-            scroll.post(()-> {
+            ScrollView targetScroll=scroll;
+            targetScroll.post(()-> {
+                if(scroll!=targetScroll)return;
                 android.graphics.Rect rect=new android.graphics.Rect();
                 timer.getDrawingRect(rect);
-                scroll.offsetDescendantRectToMyCoords(timer,rect);
-                scroll.smoothScrollTo(0,Math.max(0,rect.top-dp(10)));
+                targetScroll.offsetDescendantRectToMyCoords(timer,rect);
+                targetScroll.scrollTo(0,Math.max(0,rect.top-dp(10)));
             });
         }
+        if(fromHomeTimer)homeTimerFocus="";
     }
 
     private boolean largeLayout() {
@@ -2102,8 +2107,10 @@ public final class MainActivity extends Activity {
         final String[] current={null};
         Runnable openCurrent=()->{
             String key=current[0];
-            if(key!=null&&timers.remaining(key)>0&&openTimerIntent(new Intent().putExtra("timerKey",key)))render();
-            else navigate("timers");
+            // Open the actual timer controls, not the associated recipe or its overview.
+            homeTimerFocus=key!=null&&prefs.contains("timer:end:"+key)?key:"";
+            collapseTimers=false;
+            navigate("timers");
         };
         side.addView(home11Button("action_next","Открыть таймеры",false,false,openCurrent),new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.BOTTOM|Gravity.RIGHT));
         row.addView(side,new LinearLayout.LayoutParams(dp(largeLayout()?62:44),dp(largeLayout()?148:116)));
@@ -5413,6 +5420,7 @@ public final class MainActivity extends Activity {
 
     private void timerCard(String key,boolean complete) {
         LinearLayout c=card(body), row=horizontal();
+        if(key.equals(homeTimerFocus))focusedTimer=c;
         String label=prefs.getString("timer:label:"+key,"Кухонный таймер");
         JSONObject recipe=findRecipe(prefs.getInt("timer:recipe:"+key,-1));
         String dish=key.startsWith("10-3-")?"timers/basmati":
