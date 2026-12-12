@@ -50,8 +50,8 @@ revoke all on chef_private.devices,chef_private.deliveries,chef_private.notes,ch
 -- All client access goes through scoped RPCs. No table policies grant direct access.
 create function public.chef_people() returns jsonb language sql stable security definer set search_path='' as $$
  select jsonb_build_object('family',me.family_id,'people',coalesce((
- select jsonb_agg(jsonb_build_object('id',m.user_id,'name',coalesce(p.display_name,'Участник семьи')) order by m.user_id)
- from public.chef_members m left join public.chef_profiles p using(user_id)
+ select jsonb_agg(jsonb_build_object('id',m.user_id,'name',coalesce(nullif(left(btrim(u.raw_user_meta_data->>'display_name'),32),''),p.display_name,'Участник семьи')) order by m.user_id)
+ from public.chef_members m join auth.users u on u.id=m.user_id left join public.chef_profiles p using(user_id)
  where m.family_id=me.family_id and m.user_id<>me.user_id),'[]'::jsonb))
  from public.chef_members me where me.user_id=auth.uid()
 $$;
@@ -101,10 +101,10 @@ exception when foreign_key_violation then return 'missing';
 end $$;
 create function public.chef_inbox(p_delivery uuid default null) returns jsonb
  language sql stable security definer set search_path='' as $$
- select jsonb_build_object('delivery',d.id,'family',d.family_id,'name',coalesce(p.display_name,'Участник семьи'),
+ select jsonb_build_object('delivery',d.id,'family',d.family_id,'name',coalesce(nullif(left(btrim(u.raw_user_meta_data->>'display_name'),32),''),p.display_name,'Участник семьи'),
  'kind',d.kind,'id',coalesce(c.id::text,b.object_id),'title',coalesce(c.title,b.title),
  'body',case when d.id=p_delivery then b.body end)
- from chef_private.deliveries d left join public.chef_profiles p on p.user_id=d.sender_id
+ from chef_private.deliveries d join auth.users u on u.id=d.sender_id left join public.chef_profiles p on p.user_id=d.sender_id
  left join chef_private.catalog c on c.id=d.catalog_id
  left join chef_private.book b on b.family_id=d.family_id and b.kind=d.kind
  and b.object_id=coalesce(d.note_id,d.recipe_id)::text

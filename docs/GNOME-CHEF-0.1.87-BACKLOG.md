@@ -422,3 +422,8 @@ Review CI 48948724914 SUCCESS, artifact 16606061053, код 9fe1af3cd574e203bc37
 ### Раздел 2 · сервер после 175b408
 - supabase/migrations/20261212000100_inbox.sql, supabase/tests/inbox.cjs, .github/workflows/chef-inbox.yml. Локально PostgreSQL 19 с заменой auth.uid/jwt и тестовыми таблицами auth. Все три миграции прошли. Четыре синтетических пользователя, две семьи, три типа объектов, RLS/ACL, повторы отправки и открытия, выход, исключение, удаление объекта, реестр устройств и 20 пар конкурентных запросов прошли. Полный Supabase проверяется отдельно.
 - Каталог ограничен проверенными ID 1–11 bundled recipes.json. Для расширения нужна доверенная синхронизация. Семейный рецепт использует существующее поле sourceMarkdown. Аватары локальные, серверного поля нет.
+
+### Раздел 2 · уведомления и контроль доступа
+- 93e0bba, [изолированный Supabase](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/48959369534) прошёл. В следующем прогоне дополнительно проверяются Auth, PostgREST, family_access.sql и очередь.
+- 20261212000200_push.sql, server/push.py и server/test_push.py. Локально проверены выдача задания только устройству адресата, запрет повторного захвата и формат сообщения без содержимого. Реальный FCM не отправлялся.
+- Для дальнейшего внедрения после разрешения проверить каталог и миграции на staging. Отдельному серверному логину дать только USAGE chef_private и EXECUTE claim_push(), finish_push(uuid,uuid,text,boolean). На доверенном узле нужны psycopg 3, google-auth, requests, ADC, CHEF_PUSH_DSN c TLS и CHEF_FCM_PROJECT. Запускать server/push.py раз в минуту. Пока не развёрнуто.

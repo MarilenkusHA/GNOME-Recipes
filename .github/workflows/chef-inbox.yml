@@ -21,5 +21,8 @@ jobs:
           supabase start
           npm install --ignore-scripts --no-save pg@8
           node supabase/tests/inbox.cjs 54322
+          psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/family_access.sql
+          ANON_KEY="$(supabase status -o json | jq -r .ANON_KEY)" node supabase/tests/rest.cjs
+          python server/test_push.py
       - if: always()
         run: supabase stop --no-backup

@@ -65,6 +65,9 @@ async function run(){
  assert.equal(await inbox(b),null);assert.deepEqual(await b('select chef_book($1) v',f),[]);
  await join(1);assert.equal(await inbox(b),null);assert.equal(await send(a,B),'sent');
  const dev=uuid();assert(await b('select chef_device($1,$2) v',dev,uuid()));
+ await assert.rejects(b("select * from chef_private.claim_push()"),{code:"42501"});
+ assert.equal(await admin("select device_id v from chef_private.claim_push()"),dev);
+ assert.equal(await admin("select device_id v from chef_private.claim_push()"),undefined);
  assert.equal(await x('select chef_device($1,$2) v',dev,uuid()),false);
  await b('select chef_device($1,null)',dev);
  assert.equal(await admin('select count(*)::int v from chef_private.devices where device=$1',dev),0);
