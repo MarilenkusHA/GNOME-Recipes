@@ -4272,7 +4272,8 @@ public final class MainActivity extends Activity {
         row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));add(card,row,2);
     }
     // Section 5: use the original V1.0 thin frame and additive approved sprite art only.
-    private TextView profileOwnNotesBadge;
+    private TextView profileOwnNotesBadge,profileWorkshopBadge;
+    private int profileWorkshopGeneration;
     private int profileOwnNotesGeneration;
     private boolean profileMyRecipesReady(){
         return uiV12()&&art.exists("ui_my_recipes/my_notes")&&art.exists("ui_my_recipes/personal_recipes")
@@ -4320,6 +4321,7 @@ public final class MainActivity extends Activity {
         bubble.addView(number,new FrameLayout.LayoutParams(-1,-1));contents.addView(bubble,new LinearLayout.LayoutParams(dp(badgeSize),dp(badgeSize)));
         tile.addView(contents,new FrameLayout.LayoutParams(-1,-1));
         if(kind==0)profileOwnNotesBadge=number;
+        if(kind==2)profileWorkshopBadge=number;
         click(tile,label.replace('\n',' '),action);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(largeLayout()?64:51),1);lp.leftMargin=dp(1);lp.rightMargin=dp(1);line.addView(tile,lp);
     }
@@ -4332,8 +4334,124 @@ public final class MainActivity extends Activity {
         click(tile,"Добавить",this::profileMyRecipesAdd);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(largeLayout()?64:51),1);lp.leftMargin=dp(1);lp.rightMargin=dp(1);line.addView(tile,lp);
     }
-    private void profileMyRecipesWorkshop(){
-        reviewMenu("На проверке у Гнома","Мастерская ещё не подключена. Отправка и статусы будут доступны после подключения.",new String[]{},new Runnable[]{},"Закрыть");
+    private void profileWorkshopCount(int active){
+        if(profileWorkshopBadge!=null&&profileWorkshopBadge.isAttachedToWindow()&&screen.equals("profile")){
+            ++profileWorkshopGeneration;profileWorkshopBadge.setText(String.valueOf(active));
+        }
+    }
+    private void refreshProfileWorkshopCount(){
+        final TextView badge=profileWorkshopBadge;
+        if(badge==null||!screen.equals("profile"))return;
+        final int request=++profileWorkshopGeneration;final String account=prefs.getString("cloud:owner","");
+        if(!familyCloud.hasSession()){badge.setText("—");return;}
+        new Thread(()->{
+            String count="—";
+            try{count=String.valueOf(new JSONObject(familyCloud.call("chef_workshop_mine")).getInt("active"));}catch(Exception ignored){}
+            final String result=count;
+            handler.post(()->{if(request==profileWorkshopGeneration&&badge==profileWorkshopBadge&&profileFamily11Live(badge,account))badge.setText(result);});
+        },"chef-profile-workshop-count").start();
+    }
+    private boolean workshopAccount(){
+        if(familyCloud.hasSession())return true;
+        reviewMenu("Мастерская Гнома","Войдите в аккаунт, чтобы отправлять рецепты и видеть статус своих заявок.",new String[]{"Войти"},new Runnable[]{this::accountMenu},"Закрыть");return false;
+    }
+    private String workshopStatus(String status){
+        switch(status){
+            case "received":return "Рецепт получен";
+            case "review":return "В мастерской Гнома";
+            case "needs_info":return "Нужно уточнение";
+            case "rejected":return "Не принят";
+            case "withdrawn":return "Отозван";
+            case "published":return "Рецепт опубликован";
+            default:return "Статус неизвестен";
+        }
+    }
+    private void profileMyRecipesWorkshop(){profileWorkshopList(0);}
+    private void profileWorkshopList(int offset){
+        if(!workshopAccount())return;
+        familyTask(()->new JSONObject(familyCloud.call("chef_workshop_mine","p_offset",offset)),value->{
+            if(!screen.equals("profile"))return;
+            JSONObject result=(JSONObject)value;profileWorkshopCount(result.optInt("active",0));JSONArray items=result.optJSONArray("items");
+            LinearLayout content=column();Dialog d=reviewDialog(content,true);add(content,masterTitle("На проверке у Гнома",22),0);
+            add(content,homeText("Активных заявок: "+result.optInt("active"),14,true),4);
+            if(items==null||items.length()==0)add(content,homeText("Заявок пока нет.",15,false),8);
+            else for(int i=0;i<items.length();i++){
+                JSONObject item=items.optJSONObject(i);if(item==null)continue;
+                LinearLayout tile=column();reviewFrame(tile,8,7);
+                add(tile,homeText(item.optString("title"),16,true),0);
+                add(tile,homeText(workshopStatus(item.optString("status"))+" · "+("family".equals(item.optString("visibility"))?"Для семьи":"Для всех"),13,false),3);
+                click(tile,item.optString("title"),()->{d.dismiss();profileWorkshopDetail(item.optString("id"),offset);});add(content,tile,5);
+            }
+            if(offset>0)add(content,reviewCapsule("Предыдущие","",false,false,()->{d.dismiss();profileWorkshopList(Math.max(0,offset-50));}),5);
+            if(items!=null&&items.length()==50)add(content,reviewCapsule("Ещё заявки","",false,true,()->{d.dismiss();profileWorkshopList(offset+50);}),5);
+            add(content,reviewCapsule("Закрыть","",false,false,d::dismiss),8);privateSheet(d);
+        });
+    }
+    private void profileWorkshopDetail(String id,int offset){
+        familyTask(()->new JSONObject(familyCloud.call("chef_workshop_mine","p_id",id)),value->{
+            if(!screen.equals("profile"))return;
+            JSONArray items=((JSONObject)value).optJSONArray("items");JSONObject item=items==null?null:items.optJSONObject(0);
+            if(item==null){familyMessage("Заявка недоступна.");return;}
+            LinearLayout content=column();Dialog d=reviewDialog(content,false);add(content,masterTitle(item.optString("title"),22),0);
+            add(content,homeText(workshopStatus(item.optString("status")),15,true),5);
+            add(content,homeText("family".equals(item.optString("visibility"))?"Готовый рецепт: только нашей семье":"Готовый рецепт: для всех",13,false),3);
+            String msg=item.optString("editor_message");if(!msg.isEmpty()){LinearLayout panel=recipeEditorPanel(content,"Сообщение Гнома");add(panel,homeText(msg,14,false),2);}
+            LinearLayout ing=recipeEditorPanel(content,"Ингредиенты");add(ing,homeText(item.optString("ingredients"),14,false),2);
+            LinearLayout prep=recipeEditorPanel(content,"Приготовление");add(prep,homeText(item.optString("preparation"),14,false),2);
+            String details=item.optString("details");if(!details.isEmpty()&&!"null".equals(details)){LinearLayout extra=recipeEditorPanel(content,"Дополнительно");add(extra,homeText(details,14,false),2);}
+            android.graphics.Bitmap image=recipeBitmap(item.optString("photo",""));if(image!=null){ImageView picture=new ImageView(this);picture.setImageBitmap(image);picture.setScaleType(ImageView.ScaleType.FIT_CENTER);content.addView(picture,new LinearLayout.LayoutParams(-1,dp(160)));}
+            add(content,reviewCapsule("Назад","",false,false,()->{d.dismiss();profileWorkshopList(offset);}),8);privateSheet(d);
+        });
+    }
+    private EditText workshopField(LinearLayout panel,String label,String hint,int lines,int limit){
+        EditText field=labeledRecipeField(panel,label,hint,lines);field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(limit)});field.setSaveEnabled(false);return field;
+    }
+    private void profileWorkshopSubmit(){
+        if(!workshopAccount())return;
+        final String requestId=java.util.UUID.randomUUID().toString();
+        LinearLayout form=column();Dialog d=reviewDialog(form,false);add(form,masterTitle("Расскажите о своём рецепте",22),0);
+        add(form,homeText("Не беспокойтесь об оформлении — Гном позаботится об этом!",14,false),5);
+        LinearLayout basic=recipeEditorPanel(form,"О рецепте");
+        EditText title=workshopField(basic,"Название блюда *","Например, бабушкины пирожки",1,200);
+        EditText ingredients=workshopField(recipeEditorPanel(form,"Ингредиенты"),"Продукты и количество *","Каждый продукт с новой строки",5,30000);
+        EditText preparation=workshopField(recipeEditorPanel(form,"Приготовление"),"Как вы готовите *","Расскажите своими словами, по порядку",6,60000);
+        EditText details=workshopField(recipeEditorPanel(form,"Дополнительные сведения"),"По желанию","Время, порции, техника, температура, режимы, замены, советы и история рецепта",4,20000);
+        RecipePhotoField photo=new RecipePhotoField(recipeEditorPanel(form,"Домашняя фотография"),"Необязательно");
+        LinearLayout visibility=recipeEditorPanel(form,"Кому будет доступен готовый рецепт");
+        android.widget.RadioGroup group=new android.widget.RadioGroup(this);group.setOrientation(LinearLayout.VERTICAL);
+        android.widget.RadioButton family=new android.widget.RadioButton(this),pub=new android.widget.RadioButton(this);
+        family.setId(View.generateViewId());pub.setId(View.generateViewId());family.setText("Только нашей семье");pub.setText("Поделиться со всеми");family.setTextColor(INK);pub.setTextColor(INK);
+        group.addView(family);group.addView(pub);group.check(family.getId());add(visibility,group,2);
+        add(visibility,homeText("Для семейной публикации нужно состоять в семье. Заявка доступна только вам и уполномоченным редакторам.",12,false),4);
+        CheckBox publicConsent=styledCheck("Согласен на публикацию оформленного рецепта в общем каталоге");publicConsent.setVisibility(View.GONE);add(visibility,publicConsent,3);
+        group.setOnCheckedChangeListener((g,id)->{publicConsent.setChecked(false);publicConsent.setVisibility(id==pub.getId()?View.VISIBLE:View.GONE);});
+        LinearLayout creditPanel=recipeEditorPanel(form,"Авторство");
+        CheckBox credit=styledCheck("Указать моё имя при публикации");add(creditPanel,credit,3);
+        EditText creditName=workshopField(creditPanel,"Имя автора","Имя или псевдоним",1,64);creditName.setVisibility(View.GONE);
+        credit.setOnCheckedChangeListener((v,checked)->creditName.setVisibility(checked?View.VISIBLE:View.GONE));
+        CheckBox consent=styledCheck("Согласен передать текст и выбранное фото редакторам Гнома для подготовки рецепта");add(form,consent,8);
+        add(form,reviewCapsule("Отправить рецепт Гному","",false,false,()->{
+            String t=title.getText().toString().trim(),ing=ingredients.getText().toString().trim(),prep=preparation.getText().toString().trim();
+            if(t.isEmpty()){title.setError("Введите название");title.requestFocus();return;}
+            if(ing.isEmpty()){ingredients.setError("Укажите ингредиенты");ingredients.requestFocus();return;}
+            if(prep.isEmpty()){preparation.setError("Опишите приготовление");preparation.requestFocus();return;}
+            boolean shared=group.getCheckedRadioButtonId()==pub.getId();
+            if(!consent.isChecked()||(shared&&!publicConsent.isChecked())){familyMessage("Подтвердите согласие на обработку и, для общего каталога, публикацию.");return;}
+            String author=credit.isChecked()?creditName.getText().toString().trim():"";
+            if(credit.isChecked()&&author.isEmpty()){creditName.setError("Укажите имя");creditName.requestFocus();return;}
+            try{
+                JSONObject payload=FamilyCloud.object("title",t,"ingredients",ing,"preparation",prep,"details",details.getText().toString().trim(),"photo",photo.encoded,"credit",author,
+                    "visibility",shared?"public":"family","editorial_consent",true,"public_consent",shared);
+                if(payload.toString().getBytes(StandardCharsets.UTF_8).length>480000){familyMessage("Заявка слишком большая. Сократите текст или удалите фотографию.");return;}
+                familyTask(()->new JSONObject(familyCloud.call("chef_workshop_submit","p_request",requestId,"p_data",payload)),value->{
+                    JSONObject receipt=(JSONObject)value;if(receipt.optString("id").isEmpty()){familyMessage("Не удалось подтвердить получение заявки.");return;}
+                    d.dismiss();refreshProfileWorkshopCount();
+                    reviewMenu("Рецепт получен","Гном получил вашу заявку. Статус можно посмотреть в разделе «На проверке у Гнома».",new String[]{"Мои заявки"},new Runnable[]{this::profileMyRecipesWorkshop},"Закрыть");
+                });
+            }catch(JSONException failure){familyMessage("Не удалось подготовить заявку.");}
+        }),8);
+        add(form,reviewCapsule("Отмена","",false,false,d::dismiss),4);privateSheet(d);
+        d.setOnDismissListener(x->{if(familySheet==d)familySheet=null;if(pendingRecipePhoto==photo)pendingRecipePhoto=null;});
     }
     private void profileMyRecipesNotes(boolean create){
         if(!familyCloud.hasSession()){
@@ -4349,12 +4467,13 @@ public final class MainActivity extends Activity {
     private void profileMyRecipesAdd(){
         LinearLayout content=column();Dialog d=reviewDialog(content,false);add(content,masterTitle("Добавить",22),0);
         add(content,reviewCapsule("Создать личный рецепт","",false,true,()->{d.dismiss();newRecipe();}),8);
-        add(content,reviewCapsule("Отправить рецепт Гному","",false,true,()->{d.dismiss();profileMyRecipesWorkshop();}),6);
+        add(content,reviewCapsule("Отправить рецепт Гному","",false,true,()->{d.dismiss();profileWorkshopSubmit();}),6);
         add(content,reviewCapsule("Добавить записку","note",false,true,()->{d.dismiss();profileMyRecipesNotes(true);}),6);
         add(content,reviewCapsule("Закрыть","",false,false,d::dismiss),8);showReviewDialog(d);
     }
     private void profileContribution11(){
         profileOwnNotesBadge=null;++profileOwnNotesGeneration;
+        profileWorkshopBadge=null;++profileWorkshopGeneration;
         FrameLayout card=new FrameLayout(this);masterCard(card,8,7);
         if(uiV12()){
             ImageView olive=profileArt12("decor/profile_contribution_olive",60);
@@ -4374,7 +4493,7 @@ public final class MainActivity extends Activity {
             LinearLayout bottom=horizontal();profileMyRecipesTile(bottom,"На проверке\nу Гнома","gnome_review","—",2,this::profileMyRecipesWorkshop);
             profileMyRecipesAddTile(bottom);add(copy,bottom,2);
             row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));card.addView(row,new FrameLayout.LayoutParams(-1,-2));add(body,card,7);
-            refreshProfileOwnNotesCount();return;
+            refreshProfileOwnNotesCount();refreshProfileWorkshopCount();return;
         }
         FrameLayout arrow=new FrameLayout(this);arrow.addView(home11Art("icons/action_next",24),new FrameLayout.LayoutParams(dp(20),dp(20),Gravity.CENTER));click(arrow,"Мои рецепты",this::profileContributionInfo11);add(copy,header,0);
         LinearLayout stats=horizontal();stats.setGravity(Gravity.TOP);
@@ -4402,7 +4521,7 @@ public final class MainActivity extends Activity {
         add(personal,reviewCapsule("Создать рецепт","",false,true,()->{d.dismiss();newRecipe();}),5);add(content,personal,8);
         LinearLayout workshop=column();reviewFrame(workshop,12,10);add(workshop,masterTitle("Рецепт от вас — оформление от Гнома",18),0);
         add(workshop,homeText("Расскажите, как готовите блюдо, а мы позаботимся об оформлении.",14,false),6);
-        TextView unavailable=homeText("Приём заявок ещё не подключён.",12,false);unavailable.setTextColor(MUTED);add(workshop,unavailable,6);add(content,workshop,8);
+        add(workshop,reviewCapsule("Отправить рецепт Гному","",false,true,()->{d.dismiss();profileWorkshopSubmit();}),5);add(content,workshop,8);
         add(content,reviewCapsule("Мои сохранённые рецепты","",false,true,()->{d.dismiss();profileRecipeList("Мои рецепты",profilePersonal(),this::profileContributionInfo11);}),6);
         add(content,reviewCapsule("Закрыть","",false,false,d::dismiss),5);showReviewDialog(d);
     }
