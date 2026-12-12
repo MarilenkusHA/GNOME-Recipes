@@ -1,0 +1,888 @@
+{
+  "mainRef": "5ba51a6a2fefc7072ac063ef32a089cb81bc48db",
+  "featureRef": "97830410c072d4f15c68bbd0da917d8273aa6275",
+  "run": 49021834363,
+  "artifactId": 16636589186,
+  "artifactSha256": "1030cc88e35cf29fc730516b40837e6780d5c9fa277be613dfc661a9b5cbc8e9",
+  "tests": 60,
+  "protectedBlobs": {
+    ".github/workflows/android-apk.yml": "b1bcfa3cdc2a40cb3e7a965e1ac14d0938e8fdbe",
+    ".github/workflows/chef-087-review.yml": "9ab3df6a93ab2d8e6e003d29bfdbec1772e9a86a",
+    ".github/workflows/chef-dev.yml": "7a28ea15072b9c11d4362ee95d1af37ef456d81e",
+    ".github/workflows/chef-inbox.yml": "270409a79de370a726be2e026b4093658312a902",
+    ".nojekyll": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "README.md": "1c70e2b1718a45658ace2a23ce43cf6a35e52a17",
+    "app/build.gradle": "f7730322b1193c15d9f1af7c978fb0f55ece7aae",
+    "app/src/main/AndroidManifest.xml": "78d32bdee984a5bcbe27f2887daeb6d1b5bdea85",
+    "app/src/main/java/home/gnome/recipes/MainActivity.java": "fca06ee73aac8b8a37662e4642dab91ac4b98a70",
+    "app/src/main/res/drawable/ic_book.xml": "9cceb8eaba9348d75e46534814162d663145a115",
+    "build.gradle": "5b7ccba7c566afb5057eaea1b10b99b083851fe4",
+    "chef-android/.gitignore": "208cf4f38286a2fc3974121366039bc4e6a8f734",
+    "chef-android/ARTWORK.md": "f0d12870f13c5f285cb36d749c2767e68e28a15b",
+    "chef-android/DESIGN.md": "bb52571ba6fea2d0e1b932e7ebf7523c1a71384e",
+    "chef-android/FAMILY_DEPLOYMENT.md": "3c1efd350fa89b21a1e8fe15366815ab3622acc9",
+    "chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.0.zip": "be886f0552849f6fbd5dd848506a1ba5210dcfa5",
+    "chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.1.zip": "5e0b8d891e6fe5dce3ff5a59fc60a2c501686ab9",
+    "chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.2.zip": "6d601d78ed8c106698eb20cdb056ecfd7be97d00",
+    "chef-android/GNOME-CHEF-MY-RECIPES-ART-V1.0.zip": "1df12e352bb3af9b76c6db83b7c097d01e91b163",
+    "chef-android/GNOME-CHEF-launcher-icons.zip": "dc493db9118d4b97329a9877c0218d617ae9c261",
+    "chef-android/ILLUSTRATIONS.md": "505b73a13477963aeec312b69d311b2a463e5696",
+    "chef-android/PUSH.md": "295617d1a0054f9275ea2cc6fd33c22e24062367",
+    "chef-android/README.md": "332a1b89f59be0cc99a4e5b2f77a647a99ef1133",
+    "chef-android/app/build.gradle": "2a5848a0d39c649b9b805355243782fff7eb2b31",
+    "chef-android/app/src/main/AndroidManifest.xml": "689429e33609971186f61a38b3afb374b372eada",
+    "chef-android/app/src/main/assets/art/decor/catalog_header.webp": "53f8e6d8b0b63913620d8a391db2810c11cd3a75",
+    "chef-android/app/src/main/assets/art/decor/paper_main.webp": "466f463f69b807a5b2ce0a0f00fee65debfd62ff",
+    "chef-android/app/src/main/assets/art/decor/profile_my_recipes_book.webp": "f7c526c147914d78a467a4e1a91a32715a48fbf6",
+    "chef-android/app/src/main/assets/fonts/MarckScript-OFL.txt": "a06635f4e388ec16b1a4d2c9f81a8d44c271ec07",
+    "chef-android/app/src/main/assets/fonts/MarckScript-Regular.ttf": "024294bb007f565dab86593181b4a86aeba56338",
+    "chef-android/app/src/main/assets/recipes.json": "4f1f811ad0d7ea786e3c66b02ec1d9fc216ff507",
+    "chef-android/app/src/main/assets/shopping_recipe_frames.webp": "4a6a103af3cf048b759b96e4295405f5277843fa",
+    "chef-android/app/src/main/java/home/gnome/chef/Art.java": "b90f6138efd3ed31d2f9790e00173e0291ea518b",
+    "chef-android/app/src/main/java/home/gnome/chef/ChefPush.java": "0c7174edfca44abcfb27799fb79f4168b311b25f",
+    "chef-android/app/src/main/java/home/gnome/chef/ChefTimers.java": "795ace74fa8bb147a307968c7fc206d82b861c0f",
+    "chef-android/app/src/main/java/home/gnome/chef/ChefUpdates.java": "cc83620088e9c8f7fa561b8c113fa422c129ba33",
+    "chef-android/app/src/main/java/home/gnome/chef/CookingRoute.java": "661ca70fc27fbeb761092d412792a0ed71d0776f",
+    "chef-android/app/src/main/java/home/gnome/chef/DeliveryGate.java": "7cea4ae42b5c647af6737cdca99ed994d7ea5b63",
+    "chef-android/app/src/main/java/home/gnome/chef/FamilyCloud.java": "bec9e9b66e7cbc8e6d8b74bce84d7c854e41fba6",
+    "chef-android/app/src/main/java/home/gnome/chef/FamilyFailure.java": "9854c776279709b6d78b8f3bbb2e8a51ec16ba7c",
+    "chef-android/app/src/main/java/home/gnome/chef/LineIcon.java": "4a9592161b7033de76e8b1b2da3cd61338c5eab3",
+    "chef-android/app/src/main/java/home/gnome/chef/MainActivity.java": "db1cf69a289d9a044052cbf8a445a1e8a08e69da",
+    "chef-android/app/src/main/java/home/gnome/chef/NotebookCurl.java": "bba51d9c21543bce63a5b5de35790ff1546270c0",
+    "chef-android/app/src/main/java/home/gnome/chef/NotebookPagination.java": "5b6e4d647920bc46e5ac49634d02d10bed3ace06",
+    "chef-android/app/src/main/java/home/gnome/chef/PageZoom.java": "d42a6b480d983052ca4947eea01ea8f375e10097",
+    "chef-android/app/src/main/java/home/gnome/chef/PlanAlarm.java": "e883863df8c57204855448b6c682490c3638f0be",
+    "chef-android/app/src/main/java/home/gnome/chef/PlanMath.java": "089bba9d1599a24f42d08026462d01e3687b45ef",
+    "chef-android/app/src/main/java/home/gnome/chef/Quantity.java": "1bf842aab4e5a5087248ad7ff5600c9ef82ec511",
+    "chef-android/app/src/main/java/home/gnome/chef/RecipeSync.java": "261b7190ba1db30cfe82496962b9c157b8a94778",
+    "chef-android/app/src/main/java/home/gnome/chef/ShoppingRecipeCollage.java": "2778f7ff91043d54086ba3856e5620dfcd8e06fe",
+    "chef-android/app/src/main/java/home/gnome/chef/ShoppingSelection.java": "3e36e76079da883dfb56b48dd869bfbaf40f2b80",
+    "chef-android/app/src/main/java/home/gnome/chef/TimerAlarm.java": "91573866546a8b25242e2adc41f1fc9addb085dd",
+    "chef-android/app/src/main/java/home/gnome/chef/TimerRing.java": "604d75ebea5b14673467898104bc0f2821cb0a93",
+    "chef-android/app/src/main/java/home/gnome/chef/UpdateProvider.java": "9047612700a51d81317526fac7be598d81a913c3",
+    "chef-android/app/src/main/res/drawable-nodpi/gnome_chef_background.xml": "a3c6414b01741e9fe689bda7901b34f34e54eee1",
+    "chef-android/app/src/main/res/drawable-nodpi/gnome_chef_launcher.webp": "814f0afbaf89bdde447668b31a5c102a5943481a",
+    "chef-android/app/src/main/res/drawable/ic_chef.xml": "f9d69e57e27c78183815be2f69d16545d4aa567a",
+    "chef-android/app/src/main/res/mipmap-anydpi-v26/gnome_chef.xml": "df39ec68692b27b7df356808d5cdbd5dafe7a576",
+    "chef-android/app/src/main/res/mipmap-anydpi-v26/gnome_chef_round.xml": "c34e8c8592e80cae501ba09e7e2d5bce6776c1e2",
+    "chef-android/app/src/main/res/mipmap-anydpi/gnome_chef.xml": "818ce72085627e8901286556e36d267355d47e0e",
+    "chef-android/app/src/main/res/mipmap-anydpi/gnome_chef_round.xml": "fea13373a815da1ef3ec4767117686d71af507f7",
+    "chef-android/app/src/main/res/values/styles.xml": "657728c6f583750bc128f72666a5208c7e80f065",
+    "chef-android/build.gradle": "7c1e28f5c48e4d566a4c565f8accc8b7b957fc00",
+    "chef-android/chef-art-v1.zip": "a0fe2e604cec2b6b35cf9229a2566a54a09f280d",
+    "chef-android/gradle.properties": "5bac8ac504623a676070370da81ec518639e4829",
+    "chef-android/settings.gradle": "627d7f4e96e72fdbbf4797619d3f8becd839ad65",
+    "chef-android/tests/CookingRouteTest.java": "5dfe60cf40c3ce4b37f412c701c8a45600297e43",
+    "chef-android/tests/DeliveryGateTest.java": "209c6d1dfe53bc285e532697925dab7625e41599",
+    "chef-android/tests/FamilyFailureTest.java": "f4c1cb41bddc5e5ed0eedb8e5c223da323df0449",
+    "chef-android/tests/NotebookPaginationTest.java": "7584d3a84cc8603dd4abc7ffd38264235b7fe0ec",
+    "chef-android/tests/NotebookScenario.inc": "d8b2e5023204100d964994db40bb7a213cf68393",
+    "chef-android/tests/PlanMathTest.java": "91896a6bda5571b806f6fc52c95335f97acbc0d9",
+    "chef-android/tests/QuantityTest.java": "23b88029b2b4db0066eefa611bb53f41699449b7",
+    "chef-android/tests/ShoppingSelectionTest.java": "8e0c75e950fa98dc86a2759724f61452e7cd5c1a",
+    "chef-android/tests/home-smoke.sh": "4558dbe0cfd661dc9ae9be509d2501acc021a059",
+    "chef-android/tests/notebook-fixture.py": "7c95b616d57a7428716d529b8c44699e64099c17",
+    "chef-android/tests/notebook-motion.sh": "c87cf122031f67123b1f9e853e74b9719624f502",
+    "chef-android/tests/validate_art.py": "2e1949090b922753fd3f505b247f5adfc9e36ed6",
+    "chef-android/tests/validate_fcm.py": "e7f6095186c7d18850f2c35e833ab374fcb9c734",
+    "chef-android/tests/validate_launcher.py": "ecd129a37eee7194e3f6f39062a1a36129ccb7fb",
+    "chef-android/tests/validate_recipes.py": "1d60057c501915c7c8d3745bf0f10ccfb00d669e",
+    "data.json": "59bc38c36f3bc7a774c2edea8251de782ec9cf0d",
+    "docs/GNOME-CHEF-NEXT-UI-PASS.md": "4ec8ab9e4603e6f82cdd6aad3269a099f7272810",
+    "docs/qa/49004971952/one.png": "821142f4d5ffef3b1bf55d3a99f714388948d212",
+    "docs/qa/49004971952/two.png": "5666a9bcef7e0ea14f71b8de6863f8a1ad308918",
+    "ha/README.md": "698c164261e0f86328333ac9ed32b330f573ee0b",
+    "ha/gnome-home-cookbook-install.sh": "462eebb8104b99e487fd03824eb241f3d50a934f",
+    "ha/refresh-embedded-cookbook-entry.sh": "a09caec636b201f5b7b956d2f38c896ad7dd4436",
+    "ha/update-embedded-cookbook.sh": "57e7efe73809f1232e884e44124a8c0db99573f1",
+    "ha/weather/install-gnome-weather.sh": "3cc3560eb79b16363fd7de37c05460871630b31b",
+    "ha/weather/update-gnome-weather-v2.sh": "6d6c358f9fb4b9799af7c3a5b11407433cca2dea",
+    "ha/weather/update-gnome-weather-v5.sh": "4ab53890caa183847796766d4518428828b5eaf1",
+    "icons/icon-180.png": "c3f9191b0dbc457293b79433746f75e728e787d8",
+    "icons/icon-192.png": "13ca84fb132c714c8a1571c42266c1e8320438d1",
+    "icons/icon-512.png": "7659dd13b4d821f298a6fa7e5e25bcc1d6e5f595",
+    "icons/maskable-512.png": "6efdb0e5f38bb8c00388f485593b2dd0f6d3497c",
+    "index.html": "e2d21b24116039f86627cbbeb6d2fc9228b89460",
+    "manifest.webmanifest": "8f95c4c2e1377d981eb47ecdae36a8befe368c33",
+    "ops/chef087-family-results.sql": "8daadb34deb2e41d31d3050fd806a495b51feae7",
+    "ops/chef087-member-recipes.sql": "2ee7e55a7aaf85f86807f8d1d1e5506b13438856",
+    "ops/chef087-notebook.sql": "152a3f0589030083ed6a5d3c3619ec1204a81346",
+    "ops/chef087-own-notes.sql": "fffe2c262b393261b9faf9addd7482bc507f4438",
+    "ops/chef087-workshop-panel.sql": "c95898c064f8f5d4159aaf8202c5cd9241ef72f5",
+    "ops/chef087-workshop.sql": "181565ddb4c224a1edd30ae57ee2e618d4b8e216",
+    "ops/chef087.md": "e3aae55313274fe9db7f23d257f6683b9fb04519",
+    "ops/chef087.py": "9af7819ec7e60bb73f556945580dc5632613a975",
+    "ops/pre087-shared.sql": "759b9dfc489aab5f433741fcc4c8c3f10c90c4ff",
+    "original-catalog-backup.html": "e338ac6680dd2e1c93a1bca71a63fd1bc9326f7d",
+    "server/push.py": "8d15dd208847daa1056dad42a3f272c88a0b0d4c",
+    "server/test_push.py": "99cf2afa524fe49ca22c1306a2f8f9e6686742c2",
+    "server/test_queue.cjs": "31e0e68d08d5052f8dac12cdbc9ce4c8d29ae4b4",
+    "settings.gradle": "0ca9d931a7ff99ba9cbd942ae5a5f34166849742",
+    "supabase/migrations/20261210000100_family.sql": "b762dd68397027f172c336cfce1889e18e4143b9",
+    "supabase/migrations/20261211000100_admin_roster.sql": "accb3f6d5c8ffd33a30264f4cab18fb7f5131ff4",
+    "supabase/migrations/20261212000100_inbox.sql": "36fd2f2644f497e5d1f63df597fe916fb06e2d4f",
+    "supabase/migrations/20261212000200_push.sql": "47f85ba06493221e7d165687b9568857ed5d8fac",
+    "supabase/migrations/20261212000300_catalog.sql": "742f74230e82f3ff88faee70928e2cbcc791abc6",
+    "supabase/tests/family-results.cjs": "4426125e44c13fc7e18c69a0ce660e9d023af502",
+    "supabase/tests/family_access.sql": "acb563493974a24e2dae2ccc9471b9a02dcf3469",
+    "supabase/tests/inbox.cjs": "e539d1a7f5998fce20dd394f8f1b8bb684cf0e08",
+    "supabase/tests/notebook.cjs": "ce15f43076087c13125463ae0e291da11fb33078",
+    "supabase/tests/rest.cjs": "3c8998cdf44f26443114b162a956845972dbc91b",
+    "supabase/tests/workshop-panel.cjs": "7ed8be05939be25ec6c7b804da622eb91879f215",
+    "supabase/tests/workshop.cjs": "b79f276251940d1a563ead13103598300eaae5e4",
+    "sw.js": "b626d5dda4b910e2c52be00723e8aa026f284cc1",
+    "tools/Install-Chef087.ps1": "3564f8a593e590067cc4674544e12141c381ed13",
+    "tools/Install-Chef087.ps1.in": "767308018d87b7648a35cc74bc68b871a00c00b0",
+    "workshop/FAMILY-PUBLICATION.md": "118461d8567cc5333dd05dbbca9bd908d1a27856",
+    "workshop/README.md": "39bd364fdd05e5a7416a3be47f6a82dc84b9e9e9",
+    "workshop/app.js": "ee3a1a6bd1d02f2dc8f5549f9911dc3847e1375e",
+    "workshop/index.html": "f980875893a458b765e711850bdb65b902c82f73",
+    "workshop/serve.mjs": "4541704d2f5c5d8985a2a606aee6fb0c30ded10d",
+    "workshop/style.css": "eddc6f7432cecacb08047683d64fd03e4a8d8d22"
+  },
+  "reports": {
+    "ingredients": {
+      "ok": true,
+      "counts": {
+        "ERROR": 0,
+        "WARNING": 0,
+        "INFO": 0,
+        "MISSING": 0
+      },
+      "details": {
+        "products": 62,
+        "usedProducts": 52,
+        "uniqueSourcePositions": 99,
+        "mapped": 99,
+        "ambiguities": [
+          {
+            "recipeId": 1,
+            "name": "Мука Molino Grassi",
+            "productId": "flour_molino_grassi"
+          },
+          {
+            "recipeId": 2,
+            "name": "Растительное масло",
+            "productId": "vegetable_oil"
+          },
+          {
+            "recipeId": 3,
+            "name": "Твёрдый сыр",
+            "productId": "hard_cheese"
+          },
+          {
+            "recipeId": 3,
+            "name": "Паприка",
+            "productId": "paprika_unspecified"
+          },
+          {
+            "recipeId": 3,
+            "name": "Соль, чёрный перец",
+            "productId": "salt_black_pepper_combo"
+          },
+          {
+            "recipeId": 4,
+            "name": "Сливочный творожный сыр",
+            "productId": "cream_curd_cheese"
+          },
+          {
+            "recipeId": 4,
+            "name": "Сметана",
+            "productId": "sour_cream_unspecified"
+          },
+          {
+            "recipeId": 4,
+            "name": "Паприка",
+            "productId": "paprika_unspecified"
+          },
+          {
+            "recipeId": 4,
+            "name": "Соль, перец",
+            "productId": "salt_pepper_combo"
+          },
+          {
+            "recipeId": 5,
+            "name": "Мука",
+            "productId": "flour_unspecified"
+          },
+          {
+            "recipeId": 5,
+            "name": "Разрыхлитель",
+            "productId": "baking_powder"
+          },
+          {
+            "recipeId": 5,
+            "name": "Сыр",
+            "productId": "cheese_unspecified"
+          },
+          {
+            "recipeId": 6,
+            "name": "Мука",
+            "productId": "flour_unspecified"
+          },
+          {
+            "recipeId": 6,
+            "name": "Ванилин",
+            "productId": "vanillin"
+          },
+          {
+            "recipeId": 6,
+            "name": "Корица",
+            "productId": "cinnamon"
+          },
+          {
+            "recipeId": 7,
+            "name": "Свинина (лучше шея)",
+            "productId": "pork_neck_preferred"
+          },
+          {
+            "recipeId": 7,
+            "name": "Растительное масло",
+            "productId": "vegetable_oil"
+          },
+          {
+            "recipeId": 7,
+            "name": "Паприка",
+            "productId": "paprika_unspecified"
+          },
+          {
+            "recipeId": 7,
+            "name": "Чёрный перец",
+            "productId": "black_pepper"
+          },
+          {
+            "recipeId": 8,
+            "name": "Цельнозерновая мука",
+            "productId": "wholegrain_flour"
+          },
+          {
+            "recipeId": 8,
+            "name": "Масло",
+            "productId": "oil_unspecified"
+          },
+          {
+            "recipeId": 8,
+            "name": "Сухие быстродействующие дрожжи",
+            "productId": "instant_dry_yeast"
+          },
+          {
+            "recipeId": 9,
+            "name": "Паста (фетучини, тальятелле или спагетти)",
+            "productId": "pasta_choice"
+          },
+          {
+            "recipeId": 9,
+            "name": "Пармезан, мелко натёртый",
+            "productId": "parmesan"
+          },
+          {
+            "recipeId": 9,
+            "name": "Чёрный молотый перец",
+            "productId": "black_pepper_ground"
+          },
+          {
+            "recipeId": 9,
+            "name": "Вода от варки пасты",
+            "productId": "pasta_water"
+          },
+          {
+            "recipeId": 10,
+            "name": "Свиные рёбра",
+            "productId": "pork_ribs"
+          },
+          {
+            "recipeId": 10,
+            "name": "Соус горчичный готовый",
+            "productId": "mustard_sauce"
+          },
+          {
+            "recipeId": 10,
+            "name": "Чёрный молотый перец",
+            "productId": "black_pepper_ground"
+          },
+          {
+            "recipeId": 10,
+            "name": "Рис басмати (сухой)",
+            "productId": "basmati_rice"
+          },
+          {
+            "recipeId": 11,
+            "name": "Крабовые палочки или красная рыба",
+            "productId": "crab_or_red_fish"
+          },
+          {
+            "recipeId": 11,
+            "name": "Твёрдый сыр",
+            "productId": "hard_cheese"
+          },
+          {
+            "recipeId": 12,
+            "name": "Растительное масло",
+            "productId": "vegetable_oil"
+          }
+        ],
+        "units": 13
+      }
+    },
+    "artwork": {
+      "ok": true,
+      "counts": {
+        "ERROR": 0,
+        "WARNING": 26,
+        "INFO": 0,
+        "MISSING": 7
+      },
+      "details": {
+        "legacyIngredientKeys": 14,
+        "legacyUniqueIngredientHashes": 12,
+        "totalUniqueIngredientHashes": 53,
+        "allImageFiles": 287,
+        "archiveCount": 6,
+        "archives": [
+          "chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.0.zip",
+          "chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.1.zip",
+          "chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.2.zip",
+          "chef-android/GNOME-CHEF-MY-RECIPES-ART-V1.0.zip",
+          "chef-android/GNOME-CHEF-launcher-icons.zip",
+          "chef-android/chef-art-v1.zip"
+        ],
+        "iconFiles": 42,
+        "uniqueIconHashes": 42,
+        "runtimeIngredientIcons": 36,
+        "canonicalProductIcons": 5,
+        "legacyCovers": 11,
+        "featureLegacyCovers": 10,
+        "legacyIconTables": {
+          "main": {
+            "found": true,
+            "parsed": true,
+            "keys": [
+              "Мука",
+              "Молоко",
+              "Сливочное масло",
+              "Сахар",
+              "Яйцо",
+              "Сухие дрожжи",
+              "Соль",
+              "Ванилин",
+              "Корица",
+              "basket",
+              "tip",
+              "pork",
+              "garlic",
+              "oil",
+              "paprika",
+              "pepper",
+              "airfryer"
+            ],
+            "embeddedImages": [
+              {
+                "key": "Мука",
+                "bytes": 942,
+                "sha256": "be1325557a3b3f80d29a709155953f8bd6ca34f1d7220528d9e9d82b810ba58e",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 42,
+                "height": 27,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "Молоко",
+                "bytes": 952,
+                "sha256": "6f236ec1096408b9020d8d8d49a6acb6ad77acd79afa49bc5011e52daf51ae80",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 40,
+                "height": 31,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "Сливочное масло",
+                "bytes": 1066,
+                "sha256": "0feada1b187121dda807ba716a30f140aeb81375a53a7eb87a601ac2ca47101d",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 42,
+                "height": 30,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "Сахар",
+                "bytes": 914,
+                "sha256": "77ea510b454f76c8d967486db57166b1aee91f2d0f6a8bde080993eb86a44091",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 44,
+                "height": 29,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "Яйцо",
+                "bytes": 770,
+                "sha256": "7e6348854ce9f52ced8129319d849cd436dcc8470f24016603cd69a99de81048",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 36,
+                "height": 29,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "Сухие дрожжи",
+                "bytes": 1048,
+                "sha256": "e555280ccdadc74ea82f669589bde900ca41d8559b4e01a794f8e02605959a72",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 43,
+                "height": 28,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "Соль",
+                "bytes": 876,
+                "sha256": "2c3af7647d37aa4e4f4f70adc0b3802f18412ad18d5259263b9f00bba0f26e0a",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 42,
+                "height": 28,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "Ванилин",
+                "bytes": 914,
+                "sha256": "77ea510b454f76c8d967486db57166b1aee91f2d0f6a8bde080993eb86a44091",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 44,
+                "height": 29,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "Корица",
+                "bytes": 1048,
+                "sha256": "e555280ccdadc74ea82f669589bde900ca41d8559b4e01a794f8e02605959a72",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 43,
+                "height": 28,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "basket",
+                "bytes": 1640,
+                "sha256": "94497732beaa3ff674191a359b72290df84ad73c4e38c461d5c20f32101ab1af",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 47,
+                "height": 38,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "tip",
+                "bytes": 1340,
+                "sha256": "5c5c133cd2edc17acadb0feeb75f09ee07941f262d7a18cc7440f7f53125907e",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 38,
+                "height": 46,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "pork",
+                "bytes": 1120,
+                "sha256": "4bf7a42e53dd05629184455e14709ded21964d83e9eada5b55be5013609945bb",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 55,
+                "height": 29,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "garlic",
+                "bytes": 910,
+                "sha256": "a431c984f775821634849f88c4c67461da1ca6ff6b10024a4ffa86613ebbaa1a",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 51,
+                "height": 25,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "oil",
+                "bytes": 738,
+                "sha256": "97bc189855b7d294eac848d0d9409b01bfe9601aab21e533a1a4913d6d9f6591",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 35,
+                "height": 25,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "paprika",
+                "bytes": 1094,
+                "sha256": "276433aaee2bb8b328e76b6f4a57b7a0d749760ddc1093714d19608de2c4a660",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 50,
+                "height": 29,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "pepper",
+                "bytes": 1202,
+                "sha256": "7a0ffdeb9a2b6f50c6d2d54c28d264e06c217efc805a4cc9c0f1a04d6419bf7c",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 54,
+                "height": 28,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "airfryer",
+                "bytes": 1460,
+                "sha256": "67fde574f6105aaafe301ca0fd713b3b034a64075d65e08c1715d7888b9d314d",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 46,
+                "height": 46,
+                "alpha": true,
+                "transparent": true
+              }
+            ]
+          },
+          "feature": {
+            "found": true,
+            "parsed": true,
+            "keys": [
+              "Мука",
+              "Молоко",
+              "Сливочное масло",
+              "Сахар",
+              "Яйцо",
+              "Сухие дрожжи",
+              "Соль",
+              "Ванилин",
+              "Корица",
+              "basket",
+              "tip",
+              "pork",
+              "garlic",
+              "oil",
+              "paprika",
+              "pepper",
+              "airfryer"
+            ],
+            "embeddedImages": [
+              {
+                "key": "Мука",
+                "bytes": 942,
+                "sha256": "be1325557a3b3f80d29a709155953f8bd6ca34f1d7220528d9e9d82b810ba58e",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 42,
+                "height": 27,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "Молоко",
+                "bytes": 952,
+                "sha256": "6f236ec1096408b9020d8d8d49a6acb6ad77acd79afa49bc5011e52daf51ae80",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 40,
+                "height": 31,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "Сливочное масло",
+                "bytes": 1066,
+                "sha256": "0feada1b187121dda807ba716a30f140aeb81375a53a7eb87a601ac2ca47101d",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 42,
+                "height": 30,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "Сахар",
+                "bytes": 914,
+                "sha256": "77ea510b454f76c8d967486db57166b1aee91f2d0f6a8bde080993eb86a44091",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 44,
+                "height": 29,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "Яйцо",
+                "bytes": 770,
+                "sha256": "7e6348854ce9f52ced8129319d849cd436dcc8470f24016603cd69a99de81048",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 36,
+                "height": 29,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "Сухие дрожжи",
+                "bytes": 1048,
+                "sha256": "e555280ccdadc74ea82f669589bde900ca41d8559b4e01a794f8e02605959a72",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 43,
+                "height": 28,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "Соль",
+                "bytes": 876,
+                "sha256": "2c3af7647d37aa4e4f4f70adc0b3802f18412ad18d5259263b9f00bba0f26e0a",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 42,
+                "height": 28,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "Ванилин",
+                "bytes": 914,
+                "sha256": "77ea510b454f76c8d967486db57166b1aee91f2d0f6a8bde080993eb86a44091",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 44,
+                "height": 29,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "Корица",
+                "bytes": 1048,
+                "sha256": "e555280ccdadc74ea82f669589bde900ca41d8559b4e01a794f8e02605959a72",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 43,
+                "height": 28,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "basket",
+                "bytes": 1640,
+                "sha256": "94497732beaa3ff674191a359b72290df84ad73c4e38c461d5c20f32101ab1af",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 47,
+                "height": 38,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "tip",
+                "bytes": 1340,
+                "sha256": "5c5c133cd2edc17acadb0feeb75f09ee07941f262d7a18cc7440f7f53125907e",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 38,
+                "height": 46,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "pork",
+                "bytes": 1120,
+                "sha256": "4bf7a42e53dd05629184455e14709ded21964d83e9eada5b55be5013609945bb",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 55,
+                "height": 29,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "garlic",
+                "bytes": 910,
+                "sha256": "a431c984f775821634849f88c4c67461da1ca6ff6b10024a4ffa86613ebbaa1a",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 51,
+                "height": 25,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "oil",
+                "bytes": 738,
+                "sha256": "97bc189855b7d294eac848d0d9409b01bfe9601aab21e533a1a4913d6d9f6591",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 35,
+                "height": 25,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "paprika",
+                "bytes": 1094,
+                "sha256": "276433aaee2bb8b328e76b6f4a57b7a0d749760ddc1093714d19608de2c4a660",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 50,
+                "height": 29,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "pepper",
+                "bytes": 1202,
+                "sha256": "7a0ffdeb9a2b6f50c6d2d54c28d264e06c217efc805a4cc9c0f1a04d6419bf7c",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 54,
+                "height": 28,
+                "alpha": true,
+                "transparent": true
+              },
+              {
+                "key": "airfryer",
+                "bytes": 1460,
+                "sha256": "67fde574f6105aaafe301ca0fd713b3b034a64075d65e08c1715d7888b9d314d",
+                "decodable": true,
+                "format": "WEBP",
+                "width": 46,
+                "height": 46,
+                "alpha": true,
+                "transparent": true
+              }
+            ]
+          }
+        },
+        "productStatuses": {
+          "verified": 20,
+          "shared": 0,
+          "missing": 6,
+          "fallback": 0,
+          "ambiguous": 18,
+          "invalid": 9,
+          "unused": 9
+        },
+        "missingSteps": [
+          {
+            "recipeId": 3,
+            "id": "3-rest",
+            "title": "Дайте блюду отдохнуть",
+            "path": null,
+            "expected": "recipes/images/003/3-rest.webp",
+            "metadata": null,
+            "problems": [
+              "Нет ссылки/файла"
+            ],
+            "candidates": [
+              {
+                "path": "recipes/images/003/chicken-serving.webp",
+                "origin": "main",
+                "archive": null
+              }
+            ]
+          }
+        ],
+        "contactSheets": 2,
+        "legacyContactSheets": 1
+      }
+    },
+    "catalog": {
+      "ok": true,
+      "counts": {
+        "ERROR": 0,
+        "WARNING": 0,
+        "INFO": 0,
+        "MISSING": 158
+      },
+      "details": {
+        "mainCount": 12,
+        "featureCount": 10,
+        "androidCount": 11,
+        "steps": 91,
+        "illustrations": 90,
+        "timers": 45
+      }
+    },
+    "recipe-001": {
+      "ok": true,
+      "counts": {
+        "ERROR": 0,
+        "WARNING": 0,
+        "INFO": 0,
+        "MISSING": 15
+      },
+      "details": {
+        "steps": 5,
+        "timers": 1,
+        "routes": 1
+      }
+    },
+    "recipe-005": {
+      "ok": true,
+      "counts": {
+        "ERROR": 0,
+        "WARNING": 0,
+        "INFO": 0,
+        "MISSING": 19
+      },
+      "details": {
+        "steps": 5,
+        "timers": 2,
+        "routes": 1
+      }
+    },
+    "recipe-012": {
+      "ok": true,
+      "counts": {
+        "ERROR": 0,
+        "WARNING": 0,
+        "INFO": 0,
+        "MISSING": 16
+      },
+      "details": {
+        "steps": 7,
+        "timers": 5,
+        "routes": 2
+      }
+    },
+    "recipe-012-gnome": {
+      "ok": true,
+      "counts": {
+        "ERROR": 0,
+        "WARNING": 0,
+        "INFO": 0,
+        "MISSING": 17
+      },
+      "details": {
+        "steps": 7,
+        "timers": 5,
+        "routes": 2
+      }
+    }
+  }
+}

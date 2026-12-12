@@ -1,0 +1,3182 @@
+{
+  "mainRef": "5ba51a6a2fefc7072ac063ef32a089cb81bc48db",
+  "featureRef": "97830410c072d4f15c68bbd0da917d8273aa6275",
+  "run": 49021834363,
+  "artifactId": 16636589186,
+  "artifactSha256": "1030cc88e35cf29fc730516b40837e6780d5c9fa277be613dfc661a9b5cbc8e9",
+  "summary": {
+    "legacyIngredientKeys": 14,
+    "legacyUniqueIngredientHashes": 12,
+    "totalUniqueIngredientHashes": 53,
+    "allImageFiles": 287,
+    "archiveCount": 6,
+    "archives": [
+      "chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.0.zip",
+      "chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.1.zip",
+      "chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.2.zip",
+      "chef-android/GNOME-CHEF-MY-RECIPES-ART-V1.0.zip",
+      "chef-android/GNOME-CHEF-launcher-icons.zip",
+      "chef-android/chef-art-v1.zip"
+    ],
+    "iconFiles": 42,
+    "uniqueIconHashes": 42,
+    "runtimeIngredientIcons": 36,
+    "canonicalProductIcons": 5,
+    "legacyCovers": 11,
+    "featureLegacyCovers": 10,
+    "legacyIconTables": {
+      "main": {
+        "found": true,
+        "parsed": true,
+        "keys": [
+          "Мука",
+          "Молоко",
+          "Сливочное масло",
+          "Сахар",
+          "Яйцо",
+          "Сухие дрожжи",
+          "Соль",
+          "Ванилин",
+          "Корица",
+          "basket",
+          "tip",
+          "pork",
+          "garlic",
+          "oil",
+          "paprika",
+          "pepper",
+          "airfryer"
+        ],
+        "embeddedImages": [
+          {
+            "key": "Мука",
+            "bytes": 942,
+            "sha256": "be1325557a3b3f80d29a709155953f8bd6ca34f1d7220528d9e9d82b810ba58e",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 42,
+            "height": 27,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "Молоко",
+            "bytes": 952,
+            "sha256": "6f236ec1096408b9020d8d8d49a6acb6ad77acd79afa49bc5011e52daf51ae80",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 40,
+            "height": 31,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "Сливочное масло",
+            "bytes": 1066,
+            "sha256": "0feada1b187121dda807ba716a30f140aeb81375a53a7eb87a601ac2ca47101d",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 42,
+            "height": 30,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "Сахар",
+            "bytes": 914,
+            "sha256": "77ea510b454f76c8d967486db57166b1aee91f2d0f6a8bde080993eb86a44091",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 44,
+            "height": 29,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "Яйцо",
+            "bytes": 770,
+            "sha256": "7e6348854ce9f52ced8129319d849cd436dcc8470f24016603cd69a99de81048",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 36,
+            "height": 29,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "Сухие дрожжи",
+            "bytes": 1048,
+            "sha256": "e555280ccdadc74ea82f669589bde900ca41d8559b4e01a794f8e02605959a72",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 43,
+            "height": 28,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "Соль",
+            "bytes": 876,
+            "sha256": "2c3af7647d37aa4e4f4f70adc0b3802f18412ad18d5259263b9f00bba0f26e0a",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 42,
+            "height": 28,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "Ванилин",
+            "bytes": 914,
+            "sha256": "77ea510b454f76c8d967486db57166b1aee91f2d0f6a8bde080993eb86a44091",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 44,
+            "height": 29,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "Корица",
+            "bytes": 1048,
+            "sha256": "e555280ccdadc74ea82f669589bde900ca41d8559b4e01a794f8e02605959a72",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 43,
+            "height": 28,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "basket",
+            "bytes": 1640,
+            "sha256": "94497732beaa3ff674191a359b72290df84ad73c4e38c461d5c20f32101ab1af",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 47,
+            "height": 38,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "tip",
+            "bytes": 1340,
+            "sha256": "5c5c133cd2edc17acadb0feeb75f09ee07941f262d7a18cc7440f7f53125907e",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 38,
+            "height": 46,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "pork",
+            "bytes": 1120,
+            "sha256": "4bf7a42e53dd05629184455e14709ded21964d83e9eada5b55be5013609945bb",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 55,
+            "height": 29,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "garlic",
+            "bytes": 910,
+            "sha256": "a431c984f775821634849f88c4c67461da1ca6ff6b10024a4ffa86613ebbaa1a",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 51,
+            "height": 25,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "oil",
+            "bytes": 738,
+            "sha256": "97bc189855b7d294eac848d0d9409b01bfe9601aab21e533a1a4913d6d9f6591",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 35,
+            "height": 25,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "paprika",
+            "bytes": 1094,
+            "sha256": "276433aaee2bb8b328e76b6f4a57b7a0d749760ddc1093714d19608de2c4a660",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 50,
+            "height": 29,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "pepper",
+            "bytes": 1202,
+            "sha256": "7a0ffdeb9a2b6f50c6d2d54c28d264e06c217efc805a4cc9c0f1a04d6419bf7c",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 54,
+            "height": 28,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "airfryer",
+            "bytes": 1460,
+            "sha256": "67fde574f6105aaafe301ca0fd713b3b034a64075d65e08c1715d7888b9d314d",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 46,
+            "height": 46,
+            "alpha": true,
+            "transparent": true
+          }
+        ]
+      },
+      "feature": {
+        "found": true,
+        "parsed": true,
+        "keys": [
+          "Мука",
+          "Молоко",
+          "Сливочное масло",
+          "Сахар",
+          "Яйцо",
+          "Сухие дрожжи",
+          "Соль",
+          "Ванилин",
+          "Корица",
+          "basket",
+          "tip",
+          "pork",
+          "garlic",
+          "oil",
+          "paprika",
+          "pepper",
+          "airfryer"
+        ],
+        "embeddedImages": [
+          {
+            "key": "Мука",
+            "bytes": 942,
+            "sha256": "be1325557a3b3f80d29a709155953f8bd6ca34f1d7220528d9e9d82b810ba58e",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 42,
+            "height": 27,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "Молоко",
+            "bytes": 952,
+            "sha256": "6f236ec1096408b9020d8d8d49a6acb6ad77acd79afa49bc5011e52daf51ae80",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 40,
+            "height": 31,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "Сливочное масло",
+            "bytes": 1066,
+            "sha256": "0feada1b187121dda807ba716a30f140aeb81375a53a7eb87a601ac2ca47101d",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 42,
+            "height": 30,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "Сахар",
+            "bytes": 914,
+            "sha256": "77ea510b454f76c8d967486db57166b1aee91f2d0f6a8bde080993eb86a44091",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 44,
+            "height": 29,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "Яйцо",
+            "bytes": 770,
+            "sha256": "7e6348854ce9f52ced8129319d849cd436dcc8470f24016603cd69a99de81048",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 36,
+            "height": 29,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "Сухие дрожжи",
+            "bytes": 1048,
+            "sha256": "e555280ccdadc74ea82f669589bde900ca41d8559b4e01a794f8e02605959a72",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 43,
+            "height": 28,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "Соль",
+            "bytes": 876,
+            "sha256": "2c3af7647d37aa4e4f4f70adc0b3802f18412ad18d5259263b9f00bba0f26e0a",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 42,
+            "height": 28,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "Ванилин",
+            "bytes": 914,
+            "sha256": "77ea510b454f76c8d967486db57166b1aee91f2d0f6a8bde080993eb86a44091",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 44,
+            "height": 29,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "Корица",
+            "bytes": 1048,
+            "sha256": "e555280ccdadc74ea82f669589bde900ca41d8559b4e01a794f8e02605959a72",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 43,
+            "height": 28,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "basket",
+            "bytes": 1640,
+            "sha256": "94497732beaa3ff674191a359b72290df84ad73c4e38c461d5c20f32101ab1af",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 47,
+            "height": 38,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "tip",
+            "bytes": 1340,
+            "sha256": "5c5c133cd2edc17acadb0feeb75f09ee07941f262d7a18cc7440f7f53125907e",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 38,
+            "height": 46,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "pork",
+            "bytes": 1120,
+            "sha256": "4bf7a42e53dd05629184455e14709ded21964d83e9eada5b55be5013609945bb",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 55,
+            "height": 29,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "garlic",
+            "bytes": 910,
+            "sha256": "a431c984f775821634849f88c4c67461da1ca6ff6b10024a4ffa86613ebbaa1a",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 51,
+            "height": 25,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "oil",
+            "bytes": 738,
+            "sha256": "97bc189855b7d294eac848d0d9409b01bfe9601aab21e533a1a4913d6d9f6591",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 35,
+            "height": 25,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "paprika",
+            "bytes": 1094,
+            "sha256": "276433aaee2bb8b328e76b6f4a57b7a0d749760ddc1093714d19608de2c4a660",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 50,
+            "height": 29,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "pepper",
+            "bytes": 1202,
+            "sha256": "7a0ffdeb9a2b6f50c6d2d54c28d264e06c217efc805a4cc9c0f1a04d6419bf7c",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 54,
+            "height": 28,
+            "alpha": true,
+            "transparent": true
+          },
+          {
+            "key": "airfryer",
+            "bytes": 1460,
+            "sha256": "67fde574f6105aaafe301ca0fd713b3b034a64075d65e08c1715d7888b9d314d",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 46,
+            "height": 46,
+            "alpha": true,
+            "transparent": true
+          }
+        ]
+      }
+    },
+    "productStatuses": {
+      "verified": 20,
+      "shared": 0,
+      "missing": 6,
+      "fallback": 0,
+      "ambiguous": 18,
+      "invalid": 9,
+      "unused": 9
+    },
+    "missingSteps": [
+      {
+        "recipeId": 3,
+        "id": "3-rest",
+        "title": "Дайте блюду отдохнуть",
+        "path": null,
+        "expected": "recipes/images/003/3-rest.webp",
+        "metadata": null,
+        "problems": [
+          "Нет ссылки/файла"
+        ],
+        "candidates": [
+          {
+            "path": "recipes/images/003/chicken-serving.webp",
+            "origin": "main",
+            "archive": null
+          }
+        ]
+      }
+    ],
+    "contactSheets": 2,
+    "legacyContactSheets": 1
+  },
+  "icons": [
+    {
+      "origin": "main",
+      "path": "recipes/product-icons/crab_sticks.webp",
+      "archive": null,
+      "bytes": 388288,
+      "sha256": "f45ba2c4b6d79f989c219b5d304bf12750acd428780b76ea5a7588a7646e396d",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 1254,
+      "height": 1254,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "crab_sticks"
+      ],
+      "uses": [
+        {
+          "recipeId": 11,
+          "name": "Крабовые палочки или красная рыба"
+        }
+      ],
+      "status": "verified",
+      "productNames": [
+        "Крабовые палочки"
+      ]
+    },
+    {
+      "origin": "main",
+      "path": "recipes/product-icons/kefir.webp",
+      "archive": null,
+      "bytes": 252046,
+      "sha256": "9c2c9c80dadaf1bca247520446ff2626b278ba478c83f4f95282a575d4bb91f5",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 1254,
+      "height": 1254,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "kefir"
+      ],
+      "uses": [
+        {
+          "recipeId": 12,
+          "name": "Кефир"
+        }
+      ],
+      "status": "verified",
+      "productNames": [
+        "Кефир"
+      ]
+    },
+    {
+      "origin": "main",
+      "path": "recipes/product-icons/mayonnaise.webp",
+      "archive": null,
+      "bytes": 304684,
+      "sha256": "d96f3b74a8c44ca9b3c06872b3fddc9c050e5676d50c45445cb8f6716ca1c44a",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 1254,
+      "height": 1254,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "mayonnaise"
+      ],
+      "uses": [
+        {
+          "recipeId": 11,
+          "name": "Майонез"
+        }
+      ],
+      "status": "verified",
+      "productNames": [
+        "Майонез"
+      ]
+    },
+    {
+      "origin": "main",
+      "path": "recipes/product-icons/nori.webp",
+      "archive": null,
+      "bytes": 434832,
+      "sha256": "987375ce7cf44352d92191d54c2e1d8485b8fdba2590150a8b699d11784b3295",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 1254,
+      "height": 1254,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "nori"
+      ],
+      "uses": [
+        {
+          "recipeId": 11,
+          "name": "Нори"
+        }
+      ],
+      "status": "verified",
+      "productNames": [
+        "Нори"
+      ]
+    },
+    {
+      "origin": "main",
+      "path": "recipes/product-icons/roe.webp",
+      "archive": null,
+      "bytes": 330772,
+      "sha256": "439bf9ba2c913ec98a67f5f3e0185e7349e5e23cbb68cf8e2eac165e85bf0ee7",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 1254,
+      "height": 1254,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "roe_cream_sauce"
+      ],
+      "uses": [
+        {
+          "recipeId": 11,
+          "name": "Икра в сливочном соусе"
+        }
+      ],
+      "status": "verified",
+      "productNames": [
+        "Икра в сливочном соусе"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/beef.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 74074,
+      "sha256": "82f6ec59862ecc7505fb528f9caa2717ae3fc3700da3d746f2e89bfb6ace260e",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "beef"
+      ],
+      "uses": [],
+      "status": "unused",
+      "productNames": [
+        "Говядина"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/butter.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 50626,
+      "sha256": "67de67403afa08684e55120b0241c830995c1f86be818321349ee2b770b889a3",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "butter"
+      ],
+      "uses": [
+        {
+          "recipeId": 1,
+          "name": "Сливочное масло"
+        },
+        {
+          "recipeId": 3,
+          "name": "Сливочное масло"
+        },
+        {
+          "recipeId": 4,
+          "name": "Сливочное масло"
+        },
+        {
+          "recipeId": 6,
+          "name": "Сливочное масло"
+        },
+        {
+          "recipeId": 6,
+          "name": "Сливочное масло"
+        },
+        {
+          "recipeId": 8,
+          "name": "Масло"
+        },
+        {
+          "recipeId": 9,
+          "name": "Сливочное масло"
+        },
+        {
+          "recipeId": 12,
+          "name": "Сливочное масло"
+        }
+      ],
+      "status": "verified",
+      "productNames": [
+        "Сливочное масло"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/carrot.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 78722,
+      "sha256": "401229e7070ef4a88cf35d677e643656b38dc24844bd425bec09381aed0acbc8",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "carrot"
+      ],
+      "uses": [],
+      "status": "unused",
+      "productNames": [
+        "Морковь"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/cheese.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 68248,
+      "sha256": "903135c13d2854a46dfe1aaedb8b7c38d7c6c116def85f48349335739552ca87",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "hard_cheese",
+        "cheese_unspecified",
+        "parmesan"
+      ],
+      "uses": [
+        {
+          "recipeId": 3,
+          "name": "Твёрдый сыр"
+        },
+        {
+          "recipeId": 4,
+          "name": "Сливочный творожный сыр"
+        },
+        {
+          "recipeId": 5,
+          "name": "Сыр"
+        },
+        {
+          "recipeId": 9,
+          "name": "Пармезан, мелко натёртый"
+        },
+        {
+          "recipeId": 11,
+          "name": "Твёрдый сыр"
+        }
+      ],
+      "status": "ambiguous",
+      "productNames": [
+        "Твёрдый сыр",
+        "Сыр (вид не уточнён)",
+        "Пармезан"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/chicken.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 65886,
+      "sha256": "824a44ac368267068ad0becb4cca20bd20dabda027565be73edc42b420c24e85",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "chicken_fillet"
+      ],
+      "uses": [
+        {
+          "recipeId": 3,
+          "name": "Куриное филе"
+        },
+        {
+          "recipeId": 4,
+          "name": "Куриное филе"
+        }
+      ],
+      "status": "verified",
+      "productNames": [
+        "Куриное филе"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/cottage_cheese.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 63424,
+      "sha256": "54f20f53c774379d6ec173b46d43d7c5e6ab886ebc471a8e435bbae74e14f316",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "cream_curd_cheese"
+      ],
+      "uses": [],
+      "status": "ambiguous",
+      "productNames": [
+        "Сливочный творожный сыр"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/cream.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 57380,
+      "sha256": "c4efdc1f96c6d877399311f9499429a82c1aaed5d6e245f03a6b0e24834fccdf",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "cream_20"
+      ],
+      "uses": [
+        {
+          "recipeId": 9,
+          "name": "Сливки 20%"
+        }
+      ],
+      "status": "verified",
+      "productNames": [
+        "Сливки 20%"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/dry_pasta.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 76308,
+      "sha256": "cd7a4171fb7a398aa3bf02a43aead78364917603f6f7366c3be1b117e6c9cfb6",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 444,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "pasta_choice"
+      ],
+      "uses": [
+        {
+          "recipeId": 9,
+          "name": "Паста (фетучини, тальятелле или спагетти)"
+        }
+      ],
+      "status": "invalid",
+      "productNames": [
+        "Паста (выбор формы)"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/eggs.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 86808,
+      "sha256": "59e2137342eb18caf73b25c3ac65da82827be8f1c4680a0d6a2d1e20f2119983",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "egg"
+      ],
+      "uses": [
+        {
+          "recipeId": 5,
+          "name": "Яйцо"
+        },
+        {
+          "recipeId": 6,
+          "name": "Яйцо"
+        },
+        {
+          "recipeId": 12,
+          "name": "Куриное яйцо"
+        }
+      ],
+      "status": "verified",
+      "productNames": [
+        "Яйцо"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/fish.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 77228,
+      "sha256": "e05fce96514157dedba0f98fe3b6cd2e1be66c99dd9418394e1ce5b1457d950c",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 392,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "red_fish",
+        "fish_unspecified"
+      ],
+      "uses": [],
+      "status": "invalid",
+      "productNames": [
+        "Красная рыба (вид не уточнён)",
+        "Рыба (вид не уточнён)"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/flour.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 76224,
+      "sha256": "5c439cad53f593b1ee3bff8fbff4b7038347746a1f1aa40e81bfdf8806cc5622",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "flour_molino_grassi",
+        "wheat_flour",
+        "flour_unspecified",
+        "wholegrain_flour"
+      ],
+      "uses": [
+        {
+          "recipeId": 1,
+          "name": "Мука Molino Grassi"
+        },
+        {
+          "recipeId": 2,
+          "name": "Мука пшеничная"
+        },
+        {
+          "recipeId": 5,
+          "name": "Мука"
+        },
+        {
+          "recipeId": 6,
+          "name": "Мука"
+        },
+        {
+          "recipeId": 8,
+          "name": "Цельнозерновая мука"
+        },
+        {
+          "recipeId": 12,
+          "name": "Пшеничная мука"
+        }
+      ],
+      "status": "ambiguous",
+      "productNames": [
+        "Мука Molino Grassi",
+        "Пшеничная мука",
+        "Мука (вид не уточнён)",
+        "Цельнозерновая мука"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/garlic.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 65772,
+      "sha256": "06b3f454ab6ce395df0db1a7de735797ed4550b30874ab898bfdc5e60051b1d8",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "garlic"
+      ],
+      "uses": [
+        {
+          "recipeId": 3,
+          "name": "Чеснок"
+        },
+        {
+          "recipeId": 4,
+          "name": "Чеснок"
+        },
+        {
+          "recipeId": 7,
+          "name": "Чеснок"
+        },
+        {
+          "recipeId": 9,
+          "name": "Чеснок"
+        }
+      ],
+      "status": "verified",
+      "productNames": [
+        "Чеснок"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/greens.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 105606,
+      "sha256": "1a1656d95e7c22a5a6d06050bd47c0d654aa71483dc8b1e38b53286c9bef94bd",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "greens_unspecified"
+      ],
+      "uses": [],
+      "status": "unused",
+      "productNames": [
+        "Зелень (вид не уточнён)"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/honey.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 77752,
+      "sha256": "dfc1ede1df74ef3e525b07066c8d5f25c10e2af24f62aae44545a928959228df",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 444,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "honey"
+      ],
+      "uses": [
+        {
+          "recipeId": 7,
+          "name": "Мёд (по желанию)"
+        },
+        {
+          "recipeId": 8,
+          "name": "Мёд"
+        }
+      ],
+      "status": "invalid",
+      "productNames": [
+        "Мёд"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/lemon.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 64596,
+      "sha256": "70dbff00579fbc5fe9e162b111dc61a792b6f240f9999be2ea1dee0a5b32721f",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "lemon"
+      ],
+      "uses": [],
+      "status": "unused",
+      "productNames": [
+        "Лимон"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/milk.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 51626,
+      "sha256": "9d4dcbc76abd6089fe712f23b32548e0f412274ee5a70c6193499f12d6149bf5",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "milk"
+      ],
+      "uses": [
+        {
+          "recipeId": 1,
+          "name": "Молоко комнатной температуры"
+        },
+        {
+          "recipeId": 5,
+          "name": "Молоко"
+        },
+        {
+          "recipeId": 6,
+          "name": "Молоко"
+        }
+      ],
+      "status": "verified",
+      "productNames": [
+        "Молоко"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/mushrooms.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 67512,
+      "sha256": "c0ce3780946f7896b8a2debef974173189eadab0783a66fe6076c3d1d78f22ed",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "mushrooms_unspecified"
+      ],
+      "uses": [],
+      "status": "unused",
+      "productNames": [
+        "Грибы (вид не уточнён)"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/mustard.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 66482,
+      "sha256": "2007c9558e2948511d7b053ef991a66d6511d17fe4a70046e51c957771af4dcb",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 444,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "mustard",
+        "mustard_sauce"
+      ],
+      "uses": [
+        {
+          "recipeId": 3,
+          "name": "Горчица"
+        },
+        {
+          "recipeId": 4,
+          "name": "Горчица"
+        },
+        {
+          "recipeId": 7,
+          "name": "Горчица"
+        }
+      ],
+      "status": "invalid",
+      "productNames": [
+        "Горчица",
+        "Соус горчичный готовый"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/onion.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 72766,
+      "sha256": "d729a7fb3ca63facab57f541b77abba329903b74de643912ce866ab4b0834caf",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "onion"
+      ],
+      "uses": [],
+      "status": "unused",
+      "productNames": [
+        "Лук"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/pork.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 69918,
+      "sha256": "7f42bbf7426a4bebccc2209a22e8567b2b478067aee32d69c5e399488c3b1477",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "pork_neck_preferred",
+        "pork_ribs"
+      ],
+      "uses": [
+        {
+          "recipeId": 7,
+          "name": "Свинина (лучше шея)"
+        },
+        {
+          "recipeId": 10,
+          "name": "Свиные рёбра"
+        }
+      ],
+      "status": "ambiguous",
+      "productNames": [
+        "Свинина (лучше шея)",
+        "Свиные рёбра"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/potato.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 72898,
+      "sha256": "a680d280e1b7d69cb396ee8e470a66e3e0bd19652bdc4b80abfc5b760209cddc",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "potato"
+      ],
+      "uses": [],
+      "status": "unused",
+      "productNames": [
+        "Картофель"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/prunes.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 64800,
+      "sha256": "255cf45d4be303d93006c376c98950e9c2f55490bc1cd90dc7929fe474e5d9ee",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "prunes"
+      ],
+      "uses": [
+        {
+          "recipeId": 3,
+          "name": "Чернослив без косточек"
+        },
+        {
+          "recipeId": 4,
+          "name": "Чернослив без косточек"
+        }
+      ],
+      "status": "verified",
+      "productNames": [
+        "Чернослив без косточек"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/rice.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 61280,
+      "sha256": "5533480a8846961de8ea960b20dc3dce21e258d5384a496c7fe5963003bb2100",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 392,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "basmati_rice",
+        "rice_unspecified"
+      ],
+      "uses": [
+        {
+          "recipeId": 10,
+          "name": "Рис басмати (сухой)"
+        },
+        {
+          "recipeId": 11,
+          "name": "Рис сухой"
+        }
+      ],
+      "status": "invalid",
+      "productNames": [
+        "Рис басмати (сухой)",
+        "Рис сухой"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/salt.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 52492,
+      "sha256": "40677624d0814986950956eda14bed8ab2bceb1be28c65527ce23a428ce731bd",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "salt"
+      ],
+      "uses": [
+        {
+          "recipeId": 1,
+          "name": "Соль"
+        },
+        {
+          "recipeId": 2,
+          "name": "Соль"
+        },
+        {
+          "recipeId": 3,
+          "name": "Соль, чёрный перец"
+        },
+        {
+          "recipeId": 4,
+          "name": "Соль, перец"
+        },
+        {
+          "recipeId": 5,
+          "name": "Соль"
+        },
+        {
+          "recipeId": 6,
+          "name": "Соль"
+        },
+        {
+          "recipeId": 7,
+          "name": "Соль"
+        },
+        {
+          "recipeId": 8,
+          "name": "Соль"
+        },
+        {
+          "recipeId": 9,
+          "name": "Соль"
+        },
+        {
+          "recipeId": 10,
+          "name": "Соль"
+        },
+        {
+          "recipeId": 10,
+          "name": "Соль"
+        },
+        {
+          "recipeId": 11,
+          "name": "Соль"
+        },
+        {
+          "recipeId": 12,
+          "name": "Соль"
+        }
+      ],
+      "status": "verified",
+      "productNames": [
+        "Соль"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/shrimp.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 71640,
+      "sha256": "700c27fe37ae248c44875b8aa61cd99ed15e5969e86740c0d53d1c54fd47ef59",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 392,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "shrimp_peeled"
+      ],
+      "uses": [
+        {
+          "recipeId": 9,
+          "name": "Креветки очищенные"
+        }
+      ],
+      "status": "invalid",
+      "productNames": [
+        "Креветки очищенные"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/sour_cream.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 67766,
+      "sha256": "7a44df2382d37435e647ee342a66234a48eb7c09e3632f092c3a34ebf5dbf98b",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "sour_cream_20",
+        "sour_cream_unspecified"
+      ],
+      "uses": [
+        {
+          "recipeId": 3,
+          "name": "Сметана 20%"
+        },
+        {
+          "recipeId": 4,
+          "name": "Сметана"
+        }
+      ],
+      "status": "ambiguous",
+      "productNames": [
+        "Сметана 20%",
+        "Сметана (жирность не уточнена)"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/soy_sauce.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 64200,
+      "sha256": "06166cc0fea63f832b3d21b9d19fc6438b173a62701aa83285157218b4cc5eb5",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "soy_sauce"
+      ],
+      "uses": [
+        {
+          "recipeId": 7,
+          "name": "Соевый соус"
+        }
+      ],
+      "status": "verified",
+      "productNames": [
+        "Соевый соус"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/spices.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 88848,
+      "sha256": "83c31d3c5ad686eb9e5776415be7ebcbf01ffbc2f413ef8f2e3f114d68b19c48",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "paprika_unspecified",
+        "black_pepper",
+        "black_pepper_ground",
+        "vanillin",
+        "cinnamon"
+      ],
+      "uses": [
+        {
+          "recipeId": 3,
+          "name": "Паприка"
+        },
+        {
+          "recipeId": 4,
+          "name": "Паприка"
+        },
+        {
+          "recipeId": 5,
+          "name": "Разрыхлитель"
+        },
+        {
+          "recipeId": 6,
+          "name": "Ванилин"
+        },
+        {
+          "recipeId": 6,
+          "name": "Корица"
+        },
+        {
+          "recipeId": 7,
+          "name": "Паприка"
+        },
+        {
+          "recipeId": 7,
+          "name": "Чёрный перец"
+        },
+        {
+          "recipeId": 9,
+          "name": "Чёрный молотый перец"
+        },
+        {
+          "recipeId": 10,
+          "name": "Чёрный молотый перец"
+        }
+      ],
+      "status": "ambiguous",
+      "productNames": [
+        "Паприка (вид не уточнён)",
+        "Чёрный перец",
+        "Чёрный молотый перец",
+        "Ванилин",
+        "Корица"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/sugar.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 69120,
+      "sha256": "369ed7d993d9e842ff74df200412cfa1da7763c2eef748052b53dee378fe2268",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "sugar"
+      ],
+      "uses": [
+        {
+          "recipeId": 1,
+          "name": "Сахар"
+        },
+        {
+          "recipeId": 2,
+          "name": "Сахар"
+        },
+        {
+          "recipeId": 5,
+          "name": "Сахар"
+        },
+        {
+          "recipeId": 6,
+          "name": "Сахар"
+        },
+        {
+          "recipeId": 6,
+          "name": "Сахар"
+        },
+        {
+          "recipeId": 12,
+          "name": "Сахар"
+        }
+      ],
+      "status": "verified",
+      "productNames": [
+        "Сахар"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/teriyaki.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 73470,
+      "sha256": "e3ec4cd93a69bbd0feb7e04dd0648136a08986d042f67d6605db72a50df15b8f",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "teriyaki"
+      ],
+      "uses": [
+        {
+          "recipeId": 10,
+          "name": "Соус терияки"
+        }
+      ],
+      "status": "verified",
+      "productNames": [
+        "Соус терияки"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/tomato.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 74716,
+      "sha256": "14a57bb59672980bd01b6191962abd00379aa9d8c95dfb7c5d3dcaa2fcd6ee9e",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "tomato"
+      ],
+      "uses": [],
+      "status": "unused",
+      "productNames": [
+        "Помидор"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/tomato_paste.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 67688,
+      "sha256": "c6e1f151f98adc8c38da14209ff1501555691698406ff096b4eca8f54526dc1e",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "tomato_paste"
+      ],
+      "uses": [],
+      "status": "unused",
+      "productNames": [
+        "Томатная паста"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/vegetable_oil.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 59488,
+      "sha256": "87ccf495361099982d928f0d4b711073264a03e05abdb5503f965917bbabb7ed",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "vegetable_oil"
+      ],
+      "uses": [
+        {
+          "recipeId": 2,
+          "name": "Растительное масло"
+        },
+        {
+          "recipeId": 7,
+          "name": "Растительное масло"
+        },
+        {
+          "recipeId": 12,
+          "name": "Растительное масло"
+        }
+      ],
+      "status": "ambiguous",
+      "productNames": [
+        "Растительное масло"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/walnuts.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 74828,
+      "sha256": "bc8264a9a3fba5fcc96b2878377891f33f2ee988a623a0594069d7451419f548",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "walnuts"
+      ],
+      "uses": [
+        {
+          "recipeId": 3,
+          "name": "Грецкие орехи (по желанию)"
+        },
+        {
+          "recipeId": 4,
+          "name": "Грецкие орехи"
+        }
+      ],
+      "status": "verified",
+      "productNames": [
+        "Грецкие орехи"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/water.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 68298,
+      "sha256": "dc3e677fab7f05029b5169313151fce41fcc58822cec13d1d7f96d4f68839027",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "water",
+        "pasta_water"
+      ],
+      "uses": [
+        {
+          "recipeId": 1,
+          "name": "Вода комнатной температуры"
+        },
+        {
+          "recipeId": 2,
+          "name": "Вода"
+        },
+        {
+          "recipeId": 8,
+          "name": "Вода"
+        },
+        {
+          "recipeId": 9,
+          "name": "Вода от варки пасты"
+        },
+        {
+          "recipeId": 10,
+          "name": "Вода"
+        },
+        {
+          "recipeId": 11,
+          "name": "Вода"
+        }
+      ],
+      "status": "ambiguous",
+      "productNames": [
+        "Вода",
+        "Вода от варки пасты"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/ingredients/yeast.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 58678,
+      "sha256": "2adcf1356aa9ea672a75035e7953a373318cb2ebc9e30b8e8fc7c2b083614240",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 418,
+      "height": 418,
+      "alpha": true,
+      "transparent": true,
+      "products": [
+        "dry_yeast",
+        "instant_dry_yeast"
+      ],
+      "uses": [
+        {
+          "recipeId": 1,
+          "name": "Сухие дрожжи"
+        },
+        {
+          "recipeId": 2,
+          "name": "Сухие дрожжи"
+        },
+        {
+          "recipeId": 6,
+          "name": "Сухие дрожжи"
+        },
+        {
+          "recipeId": 8,
+          "name": "Сухие быстродействующие дрожжи"
+        },
+        {
+          "recipeId": 12,
+          "name": "Сухие дрожжи"
+        }
+      ],
+      "status": "ambiguous",
+      "productNames": [
+        "Сухие дрожжи",
+        "Сухие быстродействующие дрожжи"
+      ]
+    },
+    {
+      "origin": "feature",
+      "path": "art/kitchen/vegetable_basket.webp",
+      "archive": "chef-android/chef-art-v1.zip",
+      "bytes": 434916,
+      "sha256": "27d019e0d0a814624980b937082d35d57cce7e0196b40c59d42c5607e5077e92",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 1200,
+      "height": 900,
+      "alpha": true,
+      "transparent": true,
+      "products": [],
+      "uses": [
+        {
+          "recipeId": 10,
+          "name": "Соус горчичный готовый"
+        }
+      ],
+      "status": "fallback",
+      "productNames": []
+    }
+  ],
+  "products": [
+    {
+      "productId": "water",
+      "name": "Вода",
+      "path": "art/ingredients/water.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "verified",
+      "recipeIds": [
+        1,
+        2,
+        8,
+        10,
+        11
+      ],
+      "sha256": "dc3e677fab7f05029b5169313151fce41fcc58822cec13d1d7f96d4f68839027"
+    },
+    {
+      "productId": "milk",
+      "name": "Молоко",
+      "path": "art/ingredients/milk.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "verified",
+      "recipeIds": [
+        1,
+        5,
+        6
+      ],
+      "sha256": "9d4dcbc76abd6089fe712f23b32548e0f412274ee5a70c6193499f12d6149bf5"
+    },
+    {
+      "productId": "butter",
+      "name": "Сливочное масло",
+      "path": "art/ingredients/butter.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "verified",
+      "recipeIds": [
+        1,
+        3,
+        4,
+        6,
+        9,
+        12
+      ],
+      "sha256": "67de67403afa08684e55120b0241c830995c1f86be818321349ee2b770b889a3"
+    },
+    {
+      "productId": "salt",
+      "name": "Соль",
+      "path": "art/ingredients/salt.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "verified",
+      "recipeIds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "sha256": "40677624d0814986950956eda14bed8ab2bceb1be28c65527ce23a428ce731bd"
+    },
+    {
+      "productId": "sugar",
+      "name": "Сахар",
+      "path": "art/ingredients/sugar.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "verified",
+      "recipeIds": [
+        1,
+        2,
+        5,
+        6,
+        12
+      ],
+      "sha256": "369ed7d993d9e842ff74df200412cfa1da7763c2eef748052b53dee378fe2268"
+    },
+    {
+      "productId": "flour_molino_grassi",
+      "name": "Мука Molino Grassi",
+      "path": "art/ingredients/flour.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "ambiguous",
+      "recipeIds": [
+        1
+      ],
+      "sha256": "5c439cad53f593b1ee3bff8fbff4b7038347746a1f1aa40e81bfdf8806cc5622"
+    },
+    {
+      "productId": "dry_yeast",
+      "name": "Сухие дрожжи",
+      "path": "art/ingredients/yeast.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "ambiguous",
+      "recipeIds": [
+        1,
+        2,
+        6,
+        12
+      ],
+      "sha256": "2adcf1356aa9ea672a75035e7953a373318cb2ebc9e30b8e8fc7c2b083614240"
+    },
+    {
+      "productId": "instant_dry_yeast",
+      "name": "Сухие быстродействующие дрожжи",
+      "path": "art/ingredients/yeast.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "ambiguous",
+      "recipeIds": [
+        8
+      ],
+      "sha256": "2adcf1356aa9ea672a75035e7953a373318cb2ebc9e30b8e8fc7c2b083614240"
+    },
+    {
+      "productId": "wheat_flour",
+      "name": "Пшеничная мука",
+      "path": "art/ingredients/flour.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "verified",
+      "recipeIds": [
+        2,
+        12
+      ],
+      "sha256": "5c439cad53f593b1ee3bff8fbff4b7038347746a1f1aa40e81bfdf8806cc5622"
+    },
+    {
+      "productId": "flour_unspecified",
+      "name": "Мука (вид не уточнён)",
+      "path": "art/ingredients/flour.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "ambiguous",
+      "recipeIds": [
+        5,
+        6
+      ],
+      "sha256": "5c439cad53f593b1ee3bff8fbff4b7038347746a1f1aa40e81bfdf8806cc5622"
+    },
+    {
+      "productId": "wholegrain_flour",
+      "name": "Цельнозерновая мука",
+      "path": "art/ingredients/flour.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "ambiguous",
+      "recipeIds": [
+        8
+      ],
+      "sha256": "5c439cad53f593b1ee3bff8fbff4b7038347746a1f1aa40e81bfdf8806cc5622"
+    },
+    {
+      "productId": "vegetable_oil",
+      "name": "Растительное масло",
+      "path": "art/ingredients/vegetable_oil.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "ambiguous",
+      "recipeIds": [
+        2,
+        7,
+        12
+      ],
+      "sha256": "87ccf495361099982d928f0d4b711073264a03e05abdb5503f965917bbabb7ed"
+    },
+    {
+      "productId": "chicken_fillet",
+      "name": "Куриное филе",
+      "path": "art/ingredients/chicken.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "verified",
+      "recipeIds": [
+        3,
+        4
+      ],
+      "sha256": "824a44ac368267068ad0becb4cca20bd20dabda027565be73edc42b420c24e85"
+    },
+    {
+      "productId": "prunes",
+      "name": "Чернослив без косточек",
+      "path": "art/ingredients/prunes.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "verified",
+      "recipeIds": [
+        3,
+        4
+      ],
+      "sha256": "255cf45d4be303d93006c376c98950e9c2f55490bc1cd90dc7929fe474e5d9ee"
+    },
+    {
+      "productId": "hard_cheese",
+      "name": "Твёрдый сыр",
+      "path": "art/ingredients/cheese.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "ambiguous",
+      "recipeIds": [
+        3,
+        11
+      ],
+      "sha256": "903135c13d2854a46dfe1aaedb8b7c38d7c6c116def85f48349335739552ca87"
+    },
+    {
+      "productId": "sour_cream_20",
+      "name": "Сметана 20%",
+      "path": "art/ingredients/sour_cream.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "verified",
+      "recipeIds": [
+        3
+      ],
+      "sha256": "7a44df2382d37435e647ee342a66234a48eb7c09e3632f092c3a34ebf5dbf98b"
+    },
+    {
+      "productId": "sour_cream_unspecified",
+      "name": "Сметана (жирность не уточнена)",
+      "path": "art/ingredients/sour_cream.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "ambiguous",
+      "recipeIds": [
+        4
+      ],
+      "sha256": "7a44df2382d37435e647ee342a66234a48eb7c09e3632f092c3a34ebf5dbf98b"
+    },
+    {
+      "productId": "garlic",
+      "name": "Чеснок",
+      "path": "art/ingredients/garlic.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "verified",
+      "recipeIds": [
+        3,
+        4,
+        7,
+        9
+      ],
+      "sha256": "06b3f454ab6ce395df0db1a7de735797ed4550b30874ab898bfdc5e60051b1d8"
+    },
+    {
+      "productId": "mustard",
+      "name": "Горчица",
+      "path": "art/ingredients/mustard.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "invalid",
+      "recipeIds": [
+        3,
+        4,
+        7
+      ],
+      "sha256": "2007c9558e2948511d7b053ef991a66d6511d17fe4a70046e51c957771af4dcb"
+    },
+    {
+      "productId": "paprika_unspecified",
+      "name": "Паприка (вид не уточнён)",
+      "path": "art/ingredients/spices.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "ambiguous",
+      "recipeIds": [
+        3,
+        4,
+        7
+      ],
+      "sha256": "83c31d3c5ad686eb9e5776415be7ebcbf01ffbc2f413ef8f2e3f114d68b19c48"
+    },
+    {
+      "productId": "black_pepper",
+      "name": "Чёрный перец",
+      "path": "art/ingredients/spices.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "ambiguous",
+      "recipeIds": [
+        3,
+        4,
+        7
+      ],
+      "sha256": "83c31d3c5ad686eb9e5776415be7ebcbf01ffbc2f413ef8f2e3f114d68b19c48"
+    },
+    {
+      "productId": "black_pepper_ground",
+      "name": "Чёрный молотый перец",
+      "path": "art/ingredients/spices.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "ambiguous",
+      "recipeIds": [
+        9,
+        10
+      ],
+      "sha256": "83c31d3c5ad686eb9e5776415be7ebcbf01ffbc2f413ef8f2e3f114d68b19c48"
+    },
+    {
+      "productId": "salt_black_pepper_combo",
+      "name": "Соль и чёрный перец (составная позиция)",
+      "path": null,
+      "source": null,
+      "status": "ambiguous",
+      "recipeIds": [
+        3
+      ],
+      "sha256": null
+    },
+    {
+      "productId": "salt_pepper_combo",
+      "name": "Соль и перец (составная позиция)",
+      "path": null,
+      "source": null,
+      "status": "ambiguous",
+      "recipeIds": [
+        4
+      ],
+      "sha256": null
+    },
+    {
+      "productId": "walnuts",
+      "name": "Грецкие орехи",
+      "path": "art/ingredients/walnuts.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "verified",
+      "recipeIds": [
+        3,
+        4
+      ],
+      "sha256": "bc8264a9a3fba5fcc96b2878377891f33f2ee988a623a0594069d7451419f548"
+    },
+    {
+      "productId": "cream_curd_cheese",
+      "name": "Сливочный творожный сыр",
+      "path": "art/ingredients/cottage_cheese.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "missing",
+      "recipeIds": [
+        4
+      ],
+      "sha256": "54f20f53c774379d6ec173b46d43d7c5e6ab886ebc471a8e435bbae74e14f316"
+    },
+    {
+      "productId": "egg",
+      "name": "Яйцо",
+      "path": "art/ingredients/eggs.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "verified",
+      "recipeIds": [
+        5,
+        6,
+        12
+      ],
+      "sha256": "59e2137342eb18caf73b25c3ac65da82827be8f1c4680a0d6a2d1e20f2119983"
+    },
+    {
+      "productId": "baking_powder",
+      "name": "Разрыхлитель",
+      "path": null,
+      "source": null,
+      "status": "missing",
+      "recipeIds": [
+        5
+      ],
+      "sha256": null
+    },
+    {
+      "productId": "cheese_unspecified",
+      "name": "Сыр (вид не уточнён)",
+      "path": "art/ingredients/cheese.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "ambiguous",
+      "recipeIds": [
+        5
+      ],
+      "sha256": "903135c13d2854a46dfe1aaedb8b7c38d7c6c116def85f48349335739552ca87"
+    },
+    {
+      "productId": "vanillin",
+      "name": "Ванилин",
+      "path": "art/ingredients/spices.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "missing",
+      "recipeIds": [
+        6
+      ],
+      "sha256": "83c31d3c5ad686eb9e5776415be7ebcbf01ffbc2f413ef8f2e3f114d68b19c48"
+    },
+    {
+      "productId": "cinnamon",
+      "name": "Корица",
+      "path": "art/ingredients/spices.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "missing",
+      "recipeIds": [
+        6
+      ],
+      "sha256": "83c31d3c5ad686eb9e5776415be7ebcbf01ffbc2f413ef8f2e3f114d68b19c48"
+    },
+    {
+      "productId": "pork_neck_preferred",
+      "name": "Свинина (лучше шея)",
+      "path": "art/ingredients/pork.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "ambiguous",
+      "recipeIds": [
+        7
+      ],
+      "sha256": "7f42bbf7426a4bebccc2209a22e8567b2b478067aee32d69c5e399488c3b1477"
+    },
+    {
+      "productId": "soy_sauce",
+      "name": "Соевый соус",
+      "path": "art/ingredients/soy_sauce.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "verified",
+      "recipeIds": [
+        7
+      ],
+      "sha256": "06166cc0fea63f832b3d21b9d19fc6438b173a62701aa83285157218b4cc5eb5"
+    },
+    {
+      "productId": "honey",
+      "name": "Мёд",
+      "path": "art/ingredients/honey.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "invalid",
+      "recipeIds": [
+        7,
+        8
+      ],
+      "sha256": "dfc1ede1df74ef3e525b07066c8d5f25c10e2af24f62aae44545a928959228df"
+    },
+    {
+      "productId": "oil_unspecified",
+      "name": "Масло (вид не уточнён)",
+      "path": null,
+      "source": null,
+      "status": "ambiguous",
+      "recipeIds": [
+        8
+      ],
+      "sha256": null
+    },
+    {
+      "productId": "pasta_choice",
+      "name": "Паста (выбор формы)",
+      "path": "art/ingredients/dry_pasta.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "invalid",
+      "recipeIds": [
+        9
+      ],
+      "sha256": "cd7a4171fb7a398aa3bf02a43aead78364917603f6f7366c3be1b117e6c9cfb6"
+    },
+    {
+      "productId": "shrimp_peeled",
+      "name": "Креветки очищенные",
+      "path": "art/ingredients/shrimp.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "invalid",
+      "recipeIds": [
+        9
+      ],
+      "sha256": "700c27fe37ae248c44875b8aa61cd99ed15e5969e86740c0d53d1c54fd47ef59"
+    },
+    {
+      "productId": "cream_20",
+      "name": "Сливки 20%",
+      "path": "art/ingredients/cream.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "verified",
+      "recipeIds": [
+        9
+      ],
+      "sha256": "c4efdc1f96c6d877399311f9499429a82c1aaed5d6e245f03a6b0e24834fccdf"
+    },
+    {
+      "productId": "parmesan",
+      "name": "Пармезан",
+      "path": "art/ingredients/cheese.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "missing",
+      "recipeIds": [
+        9
+      ],
+      "sha256": "903135c13d2854a46dfe1aaedb8b7c38d7c6c116def85f48349335739552ca87"
+    },
+    {
+      "productId": "pasta_water",
+      "name": "Вода от варки пасты",
+      "path": "art/ingredients/water.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "ambiguous",
+      "recipeIds": [
+        9
+      ],
+      "sha256": "dc3e677fab7f05029b5169313151fce41fcc58822cec13d1d7f96d4f68839027"
+    },
+    {
+      "productId": "pork_ribs",
+      "name": "Свиные рёбра",
+      "path": "art/ingredients/pork.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "missing",
+      "recipeIds": [
+        10
+      ],
+      "sha256": "7f42bbf7426a4bebccc2209a22e8567b2b478067aee32d69c5e399488c3b1477"
+    },
+    {
+      "productId": "mustard_sauce",
+      "name": "Соус горчичный готовый",
+      "path": "art/ingredients/mustard.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "invalid",
+      "recipeIds": [
+        10
+      ],
+      "sha256": "2007c9558e2948511d7b053ef991a66d6511d17fe4a70046e51c957771af4dcb"
+    },
+    {
+      "productId": "teriyaki",
+      "name": "Соус терияки",
+      "path": "art/ingredients/teriyaki.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "verified",
+      "recipeIds": [
+        10
+      ],
+      "sha256": "e3ec4cd93a69bbd0feb7e04dd0648136a08986d042f67d6605db72a50df15b8f"
+    },
+    {
+      "productId": "basmati_rice",
+      "name": "Рис басмати (сухой)",
+      "path": "art/ingredients/rice.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "invalid",
+      "recipeIds": [
+        10
+      ],
+      "sha256": "5533480a8846961de8ea960b20dc3dce21e258d5384a496c7fe5963003bb2100"
+    },
+    {
+      "productId": "rice_unspecified",
+      "name": "Рис сухой",
+      "path": "art/ingredients/rice.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "invalid",
+      "recipeIds": [
+        11
+      ],
+      "sha256": "5533480a8846961de8ea960b20dc3dce21e258d5384a496c7fe5963003bb2100"
+    },
+    {
+      "productId": "mayonnaise",
+      "name": "Майонез",
+      "path": "recipes/product-icons/mayonnaise.webp",
+      "source": "main",
+      "status": "verified",
+      "recipeIds": [
+        11
+      ],
+      "sha256": "d96f3b74a8c44ca9b3c06872b3fddc9c050e5676d50c45445cb8f6716ca1c44a"
+    },
+    {
+      "productId": "roe_cream_sauce",
+      "name": "Икра в сливочном соусе",
+      "path": "recipes/product-icons/roe.webp",
+      "source": "main",
+      "status": "verified",
+      "recipeIds": [
+        11
+      ],
+      "sha256": "439bf9ba2c913ec98a67f5f3e0185e7349e5e23cbb68cf8e2eac165e85bf0ee7"
+    },
+    {
+      "productId": "crab_or_red_fish",
+      "name": "Крабовые палочки или красная рыба (выбор)",
+      "path": null,
+      "source": null,
+      "status": "ambiguous",
+      "recipeIds": [
+        11
+      ],
+      "sha256": null
+    },
+    {
+      "productId": "crab_sticks",
+      "name": "Крабовые палочки",
+      "path": "recipes/product-icons/crab_sticks.webp",
+      "source": "main",
+      "status": "verified",
+      "recipeIds": [
+        11
+      ],
+      "sha256": "f45ba2c4b6d79f989c219b5d304bf12750acd428780b76ea5a7588a7646e396d"
+    },
+    {
+      "productId": "red_fish",
+      "name": "Красная рыба (вид не уточнён)",
+      "path": "art/ingredients/fish.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "invalid",
+      "recipeIds": [
+        11
+      ],
+      "sha256": "e05fce96514157dedba0f98fe3b6cd2e1be66c99dd9418394e1ce5b1457d950c"
+    },
+    {
+      "productId": "nori",
+      "name": "Нори",
+      "path": "recipes/product-icons/nori.webp",
+      "source": "main",
+      "status": "verified",
+      "recipeIds": [
+        11
+      ],
+      "sha256": "987375ce7cf44352d92191d54c2e1d8485b8fdba2590150a8b699d11784b3295"
+    },
+    {
+      "productId": "kefir",
+      "name": "Кефир",
+      "path": "recipes/product-icons/kefir.webp",
+      "source": "main",
+      "status": "verified",
+      "recipeIds": [
+        12
+      ],
+      "sha256": "9c2c9c80dadaf1bca247520446ff2626b278ba478c83f4f95282a575d4bb91f5"
+    },
+    {
+      "productId": "onion",
+      "name": "Лук",
+      "path": "art/ingredients/onion.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "unused",
+      "recipeIds": [],
+      "sha256": "d729a7fb3ca63facab57f541b77abba329903b74de643912ce866ab4b0834caf"
+    },
+    {
+      "productId": "potato",
+      "name": "Картофель",
+      "path": "art/ingredients/potato.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "unused",
+      "recipeIds": [],
+      "sha256": "a680d280e1b7d69cb396ee8e470a66e3e0bd19652bdc4b80abfc5b760209cddc"
+    },
+    {
+      "productId": "tomato",
+      "name": "Помидор",
+      "path": "art/ingredients/tomato.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "unused",
+      "recipeIds": [],
+      "sha256": "14a57bb59672980bd01b6191962abd00379aa9d8c95dfb7c5d3dcaa2fcd6ee9e"
+    },
+    {
+      "productId": "carrot",
+      "name": "Морковь",
+      "path": "art/ingredients/carrot.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "unused",
+      "recipeIds": [],
+      "sha256": "401229e7070ef4a88cf35d677e643656b38dc24844bd425bec09381aed0acbc8"
+    },
+    {
+      "productId": "greens_unspecified",
+      "name": "Зелень (вид не уточнён)",
+      "path": "art/ingredients/greens.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "unused",
+      "recipeIds": [],
+      "sha256": "1a1656d95e7c22a5a6d06050bd47c0d654aa71483dc8b1e38b53286c9bef94bd"
+    },
+    {
+      "productId": "mushrooms_unspecified",
+      "name": "Грибы (вид не уточнён)",
+      "path": "art/ingredients/mushrooms.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "unused",
+      "recipeIds": [],
+      "sha256": "c0ce3780946f7896b8a2debef974173189eadab0783a66fe6076c3d1d78f22ed"
+    },
+    {
+      "productId": "beef",
+      "name": "Говядина",
+      "path": "art/ingredients/beef.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "unused",
+      "recipeIds": [],
+      "sha256": "82f6ec59862ecc7505fb528f9caa2717ae3fc3700da3d746f2e89bfb6ace260e"
+    },
+    {
+      "productId": "fish_unspecified",
+      "name": "Рыба (вид не уточнён)",
+      "path": "art/ingredients/fish.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "invalid",
+      "recipeIds": [],
+      "sha256": "e05fce96514157dedba0f98fe3b6cd2e1be66c99dd9418394e1ce5b1457d950c"
+    },
+    {
+      "productId": "lemon",
+      "name": "Лимон",
+      "path": "art/ingredients/lemon.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "unused",
+      "recipeIds": [],
+      "sha256": "70dbff00579fbc5fe9e162b111dc61a792b6f240f9999be2ea1dee0a5b32721f"
+    },
+    {
+      "productId": "tomato_paste",
+      "name": "Томатная паста",
+      "path": "art/ingredients/tomato_paste.webp",
+      "source": "chef-android/chef-art-v1.zip",
+      "status": "unused",
+      "recipeIds": [],
+      "sha256": "c6e1f151f98adc8c38da14209ff1501555691698406ff096b4eca8f54526dc1e"
+    }
+  ],
+  "actualMappings": {
+    "recipes/product-icons/crab_sticks.webp": [
+      {
+        "recipeId": 11,
+        "name": "Крабовые палочки или красная рыба"
+      }
+    ],
+    "recipes/product-icons/kefir.webp": [
+      {
+        "recipeId": 12,
+        "name": "Кефир"
+      }
+    ],
+    "recipes/product-icons/mayonnaise.webp": [
+      {
+        "recipeId": 11,
+        "name": "Майонез"
+      }
+    ],
+    "recipes/product-icons/nori.webp": [
+      {
+        "recipeId": 11,
+        "name": "Нори"
+      }
+    ],
+    "recipes/product-icons/roe.webp": [
+      {
+        "recipeId": 11,
+        "name": "Икра в сливочном соусе"
+      }
+    ],
+    "art/ingredients/butter.webp": [
+      {
+        "recipeId": 1,
+        "name": "Сливочное масло"
+      },
+      {
+        "recipeId": 3,
+        "name": "Сливочное масло"
+      },
+      {
+        "recipeId": 4,
+        "name": "Сливочное масло"
+      },
+      {
+        "recipeId": 6,
+        "name": "Сливочное масло"
+      },
+      {
+        "recipeId": 6,
+        "name": "Сливочное масло"
+      },
+      {
+        "recipeId": 8,
+        "name": "Масло"
+      },
+      {
+        "recipeId": 9,
+        "name": "Сливочное масло"
+      },
+      {
+        "recipeId": 12,
+        "name": "Сливочное масло"
+      }
+    ],
+    "art/ingredients/cheese.webp": [
+      {
+        "recipeId": 3,
+        "name": "Твёрдый сыр"
+      },
+      {
+        "recipeId": 4,
+        "name": "Сливочный творожный сыр"
+      },
+      {
+        "recipeId": 5,
+        "name": "Сыр"
+      },
+      {
+        "recipeId": 9,
+        "name": "Пармезан, мелко натёртый"
+      },
+      {
+        "recipeId": 11,
+        "name": "Твёрдый сыр"
+      }
+    ],
+    "art/ingredients/chicken.webp": [
+      {
+        "recipeId": 3,
+        "name": "Куриное филе"
+      },
+      {
+        "recipeId": 4,
+        "name": "Куриное филе"
+      }
+    ],
+    "art/ingredients/cream.webp": [
+      {
+        "recipeId": 9,
+        "name": "Сливки 20%"
+      }
+    ],
+    "art/ingredients/dry_pasta.webp": [
+      {
+        "recipeId": 9,
+        "name": "Паста (фетучини, тальятелле или спагетти)"
+      }
+    ],
+    "art/ingredients/eggs.webp": [
+      {
+        "recipeId": 5,
+        "name": "Яйцо"
+      },
+      {
+        "recipeId": 6,
+        "name": "Яйцо"
+      },
+      {
+        "recipeId": 12,
+        "name": "Куриное яйцо"
+      }
+    ],
+    "art/ingredients/flour.webp": [
+      {
+        "recipeId": 1,
+        "name": "Мука Molino Grassi"
+      },
+      {
+        "recipeId": 2,
+        "name": "Мука пшеничная"
+      },
+      {
+        "recipeId": 5,
+        "name": "Мука"
+      },
+      {
+        "recipeId": 6,
+        "name": "Мука"
+      },
+      {
+        "recipeId": 8,
+        "name": "Цельнозерновая мука"
+      },
+      {
+        "recipeId": 12,
+        "name": "Пшеничная мука"
+      }
+    ],
+    "art/ingredients/garlic.webp": [
+      {
+        "recipeId": 3,
+        "name": "Чеснок"
+      },
+      {
+        "recipeId": 4,
+        "name": "Чеснок"
+      },
+      {
+        "recipeId": 7,
+        "name": "Чеснок"
+      },
+      {
+        "recipeId": 9,
+        "name": "Чеснок"
+      }
+    ],
+    "art/ingredients/honey.webp": [
+      {
+        "recipeId": 7,
+        "name": "Мёд (по желанию)"
+      },
+      {
+        "recipeId": 8,
+        "name": "Мёд"
+      }
+    ],
+    "art/ingredients/milk.webp": [
+      {
+        "recipeId": 1,
+        "name": "Молоко комнатной температуры"
+      },
+      {
+        "recipeId": 5,
+        "name": "Молоко"
+      },
+      {
+        "recipeId": 6,
+        "name": "Молоко"
+      }
+    ],
+    "art/ingredients/mustard.webp": [
+      {
+        "recipeId": 3,
+        "name": "Горчица"
+      },
+      {
+        "recipeId": 4,
+        "name": "Горчица"
+      },
+      {
+        "recipeId": 7,
+        "name": "Горчица"
+      }
+    ],
+    "art/ingredients/pork.webp": [
+      {
+        "recipeId": 7,
+        "name": "Свинина (лучше шея)"
+      },
+      {
+        "recipeId": 10,
+        "name": "Свиные рёбра"
+      }
+    ],
+    "art/ingredients/prunes.webp": [
+      {
+        "recipeId": 3,
+        "name": "Чернослив без косточек"
+      },
+      {
+        "recipeId": 4,
+        "name": "Чернослив без косточек"
+      }
+    ],
+    "art/ingredients/rice.webp": [
+      {
+        "recipeId": 10,
+        "name": "Рис басмати (сухой)"
+      },
+      {
+        "recipeId": 11,
+        "name": "Рис сухой"
+      }
+    ],
+    "art/ingredients/salt.webp": [
+      {
+        "recipeId": 1,
+        "name": "Соль"
+      },
+      {
+        "recipeId": 2,
+        "name": "Соль"
+      },
+      {
+        "recipeId": 3,
+        "name": "Соль, чёрный перец"
+      },
+      {
+        "recipeId": 4,
+        "name": "Соль, перец"
+      },
+      {
+        "recipeId": 5,
+        "name": "Соль"
+      },
+      {
+        "recipeId": 6,
+        "name": "Соль"
+      },
+      {
+        "recipeId": 7,
+        "name": "Соль"
+      },
+      {
+        "recipeId": 8,
+        "name": "Соль"
+      },
+      {
+        "recipeId": 9,
+        "name": "Соль"
+      },
+      {
+        "recipeId": 10,
+        "name": "Соль"
+      },
+      {
+        "recipeId": 10,
+        "name": "Соль"
+      },
+      {
+        "recipeId": 11,
+        "name": "Соль"
+      },
+      {
+        "recipeId": 12,
+        "name": "Соль"
+      }
+    ],
+    "art/ingredients/shrimp.webp": [
+      {
+        "recipeId": 9,
+        "name": "Креветки очищенные"
+      }
+    ],
+    "art/ingredients/sour_cream.webp": [
+      {
+        "recipeId": 3,
+        "name": "Сметана 20%"
+      },
+      {
+        "recipeId": 4,
+        "name": "Сметана"
+      }
+    ],
+    "art/ingredients/soy_sauce.webp": [
+      {
+        "recipeId": 7,
+        "name": "Соевый соус"
+      }
+    ],
+    "art/ingredients/spices.webp": [
+      {
+        "recipeId": 3,
+        "name": "Паприка"
+      },
+      {
+        "recipeId": 4,
+        "name": "Паприка"
+      },
+      {
+        "recipeId": 5,
+        "name": "Разрыхлитель"
+      },
+      {
+        "recipeId": 6,
+        "name": "Ванилин"
+      },
+      {
+        "recipeId": 6,
+        "name": "Корица"
+      },
+      {
+        "recipeId": 7,
+        "name": "Паприка"
+      },
+      {
+        "recipeId": 7,
+        "name": "Чёрный перец"
+      },
+      {
+        "recipeId": 9,
+        "name": "Чёрный молотый перец"
+      },
+      {
+        "recipeId": 10,
+        "name": "Чёрный молотый перец"
+      }
+    ],
+    "art/ingredients/sugar.webp": [
+      {
+        "recipeId": 1,
+        "name": "Сахар"
+      },
+      {
+        "recipeId": 2,
+        "name": "Сахар"
+      },
+      {
+        "recipeId": 5,
+        "name": "Сахар"
+      },
+      {
+        "recipeId": 6,
+        "name": "Сахар"
+      },
+      {
+        "recipeId": 6,
+        "name": "Сахар"
+      },
+      {
+        "recipeId": 12,
+        "name": "Сахар"
+      }
+    ],
+    "art/ingredients/teriyaki.webp": [
+      {
+        "recipeId": 10,
+        "name": "Соус терияки"
+      }
+    ],
+    "art/ingredients/vegetable_oil.webp": [
+      {
+        "recipeId": 2,
+        "name": "Растительное масло"
+      },
+      {
+        "recipeId": 7,
+        "name": "Растительное масло"
+      },
+      {
+        "recipeId": 12,
+        "name": "Растительное масло"
+      }
+    ],
+    "art/ingredients/walnuts.webp": [
+      {
+        "recipeId": 3,
+        "name": "Грецкие орехи (по желанию)"
+      },
+      {
+        "recipeId": 4,
+        "name": "Грецкие орехи"
+      }
+    ],
+    "art/ingredients/water.webp": [
+      {
+        "recipeId": 1,
+        "name": "Вода комнатной температуры"
+      },
+      {
+        "recipeId": 2,
+        "name": "Вода"
+      },
+      {
+        "recipeId": 8,
+        "name": "Вода"
+      },
+      {
+        "recipeId": 9,
+        "name": "Вода от варки пасты"
+      },
+      {
+        "recipeId": 10,
+        "name": "Вода"
+      },
+      {
+        "recipeId": 11,
+        "name": "Вода"
+      }
+    ],
+    "art/ingredients/yeast.webp": [
+      {
+        "recipeId": 1,
+        "name": "Сухие дрожжи"
+      },
+      {
+        "recipeId": 2,
+        "name": "Сухие дрожжи"
+      },
+      {
+        "recipeId": 6,
+        "name": "Сухие дрожжи"
+      },
+      {
+        "recipeId": 8,
+        "name": "Сухие быстродействующие дрожжи"
+      },
+      {
+        "recipeId": 12,
+        "name": "Сухие дрожжи"
+      }
+    ],
+    "art/kitchen/vegetable_basket.webp": [
+      {
+        "recipeId": 10,
+        "name": "Соус горчичный готовый"
+      }
+    ]
+  },
+  "legacyIngredientIcons": [
+    {
+      "keys": [
+        "Мука"
+      ],
+      "source": "main/index.html#ICONS",
+      "status": "invalid",
+      "bytes": 942,
+      "sha256": "be1325557a3b3f80d29a709155953f8bd6ca34f1d7220528d9e9d82b810ba58e",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 42,
+      "height": 27,
+      "alpha": true,
+      "transparent": true
+    },
+    {
+      "keys": [
+        "Молоко"
+      ],
+      "source": "main/index.html#ICONS",
+      "status": "invalid",
+      "bytes": 952,
+      "sha256": "6f236ec1096408b9020d8d8d49a6acb6ad77acd79afa49bc5011e52daf51ae80",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 40,
+      "height": 31,
+      "alpha": true,
+      "transparent": true
+    },
+    {
+      "keys": [
+        "Сливочное масло"
+      ],
+      "source": "main/index.html#ICONS",
+      "status": "invalid",
+      "bytes": 1066,
+      "sha256": "0feada1b187121dda807ba716a30f140aeb81375a53a7eb87a601ac2ca47101d",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 42,
+      "height": 30,
+      "alpha": true,
+      "transparent": true
+    },
+    {
+      "keys": [
+        "Сахар",
+        "Ванилин"
+      ],
+      "source": "main/index.html#ICONS",
+      "status": "invalid",
+      "bytes": 914,
+      "sha256": "77ea510b454f76c8d967486db57166b1aee91f2d0f6a8bde080993eb86a44091",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 44,
+      "height": 29,
+      "alpha": true,
+      "transparent": true
+    },
+    {
+      "keys": [
+        "Яйцо"
+      ],
+      "source": "main/index.html#ICONS",
+      "status": "invalid",
+      "bytes": 770,
+      "sha256": "7e6348854ce9f52ced8129319d849cd436dcc8470f24016603cd69a99de81048",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 36,
+      "height": 29,
+      "alpha": true,
+      "transparent": true
+    },
+    {
+      "keys": [
+        "Сухие дрожжи",
+        "Корица"
+      ],
+      "source": "main/index.html#ICONS",
+      "status": "invalid",
+      "bytes": 1048,
+      "sha256": "e555280ccdadc74ea82f669589bde900ca41d8559b4e01a794f8e02605959a72",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 43,
+      "height": 28,
+      "alpha": true,
+      "transparent": true
+    },
+    {
+      "keys": [
+        "Соль"
+      ],
+      "source": "main/index.html#ICONS",
+      "status": "invalid",
+      "bytes": 876,
+      "sha256": "2c3af7647d37aa4e4f4f70adc0b3802f18412ad18d5259263b9f00bba0f26e0a",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 42,
+      "height": 28,
+      "alpha": true,
+      "transparent": true
+    },
+    {
+      "keys": [
+        "pork"
+      ],
+      "source": "main/index.html#ICONS",
+      "status": "invalid",
+      "bytes": 1120,
+      "sha256": "4bf7a42e53dd05629184455e14709ded21964d83e9eada5b55be5013609945bb",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 55,
+      "height": 29,
+      "alpha": true,
+      "transparent": true
+    },
+    {
+      "keys": [
+        "garlic"
+      ],
+      "source": "main/index.html#ICONS",
+      "status": "invalid",
+      "bytes": 910,
+      "sha256": "a431c984f775821634849f88c4c67461da1ca6ff6b10024a4ffa86613ebbaa1a",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 51,
+      "height": 25,
+      "alpha": true,
+      "transparent": true
+    },
+    {
+      "keys": [
+        "oil"
+      ],
+      "source": "main/index.html#ICONS",
+      "status": "invalid",
+      "bytes": 738,
+      "sha256": "97bc189855b7d294eac848d0d9409b01bfe9601aab21e533a1a4913d6d9f6591",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 35,
+      "height": 25,
+      "alpha": true,
+      "transparent": true
+    },
+    {
+      "keys": [
+        "paprika"
+      ],
+      "source": "main/index.html#ICONS",
+      "status": "invalid",
+      "bytes": 1094,
+      "sha256": "276433aaee2bb8b328e76b6f4a57b7a0d749760ddc1093714d19608de2c4a660",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 50,
+      "height": 29,
+      "alpha": true,
+      "transparent": true
+    },
+    {
+      "keys": [
+        "pepper"
+      ],
+      "source": "main/index.html#ICONS",
+      "status": "invalid",
+      "bytes": 1202,
+      "sha256": "7a0ffdeb9a2b6f50c6d2d54c28d264e06c217efc805a4cc9c0f1a04d6419bf7c",
+      "decodable": true,
+      "format": "WEBP",
+      "width": 54,
+      "height": 28,
+      "alpha": true,
+      "transparent": true
+    }
+  ]
+}

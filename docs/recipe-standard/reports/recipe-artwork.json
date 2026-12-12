@@ -1,0 +1,2204 @@
+{
+  "mainRef": "5ba51a6a2fefc7072ac063ef32a089cb81bc48db",
+  "featureRef": "97830410c072d4f15c68bbd0da917d8273aa6275",
+  "run": 49021834363,
+  "artifactId": 16636589186,
+  "artifactSha256": "1030cc88e35cf29fc730516b40837e6780d5c9fa277be613dfc661a9b5cbc8e9",
+  "recipes": [
+    {
+      "id": 1,
+      "coverSource": "legacy",
+      "cover": {
+        "bytes": 38672,
+        "sha256": "46d240d7da9177769e359fd9e779d1e380c7ee2a1273d05677537d3c3a44461a",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 505,
+        "height": 233,
+        "alpha": false,
+        "transparent": false
+      },
+      "coverProblems": [],
+      "still": {
+        "origin": "main",
+        "path": "recipes/ingredients/001.webp",
+        "archive": null,
+        "bytes": 37354,
+        "sha256": "1dc042bfb01bb2b0d099362f9f5f79fbbbacb8c4be12697953580fabaa1bd63f",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 349,
+        "height": 314,
+        "alpha": true,
+        "transparent": true
+      },
+      "stillProblems": [],
+      "steps": [
+        {
+          "id": "1-1-1",
+          "title": "Загрузите продукты",
+          "path": "recipes/images/001/1-1-1.webp",
+          "expected": "recipes/images/001/1-1-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/001/1-1-1.webp",
+            "archive": null,
+            "bytes": 505434,
+            "sha256": "aca9ef51f8a2fe1a2aeb203d7021c102a2c1dd7dc390defd6425d2f59ca43300",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "1-1-2",
+          "title": "Добавьте дрожжи",
+          "path": "recipes/images/001/1-1-2.webp",
+          "expected": "recipes/images/001/1-1-2.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/001/1-1-2.webp",
+            "archive": null,
+            "bytes": 489668,
+            "sha256": "a8df655d347a926590bebe0197c05c8d683a92b0ba1efdd8984b361e0a298f49",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "1-1-3",
+          "title": "Выберите программу",
+          "path": "recipes/images/001/1-1-3.webp",
+          "expected": "recipes/images/001/1-1-3.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/001/1-1-3.webp",
+            "archive": null,
+            "bytes": 467930,
+            "sha256": "4ce633d86b529f2e5c06e197c38a65d9cc0e5a4a5ad4ae3113583e2b89c09cf7",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "1-1-4",
+          "title": "Проверьте колобок",
+          "path": "recipes/images/001/1-1-4.webp",
+          "expected": "recipes/images/001/1-1-4.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/001/1-1-4.webp",
+            "archive": null,
+            "bytes": 452790,
+            "sha256": "c45f23127658f46d87079dd79ca1a4cef5510e909fae5dd1922bad29ce15f102",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "1-1-5",
+          "title": "Дождитесь готовности",
+          "path": "recipes/images/001/1-1-5.webp",
+          "expected": "recipes/images/001/1-1-5.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/001/1-1-5.webp",
+            "archive": null,
+            "bytes": 517866,
+            "sha256": "269f9805cb546b3d10adb1ca384798d86a45518895958c67724a9c55da7a0c61",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "coverSource": "legacy",
+      "cover": {
+        "bytes": 99978,
+        "sha256": "d37335006c806a58f478b34f066be6ff1c729172b96972b9ee8baf421250e711",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 1010,
+        "height": 466,
+        "alpha": false,
+        "transparent": false
+      },
+      "coverProblems": [],
+      "still": {
+        "origin": "main",
+        "path": "recipes/ingredients/002.webp",
+        "archive": null,
+        "bytes": 32860,
+        "sha256": "d552395b2bf273f7b1d573fb11f8287888297ea71a84d6f17eebc1f8a30bcaba",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 343,
+        "height": 289,
+        "alpha": true,
+        "transparent": true
+      },
+      "stillProblems": [],
+      "steps": [
+        {
+          "id": "2-1-1",
+          "title": "Замесите тесто в хлебопечке",
+          "path": "recipes/images/002/2-1-1.webp",
+          "expected": "recipes/images/002/2-1-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/002/2-1-1.webp",
+            "archive": null,
+            "bytes": 566018,
+            "sha256": "6eee1cc96a29c870e902b3966af160e93137539ad2d5eed78b6f5008d46921b4",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "2-1-2",
+          "title": "Сформируйте булочки",
+          "path": "recipes/images/002/2-1-2.webp",
+          "expected": "recipes/images/002/2-1-2.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/002/2-1-2.webp",
+            "archive": null,
+            "bytes": 510564,
+            "sha256": "345874909b84459cb515baf4ea79fe8d68b4a3b5ba28438c2df52c8df1fe599c",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "2-1-3",
+          "title": "Дайте тесту подняться",
+          "path": "recipes/images/002/2-1-3.webp",
+          "expected": "recipes/images/002/2-1-3.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/002/2-1-3.webp",
+            "archive": null,
+            "bytes": 450708,
+            "sha256": "528d4044344b137499f1024ccde08363cd52d26571a215140a5547377515b0b4",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "2-1-4",
+          "title": "Приготовьте на пару",
+          "path": "recipes/images/002/2-1-4.webp",
+          "expected": "recipes/images/002/2-1-4.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/002/2-1-4.webp",
+            "archive": null,
+            "bytes": 432240,
+            "sha256": "2b76fac71e652113db645a04c25eb00a67e0e33a4930943d1d919d10c504a035",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "2-2-1",
+          "title": "Начните замес",
+          "path": "recipes/images/002/2-2-1.webp",
+          "expected": "recipes/images/002/2-2-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/002/2-2-1.webp",
+            "archive": null,
+            "bytes": 481318,
+            "sha256": "de28f02eca0f975c600ed93bf03be00629a9e372ddaa85c63f1fcaacab71dcd5",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "2-2-2",
+          "title": "Добавьте масло",
+          "path": "recipes/images/002/2-2-2.webp",
+          "expected": "recipes/images/002/2-2-2.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/002/2-2-2.webp",
+            "archive": null,
+            "bytes": 475538,
+            "sha256": "50a634307e5bc3231a4f21026526b6dc6afb443e17dbc05d2e6637350f35d4aa",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "2-2-3",
+          "title": "Оставьте тесто в тепле",
+          "path": "recipes/images/002/2-2-3.webp",
+          "expected": "recipes/images/002/2-2-3.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/002/2-2-3.webp",
+            "archive": null,
+            "bytes": 457008,
+            "sha256": "cf1895fad92537d3b8dea84567bc5d9af1fa215195269d28b1aaf097c1dc04f5",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "2-2-4",
+          "title": "Сформируйте булочки",
+          "path": "recipes/images/002/2-2-4.webp",
+          "expected": "recipes/images/002/2-2-4.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/002/2-2-4.webp",
+            "archive": null,
+            "bytes": 491178,
+            "sha256": "70d34045944c40e787fe553ce476876cddf5e31a5080ab8597f45d25dc56be5f",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "2-2-5",
+          "title": "Вторая расстойка",
+          "path": "recipes/images/002/2-2-5.webp",
+          "expected": "recipes/images/002/2-2-5.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/002/2-2-5.webp",
+            "archive": null,
+            "bytes": 453300,
+            "sha256": "92d7b3955a121f606baa0b2de24f4a2b2d7dd4d4e11a09898c685c7cb3e69c85",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "2-2-6",
+          "title": "Приготовьте на пару",
+          "path": "recipes/images/002/2-2-6.webp",
+          "expected": "recipes/images/002/2-2-6.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/002/2-2-6.webp",
+            "archive": null,
+            "bytes": 447286,
+            "sha256": "4782ad66bca22bf637ccc20b9b7a2e70bee1cb9f24b8b0774754c6edbc41694b",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "coverSource": "legacy",
+      "cover": {
+        "bytes": 49380,
+        "sha256": "ffc31130750458e5cb909384c223bd0970f8b607ea89810835c68aef9ed691ff",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 505,
+        "height": 233,
+        "alpha": false,
+        "transparent": false
+      },
+      "coverProblems": [],
+      "still": {
+        "origin": "main",
+        "path": "recipes/ingredients/003.webp",
+        "archive": null,
+        "bytes": 37842,
+        "sha256": "5dba475e777eb6912ccea0d4c59576d0e7ca0ed70b87f3f08a62c276341da8b3",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 350,
+        "height": 292,
+        "alpha": true,
+        "transparent": true
+      },
+      "stillProblems": [],
+      "steps": [
+        {
+          "id": "3-1-1",
+          "title": "Подготовьте чернослив",
+          "path": "recipes/images/003/3-1-1.webp",
+          "expected": "recipes/images/003/3-1-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/003/3-1-1.webp",
+            "archive": null,
+            "bytes": 531528,
+            "sha256": "309fffa877df5702775545858805bc5a531643fa9842b653fbd4e05f73759713",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "3-1-2",
+          "title": "Подготовьте филе",
+          "path": "recipes/images/003/3-1-2.webp",
+          "expected": "recipes/images/003/3-1-2.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/003/3-1-2.webp",
+            "archive": null,
+            "bytes": 471254,
+            "sha256": "e6d79d6d7033b04a3fe4d0548e28859474fc29007651a1431e2cdb707fd71ff7",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "3-1-3",
+          "title": "Приготовьте начинку",
+          "path": "recipes/images/003/3-1-3.webp",
+          "expected": "recipes/images/003/3-1-3.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/003/3-1-3.webp",
+            "archive": null,
+            "bytes": 581476,
+            "sha256": "5b9725bcc99f4cf7c01fb508a590768a9e8b574b37cfcb70dad863798371df0f",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "3-1-4",
+          "title": "Смешайте соус",
+          "path": "recipes/images/003/3-1-4.webp",
+          "expected": "recipes/images/003/3-1-4.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/003/3-1-4.webp",
+            "archive": null,
+            "bytes": 540896,
+            "sha256": "084cac7d7188bd32ecf00f5ed932ab53eed7a824e1566df5778d4d3291df7d10",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "3-1-5",
+          "title": "Наполните кармашки",
+          "path": "recipes/images/003/3-1-5.webp",
+          "expected": "recipes/images/003/3-1-5.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/003/3-1-5.webp",
+            "archive": null,
+            "bytes": 525372,
+            "sha256": "89ab2905a2424b030979378c704e4726cb9a793609f59fe8d06fae2b969757d2",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "3-1-6",
+          "title": "Подготовьте форму",
+          "path": "recipes/images/003/3-1-6.webp",
+          "expected": "recipes/images/003/3-1-6.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/003/3-1-6.webp",
+            "archive": null,
+            "bytes": 536154,
+            "sha256": "dad193fb6cdd6c01309519cc2fe706790195f16281495bee04fb320ac2fc0d8d",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "3-air-1",
+          "title": "Запекайте в аэрогриле",
+          "path": "recipes/images/003/3-air-1.webp",
+          "expected": "recipes/images/003/3-air-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/003/3-air-1.webp",
+            "archive": null,
+            "bytes": 507258,
+            "sha256": "b99f9ffa53c44bfa79d2090fa00694df68ad4c2a1c3adf8ac1f616cb3a794bca",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "3-oven",
+          "title": "Запекайте в духовке",
+          "path": "recipes/images/003/3-oven.webp",
+          "expected": "recipes/images/003/3-oven.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/003/3-oven.webp",
+            "archive": null,
+            "bytes": 585156,
+            "sha256": "04e59d9056eaf03efc814e9a5526b742fff8ceee41736d4a12a76fe3d04a9395",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "3-rest",
+          "title": "Дайте блюду отдохнуть",
+          "path": null,
+          "expected": "recipes/images/003/3-rest.webp",
+          "metadata": null,
+          "problems": [
+            "Нет ссылки/файла"
+          ],
+          "candidates": [
+            {
+              "path": "recipes/images/003/chicken-serving.webp",
+              "origin": "main",
+              "archive": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "coverSource": "legacy",
+      "cover": {
+        "bytes": 49532,
+        "sha256": "7176122aa83e34ec0ce649242325d080e5369580f98d652f692f302cc0b8e860",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 505,
+        "height": 233,
+        "alpha": false,
+        "transparent": false
+      },
+      "coverProblems": [],
+      "still": {
+        "origin": "main",
+        "path": "recipes/ingredients/004.webp",
+        "archive": null,
+        "bytes": 37654,
+        "sha256": "b6e31c6a39620d2b63e7f5f77e8102910056ecb9206beb51153ed761728f04c3",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 350,
+        "height": 287,
+        "alpha": true,
+        "transparent": true
+      },
+      "stillProblems": [],
+      "steps": [
+        {
+          "id": "4-1-1",
+          "title": "Подготовьте филе",
+          "path": "recipes/images/004/4-1-1.webp",
+          "expected": "recipes/images/004/4-1-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/004/4-1-1.webp",
+            "archive": null,
+            "bytes": 2216858,
+            "sha256": "8d432c7e82fbfa0686b0ecb7b88997357eb96db12c18484c1ce809b5bb7e38f4",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "4-1-2",
+          "title": "Приправьте мясо",
+          "path": "recipes/images/004/4-1-2.webp",
+          "expected": "recipes/images/004/4-1-2.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/004/4-1-2.webp",
+            "archive": null,
+            "bytes": 2317892,
+            "sha256": "e15c38720bdc1599c633b769fbe189adcca85324a19d9d9878b99ac0923b6a76",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "4-1-3",
+          "title": "Подготовьте чернослив",
+          "path": "recipes/images/004/4-1-3.webp",
+          "expected": "recipes/images/004/4-1-3.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/004/4-1-3.webp",
+            "archive": null,
+            "bytes": 2245186,
+            "sha256": "6210450af974578e5e85bb12d63f60c5dd48f619e4103aa56a5f03995f6016a7",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "4-1-4",
+          "title": "Смешайте сырную начинку",
+          "path": "recipes/images/004/4-1-4.webp",
+          "expected": "recipes/images/004/4-1-4.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/004/4-1-4.webp",
+            "archive": null,
+            "bytes": 2122178,
+            "sha256": "944860aeb1b55e4ffd954d6d41a88d12d9c0348380bdde56834bfe5ae98efdb1",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "4-1-5",
+          "title": "Распределите начинку",
+          "path": "recipes/images/004/4-1-5.webp",
+          "expected": "recipes/images/004/4-1-5.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/004/4-1-5.webp",
+            "archive": null,
+            "bytes": 2286328,
+            "sha256": "c0c3e56f77425178d6073715b9c70afb5080261d813f4c3642a1a8ce3ddf9a7f",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "4-1-6",
+          "title": "Сверните рулетики",
+          "path": "recipes/images/004/4-1-6.webp",
+          "expected": "recipes/images/004/4-1-6.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/004/4-1-6.webp",
+            "archive": null,
+            "bytes": 2207860,
+            "sha256": "208df2ab77a5081c55b1c683b7afda3d232282f0bf1e8365bbfc8bdc342ca8c8",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "4-1-7",
+          "title": "Смажьте соусом",
+          "path": "recipes/images/004/4-1-7.webp",
+          "expected": "recipes/images/004/4-1-7.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/004/4-1-7.webp",
+            "archive": null,
+            "bytes": 2136694,
+            "sha256": "88a4dca921a5e2358c399367f59cef2bb727177a1e53b52fb3e03d12e9e4415e",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "4-air-1",
+          "title": "Приготовьте в аэрогриле",
+          "path": "recipes/images/004/4-air-1.webp",
+          "expected": "recipes/images/004/4-air-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/004/4-air-1.webp",
+            "archive": null,
+            "bytes": 2185642,
+            "sha256": "493ca04f37c0547ea38cd9c85c78bf2754261a3d6bc00327bca654f67237fe4a",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "4-air-2",
+          "title": "Подрумяньте рулетики",
+          "path": "recipes/images/004/4-air-2.webp",
+          "expected": "recipes/images/004/4-air-2.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/004/4-air-2.webp",
+            "archive": null,
+            "bytes": 2322640,
+            "sha256": "b1d268040e5974aea2a30eaf25f60eb13f1f580d04078c2920661ffdc0fc9d04",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "4-oven",
+          "title": "Запекайте в духовке",
+          "path": "recipes/images/004/4-oven.webp",
+          "expected": "recipes/images/004/4-oven.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/004/4-oven.webp",
+            "archive": null,
+            "bytes": 2372294,
+            "sha256": "557d90b3b38ed31169a981502ac8a7c15408dd5d7d5dec5efdec5f8d3ee52453",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "4-rest",
+          "title": "Дайте рулетикам отдохнуть",
+          "path": "recipes/images/004/4-rest.webp",
+          "expected": "recipes/images/004/4-rest.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/004/4-rest.webp",
+            "archive": null,
+            "bytes": 2387776,
+            "sha256": "5745ae91bc28c18efdf8613bf102fb0b0a48259f4528148f48496d4212d8c258",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "coverSource": "legacy",
+      "cover": {
+        "bytes": 151062,
+        "sha256": "d86f47262d9e559bfc3a0ac35a6abed569e21f1b8472d03777905e4e37a5569a",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 1010,
+        "height": 466,
+        "alpha": false,
+        "transparent": false
+      },
+      "coverProblems": [],
+      "still": {
+        "origin": "main",
+        "path": "recipes/ingredients/005.webp",
+        "archive": null,
+        "bytes": 31932,
+        "sha256": "2f7b4cf5bc4e39d25aaaaa1c461b319e30f361eb5bb88f07a6edb23bdc70f8f3",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 343,
+        "height": 295,
+        "alpha": true,
+        "transparent": true
+      },
+      "stillProblems": [],
+      "steps": [
+        {
+          "id": "5-1-1",
+          "title": "Натрите сыр",
+          "path": "recipes/images/005/5-1-1.webp",
+          "expected": "recipes/images/005/5-1-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/005/5-1-1.webp",
+            "archive": null,
+            "bytes": 553490,
+            "sha256": "dd5549e2388f6f2a0563f9fcf7b5d6eec8f875f2fed3cfdc0d8ae23cf5a914d4",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "5-1-2",
+          "title": "Смешайте ингредиенты",
+          "path": "recipes/images/005/5-1-2.webp",
+          "expected": "recipes/images/005/5-1-2.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/005/5-1-2.webp",
+            "archive": null,
+            "bytes": 560358,
+            "sha256": "9af9de3f0837735c702ff4ecf3a12d0c13418215da698a46bb0f0847fae3875e",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "5-1-3",
+          "title": "Выложите тесто",
+          "path": "recipes/images/005/5-1-3.webp",
+          "expected": "recipes/images/005/5-1-3.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/005/5-1-3.webp",
+            "archive": null,
+            "bytes": 507572,
+            "sha256": "d0ac537b0457e542ed1482eed8376b8facad8017c80f533b0409bace35890343",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "5-1-4",
+          "title": "Обжарьте под крышкой",
+          "path": "recipes/images/005/5-1-4.webp",
+          "expected": "recipes/images/005/5-1-4.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/005/5-1-4.webp",
+            "archive": null,
+            "bytes": 537270,
+            "sha256": "23fe75d0b6d55ceca9ffbec30a929db7ded6fd5caf826edf605b013ad360a113",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "5-1-5",
+          "title": "Переверните лепёшку",
+          "path": "recipes/images/005/5-1-5.webp",
+          "expected": "recipes/images/005/5-1-5.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/005/5-1-5.webp",
+            "archive": null,
+            "bytes": 553012,
+            "sha256": "cea6a441f702a32298ad9081663308334f903965e8547e2ece94def6b5ea2dda",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "coverSource": "legacy",
+      "cover": {
+        "bytes": 53692,
+        "sha256": "1674269e2d81e8b8b2b2e2b0499520bf95f561f494b6f21a2979b5e71d02085f",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 505,
+        "height": 233,
+        "alpha": false,
+        "transparent": false
+      },
+      "coverProblems": [],
+      "still": {
+        "origin": "main",
+        "path": "recipes/ingredients/006.webp",
+        "archive": null,
+        "bytes": 31162,
+        "sha256": "0e20e32a16b958460a0b29c674adfad0fc2c35d8fa348aeaff91d47baf2e5725",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 350,
+        "height": 301,
+        "alpha": true,
+        "transparent": true
+      },
+      "stillProblems": [],
+      "steps": [
+        {
+          "id": "6-2-1",
+          "title": "Загрузите продукты",
+          "path": "recipes/images/006/6-2-1.webp",
+          "expected": "recipes/images/006/6-2-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/006/6-2-1.webp",
+            "archive": null,
+            "bytes": 2265620,
+            "sha256": "126a7f86fade12b6e0e0b404437bb02f37f871fa5c5766557b355c44e708c2da",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "6-2-2",
+          "title": "Добавьте дрожжи и специи",
+          "path": "recipes/images/006/6-2-2.webp",
+          "expected": "recipes/images/006/6-2-2.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/006/6-2-2.webp",
+            "archive": null,
+            "bytes": 2016424,
+            "sha256": "6f85ff3fb9b2aa33ea520023b67e28760f87303930fb2fff615534e5d1dcbff0",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "6-2-3",
+          "title": "Замесите тесто",
+          "path": "recipes/images/006/6-2-3.webp",
+          "expected": "recipes/images/006/6-2-3.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/006/6-2-3.webp",
+            "archive": null,
+            "bytes": 2217746,
+            "sha256": "c1096a292c94769c0e748d6b17802cce514fec06b13e0708c9e49a61070dff9e",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "6-3-1",
+          "title": "Разделите тесто",
+          "path": "recipes/images/006/6-3-1.webp",
+          "expected": "recipes/images/006/6-3-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/006/6-3-1.webp",
+            "archive": null,
+            "bytes": 2410248,
+            "sha256": "6528e12ef9f77ea88f70173457ec3f2b52052908eda0b578f894e30013104cfa",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "6-3-2",
+          "title": "Раскатайте и смажьте",
+          "path": "recipes/images/006/6-3-2.webp",
+          "expected": "recipes/images/006/6-3-2.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/006/6-3-2.webp",
+            "archive": null,
+            "bytes": 2270276,
+            "sha256": "7fd77968529583b30893bc952364e9ac5c86850124a0b260cc14e3c5920755af",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "6-3-3",
+          "title": "Сверните рулетики",
+          "path": "recipes/images/006/6-3-3.webp",
+          "expected": "recipes/images/006/6-3-3.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/006/6-3-3.webp",
+            "archive": null,
+            "bytes": 2271132,
+            "sha256": "58caa6f62740e672b3c6216f49c261ca54c7e831397d3f47da199d46ac0a1865",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "6-3-4",
+          "title": "Сформируйте сердечки",
+          "path": "recipes/images/006/6-3-4.webp",
+          "expected": "recipes/images/006/6-3-4.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/006/6-3-4.webp",
+            "archive": null,
+            "bytes": 2333366,
+            "sha256": "2a302f23216d4678b675f781f7f237479dac0f355d07feb7ee4380dc63cad34b",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "6-4-1",
+          "title": "Оставьте на расстойку",
+          "path": "recipes/images/006/6-4-1.webp",
+          "expected": "recipes/images/006/6-4-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/006/6-4-1.webp",
+            "archive": null,
+            "bytes": 2061702,
+            "sha256": "cde33d48b0496ac7a401b3631d57e709a26955b58eae8e11a18b1315b6bd2464",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "6-4-2",
+          "title": "Испеките плюшки",
+          "path": "recipes/images/006/6-4-2.webp",
+          "expected": "recipes/images/006/6-4-2.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/006/6-4-2.webp",
+            "archive": null,
+            "bytes": 2188450,
+            "sha256": "5cb28a40af545cf787459ea5c823fafc93a7a368750b97e6d48cc9c6727c6309",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "coverSource": "legacy",
+      "cover": {
+        "bytes": 52782,
+        "sha256": "b1d682bf241e607429c5387ceb4de721ce588ddba777dd1ca2b89fc3d5ba05ab",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 505,
+        "height": 233,
+        "alpha": false,
+        "transparent": false
+      },
+      "coverProblems": [],
+      "still": {
+        "origin": "main",
+        "path": "recipes/ingredients/007.webp",
+        "archive": null,
+        "bytes": 42208,
+        "sha256": "91b1a89740c8ee6123b8918fffbe98cae9dfa7a0d0b6a36fe963db06b14a69a1",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 350,
+        "height": 304,
+        "alpha": true,
+        "transparent": true
+      },
+      "stillProblems": [],
+      "steps": [
+        {
+          "id": "7-1-1",
+          "title": "Нарежьте свинину",
+          "path": "recipes/images/007/7-1-1.webp",
+          "expected": "recipes/images/007/7-1-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/007/7-1-1.webp",
+            "archive": null,
+            "bytes": 546464,
+            "sha256": "2dbab3f3c1c41340d55f61e8430a9cfa6b2e995b6b9c83b7a51f959fb534fe56",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "7-1-2",
+          "title": "Смешайте маринад",
+          "path": "recipes/images/007/7-1-2.webp",
+          "expected": "recipes/images/007/7-1-2.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/007/7-1-2.webp",
+            "archive": null,
+            "bytes": 560408,
+            "sha256": "8d54cc4fbfddee8214d110d8e765450905706c1f06685d89a92cf68fb25d91ca",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "7-1-3",
+          "title": "Замаринуйте мясо",
+          "path": "recipes/images/007/7-1-3.webp",
+          "expected": "recipes/images/007/7-1-3.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/007/7-1-3.webp",
+            "archive": null,
+            "bytes": 543516,
+            "sha256": "ca96c98fb08f0d98fec5c3815277b5cacf7ba90bf9818c8d30b02816ed1d3f13",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "7-1-4",
+          "title": "Разложите в корзине",
+          "path": "recipes/images/007/7-1-4.webp",
+          "expected": "recipes/images/007/7-1-4.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/007/7-1-4.webp",
+            "archive": null,
+            "bytes": 518314,
+            "sha256": "5f46aa45c8cc59117ca796080a63eeb657b939bf812e774c68906e9dc5c26691",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "7-1-5",
+          "title": "Приготовьте в аэрогриле",
+          "path": "recipes/images/007/7-1-5.webp",
+          "expected": "recipes/images/007/7-1-5.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/007/7-1-5.webp",
+            "archive": null,
+            "bytes": 516144,
+            "sha256": "069c5a46ba87ba1ab99b67a1390645981119233d079c6eb22b83ef24c3a7e041",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "7-1-6",
+          "title": "Подрумяньте мясо",
+          "path": "recipes/images/007/7-1-6.webp",
+          "expected": "recipes/images/007/7-1-6.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/007/7-1-6.webp",
+            "archive": null,
+            "bytes": 528422,
+            "sha256": "96b3c648221bc314900171955d576e4bc7cc0c0f5b7a07a5ed7bf0dea68e7640",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "7-1-7",
+          "title": "Проверьте готовность",
+          "path": "recipes/images/007/7-1-7.webp",
+          "expected": "recipes/images/007/7-1-7.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/007/7-1-7.webp",
+            "archive": null,
+            "bytes": 593262,
+            "sha256": "679175986e319cd291ddd474a52d9a2e19b249981214197a9f398fbddfb2bd92",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "coverSource": "legacy",
+      "cover": {
+        "bytes": 59546,
+        "sha256": "8e4b8327a1bece1f5ad286aab5f5fdf79d68a0d2c3999af2e637f06017bb52f7",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 505,
+        "height": 233,
+        "alpha": false,
+        "transparent": false
+      },
+      "coverProblems": [],
+      "still": {
+        "origin": "main",
+        "path": "recipes/ingredients/008.webp",
+        "archive": null,
+        "bytes": 39356,
+        "sha256": "12b1ee6c0cc46024ac96c8debe82478a1555768ab53c2f6f38ef414d9fe7441b",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 339,
+        "height": 316,
+        "alpha": true,
+        "transparent": true
+      },
+      "stillProblems": [],
+      "steps": [
+        {
+          "id": "8-1-1",
+          "title": "Загрузите продукты",
+          "path": "recipes/images/008/8-1-1.webp",
+          "expected": "recipes/images/008/8-1-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/008/8-1-1.webp",
+            "archive": null,
+            "bytes": 538742,
+            "sha256": "28e64f390b2ca74c615d9ddaa59f89e92a184f1ea06d5d4c19c6fa13c98aec12",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "8-1-2",
+          "title": "Добавьте дрожжи",
+          "path": "recipes/images/008/8-1-2.webp",
+          "expected": "recipes/images/008/8-1-2.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/008/8-1-2.webp",
+            "archive": null,
+            "bytes": 560138,
+            "sha256": "cb39654f01c17eff5fe34a228d2fb3aec18095e26d74877ecc32417d158df817",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "8-1-3",
+          "title": "Выберите программу",
+          "path": "recipes/images/008/8-1-3.webp",
+          "expected": "recipes/images/008/8-1-3.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/008/8-1-3.webp",
+            "archive": null,
+            "bytes": 2287958,
+            "sha256": "35cbcd5fee64d702789c81be25fdd4ac4f6d639d459be22029f82f874eab4822",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "8-1-4",
+          "title": "Дождитесь начала замеса",
+          "path": "recipes/images/008/8-1-4.webp",
+          "expected": "recipes/images/008/8-1-4.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/008/8-1-4.webp",
+            "archive": null,
+            "bytes": 497702,
+            "sha256": "6fbcf51a6be1d130105cf6d2810a79ef7e5a24d48e16d2755ac2821e6e29e74e",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "8-1-5",
+          "title": "Проверьте колобок",
+          "path": "recipes/images/008/8-1-5.webp",
+          "expected": "recipes/images/008/8-1-5.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/008/8-1-5.webp",
+            "archive": null,
+            "bytes": 529054,
+            "sha256": "1a4894b2d60469fe5c555ca68d41a8b5352bf6733862f8a3ec4f5a33b81ba41e",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "8-1-6",
+          "title": "Дождитесь готовности",
+          "path": "recipes/images/008/8-1-6.webp",
+          "expected": "recipes/images/008/8-1-6.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/008/8-1-6.webp",
+            "archive": null,
+            "bytes": 572712,
+            "sha256": "668a76cec80aed7d17fb97f4fe799d7c219b056f03fa863a39794077c7be2eb1",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "coverSource": "legacy",
+      "cover": {
+        "bytes": 112703,
+        "sha256": "de0e4596befd8f36cf19896af3e0b9ef5fef2510155ea073ea126518de0441a2",
+        "decodable": true,
+        "format": "JPEG",
+        "width": 1024,
+        "height": 768,
+        "alpha": false,
+        "transparent": false
+      },
+      "coverProblems": [],
+      "still": {
+        "origin": "main",
+        "path": "recipes/ingredients/009.webp",
+        "archive": null,
+        "bytes": 34566,
+        "sha256": "104cee0646ef4accbe7d317f975fab9ef235e01ce2c201f3dd753bc24e1b927d",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 350,
+        "height": 295,
+        "alpha": true,
+        "transparent": true
+      },
+      "stillProblems": [],
+      "steps": [
+        {
+          "id": "9-1-1",
+          "title": "Подготовьте креветки",
+          "path": "recipes/images/009/9-1-1.webp",
+          "expected": "recipes/images/009/9-1-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/009/9-1-1.webp",
+            "archive": null,
+            "bytes": 489512,
+            "sha256": "6150451f3dbb1ee630c4f931bd5e009107685a1f871c205bd0801a3d35795c07",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "9-1-2",
+          "title": "Отварите пасту",
+          "path": "recipes/images/009/9-1-2.webp",
+          "expected": "recipes/images/009/9-1-2.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/009/9-1-2.webp",
+            "archive": null,
+            "bytes": 457784,
+            "sha256": "08d256adb29d58b242b56e78cfdcd60b45d47af8fb9f0b024bce8f53e4562957",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "9-1-3",
+          "title": "Прогрейте чеснок",
+          "path": "recipes/images/009/9-1-3.webp",
+          "expected": "recipes/images/009/9-1-3.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/009/9-1-3.webp",
+            "archive": null,
+            "bytes": 483058,
+            "sha256": "54fabe0cd5724efa55ab4ad0d540d0fc29929d1ed16b1f1b44427393ac2a26cf",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "9-1-4",
+          "title": "Обжарьте креветки",
+          "path": "recipes/images/009/9-1-4.webp",
+          "expected": "recipes/images/009/9-1-4.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/009/9-1-4.webp",
+            "archive": null,
+            "bytes": 2168850,
+            "sha256": "804cd0e0abc9a9d97908fecfa04cd4dab8e3542497f95d563244ead80daa688d",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "9-1-5",
+          "title": "Приготовьте сливочный соус",
+          "path": "recipes/images/009/9-1-5.webp",
+          "expected": "recipes/images/009/9-1-5.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/009/9-1-5.webp",
+            "archive": null,
+            "bytes": 467504,
+            "sha256": "5bcd9a0b18959deb988de9f50c415122f429cbdccd1e75f1b5329bc9dee0444e",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "9-1-6",
+          "title": "Соедините пасту с соусом",
+          "path": "recipes/images/009/9-1-6.webp",
+          "expected": "recipes/images/009/9-1-6.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/009/9-1-6.webp",
+            "archive": null,
+            "bytes": 2198430,
+            "sha256": "f4a9a3c38c728a69f77e72d7fdacde0af93139f215a3dc10d361fb5de0364c29",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "9-1-7",
+          "title": "Приправьте и подавайте",
+          "path": "recipes/images/009/9-1-7.webp",
+          "expected": "recipes/images/009/9-1-7.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/009/9-1-7.webp",
+            "archive": null,
+            "bytes": 448668,
+            "sha256": "a804be3881ff57bbfc709d3848f814fda4938638c1e671097ec4a09d38d07b8a",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "coverSource": "legacy",
+      "cover": {
+        "bytes": 301024,
+        "sha256": "9edcc10cf10462a2a406e019146a716b33b180d624b7d15321e55c1cf5887adf",
+        "decodable": true,
+        "format": "JPEG",
+        "width": 960,
+        "height": 720,
+        "alpha": false,
+        "transparent": false
+      },
+      "coverProblems": [],
+      "still": {
+        "origin": "main",
+        "path": "recipes/ingredients/010.webp",
+        "archive": null,
+        "bytes": 36042,
+        "sha256": "51b464cbc48445c826a0f3278b061702b130cb755a5761cc422e2742a18aa93c",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 347,
+        "height": 308,
+        "alpha": true,
+        "transparent": true
+      },
+      "stillProblems": [],
+      "steps": [
+        {
+          "id": "10-2-1",
+          "title": "Подготовьте рёбрышки",
+          "path": "recipes/images/010/10-2-1.webp",
+          "expected": "recipes/images/010/10-2-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/010/10-2-1.webp",
+            "archive": null,
+            "bytes": 324498,
+            "sha256": "12dc8d1e2247e42630432943f8f9eb40f0fb10acf3b28483ac08d14f50bb91cd",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1448,
+            "height": 724,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "10-2-2",
+          "title": "Смешайте соусы",
+          "path": "recipes/images/010/10-2-2.webp",
+          "expected": "recipes/images/010/10-2-2.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/010/10-2-2.webp",
+            "archive": null,
+            "bytes": 430108,
+            "sha256": "7437a1b9628407bf66dfe75d3d78e6ff42b6d26f72a88ed4b8f2a93b89046577",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1448,
+            "height": 724,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "10-2-3",
+          "title": "Заверните рёбрышки",
+          "path": "recipes/images/010/10-2-3.webp",
+          "expected": "recipes/images/010/10-2-3.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/010/10-2-3.webp",
+            "archive": null,
+            "bytes": 393556,
+            "sha256": "f11fbd106ef74d477f03a8a7e0dcbd20f73deb6a418ce4c7f536b3045f617f18",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1448,
+            "height": 724,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "10-2-4",
+          "title": "Запекайте в духовке",
+          "path": "recipes/images/010/10-2-4.webp",
+          "expected": "recipes/images/010/10-2-4.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/010/10-2-4.webp",
+            "archive": null,
+            "bytes": 295194,
+            "sha256": "acf21d8b9c2355d3fd98ee983245f4421c18488fe0e276dbf719c63971fc0dc0",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1448,
+            "height": 724,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "10-2-5",
+          "title": "Смажьте и подрумяньте",
+          "path": "recipes/images/010/10-2-5.webp",
+          "expected": "recipes/images/010/10-2-5.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/010/10-2-5.webp",
+            "archive": null,
+            "bytes": 400358,
+            "sha256": "b785026f88ee9abfae96dd57debde3ab8ef961c1ac946f7aae9cc6f1d69b3210",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1448,
+            "height": 724,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "10-2-6",
+          "title": "Дайте рёбрам отдохнуть",
+          "path": "recipes/images/010/10-2-6.webp",
+          "expected": "recipes/images/010/10-2-6.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/010/10-2-6.webp",
+            "archive": null,
+            "bytes": 448402,
+            "sha256": "1156e0538eab04f03e1093526e18a22ca2f933277db59c729c7944ef4ecb9bc5",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1448,
+            "height": 724,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "10-3-1",
+          "title": "Промойте рис",
+          "path": "recipes/images/010/10-3-1.webp",
+          "expected": "recipes/images/010/10-3-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/010/10-3-1.webp",
+            "archive": null,
+            "bytes": 258660,
+            "sha256": "77a89ca9744fb9a5140280f3153bf4eac6700c3c32f7beea292846d955725cc9",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1448,
+            "height": 724,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "10-3-2",
+          "title": "Залейте рис водой",
+          "path": "recipes/images/010/10-3-2.webp",
+          "expected": "recipes/images/010/10-3-2.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/010/10-3-2.webp",
+            "archive": null,
+            "bytes": 285998,
+            "sha256": "504c54e5d6dbbaeb17c2c40005d75b6e09cc895e6ff2587304891a696610ebca",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1448,
+            "height": 724,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "10-3-3",
+          "title": "Сварите рис",
+          "path": "recipes/images/010/10-3-3.webp",
+          "expected": "recipes/images/010/10-3-3.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/010/10-3-3.webp",
+            "archive": null,
+            "bytes": 343954,
+            "sha256": "c6b74545616e6037cf37f1d97b40a3bc60b6ae51c227d55c4d386e0107666992",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1448,
+            "height": 724,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "10-3-4",
+          "title": "Дайте рису отдохнуть",
+          "path": "recipes/images/010/10-3-4.webp",
+          "expected": "recipes/images/010/10-3-4.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/010/10-3-4.webp",
+            "archive": null,
+            "bytes": 329878,
+            "sha256": "4ad4cb7cc6c3d822bad1f0360cf16fdd95ee0c364159a9b5855d3ab15475aae4",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1448,
+            "height": 724,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "coverSource": "canonical",
+      "cover": {
+        "origin": "main",
+        "path": "recipes/photos/011.webp",
+        "archive": null,
+        "bytes": 340400,
+        "sha256": "ed51945ae3421e3635fb50bbffac0db3ddfa8d6c431cb4dfee743f04df204755",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 1400,
+        "height": 788,
+        "alpha": false,
+        "transparent": false
+      },
+      "coverProblems": [],
+      "still": {
+        "origin": "main",
+        "path": "recipes/ingredients/011.webp",
+        "archive": null,
+        "bytes": 53990,
+        "sha256": "1f804a60e6721e1cf6921bb7a92334d74ef8d2bba797e36327b8cab49536172e",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 756,
+        "height": 756,
+        "alpha": true,
+        "transparent": true
+      },
+      "stillProblems": [],
+      "steps": [
+        {
+          "id": "11-1-1",
+          "title": "Сварите рис",
+          "path": "recipes/images/011/11-1-1.webp",
+          "expected": "recipes/images/011/11-1-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/011/11-1-1.webp",
+            "archive": null,
+            "bytes": 545088,
+            "sha256": "dafe2391b6887cd48e675851b877ae0f13a75f7754ca6c9b1b5cc263d5a16332",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "11-1-2",
+          "title": "Приготовьте начинку",
+          "path": "recipes/images/011/11-1-2.webp",
+          "expected": "recipes/images/011/11-1-2.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/011/11-1-2.webp",
+            "archive": null,
+            "bytes": 515312,
+            "sha256": "6c4d541b856c448ef2c0798707eaaa630546782bd510056598e1d94a82e5f6a5",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "11-1-3",
+          "title": "Соберите ролл-торт",
+          "path": "recipes/images/011/11-1-3.webp",
+          "expected": "recipes/images/011/11-1-3.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/011/11-1-3.webp",
+            "archive": null,
+            "bytes": 540532,
+            "sha256": "679cce1edde515763c95e96d4d93c9ca8679eee3666905ec114abcb4b368c46e",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "11-1-4",
+          "title": "Запеките в аэрогриле",
+          "path": "recipes/images/011/11-1-4.webp",
+          "expected": "recipes/images/011/11-1-4.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/011/11-1-4.webp",
+            "archive": null,
+            "bytes": 442764,
+            "sha256": "325c2a5726d3fef93f13603ea586886936277a9c9598fb30c8e002bd0db5c9ef",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "11-1-5",
+          "title": "Нарежьте и подайте",
+          "path": "recipes/images/011/11-1-5.webp",
+          "expected": "recipes/images/011/11-1-5.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/011/11-1-5.webp",
+            "archive": null,
+            "bytes": 583080,
+            "sha256": "c79955705a7f4a764174db1b67bbfd514764935bf3ad62ee7585cb01a28ce462",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "coverSource": "canonical",
+      "cover": {
+        "origin": "main",
+        "path": "recipes/photos/012.webp",
+        "archive": null,
+        "bytes": 560374,
+        "sha256": "412418bb3699cefb1cdafe509f1b25171d01c50658c0fa2171b10322bd7dc492",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 1672,
+        "height": 941,
+        "alpha": false,
+        "transparent": false
+      },
+      "coverProblems": [],
+      "still": {
+        "origin": "main",
+        "path": "recipes/ingredients/012.webp",
+        "archive": null,
+        "bytes": 623452,
+        "sha256": "909c9d2c0c79abce086027faa857364b00c7db83936166d1c4af4bc896b4e46a",
+        "decodable": true,
+        "format": "WEBP",
+        "width": 1254,
+        "height": 1254,
+        "alpha": true,
+        "transparent": true
+      },
+      "stillProblems": [],
+      "steps": [
+        {
+          "id": "12-1-1",
+          "title": "Активируйте дрожжи",
+          "path": "recipes/images/012/12-1-1.webp",
+          "expected": "recipes/images/012/12-1-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/012/12-1-1.webp",
+            "archive": null,
+            "bytes": 493484,
+            "sha256": "ccbbf0fc7907270e2742629a76e618077acaf13c4847a81768699746ff723c44",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "12-1-2",
+          "title": "Замесите тесто и дайте подняться",
+          "path": "recipes/images/012/12-1-2.webp",
+          "expected": "recipes/images/012/12-1-2.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/012/12-1-2.webp",
+            "archive": null,
+            "bytes": 551366,
+            "sha256": "3180c06488344702a671b76bac28a9b81a1cc22ece20580596cd5dd97d50daaa",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1774,
+            "height": 887,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "12-1-3",
+          "title": "Сформируйте батон",
+          "path": "recipes/images/012/12-1-3.webp",
+          "expected": "recipes/images/012/12-1-3.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/012/12-1-3.webp",
+            "archive": null,
+            "bytes": 246572,
+            "sha256": "02f51c45d08eeec85247b6dbf18ffdce86e728fc34499b3af0b4851cb5ab882e",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1536,
+            "height": 768,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "12-1-4",
+          "title": "Сделайте надрезы и смажьте яйцом",
+          "path": "recipes/images/012/12-1-4.webp",
+          "expected": "recipes/images/012/12-1-4.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/012/12-1-4.webp",
+            "archive": null,
+            "bytes": 191366,
+            "sha256": "5661cf2b392e76af551a1dafc9e55ad571eff7bb069e29f88fa1ff262d0b9602",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1536,
+            "height": 768,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "12-2-1",
+          "title": "Выпекайте в духовке",
+          "path": "recipes/images/012/12-2-1.webp",
+          "expected": "recipes/images/012/12-2-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/012/12-2-1.webp",
+            "archive": null,
+            "bytes": 192702,
+            "sha256": "07cbe6dfc8ccee49bae2297c1887c98fe2eb7cc5c9171c0b8049419767ce125f",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1536,
+            "height": 768,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "12-3-1",
+          "title": "Выпекайте в аэрогриле",
+          "path": "recipes/images/012/12-3-1.webp",
+          "expected": "recipes/images/012/12-3-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/012/12-3-1.webp",
+            "archive": null,
+            "bytes": 210678,
+            "sha256": "ba45859fe6ab934438859bd292faf303e7bab1b7fbcfe6b5c85f79dcf328872e",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1536,
+            "height": 768,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        },
+        {
+          "id": "12-4-1",
+          "title": "Смажьте маслом и остудите",
+          "path": "recipes/images/012/12-4-1.webp",
+          "expected": "recipes/images/012/12-4-1.webp",
+          "metadata": {
+            "origin": "main",
+            "path": "recipes/images/012/12-4-1.webp",
+            "archive": null,
+            "bytes": 247424,
+            "sha256": "b5651e74636813c3bc63224e6c539a13887742a81559bcd4ed521d6ab978958c",
+            "decodable": true,
+            "format": "WEBP",
+            "width": 1536,
+            "height": 768,
+            "alpha": false,
+            "transparent": false
+          },
+          "problems": []
+        }
+      ]
+    }
+  ]
+}
