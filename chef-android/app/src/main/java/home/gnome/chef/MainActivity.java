@@ -2384,8 +2384,7 @@ public final class MainActivity extends Activity {
         Switch checked=new Switch(this);
         checked.setText("Куплено · "+bought);checked.setTextSize(largeLayout()?15:13);checked.setTextColor(INK);checked.setTypeface(Typeface.create("serif",Typeface.BOLD));
         checked.setMinHeight(dp(34));checked.setChecked(showBought);checked.setPadding(dp(7),0,dp(4),0);
-        checked.setThumbTintList(android.content.res.ColorStateList.valueOf(0xfffffcf4));
-        checked.setTrackTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{OLIVE,0xffc7bca2}));
+        applySwitchStyle(checked);
         checked.setOnCheckedChangeListener((v,value)->{showBought=value;renderAtSameScroll();});
         toggleRow.addView(checked,new LinearLayout.LayoutParams(0,-2,1));add(toggle,toggleRow,0);
         catalogDivider(body,"decor/divider_rose",headerDividerWidth(),65,65,0);
@@ -3294,7 +3293,7 @@ public final class MainActivity extends Activity {
     }
     private View profileSetting(String icon,String name,String description,String state,Runnable action){
         LinearLayout tile=horizontal();tile.setPadding(dp(5),dp(6),dp(5),dp(6));tile.setMinimumHeight(dp(52));
-        tile.setBackground(shoppingSurface(0xfffffaf1,0xfff2e7d8,0xffe5d5bf,12));addIcon(tile,icon,DARK_ROSE,largeLayout()?24:20);
+        if(uiV12()&&screen.equals("profile"))masterCard(tile,8,7);else tile.setBackground(shoppingSurface(0xfffffaf1,0xfff2e7d8,0xffe5d5bf,12));addIcon(tile,icon,DARK_ROSE,largeLayout()?24:20);
         LinearLayout copy=column();copy.setPadding(dp(5),0,dp(2),0);
         TextView title=homeText(name,largeLayout()?14:12,true);title.setMaxLines(2);add(copy,title,0);
         TextView sub=homeText(description,largeLayout()?11:10,false);sub.setTextColor(MUTED);sub.setMaxLines(2);add(copy,sub,2);
@@ -3345,23 +3344,26 @@ public final class MainActivity extends Activity {
         GradientDrawable shape=new GradientDrawable();shape.setColor(color);shape.setCornerRadius(dp(height)/2f);
         shape.setSize(dp(width),dp(height));shape.setStroke(dp(1),border);return shape;
     }
-    private View profileSwitchSetting(String icon,String name,String description,boolean checked,boolean enabled,java.util.function.Consumer<Boolean> action){
-        LinearLayout tile=horizontal();tile.setPadding(dp(6),dp(6),dp(6),dp(6));tile.setMinimumHeight(dp(58));tile.setBackground(shoppingSurface(0xfffffaf1,0xfff2e7d8,0xffe5d5bf,12));addIcon(tile,icon,DARK_ROSE,20);
-        LinearLayout copy=column();copy.setPadding(dp(5),0,dp(2),0);TextView title=homeText(name,largeLayout()?14:12,true);title.setMaxLines(2);add(copy,title,0);
-        TextView sub=homeText(description,largeLayout()?11:10,false);sub.setTextColor(MUTED);sub.setMaxLines(2);add(copy,sub,2);tile.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-        Switch toggle=new Switch(this);toggle.setShowText(false);toggle.setChecked(checked);toggle.setEnabled(enabled);toggle.setContentDescription(name);
+    private void applySwitchStyle(Switch toggle){
         // Opaque state drawables avoid the platform's translucent default switch track.
         android.graphics.drawable.StateListDrawable track=new android.graphics.drawable.StateListDrawable();
-        track.addState(new int[]{-android.R.attr.state_enabled},switchShape(0xffddd8ca,0xffc9c1b2,46,24));
+        track.addState(new int[]{-android.R.attr.state_enabled},switchShape(0xffdedede,0xffbdbdbd,46,24));
         track.addState(new int[]{android.R.attr.state_checked},switchShape(0xff299b43,0xff187632,46,24));
-        track.addState(new int[]{},switchShape(0xffc7c3b9,0xffa9a397,46,24));
+        track.addState(new int[]{},switchShape(0xffb9b9b9,0xff999999,46,24));
         android.graphics.drawable.StateListDrawable thumb=new android.graphics.drawable.StateListDrawable();
-        thumb.addState(new int[]{-android.R.attr.state_enabled},switchShape(0xffeeeae1,0xffc9c1b2,22,22));
+        thumb.addState(new int[]{-android.R.attr.state_enabled},switchShape(0xffeeeae1,0xffbdbdbd,22,22));
         thumb.addState(new int[]{android.R.attr.state_checked},switchShape(0xfffffcf4,0xff187632,22,22));
-        thumb.addState(new int[]{},switchShape(0xfffffcf4,0xffa9a397,22,22));
+        thumb.addState(new int[]{},switchShape(0xfffffcf4,0xff999999,22,22));
         toggle.setTrackTintList(null);toggle.setThumbTintList(null);
         toggle.setTrackDrawable(track);toggle.setThumbDrawable(thumb);toggle.setSplitTrack(false);
         toggle.setSwitchMinWidth(dp(46));
+    }
+    private View profileSwitchSetting(String icon,String name,String description,boolean checked,boolean enabled,java.util.function.Consumer<Boolean> action){
+        LinearLayout tile=horizontal();tile.setPadding(dp(6),dp(6),dp(6),dp(6));tile.setMinimumHeight(dp(58));if(uiV12()&&screen.equals("profile"))masterCard(tile,8,7);else tile.setBackground(shoppingSurface(0xfffffaf1,0xfff2e7d8,0xffe5d5bf,12));addIcon(tile,icon,DARK_ROSE,20);
+        LinearLayout copy=column();copy.setPadding(dp(5),0,dp(2),0);TextView title=homeText(name,largeLayout()?14:12,true);title.setMaxLines(2);add(copy,title,0);
+        TextView sub=homeText(description,largeLayout()?11:10,false);sub.setTextColor(MUTED);sub.setMaxLines(2);add(copy,sub,2);tile.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+        Switch toggle=new Switch(this);toggle.setShowText(false);toggle.setChecked(checked);toggle.setEnabled(enabled);toggle.setContentDescription(name);
+        applySwitchStyle(toggle);
         boolean showStatus="Новые рецепты".equals(name)&&enabled;
         if(showStatus){sub.setText(checked?"Push включены":"Push выключены");sub.setTextColor(checked?0xff217b35:MUTED);}
         if(enabled)toggle.setOnCheckedChangeListener((v,value)->{
@@ -3633,8 +3635,6 @@ public final class MainActivity extends Activity {
         LinearLayout tools=horizontal();
         FrameLayout bell=home11Button("bell","Таймеры",true,false,()->navigate("timers"));
         tools.addView(bell,new LinearLayout.LayoutParams(dp(44),dp(44)));
-        LinearLayout.LayoutParams second=new LinearLayout.LayoutParams(dp(44),dp(44));second.leftMargin=dp(3);
-        tools.addView(home11Button("settings","Настройки приложения",true,false,this::profileSettings11),second);
         FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);pos.topMargin=dp(3);pos.rightMargin=dp(3);header.addView(tools,pos);
         View dot=new View(this);GradientDrawable red=new GradientDrawable();red.setShape(GradientDrawable.OVAL);red.setColor(0xffdf402e);red.setStroke(dp(1),Color.WHITE);dot.setBackground(red);
         FrameLayout.LayoutParams indicator=new FrameLayout.LayoutParams(dp(9),dp(9),Gravity.TOP|Gravity.RIGHT);indicator.topMargin=dp(6);indicator.rightMargin=dp(6);bell.addView(dot,indicator);
@@ -3651,7 +3651,7 @@ public final class MainActivity extends Activity {
     }
     private FrameLayout profileAvatar11(String name,boolean self,boolean decorated,int size){
         FrameLayout holder=new FrameLayout(this);
-        int inner=decorated?Math.round(size*.68f):size-4;
+        int inner=decorated?Math.round(size*.81f):size-4;
         FrameLayout center=new FrameLayout(this);
         GradientDrawable circle=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xfffff7df,0xffe6cfa6});circle.setShape(GradientDrawable.OVAL);circle.setStroke(dp(2),0xfffffbef);
         center.setBackground(circle);center.setClipToOutline(true);
@@ -3667,43 +3667,47 @@ public final class MainActivity extends Activity {
         if(decorated)holder.addView(art.view("ui_v1/decor/avatar_frame",dp(size*2)),new FrameLayout.LayoutParams(-1,-1));
         return holder;
     }
+    private boolean uiV12(){return uiV11()&&art.exists("ui_v12/icons/family_account")&&getResources().getIdentifier("chef087_family_green_capsule","drawable",getPackageName())!=0;}
+    private ImageView profileArt12(String path,int size){return art.view("ui_v12/"+path,dp(size*2));}
+    private void profileOneLine(TextView text,int min,int max){
+        text.setSingleLine(true);text.setEllipsize(TextUtils.TruncateAt.END);
+        if(Build.VERSION.SDK_INT>=26)text.setAutoSizeTextTypeUniformWithConfiguration(min,max,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+    }
     private View profileSmallAction11(String title,String icon,boolean green,Runnable action){
         LinearLayout row=horizontal();row.setGravity(Gravity.CENTER);
-        if(green){
-            GradientDrawable fill=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xffa4ac4d,0xff79862d});fill.setCornerRadius(dp(22));fill.setStroke(dp(1),0xff737f36);
-            row.setBackground(fill);row.setPadding(dp(9),dp(7),dp(9),dp(7));
-        }else masterCard(row,8,7);
+        int res=getResources().getIdentifier(green?"chef087_family_green_capsule":"chef087_timer_time_plate","drawable",getPackageName());
+        if(res!=0)row.setBackgroundResource(res);else masterCard(row,8,7);
+        row.setPadding(dp(9),dp(4),dp(9),dp(4));
+        String asset=icon.equals("note")?"profile_edit_pencil":icon.equals("info")?"profile_about":icon.equals("family_invite")?"family_invite":icon.equals("family")?"family_account":"";
         if(!icon.isEmpty()){
-            if(icon.equals("settings"))row.addView(home11Art("icons/settings",22),new LinearLayout.LayoutParams(dp(21),dp(21)));
-            else addIcon(row,icon,green?Color.WHITE:0xff62482d,20);
+            if(uiV12()&&!asset.isEmpty())row.addView(profileArt12("icons/"+asset,22),new LinearLayout.LayoutParams(dp(18),dp(18)));
+            else if(icon.equals("settings"))row.addView(home11Art("icons/settings",22),new LinearLayout.LayoutParams(dp(21),dp(21)));
+            else addIcon(row,icon.equals("family_invite")?"family":icon,green?Color.WHITE:0xff62482d,20);
         }
-        TextView label=homeText(title,largeLayout()?15:12,true);label.setTextColor(green?Color.WHITE:0xff493421);label.setGravity(Gravity.CENTER);label.setMaxLines(2);
-        label.setPadding(dp(4),0,dp(4),0);row.addView(label,new LinearLayout.LayoutParams(0,-2,1));
-        if(!green)addIcon(row,"chevron",0xff62482d,14);
-        row.setMinimumHeight(dp(44));click(row,title,action);return row;
+        TextView label=homeText(title.replace('\n',' '),largeLayout()?15:12,true);label.setTextColor(green?Color.WHITE:0xff493421);label.setGravity(Gravity.CENTER);
+        label.setPadding(dp(3),0,dp(3),0);profileOneLine(label,9,largeLayout()?15:12);row.addView(label,new LinearLayout.LayoutParams(0,dp(36),1));
+        row.setMinimumHeight(dp(48));click(row,title,action);return row;
     }
+
     private void profileIdentity11(){
         FrameLayout card=new FrameLayout(this);masterCard(card,8,8);
-        card.setClipChildren(false);card.setClipToPadding(false);
         LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
         String name=profileName().isEmpty()?"Ваш профиль":profileName();
         int avatar=largeLayout()?118:82;
         FrameLayout portrait=profileAvatar11(name,true,true,avatar);click(portrait,"Выбрать аватар",this::profileChoosePhoto11);
         row.addView(portrait,new LinearLayout.LayoutParams(dp(avatar),dp(avatar)));
-        LinearLayout copy=column();copy.setPadding(dp(4),0,dp(4),0);
-        LinearLayout title=horizontal();title.setGravity(Gravity.CENTER_VERTICAL);
-        TextView who=masterTitle(name,largeLayout()?28:22);who.setGravity(Gravity.LEFT);who.setMaxLines(2);who.setEllipsize(TextUtils.TruncateAt.END);
-        title.addView(who,new LinearLayout.LayoutParams(0,-2,1));
-        title.addView(home11Art("icons/chef_hat",20),new LinearLayout.LayoutParams(dp(19),dp(19)));add(copy,title,0);
+        LinearLayout copy=column();copy.setGravity(Gravity.CENTER_HORIZONTAL);copy.setPadding(dp(3),0,dp(2),0);
+        copy.addView(home11Art("icons/chef_hat",20),new LinearLayout.LayoutParams(dp(20),dp(20)));
+        TextView who=masterTitle(name,largeLayout()?28:20);who.setGravity(Gravity.CENTER);who.setMaxLines(2);who.setEllipsize(TextUtils.TruncateAt.END);add(copy,who,0);
         TextView motto=homeText("Готовим вместе.\nС любовью к семье.",largeLayout()?17:12,false);
-        motto.setTypeface(Typeface.create("serif",Typeface.ITALIC));motto.setTextColor(0xff493421);add(copy,motto,3);
+        motto.setTypeface(Typeface.create("serif",Typeface.ITALIC));motto.setTextColor(0xff493421);motto.setGravity(Gravity.CENTER);add(copy,motto,2);
         row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-        LinearLayout edit=column();edit.setGravity(Gravity.CENTER);
-        ImageView branch=home11Art("decor/family_olive_corner",40);edit.addView(branch,new LinearLayout.LayoutParams(-1,dp(largeLayout()?36:23)));
-        add(edit,profileSmallAction11("Редактировать\nпрофиль","note",false,this::profileEdit11),2);
-        row.addView(edit,new LinearLayout.LayoutParams(dp(largeLayout()?174:106),-2));
+        if(uiV12())row.addView(profileArt12("decor/profile_identity_olive",48),new LinearLayout.LayoutParams(dp(largeLayout()?64:28),dp(largeLayout()?68:46)));
+        View edit=profileSmallAction11("Редактировать профиль","note",false,this::profileEdit11);
+        row.addView(edit,new LinearLayout.LayoutParams(dp(largeLayout()?192:Math.min(146,Math.round(homeWidth()*.41f))),dp(48)));
         card.addView(row,new FrameLayout.LayoutParams(-1,-2));add(body,card,-2);
     }
+
     private void profileFamilyManage11(){
         if(!familyCloud.hasSession()){accountMenu();return;}
         LinearLayout panel=column();masterCard(panel,7,7);
@@ -3742,14 +3746,16 @@ public final class MainActivity extends Activity {
     private void profileFamily11Content(LinearLayout card,JSONObject family,JSONArray people,boolean loaded,boolean named){
         card.removeAllViews();
         LinearLayout titleRow=horizontal();titleRow.setGravity(Gravity.CENTER);
-        titleRow.addView(home11Art("decor/heading_olive_left",32),new LinearLayout.LayoutParams(dp(32),dp(23)));
-        LinearLayout title=horizontal();title.setGravity(Gravity.CENTER);title.setBackground(bg(0xffefd39b,0xffd5b37a));title.setPadding(dp(8),dp(3),dp(8),dp(3));
-        addIcon(title,"home",0xff62482d,19);TextView header=masterTitle("Моя семья",largeLayout()?24:19);header.setPadding(dp(5),0,dp(5),0);title.addView(header,new LinearLayout.LayoutParams(-2,-2));
-        titleRow.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        titleRow.addView(home11Art("decor/heading_olive_right",32),new LinearLayout.LayoutParams(dp(32),dp(23)));add(card,titleRow,0);
+        titleRow.addView(uiV12()?profileArt12("decor/profile_family_olive_left",56):home11Art("decor/heading_olive_left",32),new LinearLayout.LayoutParams(dp(largeLayout()?74:48),dp(largeLayout()?60:40)));
+        LinearLayout title=horizontal();title.setGravity(Gravity.CENTER);int ribbon=getResources().getIdentifier("chef087_parchment_ribbon","drawable",getPackageName());if(ribbon!=0)title.setBackgroundResource(ribbon);else title.setBackground(bg(0xffefd39b,0xffd5b37a));title.setPadding(dp(8),dp(3),dp(8),dp(3));
+        if(uiV12())title.addView(profileArt12("icons/profile_family_house",22),new LinearLayout.LayoutParams(dp(20),dp(20)));else addIcon(title,"home",0xff62482d,19);TextView header=masterTitle("Моя семья",largeLayout()?24:19);header.setPadding(dp(5),0,dp(5),0);title.addView(header,new LinearLayout.LayoutParams(-2,-2));
+        titleRow.addView(title,new LinearLayout.LayoutParams(0,dp(36),1));
+        titleRow.addView(uiV12()?profileArt12("decor/profile_family_olive_right",56):home11Art("decor/heading_olive_right",32),new LinearLayout.LayoutParams(dp(largeLayout()?74:48),dp(largeLayout()?60:40)));add(card,titleRow,0);
         LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
         int artWidth=Math.min(largeLayout()?200:100,Math.round(homeWidth()*.30f));
-        row.addView(art.view("ui_v1/decor/family_kitchen",dp(artWidth*2)),new LinearLayout.LayoutParams(dp(artWidth),dp(largeLayout()?160:115)));
+        LinearLayout left=column();left.setGravity(Gravity.CENTER_HORIZONTAL);row.addView(left,new LinearLayout.LayoutParams(dp(artWidth),-2));
+        if(family!=null){TextView familyName=masterTitle(family.optString("name"),largeLayout()?20:14);familyName.setMaxLines(2);familyName.setEllipsize(TextUtils.TruncateAt.END);add(left,familyName,0);TextView count=homeText("Участников: "+people.length(),largeLayout()?13:11,true);count.setGravity(Gravity.CENTER);add(left,count,2);}
+        left.addView(uiV12()?profileArt12("decor/profile_family_still_life",artWidth):art.view("ui_v1/decor/family_kitchen",dp(artWidth*2)),new LinearLayout.LayoutParams(dp(artWidth),dp(largeLayout()?125:76)));
         LinearLayout copy=column();copy.setPadding(dp(5),0,0,0);
         if(family==null){
             TextView hint=homeText(!familyCloud.hasSession()?"Войдите, чтобы готовить вместе.":loaded?"Создайте семью или примите приглашение.":"Загрузка состава семьи…",14,false);
@@ -3758,8 +3764,6 @@ public final class MainActivity extends Activity {
         }else{
             final String familyId=family.optString("id");
             String account=prefs.getString("cloud:owner","");boolean owner=account.equals(family.optString("owner_id"));
-            TextView familyName=masterTitle(family.optString("name"),largeLayout()?22:18);familyName.setGravity(Gravity.LEFT);add(copy,familyName,0);
-            LinearLayout total=horizontal();addIcon(total,"family",0xff62482d,16);TextView count=homeText("Участников: "+people.length(),12,true);count.setPadding(dp(4),0,0,0);total.addView(count);add(copy,total,2);
             HorizontalScrollView strip=new HorizontalScrollView(this);strip.setHorizontalScrollBarEnabled(false);
             LinearLayout members=horizontal();members.setGravity(Gravity.TOP);strip.addView(members,new FrameLayout.LayoutParams(-2,-2));
             int avatarSize=largeLayout()?54:38;int memberWidth=largeLayout()?82:59;
@@ -3783,9 +3787,9 @@ public final class MainActivity extends Activity {
             add(copy,strip,5);
             if(!named){TextView status=homeText("Имена остальных участников пока не синхронизируются.",10,false);status.setTextColor(MUTED);add(copy,status,3);}
             if(owner){
-                add(copy,profileSmallAction11("Пригласить в семью","family",true,()->inviteRelative(familyId,this::renderAtSameScroll)),5);
+                add(copy,profileSmallAction11("Пригласить в семью","family_invite",true,()->inviteRelative(familyId,this::renderAtSameScroll)),5);
                 TextView manage=homeText("Управление семьёй ›",12,true);manage.setGravity(Gravity.CENTER);manage.setTextColor(OLIVE);manage.setMinHeight(dp(40));click(manage,"Управление семьёй",this::profileFamilyManage11);add(copy,manage,1);
-            }else add(copy,profileSmallAction11("Семейный аккаунт","family",false,this::accountMenu),5);
+            }else add(copy,profileSmallAction11("Семейный аккаунт","family",true,this::accountMenu),5);
         }
         row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));add(card,row,2);
     }
@@ -3794,14 +3798,14 @@ public final class MainActivity extends Activity {
         int width=Math.min(largeLayout()?170:80,Math.round(homeWidth()*.24f));
         card.addView(art.view("ui_v1/decor/contribution_book",dp(width*2)),new LinearLayout.LayoutParams(dp(width),dp(largeLayout()?135:100)));
         LinearLayout copy=column();copy.setPadding(dp(5),0,0,0);
-        LinearLayout header=horizontal();header.addView(art.view("ui_v1/icons/recipes",dp(48)),new LinearLayout.LayoutParams(dp(22),dp(22)));
-        TextView title=masterTitle("Мой вклад в кулинарную книгу",largeLayout()?22:16);title.setMaxLines(2);header.addView(title,new LinearLayout.LayoutParams(0,-2,1));add(copy,header,0);
+        LinearLayout header=horizontal();header.setGravity(Gravity.CENTER_VERTICAL);header.addView(uiV12()?profileArt12("icons/contribution_open_book",22):art.view("ui_v1/icons/recipes",dp(48)),new LinearLayout.LayoutParams(dp(20),dp(20)));
+        TextView title=masterTitle("Мой вклад в кулинарную книгу",largeLayout()?20:13);profileOneLine(title,8,largeLayout()?20:13);header.addView(title,new LinearLayout.LayoutParams(0,dp(25),1));if(uiV12())header.addView(profileArt12("decor/profile_contribution_olive",36),new LinearLayout.LayoutParams(dp(30),dp(25)));add(copy,header,0);
         LinearLayout stats=horizontal();stats.setGravity(Gravity.TOP);
         String[] icons={"submitted","published","pending"};String[] labels={"Отправлено\nрецептов","Опубликовано\nв книге","На проверке\nу Гнома"};
         for(int i=0;i<3;i++){
             if(i>0){View line=new View(this);line.setBackgroundColor(0xffc7ab7b);stats.addView(line,new LinearLayout.LayoutParams(dp(1),dp(65)));}
             LinearLayout col=column();col.setGravity(Gravity.CENTER_HORIZONTAL);
-            col.addView(art.view("ui_v1/icons/"+icons[i],dp(60)),new LinearLayout.LayoutParams(dp(24),dp(25)));
+            col.addView(uiV12()?(i==1?home11Art("icons/chef_hat",24):profileArt12("icons/contribution_"+icons[i],24)):art.view("ui_v1/icons/"+icons[i],dp(60)),new LinearLayout.LayoutParams(dp(20),dp(21)));
             TextView label=homeText(labels[i],largeLayout()?13:10,false);label.setGravity(Gravity.CENTER);label.setMinLines(2);label.setMaxLines(3);add(col,label,2);
             TextView value=masterTitle("—",largeLayout()?22:18);add(col,value,1);
             stats.addView(col,new LinearLayout.LayoutParams(0,-2,1));
@@ -3809,15 +3813,15 @@ public final class MainActivity extends Activity {
         add(copy,stats,4);
         TextView status=homeText("Мастерская ещё не подключена",10,false);status.setTextColor(MUTED);status.setGravity(Gravity.CENTER);add(copy,status,2);
         card.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-        card.addView(home11Button("action_next","Мой вклад в кулинарную книгу",false,false,this::profileContributionInfo11),new LinearLayout.LayoutParams(dp(38),dp(44)));
+        card.addView(home11Button("action_next","Мой вклад в кулинарную книгу",false,false,this::profileContributionInfo11),new LinearLayout.LayoutParams(dp(30),dp(44)));
         click(card,"Мой вклад в кулинарную книгу",this::profileContributionInfo11);add(body,card,7);
     }
     private void profileContributionInfo11(){
         new AlertDialog.Builder(this).setTitle("Мой вклад в кулинарную книгу").setMessage("Мастерская Гнома пока не подключена. Отправка на оформление и статусы заявок появятся после серверной реализации. Ваши личные рецепты сохранены.").setPositiveButton("Мои рецепты",(d,w)->profileRecipeList("Мои рецепты",profilePersonal(),this::newRecipe)).setNegativeButton("Закрыть",null).show();
     }
     private void profileSettings11(){
-        ScrollView viewport=new ScrollView(this);LinearLayout options=column();options.setPadding(dp(10),dp(8),dp(10),dp(12));options.setBackgroundColor(PAPER);viewport.addView(options);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Настройки приложения").setView(viewport).setNegativeButton("Закрыть",null).create();
+        ScrollView viewport=new ScrollView(this);LinearLayout options=column();options.setPadding(dp(10),dp(8),dp(10),dp(12));options.setBackground(paperBackground());viewport.addView(options);
+        Dialog dialog=new Dialog(this);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);dialog.setContentView(viewport);add(options,masterTitle("Настройки приложения",22),3);
         boolean notifications=Build.VERSION.SDK_INT<24||getSystemService(NotificationManager.class).areNotificationsEnabled();
         boolean supported=Build.VERSION.SDK_INT>=29;
         add(options,profileSwitchSetting("moon","Тёмный режим",supported?"":"Android 10+",prefs.getBoolean("profile:dark",false),supported,v->{dialog.dismiss();profileDarkMode(v);}),2);
@@ -3831,7 +3835,7 @@ public final class MainActivity extends Activity {
         add(options,profileSetting("catalog","Мои рецепты","Личная коллекция","",()->{dialog.dismiss();profileRecipeList("Мои рецепты",profilePersonal(),this::newRecipe);}),5);
         add(options,profileSetting("basket","Семейная подборка","Локально выбранные рецепты","",()->{dialog.dismiss();profileRecipeList("Семейная подборка",profileFamily(),this::profileFamilyChoose);}),5);
         add(options,profileSetting("share","Поделиться рецептом","Через другие приложения","",()->{dialog.dismiss();chooseRecipe("Поделиться рецептом",recipe->shareText(recipe.optString("title")+"\n\n"+recipe.optString("sourceMarkdown")));}),5);
-        dialog.show();
+        add(options,profileSmallAction11("Закрыть","",false,dialog::dismiss),6);dialog.show();Window window=dialog.getWindow();if(window!=null){window.setBackgroundDrawableResource(android.R.color.transparent);window.setLayout(Math.min(dp(660),getResources().getDisplayMetrics().widthPixels-dp(24)),Math.min(dp(760),getResources().getDisplayMetrics().heightPixels-dp(80)));}
     }
     private void profileAbout11(){
         String version="";
@@ -3848,10 +3852,10 @@ public final class MainActivity extends Activity {
         for(int i=0;i<4;i++){LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,-2,1);cell.leftMargin=dp(2);cell.rightMargin=dp(2);quick.addView(home11Tile(labels[i],"ui_v1/icons/"+icons[i],actions[i],height,true),cell);}
         add(body,quick,7);
         LinearLayout bottom=horizontal();bottom.setGravity(Gravity.CENTER_VERTICAL);
-        bottom.addView(home11Art("decor/heading_olive_left",22),new LinearLayout.LayoutParams(dp(18),dp(35)));
-        View settings=profileSmallAction11("Настройки\nприложения","settings",false,this::profileSettings11);settings.setTag("gnome-settings-anchor");
+        bottom.addView(uiV12()?profileArt12("decor/profile_footer_olive_left",48):home11Art("decor/heading_olive_left",22),new LinearLayout.LayoutParams(dp(largeLayout()?46:30),dp(50)));
+        View settings=profileSmallAction11("Настройки приложения","settings",false,this::profileSettings11);settings.setTag("gnome-settings-anchor");
         weight(bottom,settings);weight(bottom,profileSmallAction11("О приложении","info",false,this::profileAbout11));
-        bottom.addView(home11Art("decor/heading_olive_right",22),new LinearLayout.LayoutParams(dp(18),dp(35)));
+        bottom.addView(uiV12()?profileArt12("decor/profile_footer_olive_right",48):home11Art("decor/heading_olive_right",22),new LinearLayout.LayoutParams(dp(largeLayout()?46:30),dp(50)));
         add(body,bottom,8);
     }
 

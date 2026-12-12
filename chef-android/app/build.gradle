@@ -212,3 +212,32 @@ tasks.named('preBuild').configure { dependsOn prepareHomeV11Assets, prepareHomeV
 tasks.configureEach {
     if (name.startsWith('merge') && name.endsWith('Resources')) dependsOn prepareHomeV11Res
 }
+
+// Additive V1.2 approved artwork.
+def profileV12Zip = rootProject.file('GNOME-CHEF-MASTER-UI-PACK-V1.2.zip')
+def profileV12Assets = layout.buildDirectory.dir('generated/profileV12/assets')
+def profileV12Res = layout.buildDirectory.dir('generated/profileV12/res')
+def prepareProfileV12Assets = tasks.register('prepareProfileV12Assets', Sync) {
+    into profileV12Assets
+    if (profileV12Zip.exists()) from(zipTree(profileV12Zip)) {
+        include 'assets/art/ui_v12/**'
+        eachFile { path = path.substring('assets/'.length()) }
+        includeEmptyDirs = false
+    }
+}
+def prepareProfileV12Res = tasks.register('prepareProfileV12Res', Sync) {
+    into profileV12Res
+    if (profileV12Zip.exists()) from(zipTree(profileV12Zip)) {
+        include 'res/drawable-xxxhdpi/chef087_family_green_capsule.9.png'
+        include 'res/drawable-xxxhdpi/chef087_timer_time_plate.9.png'
+        include 'res/drawable-xxxhdpi/chef087_parchment_ribbon.9.png'
+        eachFile { path = path.substring('res/'.length()) }
+        includeEmptyDirs = false
+    }
+}
+android.sourceSets.main.assets.srcDir(profileV12Assets)
+android.sourceSets.main.res.srcDir(profileV12Res)
+tasks.named('preBuild').configure { dependsOn prepareProfileV12Assets, prepareProfileV12Res }
+tasks.configureEach {
+    if (name.startsWith('merge') && name.endsWith('Resources')) dependsOn prepareProfileV12Res
+}
