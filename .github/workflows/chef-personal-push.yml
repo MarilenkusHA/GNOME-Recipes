@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Install worker dependencies and test routing
         run: |
-          python3 -m pip install --disable-pip-version-check 'psycopg[binary]==3.2.9' 'google-auth==2.40.3' 'requests==2.32.5'
+          python3 -m pip install --disable-pip-version-check 'psycopg[binary]==3.3.10' 'google-auth==2.40.3' 'requests==2.32.5'
           python3 server/test_push.py
       - name: Verify connection and process queue when scheduled
         env:
