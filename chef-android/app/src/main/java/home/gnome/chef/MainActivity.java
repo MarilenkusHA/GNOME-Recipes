@@ -158,49 +158,11 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed(){if(pageZoom!=null&&pageZoom.isZoomed()){pageZoom.reset();return;}if(screen.equals("cookTimer")){returnToCooking();return;}if(!screen.equals("home")){screen=(screen.equals("cook")||screen.equals("calculator")||screen.equals("recipeSteps"))?"recipe":screen.equals("recipe")?"catalog":"home";render();}else super.onBackPressed();}
     private int dp(float v){return (int)(getResources().getDisplayMetrics().density*v+0.5f);}
     private JSONObject recipe(){for(int i=0;i<recipes.length();i++){JSONObject r=recipes.optJSONObject(i);if(r!=null&&r.optInt("id")==recipeId)return r;}return null;}
-    private GradientDrawable actionBackground(int color,int border){GradientDrawable d=bg(color,border);d.setCornerRadius(0);return d;}
-    // Preserve the approved artwork's straight central strip and straight edge pixels.
-    // Rounded caps are excluded entirely: all four corners are square.
-    private final Map<Boolean,android.graphics.Bitmap> actionArtwork=new HashMap<>();
+    private GradientDrawable actionBackground(int color,int border){GradientDrawable d=bg(color,border);d.setCornerRadius(dp(18));return d;}
+    // Approved raised artwork at its native height; never compress its ends.
     private android.graphics.drawable.Drawable vintageAction(boolean green){
         int res=getResources().getIdentifier(green?"chef087_family_green_capsule":"chef087_timer_time_plate","drawable",getPackageName());
-        if(res==0)return actionBackground(green?OLIVE:PAPER,EDGE);
-        android.graphics.Bitmap image=actionArtwork.get(green);
-        if(image==null){
-            android.graphics.drawable.Drawable original=getDrawable(res);
-            if(original==null)return actionBackground(green?OLIVE:PAPER,EDGE);
-            image=android.graphics.Bitmap.createBitmap(288,144,android.graphics.Bitmap.Config.ARGB_8888);
-            original.setBounds(0,0,288,144);
-            original.draw(new android.graphics.Canvas(image));
-            actionArtwork.put(green,image);
-        }
-        final android.graphics.Bitmap source=image;
-        return new android.graphics.drawable.Drawable(){
-            private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG|android.graphics.Paint.FILTER_BITMAP_FLAG);
-            @Override public void draw(android.graphics.Canvas canvas){
-                android.graphics.Rect b=getBounds();if(b.width()<=0||b.height()<=0)return;
-                int sw=source.getWidth(),sh=source.getHeight(),mid=sw/2,cy=sh/2;
-                // Find the visible straight top and bottom edges of the original artwork.
-                int top=0,bottom=sh;
-                while(top<cy&&Color.alpha(source.getPixel(mid,top))<245)top++;
-                while(bottom>cy&&Color.alpha(source.getPixel(mid,bottom-1))<245)bottom--;
-                int left=0,right=sw;
-                while(left<mid&&Color.alpha(source.getPixel(left,cy))<245)left++;
-                while(right>mid&&Color.alpha(source.getPixel(right-1,cy))<245)right--;
-                if(bottom<=top||right<=left)return;
-                int edge=Math.max(1,Math.min(5,(right-left)/4));
-                int border=Math.max(1,Math.min(dp(2),b.width()/3));
-                // Central strip provides the original top/bottom bevel and fill.
-                canvas.drawBitmap(source,new android.graphics.Rect(mid-8,top,mid+8,bottom),b,paint);
-                // Straight side bevel samples from the original, excluding curved ends.
-                int inset=Math.min(dp(2),b.height()/3);
-                canvas.drawBitmap(source,new android.graphics.Rect(left,cy-2,left+edge,cy+3),new android.graphics.Rect(b.left,b.top+inset,b.left+border,b.bottom-inset),paint);
-                canvas.drawBitmap(source,new android.graphics.Rect(right-edge,cy-2,right,cy+3),new android.graphics.Rect(b.right-border,b.top+inset,b.right,b.bottom-inset),paint);
-            }
-            @Override public void setAlpha(int alpha){paint.setAlpha(alpha);invalidateSelf();}
-            @Override public void setColorFilter(android.graphics.ColorFilter filter){paint.setColorFilter(filter);invalidateSelf();}
-            @Override public int getOpacity(){return android.graphics.PixelFormat.TRANSLUCENT;}
-        };
+        return res==0?actionBackground(green?OLIVE:PAPER,EDGE):getDrawable(res);
     }
     private GradientDrawable bg(int color,int border){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(18));if(border!=0)d.setStroke(dp(1),border);return d;}
     private TextView text(String value,int sp,boolean heading){TextView t=new TextView(this);t.setText(value);t.setTextColor(INK);t.setTextSize(sp);t.setLineSpacing(dp(2),1.05f);if(heading)t.setTypeface(Typeface.create("serif",Typeface.BOLD));return t;}
@@ -2373,7 +2335,7 @@ public final class MainActivity extends Activity {
     }
     private View shoppingButton(String caption,String icon,boolean primary,Runnable action){
         LinearLayout b=horizontal();b.setGravity(Gravity.CENTER);b.setPadding(dp(5),dp(3),dp(5),dp(3));b.setMinimumHeight(dp(40));
-        b.setBackground(primary?shoppingSurface(0xffbf8270,0xff9a5243,0xffffe8d8,0):shoppingSurface(0xfffffaf0,0xfff4ecd8,OLIVE,0));
+        b.setBackground(primary?shoppingSurface(0xffbf8270,0xff9a5243,0xffffe8d8,22):shoppingSurface(0xfffffaf0,0xfff4ecd8,OLIVE,22));
         b.setElevation(dp(1.5f));int color=primary?Color.WHITE:INK;addIcon(b,icon,primary?Color.WHITE:OLIVE,19);
         TextView t=homeText(caption,largeLayout()?15:12,false);t.setTextColor(color);t.setGravity(Gravity.CENTER);t.setPadding(dp(5),0,0,0);t.setSingleLine(true);
         if(Build.VERSION.SDK_INT>=26)t.setAutoSizeTextTypeUniformWithConfiguration(9,largeLayout()?15:12,1,android.util.TypedValue.COMPLEX_UNIT_SP);
@@ -2496,7 +2458,7 @@ public final class MainActivity extends Activity {
     private View shoppingRemovalButton(String label,boolean filled,Runnable action){
         LinearLayout row=horizontal();row.setGravity(Gravity.CENTER);row.setPadding(dp(8),dp(8),dp(8),dp(8));
         row.setMinimumHeight(dp(44));
-        row.setBackground(shoppingSurface(filled?0xffbe806f:0xfffff8ef,filled?0xffa15c4d:0xfff4e3db,filled?0xfff1d9d1:DARK_ROSE,0));
+        row.setBackground(shoppingSurface(filled?0xffbe806f:0xfffff8ef,filled?0xffa15c4d:0xfff4e3db,filled?0xfff1d9d1:DARK_ROSE,16));
         int color=filled?Color.WHITE:DARK_ROSE;
         TextView text=homeText(label,largeLayout()?15:13,true);text.setTextColor(color);text.setGravity(Gravity.CENTER);
         text.setMaxLines(2);row.addView(text,new LinearLayout.LayoutParams(0,-2,1));
@@ -3794,12 +3756,12 @@ public final class MainActivity extends Activity {
 
     // Compact visible capsule with an independent, accessible touch target.
     private View reviewCapsule(String title,String icon,boolean green,boolean arrow,Runnable action){
-        FrameLayout touch=new FrameLayout(this);touch.setMinimumHeight(dp(44));
+        FrameLayout touch=new FrameLayout(this);touch.setMinimumHeight(dp(48));
         LinearLayout row=horizontal();row.setGravity(Gravity.CENTER);
         row.setBackground(vintageAction(green));
         row.setPadding(dp(6),0,dp(6),0);
         LinearLayout group=horizontal();group.setGravity(Gravity.CENTER_VERTICAL);row.addView(group,new LinearLayout.LayoutParams(-2,-1));
-        String asset=icon.equals("family_invite")?"family_invite":icon.equals("family")?"family_account":icon.equals("info")?"profile_about":"";
+        String asset=icon.equals("note")?"profile_edit_pencil":icon.equals("family_invite")?"family_invite":icon.equals("family")?"family_account":icon.equals("info")?"profile_about":"";
         if(!icon.isEmpty()){
             if(uiV12()&&!asset.isEmpty())group.addView(profileArt12("icons/"+asset,20),new LinearLayout.LayoutParams(dp(16),dp(16)));
             else if(icon.equals("settings"))group.addView(home11Art("icons/settings",20),new LinearLayout.LayoutParams(dp(16),dp(16)));
@@ -3810,7 +3772,7 @@ public final class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=26)label.setAutoSizeTextTypeUniformWithConfiguration(8,largeLayout()?14:11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         group.addView(label,new LinearLayout.LayoutParams(-2,dp(30),1));
         if(arrow)addIcon(group,"chevron",green?Color.WHITE:0xff62482d,12);
-        touch.addView(row,new FrameLayout.LayoutParams(-1,dp(largeLayout()?42:34),Gravity.CENTER));
+        touch.addView(row,new FrameLayout.LayoutParams(-1,dp(48),Gravity.CENTER));
         click(touch,title,action);return touch;
     }
     private void reviewFrame(View v,int h,int p){
@@ -3842,7 +3804,7 @@ public final class MainActivity extends Activity {
     }
     private void profileIdentity11(){
         FrameLayout card=new FrameLayout(this);masterCard(card,8,8);
-        int avatar=largeLayout()?118:82,buttonWidth=largeLayout()?142:92;
+        int avatar=largeLayout()?118:82,buttonWidth=largeLayout()?166:Math.min(126,Math.round(homeWidth()*.36f));
         if(uiV12()){
             ImageView olive=profileArt12("decor/profile_identity_olive",96);olive.setAlpha(.46f);
             FrameLayout.LayoutParams deco=new FrameLayout.LayoutParams(dp(largeLayout()?100:68),dp(largeLayout()?86:60),Gravity.TOP|Gravity.RIGHT);deco.rightMargin=dp(buttonWidth+4);card.addView(olive,deco);
@@ -3859,7 +3821,7 @@ public final class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=26)motto.setAutoSizeTextTypeUniformWithConfiguration(9,largeLayout()?17:12,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         copy.addView(motto,new LinearLayout.LayoutParams(-1,dp(largeLayout()?46:32)));
         row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-        row.addView(reviewCapsule("Изменить","",false,true,this::profileEdit11),new LinearLayout.LayoutParams(dp(buttonWidth),dp(44)));
+        row.addView(reviewCapsule("Редактировать\nпрофиль","note",false,false,this::profileEdit11),new LinearLayout.LayoutParams(dp(buttonWidth),dp(48)));
         card.addView(row,new FrameLayout.LayoutParams(-1,-2));add(body,card,-2);
     }
 
@@ -4020,6 +3982,17 @@ public final class MainActivity extends Activity {
         reviewMenu("GNOME CHEF","Кулинарная книга нашей семьи\nВерсия "+version+"\n\nГотовим вместе. С любовью к семье.",new String[]{"Обновления"},new Runnable[]{()->ChefUpdates.check(this,true)},"Закрыть");
     }
 
+    // Footer actions use the approved recessed card frame, not raised button artwork.
+    private View profileFooterAction(String title,String icon,Runnable action){
+        LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);reviewFrame(row,7,4);
+        if(icon.equals("settings"))row.addView(home11Art("icons/settings",20),new LinearLayout.LayoutParams(dp(18),dp(18)));
+        else if(uiV12())row.addView(profileArt12("icons/profile_about",20),new LinearLayout.LayoutParams(dp(18),dp(18)));
+        else addIcon(row,"info",INK,18);
+        TextView label=homeText(title,largeLayout()?15:12,true);label.setGravity(Gravity.CENTER);label.setMaxLines(2);label.setPadding(dp(3),0,dp(3),0);
+        if(Build.VERSION.SDK_INT>=26)label.setAutoSizeTextTypeUniformWithConfiguration(9,largeLayout()?15:12,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        row.addView(label,new LinearLayout.LayoutParams(0,dp(36),1));addIcon(row,"chevron",INK,12);
+        click(row,title,action);return row;
+    }
     private void showProfile11(){
         profileIdentity11();profileFamily11();profileContribution11();
         String[] labels={"Избранные\nрецепты","Мои\nзаметки","Мой план\nпитания","Мои\nпокупки"};
@@ -4035,8 +4008,8 @@ public final class MainActivity extends Activity {
             footer.addView(profileArt12("decor/profile_footer_olive_right",48),new FrameLayout.LayoutParams(dp(24),dp(48),Gravity.RIGHT|Gravity.BOTTOM));
         }
         LinearLayout bottom=horizontal();bottom.setGravity(Gravity.CENTER_VERTICAL);bottom.setPadding(dp(6),0,dp(6),0);
-        View settings=reviewCapsule("Настройки приложения","settings",false,true,this::profileSettings11);settings.setTag("gnome-settings-anchor");
-        weight(bottom,settings);weight(bottom,reviewCapsule("О приложении","info",false,true,this::profileAbout11));
+        View settings=profileFooterAction("Настройки приложения","settings",this::profileSettings11);settings.setTag("gnome-settings-anchor");
+        weight(bottom,settings);weight(bottom,profileFooterAction("О приложении","info",this::profileAbout11));
         footer.addView(bottom,new FrameLayout.LayoutParams(-1,dp(48)));add(body,footer,8);
     }
 
@@ -4838,7 +4811,7 @@ public final class MainActivity extends Activity {
         int middle=cookingBlend(base,Color.WHITE,light?.21f:.04f);
         int bottom=cookingBlend(base,0xff8a6040,light?.12f:.18f);
         GradientDrawable relief=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{top,middle,bottom});
-        relief.setCornerRadius(0);relief.setStroke(dp(1),border==0?cookingBlend(base,0xff77543c,.18f):border);
+        relief.setCornerRadius(dp(24));relief.setStroke(dp(1),border==0?cookingBlend(base,0xff77543c,.18f):border);
         return relief;
     }
 
