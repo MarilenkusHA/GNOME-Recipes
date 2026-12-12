@@ -184,3 +184,31 @@ tasks.named('preBuild').configure { dependsOn prepareMasterUiAssets, prepareMast
 tasks.configureEach {
     if (name.startsWith('merge') && name.endsWith('Resources')) dependsOn prepareMasterUiRes
 }
+
+// V1.1 additive phone QA artwork. Keep V1.0 and every existing asset unchanged.
+def homeV11Zip = rootProject.file('GNOME-CHEF-MASTER-UI-PACK-V1.1.zip')
+def homeV11Assets = layout.buildDirectory.dir('generated/homeV11/assets')
+def homeV11Res = layout.buildDirectory.dir('generated/homeV11/res')
+def prepareHomeV11Assets = tasks.register('prepareHomeV11Assets', Sync) {
+    into homeV11Assets
+    if (homeV11Zip.exists()) from(zipTree(homeV11Zip)) {
+        include 'assets/art/ui_v11/**'
+        eachFile { path = path.substring('assets/'.length()) }
+        includeEmptyDirs = false
+    }
+}
+def prepareHomeV11Res = tasks.register('prepareHomeV11Res', Sync) {
+    into homeV11Res
+    if (homeV11Zip.exists()) from(zipTree(homeV11Zip)) {
+        include 'res/drawable-xxxhdpi/chef087_card_v11.9.png'
+        include 'res/drawable-xxxhdpi/chef087_featured_v11.9.png'
+        eachFile { path = path.substring('res/'.length()) }
+        includeEmptyDirs = false
+    }
+}
+android.sourceSets.main.assets.srcDir(homeV11Assets)
+android.sourceSets.main.res.srcDir(homeV11Res)
+tasks.named('preBuild').configure { dependsOn prepareHomeV11Assets, prepareHomeV11Res }
+tasks.configureEach {
+    if (name.startsWith('merge') && name.endsWith('Resources')) dependsOn prepareHomeV11Res
+}

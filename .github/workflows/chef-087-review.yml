@@ -5,6 +5,7 @@ on:
     branches: [feature/chef-087]
     paths:
       - "chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.0.zip"
+      - "chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.1.zip"
       - "chef-android/app/**"
       - ".github/workflows/chef-087-review.yml"
 permissions:
@@ -24,6 +25,19 @@ jobs:
               assert z.testzip() is None
               assets=json.loads(z.read('manifest.json'))['assets']
               assert len(assets)==32
+              for a in assets:
+                  assert hashlib.sha256(z.read(a['path'])).hexdigest()==a['sha256'], a['path']
+          PY
+      - name: Verify MASTER UI PACK V1.1
+        run: |
+          echo '51556d7eac482623247c557495ce3f23d803fb7a9c199b3f56f6d75826cf83f4  chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.1.zip' | sha256sum --check
+          python3 - <<'PY'
+          import hashlib, json, zipfile
+          with zipfile.ZipFile('chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.1.zip') as z:
+              assert z.testzip() is None
+              assets=json.loads(z.read('manifest.json'))['assets']
+              assert len(assets)==13
+              assert len({a['path'] for a in assets})==13
               for a in assets:
                   assert hashlib.sha256(z.read(a['path'])).hexdigest()==a['sha256'], a['path']
           PY
@@ -162,12 +176,12 @@ jobs:
           echo "Verified persistent certificate SHA-256: $actual"
       - uses: actions/upload-artifact@v4
         with:
-          name: GNOME-CHEF-0.1.87-debug
+          name: GNOME-CHEF-0.1.87-debug-v11
           path: chef-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: GNOME-CHEF-0.1.87-phone-review
+          name: GNOME-CHEF-0.1.87-phone-review-v11
           path: chef-android/app/build/outputs/apk/review/app-review.apk
           if-no-files-found: error
 
