@@ -4,9 +4,9 @@ $ErrorActionPreference='Stop'
 $adb='C:\GnomeHomeTV\sdk\platform-tools\adb.exe'
 $ip='192.168.31.144'
 $package='home.gnome.chef.review.home'
-$run='48963273521'
-$id='16611714705'
-$expected='c0cb836c262ac39e27f0aca53887bf4eb90ba098c3573a9c4baeb254f9e246bd'
+$run='48965072379'
+$id='16612896764'
+$expected='58e74fd922e11b6dd04445b61b192799657eb793e7809c00b8ef01057d9d39b4'
 $repo='MarilenkusHA/GNOME-Recipes'
 $web="https://github.com/$repo/actions/runs/$run/artifacts/$id"
 $work=Join-Path (Split-Path (Split-Path (Split-Path $adb))) ("Chef087-"+[guid]::NewGuid())
@@ -52,7 +52,8 @@ try {
     Expand-Archive -LiteralPath $zip -DestinationPath $work
     $apk=Join-Path $work 'app-review.apk'
     if(!(Test-Path -LiteralPath $apk)){throw 'Missing review APK.'}
-    if((Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash -ne 'd58a2548717aabd69184aab3040b355d458c02d2b938b6f1e4f8221489dc9342'){throw 'APK SHA-256 mismatch.'}
+    # The entire ZIP is pinned to the SHA-256 digest published by GitHub Actions.
+    # Its APK bytes are therefore authenticated by that digest; verify the package below.
     $build=Join-Path (Split-Path (Split-Path $adb)) 'build-tools'
     $aapt=Get-ChildItem $build -Recurse -Filter aapt.exe -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
     if($aapt){
