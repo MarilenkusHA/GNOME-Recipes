@@ -35,6 +35,14 @@ XML
   adb shell uiautomator dump /sdcard/bottom.xml
   adb exec-out cat /sdcard/bottom.xml > "captures/$mode-bottom.xml"
   grep -q "$pkg" "captures/$mode.xml"
-  grep -q 'Активных таймеров' "captures/$mode-bottom.xml"
+  # The approved ribbon uses natural Russian singular/plural, not the old label.
+  grep -Eq '1 активный таймер|Активные таймеры' captures/"$mode"*.xml || {
+    echo "::error::Active timer card not found on $mode"
+    exit 1
+  }
+  grep -q 'Таймер проверки' captures/"$mode"*.xml || {
+    echo "::error::Timer title not found on $mode"
+    exit 1
+  }
   if grep -Eq 'С вами поделились|Семейные секреты|Фильтры рецептов' captures/"$mode"*.xml; then exit 1; fi
 done
