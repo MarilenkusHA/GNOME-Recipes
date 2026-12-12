@@ -2414,14 +2414,23 @@ public final class MainActivity extends Activity {
             book.addView(curl,1,new FrameLayout.LayoutParams(-1,-1));
             if(direction>0)mount(target);
             curl.position(progress,grip);
-            // Start the clock only once Android has actually drawn the initial frame.
-            curl.postOnAnimation(()->{if(curl!=null&&!dragging&&animator==null)settle(true);});
+            // Wait for layout and one traversal. A delayed callback must never start another turn.
+            NotebookCurl pending=curl;
+            book.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener(){
+                @Override public boolean onPreDraw(){
+                    book.getViewTreeObserver().removeOnPreDrawListener(this);
+                    if(!dragging)pending.postOnAnimation(()->{
+                        if(curl==pending&&dialog.isShowing()&&!dragging&&animator==null)settle(true);
+                    });
+                    return true;
+                }
+            });
         }
         void drag(float distance,float y){
             if(!dragging)return;
             grip=y;
             // A folded edge travels roughly twice as far as the crease.
-            progress=Math.min(1f,distance*(.58f+.40f*distance));
+            progress=Math.min(1f,distance*(.63f+.24f*distance));
             if(curl!=null)curl.position(progress,grip);
         }
         void release(boolean commit){
@@ -2434,7 +2443,7 @@ public final class MainActivity extends Activity {
             if(curl==null||!motion()){finish(commit);return;}
             float end=commit?1:0;
             animator=android.animation.ValueAnimator.ofFloat(progress,end);
-            animator.setDuration(Math.max(160,Math.round((commit?980:570)*Math.abs(end-progress))));
+            animator.setDuration(Math.max(160,Math.round((commit?1040:570)*Math.abs(end-progress))));
             animator.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
             animator.addUpdateListener(a->{
                 progress=(Float)a.getAnimatedValue();

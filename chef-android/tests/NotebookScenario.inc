@@ -37,12 +37,20 @@
                 sample[0]=new JSONObject().put("title","Домашний хлеб").put("photo",photo(1))
                     .put("ingredients","Мука, вода, соль").put("preparation","Дать тесту подняться.");
                 StringBuilder lines=new StringBuilder();
-                for(int i=1;i<=38;i++)lines.append(i+". Оставить тесто в тепле.\n");
+                for(int i=1;i<=15;i++)lines.append(i+". Оставить тесто в тепле.\n");
                 sample[1]=new JSONObject().put("title","Московские плюшки").put("photo",photo(6))
                     .put("preparation",lines.toString());
             }catch(Exception e){throw new AssertionError(e);}
             reader=new NotebookReader("offline",0,2,sample[0],0);
             reader.show();
+            // The first page line count depends on the physical display. Choose enough
+            // lines for two pages, so the boundary test needs no artificial jump.
+            stage(650,()->{
+                StringBuilder body=new StringBuilder();
+                int lines=Math.max(8,reader.page.bodyHeight/reader.page.rowHeight);
+                for(int i=1;i<=lines;i++)body.append(i+". Дать тесту отдохнуть.\n");
+                try{sample[1].put("preparation",body.toString());}catch(Exception e){throw new AssertionError(e);}
+            });
             reader.dialog.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
             stage(950,()->{
                 reader.turn(-1);
@@ -50,11 +58,11 @@
                 check(reader.motion(),"motion enabled");
                 reader.right.performClick();
             });
-            stage(2450,()->{
+            stage(2600,()->{
                 check(reader.page.index==1&&reader.page.current==0&&NotebookCurl.frames>=3,"forward arrow and photos");
                 reader.left.performClick();
             });
-            stage(3950,()->check(reader.page.index==0&&!reader.busy,"reverse arrow"));
+            stage(4080,()->check(reader.page.index==0&&!reader.busy,"reverse arrow"));
             stage(4150,()->touch(0,.98f,.95f));
             for(int i=1;i<=56;i++){
                 float f=i/56f;stage(4150+i*25,()->touch(2,.98f-.56f*f,.95f-.26f*f));
@@ -74,16 +82,18 @@
             });
             stage(13000,()->{
                 check(reader.page.current==0&&!reader.busy,"rapid taps serialized");
-                reader.page.current=reader.page.pages.size()-1;
-                reader.page.render(0);reader.arrows();reader.turn(1);
+                reader.right.performClick();
+            });
+            stage(14300,()->{
+                reader.turn(1);
                 check(!reader.busy&&!reader.right.isEnabled(),"last boundary");
             });
-            swipe(13400,720,.04f,.84f,.72f);
-            stage(15000,()->{
+            swipe(14500,720,.04f,.84f,.72f);
+            stage(16100,()->{
                 check(reader.page.current==reader.page.pages.size()-2&&!reader.busy,"reverse gesture");
                 reader.right.performClick();
             });
-            stage(15450,()->{check(reader.busy,"closing in motion");reader.dialog.dismiss();});
-            stage(16300,()->check(!reader.busy&&reader.animator==null&&reader.curl==null,"disposed"));
+            stage(16550,()->{check(reader.busy,"closing in motion");reader.dialog.dismiss();});
+            stage(17400,()->check(!reader.busy&&reader.animator==null&&reader.curl==null,"disposed"));
         }
     }

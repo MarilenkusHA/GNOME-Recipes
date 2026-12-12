@@ -6,6 +6,8 @@ mkdir -p motion
 adb shell svc wifi disable
 adb shell svc data disable
 adb install -r app-debug.apk
+python3 -m pip install --disable-pip-version-check imageio-ffmpeg
+ffmpeg=$(python3 -c 'import imageio_ffmpeg as m; print(m.get_ffmpeg_exe())')
 for scale in animator_duration_scale transition_animation_scale window_animation_scale; do
   adb shell settings put global "$scale" 1.0
 done
@@ -23,6 +25,8 @@ for mode in phone tablet; do
   adb exec-out screencap -p > "motion/$mode-hold.png"
   wait "$recorder"
   adb pull "/sdcard/$mode.mp4" "motion/$mode.mp4"
+  "$ffmpeg" -loglevel error -i "motion/$mode.mp4" -vf "fps=4,scale=480:-2,tile=5x4" -frames:v 1 -q:v 2 "motion/$mode-arrows.jpg"
+  "$ffmpeg" -loglevel error -ss 5 -i "motion/$mode.mp4" -vf "fps=3,scale=480:-2,tile=4x4" -frames:v 1 -q:v 2 "motion/$mode-gesture.jpg"
   adb logcat -d -s PaperTest:I AndroidRuntime:E > "motion/$mode.log"
   cat "motion/$mode.log"
   grep -q 'PASS disposed' "motion/$mode.log"
