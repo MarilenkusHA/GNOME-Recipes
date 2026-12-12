@@ -116,10 +116,25 @@ def validate(r, mode=None, canonical_root=ROOT, registry_root=REGISTRY, resource
         for alt in d["alternatives"]:
             if alt["productId"] not in by:err("PRODUCT_ALT",p+"/alternatives","Неизвестный альтернативный продукт",iid)
             elif aliases.get(norm(alt["name"]))!=alt["productId"]:err("PRODUCT_ALT",p+"/alternatives","Название альтернативы не соответствует продукту",iid)
+            else:
+                ap=by[alt["productId"]]
+                if q["unit"] and q["unit"] not in ap["units"]:err("PRODUCT_ALT_UNIT",p+"/alternatives","Единица не допустима для альтернативы",iid)
+                if ap.get("verification")=="manual-review":missing("PRODUCT_ALT_REVIEW",p+"/alternatives","Неоднозначная альтернатива",iid)
+                if ap.get("artworkStatus") not in ("verified","shared"):missing("PRODUCT_ALT_ART",p+"/alternatives","Не утверждена иконка альтернативы",iid)
+                elif strict:
+                    try:
+                        from validate_artwork import read_icon
+                        from artwork import inspect, problems
+                        data=icon_reader(ap) if icon_reader else read_icon(ap,canonical_root,feature_root)
+                        for problem in problems(inspect(data),"icon",False):err("PRODUCT_ALT_ART_INVALID",p+"/alternatives",problem,iid)
+                    except (OSError,ValueError) as e:err("PRODUCT_ALT_ART",p+"/alternatives",str(e),iid)
         if len({a["productId"] for a in d["alternatives"]})!=len(d["alternatives"]):err("PRODUCT_ALT_DUP",p+"/alternatives","Дублирующиеся альтернативы",iid)
-    if mode=="published" and source is None:
+    if mode=="published":
+        supplied=source
+        source=None
         try:
             source=next((x for x in load(Path(canonical_root)/"data.json") if x["id"]==rid),None)
+            if supplied is not None and supplied!=source:err("PUBLISHED_SOURCE","/","Переданный исходник не совпадает с canonical data.json")
         except (OSError,ValueError,TypeError) as e:
             err("PUBLISHED_SOURCE","/id","Не удалось проверить каноническую запись: "+str(e))
         if source is None:err("PUBLISHED_ID","/id","Нет опубликованной канонической записи")

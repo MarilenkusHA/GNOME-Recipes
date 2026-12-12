@@ -66,7 +66,7 @@ def legacy_photos(root,recipes):
         if not match:raise ValueError(f"Некорректная legacy обложка {r['id']}")
         yield r["id"],base64.b64decode(match.group(2),validate=True)
 
-def legacy_icon_table(root):
+def legacy_icon_table(root, raw_entries=None):
     # Inspect the old index's separate ICONS table; only actual data URIs are images.
     html=(Path(root)/"index.html").read_text(encoding="utf-8")
     m=re.search(r"\bICONS\s*=\s*",html)
@@ -82,7 +82,9 @@ def legacy_icon_table(root):
         if isinstance(value,str):
             match=re.fullmatch(r"data:image/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)",value)
             if match:
-                images.append({"key":key,**inspect(base64.b64decode(match.group(2),validate=True))})
+                data=base64.b64decode(match.group(2),validate=True)
+                images.append({"key":key,**inspect(data)})
+                if raw_entries is not None:raw_entries.append((key,data))
     return {"found":True,"parsed":True,"keys":list(table),"embeddedImages":images}
 
 def current_icon(name,rules,code):
@@ -115,7 +117,7 @@ def font(size):
         if Path(p).exists():return ImageFont.truetype(p,size)
     return ImageFont.load_default()
 
-def contact_sheets(entries,output):
+def contact_sheets(entries,output,prefix='ingredient-icons',label='Инвентаризация иконок'):
     output=Path(output);output.mkdir(parents=True,exist_ok=True)
     import textwrap
     # One representative per unique byte hash, with all source paths in JSON.
@@ -124,7 +126,7 @@ def contact_sheets(entries,output):
     items=list(unique.values())
     for page in range(0,len(items),24):
         canvas=Image.new("RGB",(1200,1600),"#fffaf0");d=ImageDraw.Draw(canvas);f=font(16);title=font(23)
-        d.text((24,16),f"GNOME CHEF · Инвентаризация иконок · {page//24+1}",fill="#393b32",font=title)
+        d.text((24,16),f"GNOME CHEF · {label} · {page//24+1}",fill="#393b32",font=title)
         for k,(r,data) in enumerate(items[page:page+24]):
             x=20+(k%4)*295;y=62+(k//4)*252
             d.rounded_rectangle((x,y,x+275,y+238),radius=10,outline="#b6a681",width=2,fill="#f7f1e4")
@@ -136,7 +138,7 @@ def contact_sheets(entries,output):
             ids=", ".join(r.get("products",[])) or Path(r["path"]).stem
             lines=textwrap.wrap(name,29)[:2]+textwrap.wrap(ids,31)[:2]+[r["status"]+" · "+r["origin"],Path(r["archive"]).stem if r["archive"] else r["path"]]
             for i,line in enumerate(lines[:6]):d.text((x+7,y+148+i*15),line[:37],font=f,fill="#393b32")
-        canvas.save(output/f"ingredient-icons-{page//24+1:02d}.png")
+        canvas.save(output/f"{prefix}-{page//24+1:02d}.png")
     return len(items),(len(items)+23)//24
 
 def inventory(canonical_root=ROOT,feature_root=ROOT,registry_root=REGISTRY,output=None):
@@ -199,14 +201,33 @@ def inventory(canonical_root=ROOT,feature_root=ROOT,registry_root=REGISTRY,outpu
     for row in product_rows:
         if row["status"] in ("missing","invalid","ambiguous") and row["recipeIds"]:out.add("MISSING" if row["status"]=="missing" else "WARNING","ICON_"+row["status"].upper(),None,row["path"] or row["productId"],row["name"],"Проверить контактный лист и соответствие; не генерировать дубликат",row["productId"])
     for row in missing_steps:out.add("MISSING","STEP_ART",row["recipeId"],row["expected"],row["title"],"Проверить кандидаты и согласовать иллюстрацию",row["id"])
-    summary={"allImageFiles":len(all_images),"archiveCount":len(archives),"archives":archives,"iconFiles":len(icons),"uniqueIconHashes":len({x["sha256"] for x in icons}),"runtimeIngredientIcons":sum(x["archive"]=="chef-android/chef-art-v1.zip" and x["path"].startswith("art/ingredients/") for x in icons),"canonicalProductIcons":sum(x["origin"]=="main" and x["path"].startswith("recipes/product-icons/") for x in icons),"legacyCovers":len(legacy),"featureLegacyCovers":len(legacy_feature),"legacyIconTables":{"main":legacy_icon_table(canonical_root),"feature":legacy_icon_table(feature_root)},"productStatuses":{k:sum(x["status"]==k for x in product_rows) for k in ("verified","shared","missing","fallback","ambiguous","invalid","unused")},"missingSteps":missing_steps,"invalidSteps":invalid}
+    legacy_raw=[]
+    legacy_tables={"main":legacy_icon_table(canonical_root,legacy_raw),"feature":legacy_icon_table(feature_root)}
+    # Old HTML thumbnails are not reusable master artwork. Preserve keys and
+    # deduplicate by bytes; label the misleading duplicate assignments.
+    old_icon_data=[]
+    legacy_by_hash={}
+    legacy_alias_map={"Мука":["flour_unspecified"],"Молоко":["milk"],"Сливочное масло":["butter"],"Сахар":["sugar"],"Яйцо":["egg"],"Сухие дрожжи":["dry_yeast"],"Соль":["salt"],"Ванилин":["vanillin"],"Корица":["cinnamon"],"pork":["pork_neck_preferred"],"garlic":["garlic"],"oil":["oil_unspecified"],"paprika":["paprika_unspecified"],"pepper":["black_pepper"]}
+    for key,data in legacy_raw:
+        if key not in legacy_alias_map:continue
+        sha=digest(data)
+        if sha not in legacy_by_hash:
+            entry={"origin":"main","path":"index.html#ICONS/"+key,"archive":None,"products":[],"productNames":[],"status":"invalid",**inspect(data)}
+            legacy_by_hash[sha]=entry
+            old_icon_data.append((entry,data))
+        entry=legacy_by_hash[sha]
+        entry["products"].extend(legacy_alias_map[key])
+        entry["productNames"].append(key)
+    summary={"legacyIngredientKeys":sum(key in legacy_alias_map for key,_ in legacy_raw),"legacyUniqueIngredientHashes":len(legacy_by_hash),"totalUniqueIngredientHashes":len({x["sha256"] for x in icons if x["status"]!="fallback"}|set(legacy_by_hash)),"allImageFiles":len(all_images),"archiveCount":len(archives),"archives":archives,"iconFiles":len(icons),"uniqueIconHashes":len({x["sha256"] for x in icons}),"runtimeIngredientIcons":sum(x["archive"]=="chef-android/chef-art-v1.zip" and x["path"].startswith("art/ingredients/") for x in icons),"canonicalProductIcons":sum(x["origin"]=="main" and x["path"].startswith("recipes/product-icons/") for x in icons),"legacyCovers":len(legacy),"featureLegacyCovers":len(legacy_feature),"legacyIconTables":legacy_tables,"productStatuses":{k:sum(x["status"]==k for x in product_rows) for k in ("verified","shared","missing","fallback","ambiguous","invalid","unused")},"missingSteps":missing_steps,"invalidSteps":invalid}
     out.details=summary
     if output:
         output=Path(output);output.mkdir(parents=True,exist_ok=True)
-        dump(output/"artwork-registry.json",{"summary":summary,"icons":icons,"products":product_rows,"actualMappings":dict(actual_paths),"allImages":all_images})
+        dump(output/"artwork-registry.json",{"summary":summary,"icons":icons,"products":product_rows,"actualMappings":dict(actual_paths),"legacyIngredientIcons":list(legacy_by_hash.values()),"allImages":all_images})
         dump(output/"recipe-artwork.json",recipes)
         count,pages=contact_sheets(icon_data,output/"contact-sheets")
         out.details["contactSheets"]=pages
+        _,old_pages=contact_sheets(old_icon_data,output/"contact-sheets",prefix="legacy-icons",label="Старые HTML-миниатюры")
+        out.details["legacyContactSheets"]=old_pages
         md=["# Инвентаризация графики","",f"Файлов иконок-кандидатов: {len(icons)}, уникальных SHA-256: {count}; контактных листов: {pages}.","",f"Архивы: {', '.join(archives)}.","","| Продукт | ID | Статус | Путь | Рецепты |","|---|---|---|---|---|"]
         for p in product_rows:md.append(f"| {p['name']} | {p['productId']} | {p['status']} | {p['path'] or '—'} | {p['recipeIds']} |")
         md+=["","## Шаги без ссылки/файла",*["- "+str(x) for x in missing_steps],"","## Ограничения","Техническая проверка не доказывает художественное соответствие. Согласование контактных листов владельцем обязательно."]

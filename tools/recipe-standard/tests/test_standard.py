@@ -47,6 +47,11 @@ class SchemaAndSemantics(unittest.TestCase):
     def test_invalid_date(self):
         r=example();r["provenance"]["createdAt"]="2026-02-31T12:00:00Z"
         self.assertIn("SCHEMA",codes(check(r)))
+    def test_wrong_alternative_unit(self):
+        r=example();r["ingredientDetails"][0]["alternatives"]=[{"productId":"egg","name":"Яйцо"}]
+        # Flour and egg both support grams; a quantity measured in kg does not match egg.
+        r["ingredients"][0]["quantity"]="0,25 кг";q=r["ingredientDetails"][0]["quantity"];q.update(raw="0,25 кг",value=.25,unit="kg")
+        self.assertIn("PRODUCT_ALT_UNIT",codes(check(r)))
     def test_date_format_checker_enabled(self):
         from jsonschema import FormatChecker
         self.assertFalse(FormatChecker().conforms("2026-02-31T12:00:00Z","date-time"))
@@ -184,6 +189,12 @@ class Packages(unittest.TestCase):
     def test_valid_package(self):
         self.write();before=digest(self.path.read_bytes());result=self.verify()
         self.assertTrue(result.ok,result.data());self.assertEqual(before,digest(self.path.read_bytes()))
+    def test_published_requires_canonical(self):
+        r=copy.deepcopy(self.r);r["status"]="published"
+        kwargs=dict(canonical_root=self.root,feature_root=self.feature,products=self.products,units=UNITS,resource_reader=lambda p,k:[],icon_reader=lambda p:self.icon)
+        self.assertIn("PUBLISHED_ID",codes(validate(r,source=r,**kwargs)))
+        (self.root/"data.json").write_text(json.dumps([r],ensure_ascii=False))
+        self.assertTrue(validate(r,**kwargs).ok,validate(r,**kwargs).data())
     def test_missing_resource(self):
         self.files.pop(self.r["dishImage"]);self.write()
         self.assertIn("PKG_ART",codes(self.verify()))
