@@ -4206,7 +4206,9 @@ public final class MainActivity extends Activity {
                 JSONArray local=localArray("personalRecipes");local.put(recipe);saveArray("personalRecipes",local);
                 prefs.edit().putBoolean("favorite:"+next,true).apply();recipes.put(recipe);dialog.dismiss();selectRecipe(recipe);
             }catch(JSONException e){Toast.makeText(this,"Не удалось сохранить рецепт",Toast.LENGTH_SHORT).show();}
-        }));dialog.show();
+        };
+        if(styled){add(form,reviewCapsule("Сохранить","",true,false,save),8);add(form,reviewCapsule("Отмена","",false,false,dialog::dismiss),4);showReviewDialog(dialog);}
+        else {AlertDialog legacy=(AlertDialog)dialog;legacy.setOnShowListener(v->legacy.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(clicked->save.run()));legacy.show();}
     }
 
     private EditText editorField(LinearLayout form,String hint,int lines) {
@@ -5015,9 +5017,7 @@ public final class MainActivity extends Activity {
                 timers.start(key,t.optString("label"),cooking?recipeId:-1,seconds*1000);
                 dialog.dismiss();timerKey=key;if(cooking)screen="cookTimer";render();
             }catch(NumberFormatException e){error.setText("Укажите часы, минуты и секунды. Минуты и секунды — от 0 до 59.");}
-        };
-        if(styled){add(form,reviewCapsule("Сохранить","",true,false,save),8);add(form,reviewCapsule("Отмена","",false,false,dialog::dismiss),4);showReviewDialog(dialog);}
-        else {AlertDialog legacy=(AlertDialog)dialog;legacy.setOnShowListener(v->legacy.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(clicked->save.run()));legacy.show();}
+        }));dialog.show();
     }
     private String stepOf(String key){int index=key.lastIndexOf(':');return index<0?"":key.substring(0,index);}
 
