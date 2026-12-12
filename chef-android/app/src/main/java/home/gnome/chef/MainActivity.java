@@ -2520,6 +2520,7 @@ public final class MainActivity extends Activity {
         attachInbox();
         JSONObject resume=findRecipe(prefs.getInt("cooking:recipe",-1));
         if(resume!=null)homeCooking(resume);
+        homeActiveTimers12();
         home11Heading("Категории рецептов",false);
         String[] titles={"Первые\nблюда","Основные\nблюда","Салаты","Выпечка","Десерты","Все\nкатегории"};
         String[] cats={"Супы","Основные блюда","Салаты","Выпечка","Десерты",""};
@@ -2532,7 +2533,6 @@ public final class MainActivity extends Activity {
             }add(body,row,4);
         }
         home11Family();home11Suggestions();
-        homeActiveTimers12();
         String[] labels={"Таймеры","Список\nпокупок","Продукты\nдома","Калькулятор\nрецептов"};
         String[] icons={"timer","shopping","pantry","calculator"};
         Runnable[] actions={()->navigate("timers"),()->navigate("shopping"),()->navigate("pantry"),this::calculatorPicker};
@@ -2921,7 +2921,8 @@ public final class MainActivity extends Activity {
     }
 
     private void homeCooking(JSONObject recipe) {
-        LinearLayout panel=card(body);
+        LinearLayout panel;
+        if(uiV11()){panel=column();masterCard(panel,9,8);add(body,panel,8);}else panel=card(body);
         LinearLayout heading=horizontal();
         addIcon(heading,"pot",OLIVE,19);
         TextView headingText=homeText("Продолжить готовить",17,true);headingText.setPadding(dp(5),0,dp(3),0);
@@ -2960,6 +2961,8 @@ public final class MainActivity extends Activity {
             stage.setTextColor(MUTED);stage.setSingleLine();stage.setEllipsize(TextUtils.TruncateAt.END);
             add(copy,stage,4);
             add(copy,subdued("◷  "+knownRecipeTime(recipe),11),3);
+            // V1.2 has a dedicated active timer card immediately below this resume card.
+            if(!uiV12()){
             List<String> stepTimers=new ArrayList<>();
             for (String key:timerKeys()) if (stepOf(key).equals(active)) stepTimers.add(key);
             LinearLayout timer=column();
@@ -2980,6 +2983,7 @@ public final class MainActivity extends Activity {
                 timer.setVisibility(View.GONE);
             };
             clocks.add(update);update.run();
+            }
         }
         row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         View play=iconButton("play","Продолжить готовить "+homeRecipeTitle(recipe),Color.WHITE,()->resumeCooking(recipe));
