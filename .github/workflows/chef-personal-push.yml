@@ -43,5 +43,5 @@ jobs:
           CHEF_FIREBASE_SERVICE_ACCOUNT: ${{ secrets.CHEF_FIREBASE_SERVICE_ACCOUNT }}
           CHEF_FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.CHEF_FIREBASE_GOOGLE_SERVICES_JSON }}
           CHEF_CA_FILE: ${{ runner.temp }}/chef-root.crt
-          DELIVER: 'false'
+          DELIVER: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.deliver == true) }}
         run: python3 server/push.py
