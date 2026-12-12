@@ -2115,10 +2115,88 @@ public final class MainActivity extends Activity {
             new NotebookReader(family,index,total,item,direction).show();
         });
     }
+    // Only the lavender area is softened; the master artwork is left intact.
+    private void notebookPaperArt(FrameLayout surface){
+        ImageView paper=art.view("ui_v1/notebook/page",dp(900));paper.setScaleType(ImageView.ScaleType.FIT_XY);
+        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,-1);lp.leftMargin=dp(9);surface.addView(paper,lp);
+        if(!(paper.getDrawable() instanceof android.graphics.drawable.BitmapDrawable))return;
+        android.graphics.Bitmap original=((android.graphics.drawable.BitmapDrawable)paper.getDrawable()).getBitmap();
+        // Keep the original bouquet as a separate masked layer over adjacent clean parchment.
+        int w=original.getWidth(),h=original.getHeight();
+        if(w<32||h<32)return;
+        android.graphics.Bitmap base=original.copy(android.graphics.Bitmap.Config.ARGB_8888,true);
+        android.graphics.Bitmap decor=android.graphics.Bitmap.createBitmap(w,h,android.graphics.Bitmap.Config.ARGB_8888);
+        int x0=Math.round(w*.026f),x1=Math.round(w*.36f),y0=Math.round(h*.61f),y1=Math.round(h*.98f);
+        int[] row=new int[x1-x0],overlay=new int[x1-x0];
+        for(int y=y0;y<y1;y++){
+            for(int x=x0;x<x1;x++){
+                float nx=x/(float)w,ny=y/(float)h;
+                float a=Math.min(Math.min((nx-.026f)/.032f,(.36f-nx)/.055f),Math.min((ny-.61f)/.045f,(.98f-ny)/.025f));
+                a=Math.max(0,Math.min(1,a));a=a*a*(3-2*a);
+                int source=original.getPixel(x,y),clean=original.getPixel(Math.min(w-1,x+Math.round(w*.36f)),y);
+                float blend=a;
+                int red=Math.round(Color.red(source)*(1-blend)+Color.red(clean)*blend);
+                int green=Math.round(Color.green(source)*(1-blend)+Color.green(clean)*blend);
+                int blue=Math.round(Color.blue(source)*(1-blend)+Color.blue(clean)*blend);
+                row[x-x0]=Color.argb(Color.alpha(source),red,green,blue);
+                overlay[x-x0]=Color.argb(Math.round(Color.alpha(source)*a*.25f),Color.red(source),Color.green(source),Color.blue(source));
+            }
+            base.setPixels(row,0,row.length,x0,y,row.length,1);
+            decor.setPixels(overlay,0,overlay.length,x0,y,overlay.length,1);
+        }
+        paper.setImageBitmap(base);
+        ImageView lavender=new ImageView(this);lavender.setImageBitmap(decor);lavender.setScaleType(ImageView.ScaleType.FIT_XY);
+        lavender.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        FrameLayout.LayoutParams layer=new FrameLayout.LayoutParams(-1,-1);layer.leftMargin=dp(9);surface.addView(lavender,layer);
+    }
+    // A curled paper mesh. The binding and controls are outside the animated surface.
+    private final class NotebookCurl extends View{
+        final android.graphics.Bitmap oldPage,newPage;
+        final boolean backward;
+        final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG|android.graphics.Paint.FILTER_BITMAP_FLAG);
+        final float[] mesh=new float[41*13*2];
+        final int[] shade=new int[41*13];
+        float progress;
+        NotebookCurl(android.graphics.Bitmap oldPage,android.graphics.Bitmap newPage,boolean backward){
+            super(MainActivity.this);this.oldPage=oldPage;this.newPage=newPage;this.backward=backward;
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+        @Override protected void onDraw(android.graphics.Canvas canvas){
+            super.onDraw(canvas);
+            float w=getWidth(),h=getHeight();
+            if(w<=0||h<=0)return;
+            android.graphics.RectF full=new android.graphics.RectF(0,0,w,h);
+            if(backward)canvas.drawBitmap(oldPage,null,full,paint);
+            android.graphics.Bitmap bitmap=backward?newPage:oldPage;
+            float t=backward?1f-progress:progress;
+            if(t>=.999f)return;
+            if(t<=.001f){canvas.drawBitmap(bitmap,null,full,paint);return;}
+            float fold=w*(1f-t),radius=Math.max(1f,Math.min(w*.14f,w*t*.43f));
+            radius*=Math.max(.05f,1f-t*t);
+            int k=0,s=0;
+            for(int iy=0;iy<=12;iy++){
+                float y=h*iy/12f;
+                for(int ix=0;ix<=40;ix++){
+                    float x=w*ix/40f,dist=Math.max(0,x-fold);
+                    float theta=Math.min((float)Math.PI,dist/radius);
+                    float back=Math.max(0,dist-(float)Math.PI*radius);
+                    float px=x<=fold?x:fold+radius*(float)Math.sin(theta)-back;
+                    float lift=x<=fold?0:radius*(1f-(float)Math.cos(theta));
+                    mesh[k++]=px;mesh[k++]=h/2f+(y-h/2f)*(1f-lift/Math.max(w*3f,1f));
+                    int light=x<=fold?255:Math.round(235-58*Math.abs((float)Math.sin(theta)));
+                    shade[s++]=Color.rgb(light,light,light);
+                }
+            }
+            canvas.save();canvas.clipRect(0,0,w,h);
+            canvas.drawBitmapMesh(bitmap,40,12,mesh,0,shade,0,paint);
+            canvas.restore();
+        }
+    }
     private final class NotebookReader{
-        final String family,manuscript;final int index,total,entryDirection;final JSONObject item;
+        final String family;String manuscript;int index,total,entryDirection;JSONObject item;
         final Dialog dialog;final NotebookPaper book;
-        FrameLayout sheet;FrameLayout left,right;
+        FrameLayout surface,sheet;FrameLayout left,right;boolean turning;
+        android.animation.ValueAnimator curlAnimator;
         android.text.StaticLayout layout;
         java.util.List<NotebookPagination.Page> pages=java.util.Collections.emptyList();
         int current,bodyLeft,bodyRight,bodyTop,bodyBottom,bodyWidth,bodyHeight,photoHeight,rowHeight;
@@ -2139,15 +2217,17 @@ public final class MainActivity extends Activity {
             FrameLayout.LayoutParams closeLp=new FrameLayout.LayoutParams(dp(42),dp(42),Gravity.TOP|Gravity.RIGHT);closeLp.topMargin=dp(3);closeLp.rightMargin=dp(3);header.addView(close,closeLp);
             root.addView(header,new LinearLayout.LayoutParams(-1,dp(headerHeight)));
             root.addView(book,new LinearLayout.LayoutParams(-1,0,1));
-            ImageView paper=art.view("ui_v1/notebook/page",dp(900));paper.setScaleType(ImageView.ScaleType.FIT_XY);
-            FrameLayout.LayoutParams paperLp=new FrameLayout.LayoutParams(-1,-1);paperLp.leftMargin=dp(9);book.addView(paper,paperLp);
-            sheet=new FrameLayout(MainActivity.this);book.addView(sheet,new FrameLayout.LayoutParams(-1,-1));
+            surface=new FrameLayout(MainActivity.this);book.addView(surface,new FrameLayout.LayoutParams(-1,-1));
+            notebookPaperArt(surface);
+            sheet=new FrameLayout(MainActivity.this);surface.addView(sheet,new FrameLayout.LayoutParams(-1,-1));
             ImageView rings=art.view("ui_v1/notebook/rings",dp(800));rings.setScaleType(ImageView.ScaleType.FIT_XY);
             FrameLayout.LayoutParams ringsLp=new FrameLayout.LayoutParams(dp(32),-1,Gravity.LEFT);ringsLp.topMargin=dp(27);ringsLp.bottomMargin=dp(30);book.addView(rings,ringsLp);
             left=notebookPageArrow(true,()->turn(-1));
             right=notebookPageArrow(false,()->turn(1));
-            FrameLayout.LayoutParams l=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.BOTTOM|Gravity.LEFT);l.leftMargin=dp(46);l.bottomMargin=dp(8);book.addView(left,l);
-            FrameLayout.LayoutParams r=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.BOTTOM|Gravity.RIGHT);r.rightMargin=dp(24);r.bottomMargin=dp(8);book.addView(right,r);
+            LinearLayout arrows=horizontal();arrows.setGravity(Gravity.CENTER);
+            arrows.addView(left,new LinearLayout.LayoutParams(dp(48),dp(48)));
+            LinearLayout.LayoutParams rightSlot=new LinearLayout.LayoutParams(dp(48),dp(48));rightSlot.leftMargin=dp(8);arrows.addView(right,rightSlot);
+            FrameLayout.LayoutParams arrowSlot=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);arrowSlot.bottomMargin=dp(22);book.addView(arrows,arrowSlot);
             book.previous=()->turn(-1);book.next=()->turn(1);
             book.addOnLayoutChangeListener((v,a,b,c,d,oa,ob,oc,od)->{if(dialog.isShowing())measure(c-a,d-b);});
             dialog.setContentView(root);showNotebookSheet(dialog);book.post(()->{if(dialog.isShowing())measure(book.getWidth(),book.getHeight());});
@@ -2158,11 +2238,11 @@ public final class MainActivity extends Activity {
             int anchor=pages.isEmpty()?0:layout.getLineStart(pages.get(current).first);
             measuredWidth=w;measuredHeight=h;
             bodyLeft=Math.max(dp(47),Math.round(w*.16f));bodyRight=Math.max(dp(24),Math.round(w*.085f));
-            bodyTop=Math.max(dp(36),Math.round(h*.055f));bodyBottom=Math.max(dp(65),Math.round(h*.12f));
+            bodyTop=Math.max(dp(36),Math.round(h*.055f));bodyBottom=Math.max(dp(80),Math.round(h*.13f));
             bodyWidth=Math.max(dp(48),w-bodyLeft-bodyRight);
             bodyHeight=Math.max(dp(20),h-bodyTop-bodyBottom);
             android.text.TextPaint ink=new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-            ink.setTypeface(notebookHandwriting());ink.setColor(0xff624123);
+            ink.setTypeface(notebookHandwriting());ink.setColor(Color.BLACK);
             ink.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,largeLayout()?26:21,getResources().getDisplayMetrics()));
             android.graphics.Paint.FontMetrics fm=ink.getFontMetrics();
             float natural=(float)Math.ceil(fm.descent-fm.ascent);
@@ -2170,7 +2250,14 @@ public final class MainActivity extends Activity {
             // A minimum of two handwritten lines must fit under the first-page photo.
             photoHeight=item==null?0:Math.max(0,Math.min(Math.min(dp(largeLayout()?225:158),Math.round(bodyHeight*.30f)),bodyHeight-2*rowHeight-dp(8)));
             int photoSpace=photoHeight>0?photoHeight+dp(8):0;
-            layout=android.text.StaticLayout.Builder.obtain(manuscript,0,manuscript.length(),ink,bodyWidth)
+            android.text.SpannableString shaped=new android.text.SpannableString(manuscript);
+            int titleEnd=manuscript.indexOf('\n');if(titleEnd<0)titleEnd=manuscript.length();
+            if(item!=null&&titleEnd>0){
+                int paragraphEnd=Math.min(manuscript.length(),titleEnd+1);
+                shaped.setSpan(new android.text.style.RelativeSizeSpan(1.38f),0,titleEnd,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                shaped.setSpan(new android.text.style.AlignmentSpan.Standard(android.text.Layout.Alignment.ALIGN_CENTER),0,paragraphEnd,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            layout=android.text.StaticLayout.Builder.obtain(shaped,0,shaped.length(),ink,bodyWidth)
                 .setAlignment(android.text.Layout.Alignment.ALIGN_NORMAL).setIncludePad(false)
                 .setLineSpacing(Math.max(0,rowHeight-natural),1f).setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)
                 .setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE).build();
@@ -2194,16 +2281,54 @@ public final class MainActivity extends Activity {
             FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(bodyWidth,Math.max(1,measuredHeight-bodyBottom-top),Gravity.TOP|Gravity.LEFT);p.leftMargin=bodyLeft;p.topMargin=top;sheet.addView(ink,p);
             boolean canBack=current>0||index>0,canNext=current+1<pages.size()||index+1<total;
             left.setEnabled(canBack);left.setAlpha(canBack?1f:.38f);right.setEnabled(canNext);right.setAlpha(canNext?1f:.38f);
-            if(direction!=0&&(Build.VERSION.SDK_INT<26||android.animation.ValueAnimator.areAnimatorsEnabled())){
-                sheet.animate().cancel();sheet.setTranslationX(dp(20)*direction);sheet.setAlpha(.35f);sheet.animate().translationX(0).alpha(1f).setDuration(180).start();
+        }
+        android.graphics.Bitmap snapshot(){
+            int w=surface.getWidth(),h=surface.getHeight();
+            if(w<=0||h<=0)return null;
+            float scale=Math.min(1f,1400f/Math.max(w,h));
+            android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)),android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas=new android.graphics.Canvas(bitmap);canvas.scale(scale,scale);surface.draw(canvas);return bitmap;
+        }
+        void animateTurn(android.graphics.Bitmap oldPage,int direction){
+            if(!dialog.isShowing()){if(oldPage!=null)oldPage.recycle();turning=false;return;}
+            if(oldPage==null||(Build.VERSION.SDK_INT>=26&&!android.animation.ValueAnimator.areAnimatorsEnabled())){
+                if(oldPage!=null)oldPage.recycle();turning=false;return;
             }
+            // New page has to be measured and laid out before capturing it.
+            surface.post(()->{
+                if(!dialog.isShowing()){oldPage.recycle();turning=false;return;}
+                android.graphics.Bitmap newPage=snapshot();
+                if(newPage==null){oldPage.recycle();turning=false;return;}
+                NotebookCurl curl=new NotebookCurl(oldPage,newPage,direction<0);
+                book.addView(curl,1,new FrameLayout.LayoutParams(-1,-1)); // rings and arrows remain above the mesh
+                curlAnimator=android.animation.ValueAnimator.ofFloat(0,1);curlAnimator.setDuration(540);
+                curlAnimator.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+                curlAnimator.addUpdateListener(a->{curl.progress=(Float)a.getAnimatedValue();curl.invalidate();});
+                curlAnimator.addListener(new android.animation.AnimatorListenerAdapter(){
+                    @Override public void onAnimationEnd(android.animation.Animator a){
+                        book.removeView(curl);oldPage.recycle();newPage.recycle();turning=false;curlAnimator=null;
+                    }
+                });curlAnimator.start();
+            });
         }
         void turn(int direction){
-            if(pages.isEmpty()||!dialog.isShowing()||cloudBusy)return;
+            if(turning||pages.isEmpty()||!dialog.isShowing()||cloudBusy)return;
             int next=current+direction;
-            if(next>=0&&next<pages.size()){current=next;render(direction);return;}
+            if(next>=0&&next<pages.size()){
+                android.graphics.Bitmap before=snapshot();turning=true;current=next;render(0);animateTurn(before,direction);return;
+            }
             int nextEntry=index+direction;
-            if(nextEntry>=0&&nextEntry<total){dialog.dismiss();notebookPage(family,nextEntry,null,null,direction);}
+            if(nextEntry<0||nextEntry>=total)return;
+            // Keep the current sheet visible until the next authorized entry arrives.
+            familyTask(()->new JSONObject(familyCloud.call("chef_notebook_page","p_family",family,"p_index",nextEntry)),value->{
+                if(!dialog.isShowing()||!screen.equals("home"))return;
+                JSONObject result=(JSONObject)value;JSONObject target=result.optJSONObject("item");
+                if(target==null){familyMessage("Запись недоступна.");return;}
+                android.graphics.Bitmap before=snapshot();turning=true;
+                index=result.optInt("index");total=result.optInt("total");item=target;entryDirection=direction;manuscript=notebookManuscript(item);
+                pages=java.util.Collections.emptyList();measuredWidth=-1;measuredHeight=-1;
+                measure(book.getWidth(),book.getHeight());animateTurn(before,direction);
+            });
         }
     }
     private static final int NOTEBOOK_PHOTO_REQUEST=218;
