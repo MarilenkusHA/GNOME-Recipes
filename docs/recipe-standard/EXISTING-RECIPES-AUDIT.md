@@ -47,3 +47,8 @@ feature/data.json: 10, IDs 1, 2, 3, 4, 5, 6, 7, 8, 9, 10; Android assets/recipes
 - MainActivity.java: favorite:<id>, cooking:recipe, step:<id>, portions:base:<id>, plan:v2/plan:pool, shopping/pantry. ChefTimers — timer:end/paused/duration/recipe по ключу, не менять ID/порядок старых таймеров. Покупки и пересчёт используют legacy строки, не productId.
 - workshop/app.js и workshop/FAMILY-PUBLICATION.md: закрытая семья импортирует JSON recipe/media (JPEG base64), публичный структурированный редактор и ZIP ещё не реализованы. Семейный контент не переносить в GitHub.
 - supabase/migrations/20261212000300_catalog.sql явно добавляет ID 12 по blob main. Доверенный каталог ID/title; состояние production не проверялось. 0.1.86 должна получать schema 1 manifest и совместимые поля; реальный APK не запускался.
+
+## Уточнение по результатам повторной сверки
+- У рецепта 003 отсутствует ссылка на иллюстрацию у шага `3-rest` — «Дайте блюду отдохнуть». Остальные 90 из 91 шагов имеют существующие файлы по ссылке. Рецепт не изменялся.
+- Для ID 1–10 Markdown в main совпадает с sourceMarkdown встроенной Android-базы, поэтому количество legacy ингредиентов взято из соответствующей структурированной копии.
+- Повторная сверка recipes/import_mobile.py подтверждает ограничения 16 MiB/96 MiB/128 записей; действующий импорт не является новым V1.0 ZIP. Все обнаруженные пробелы отложены.
