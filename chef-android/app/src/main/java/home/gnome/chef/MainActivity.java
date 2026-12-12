@@ -1995,24 +1995,26 @@ public final class MainActivity extends Activity {
             privateSheet(dialog);
         });
     }
-    private void listOwnNotes(String family){
+    private void listOwnNotes(String family){listOwnNotes(family,true);}
+    private void listOwnNotes(String family,boolean showAdd){
         familyTask(()->new JSONArray(familyCloud.call("chef_own_notes","p_family",family)),value->{
             if(!screen.equals("profile"))return;
             JSONArray items=(JSONArray)value;
             LinearLayout content=column();Dialog dialog=reviewDialog(content,true);
-            add(content,masterTitle("Семейные секреты",22),0);
-            add(content,reviewCapsule("Добавить записку","note",false,false,()->{dialog.dismiss();writeNote(family,true);}),8);
+            add(content,masterTitle(showAdd?"Семейные секреты":"Мои записки",22),0);
+            profileOwnNotesCount(items.length());
+            if(showAdd)add(content,reviewCapsule("Добавить записку","note",false,false,()->{dialog.dismiss();writeNote(family,true);}),8);
             if(items.length()==0)add(content,homeText("У вас пока нет записок.",15,false),8);
             for(int i=0;i<items.length();i++){
                 JSONObject item=items.optJSONObject(i);if(item==null)continue;
                 add(content,reviewCapsule(item.optString("title"),"note",false,true,()->{
-                    dialog.dismiss();loadOwnNote(family,item.optString("id"));
+                    dialog.dismiss();loadOwnNote(family,item.optString("id"),showAdd);
                 }),6);
             }
             add(content,reviewCapsule("Закрыть","",false,false,dialog::dismiss),8);privateSheet(dialog);
         });
     }
-    private void loadOwnNote(String family,String id){
+    private void loadOwnNote(String family,String id,boolean showAdd){
         familyTask(()->new JSONArray(familyCloud.call("chef_own_notes","p_family",family,"p_id",id)).optJSONObject(0),value->{
             if(!screen.equals("profile"))return;
             JSONObject item=(JSONObject)value;
@@ -2032,14 +2034,14 @@ public final class MainActivity extends Activity {
                 add(confirm,reviewCapsule("Удалить","",false,false,()->{
                     question.dismiss();
                     familyTask(()->familyCloud.call("chef_delete_own_note","p_family",family,"p_id",id),result->{
-                        if("true".equals(String.valueOf(result)))listOwnNotes(family);
+                        if("true".equals(String.valueOf(result)))listOwnNotes(family,showAdd);
                         else familyMessage("Записка уже удалена или недоступна.");
                     });
                 }),8);
-                add(confirm,reviewCapsule("Отмена","",false,false,()->{question.dismiss();loadOwnNote(family,id);}),6);
+                add(confirm,reviewCapsule("Отмена","",false,false,()->{question.dismiss();loadOwnNote(family,id,showAdd);}),6);
                 privateSheet(question);
             }),6);
-            add(content,reviewCapsule("Назад","",false,false,()->{dialog.dismiss();listOwnNotes(family);}),6);
+            add(content,reviewCapsule("Назад","",false,false,()->{dialog.dismiss();listOwnNotes(family,showAdd);}),6);
             privateSheet(dialog);
         });
     }
@@ -2078,7 +2080,8 @@ public final class MainActivity extends Activity {
         if(delivery!=null)acknowledgeAfterLayout(text,delivery);
     }
     private void writeNote(String family){writeNote(family,false);}
-    private void writeNote(String family,boolean own){
+    private void writeNote(String family,boolean own){writeNote(family,own,true);}
+    private void writeNote(String family,boolean own,boolean showAdd){
         LinearLayout content=column();Dialog dialog=reviewDialog(content,true);
         add(content,masterTitle("Записка для семьи",20),0);
         EditText title=cloudField(content,"Название",1),note=cloudField(content,"Текст записки",1);
@@ -2092,10 +2095,10 @@ public final class MainActivity extends Activity {
             familyTask(()->familyCloud.call("chef_write_note","p_family",family,"p_title",name,"p_body",bodyText),value->{
                 String id=String.valueOf(value);
                 if(id.isEmpty()||id.equals("null")){familyMessage("Нет доступа к этой семье.");return;}
-                dialog.dismiss();if(own)loadOwnNote(family,id);else loadFamilyItem(family,"note",id);
+                dialog.dismiss();if(own){refreshProfileOwnNotesCount();loadOwnNote(family,id,showAdd);}else loadFamilyItem(family,"note",id);
             });
         }),8);
-        add(content,reviewCapsule("Отмена","",false,false,()->{dialog.dismiss();if(own)listOwnNotes(family);}),6);privateSheet(dialog);
+        add(content,reviewCapsule("Отмена","",false,false,()->{dialog.dismiss();if(own){if(showAdd)listOwnNotes(family);else if(screen.equals("profile"))profileMyRecipesAdd();}}),6);privateSheet(dialog);
     }
 
     private void attachInbox(){
@@ -4268,7 +4271,90 @@ public final class MainActivity extends Activity {
         }
         row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));add(card,row,2);
     }
+    // Section 5: use the original V1.0 thin frame and additive approved sprite art only.
+    private TextView profileOwnNotesBadge;
+    private int profileOwnNotesGeneration;
+    private boolean profileMyRecipesReady(){
+        return uiV12()&&art.exists("ui_my_recipes/my_notes")&&art.exists("ui_my_recipes/personal_recipes")
+            &&art.exists("ui_my_recipes/gnome_review")&&art.exists("ui_my_recipes/count_badge")
+            &&getResources().getIdentifier("chef087_my_recipes_add","drawable",getPackageName())!=0
+            &&getResources().getIdentifier("chef087_card","drawable",getPackageName())!=0;
+    }
+    private void profileOwnNotesCount(int size){
+        TextView badge=profileOwnNotesBadge;
+        if(badge!=null&&screen.equals("profile")&&badge.isAttachedToWindow()){
+            ++profileOwnNotesGeneration;badge.setText(String.valueOf(size));
+        }
+    }
+    private void refreshProfileOwnNotesCount(){
+        final TextView badge=profileOwnNotesBadge;
+        if(badge==null||!screen.equals("profile"))return;
+        final int request=++profileOwnNotesGeneration;
+        final String account=prefs.getString("cloud:owner","");
+        if(!familyCloud.hasSession()){badge.setText("—");return;}
+        new Thread(()->{
+            String count="—";
+            try{
+                String family=familyCloud.people().getString("family");
+                count=String.valueOf(new JSONArray(familyCloud.call("chef_own_notes","p_family",family)).length());
+            }catch(Exception ignored){}
+            final String result=count;
+            handler.post(()->{if(request==profileOwnNotesGeneration&&badge==profileOwnNotesBadge&&profileFamily11Live(badge,account))badge.setText(result);});
+        },"chef-profile-note-count").start();
+    }
+    private void profileMyRecipesTile(LinearLayout line,String label,String asset,String count,int kind,Runnable action){
+        FrameLayout tile=new FrameLayout(this);
+        tile.setBackgroundResource(getResources().getIdentifier("chef087_card","drawable",getPackageName()));
+        tile.setPadding(dp(4),dp(2),dp(4),dp(2));
+        LinearLayout contents=horizontal();contents.setGravity(Gravity.CENTER_VERTICAL);
+        int iconSize=largeLayout()?32:19, badgeSize=largeLayout()?30:20;
+        contents.addView(art.view("ui_my_recipes/"+asset,dp(iconSize*2)),new LinearLayout.LayoutParams(dp(iconSize),dp(iconSize)));
+        TextView name=homeText(label,largeLayout()?14:10,true);name.setGravity(Gravity.CENTER_VERTICAL);name.setTextColor(INK);
+        name.setMaxLines(3);name.setIncludeFontPadding(false);name.setPadding(dp(2),0,dp(1),0);
+        if(Build.VERSION.SDK_INT>=26)name.setAutoSizeTextTypeUniformWithConfiguration(8,largeLayout()?14:10,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        contents.addView(name,new LinearLayout.LayoutParams(0,-1,1));
+        FrameLayout bubble=new FrameLayout(this);
+        bubble.addView(art.view("ui_my_recipes/count_badge",dp(badgeSize*2)),new FrameLayout.LayoutParams(-1,-1));
+        TextView number=homeText(count,largeLayout()?15:11,true);number.setGravity(Gravity.CENTER);number.setTextColor(0xff4b4926);number.setSingleLine(true);number.setIncludeFontPadding(false);
+        if(Build.VERSION.SDK_INT>=26)number.setAutoSizeTextTypeUniformWithConfiguration(7,largeLayout()?15:11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        bubble.addView(number,new FrameLayout.LayoutParams(-1,-1));contents.addView(bubble,new LinearLayout.LayoutParams(dp(badgeSize),dp(badgeSize)));
+        tile.addView(contents,new FrameLayout.LayoutParams(-1,-1));
+        if(kind==0)profileOwnNotesBadge=number;
+        click(tile,label.replace('\n',' '),action);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(largeLayout()?64:51),1);lp.leftMargin=dp(1);lp.rightMargin=dp(1);line.addView(tile,lp);
+    }
+    private void profileMyRecipesAddTile(LinearLayout line){
+        FrameLayout tile=new FrameLayout(this);
+        TextView text=homeText("+ Добавить",largeLayout()?18:13,true);text.setGravity(Gravity.CENTER);text.setTextColor(OLIVE);text.setSingleLine(true);
+        text.setBackgroundResource(getResources().getIdentifier("chef087_my_recipes_add","drawable",getPackageName()));text.setPadding(dp(5),0,dp(5),0);
+        if(Build.VERSION.SDK_INT>=26)text.setAutoSizeTextTypeUniformWithConfiguration(9,largeLayout()?18:13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        tile.addView(text,new FrameLayout.LayoutParams(-1,dp(largeLayout()?46:36),Gravity.CENTER));
+        click(tile,"Добавить",this::profileMyRecipesAdd);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(largeLayout()?64:51),1);lp.leftMargin=dp(1);lp.rightMargin=dp(1);line.addView(tile,lp);
+    }
+    private void profileMyRecipesWorkshop(){
+        reviewMenu("На проверке у Гнома","Мастерская ещё не подключена. Отправка и статусы будут доступны после подключения.",new String[]{},new Runnable[]{},"Закрыть");
+    }
+    private void profileMyRecipesNotes(boolean create){
+        if(!familyCloud.hasSession()){
+            reviewMenu("Мои записки","Войдите в семейный аккаунт, чтобы работать с записками.",new String[]{"Семейный аккаунт"},new Runnable[]{this::accountMenu},"Закрыть");return;
+        }
+        familyTask(()->familyCloud.people(),value->{
+            if(!screen.equals("profile"))return;
+            String family=((JSONObject)value).optString("family","");
+            if(family.isEmpty()||"null".equals(family)){familyMessage("Создайте семью или примите приглашение.");return;}
+            if(create)writeNote(family,true,false);else listOwnNotes(family,false);
+        });
+    }
+    private void profileMyRecipesAdd(){
+        LinearLayout content=column();Dialog d=reviewDialog(content,false);add(content,masterTitle("Добавить",22),0);
+        add(content,reviewCapsule("Создать личный рецепт","",false,true,()->{d.dismiss();newRecipe();}),8);
+        add(content,reviewCapsule("Отправить рецепт Гному","",false,true,()->{d.dismiss();profileMyRecipesWorkshop();}),6);
+        add(content,reviewCapsule("Добавить записку","note",false,true,()->{d.dismiss();profileMyRecipesNotes(true);}),6);
+        add(content,reviewCapsule("Закрыть","",false,false,d::dismiss),8);showReviewDialog(d);
+    }
     private void profileContribution11(){
+        profileOwnNotesBadge=null;++profileOwnNotesGeneration;
         FrameLayout card=new FrameLayout(this);masterCard(card,8,7);
         if(uiV12()){
             ImageView olive=profileArt12("decor/profile_contribution_olive",60);
@@ -4280,6 +4366,16 @@ public final class MainActivity extends Activity {
         LinearLayout copy=column();copy.setPadding(dp(4),0,0,0);
         LinearLayout header=horizontal();header.setGravity(Gravity.CENTER_VERTICAL);header.addView(uiV12()?profileArt12("icons/contribution_open_book",22):art.view("ui_v1/icons/recipes",dp(48)),new LinearLayout.LayoutParams(dp(20),dp(20)));
         TextView title=masterTitle("Мои рецепты",largeLayout()?23:17);profileOneLine(title,12,largeLayout()?23:17);header.addView(title,new LinearLayout.LayoutParams(0,dp(28),1));
+        if(profileMyRecipesReady()){
+            add(copy,header,0);
+            LinearLayout top=horizontal();profileMyRecipesTile(top,"Мои\nзаписки","my_notes","—",0,()->profileMyRecipesNotes(false));
+            profileMyRecipesTile(top,"Личные\nрецепты","personal_recipes",String.valueOf(profilePersonal().size()),1,()->profileRecipeList("Личные рецепты",profilePersonal(),this::newRecipe));
+            add(copy,top,2);
+            LinearLayout bottom=horizontal();profileMyRecipesTile(bottom,"На проверке\nу Гнома","gnome_review","—",2,this::profileMyRecipesWorkshop);
+            profileMyRecipesAddTile(bottom);add(copy,bottom,2);
+            row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));card.addView(row,new FrameLayout.LayoutParams(-1,-2));add(body,card,7);
+            refreshProfileOwnNotesCount();return;
+        }
         FrameLayout arrow=new FrameLayout(this);arrow.addView(home11Art("icons/action_next",24),new FrameLayout.LayoutParams(dp(20),dp(20),Gravity.CENTER));click(arrow,"Мои рецепты",this::profileContributionInfo11);add(copy,header,0);
         LinearLayout stats=horizontal();stats.setGravity(Gravity.TOP);
         String[] icons={"submitted","published","pending"};String[] labels={"Отправлено\nрецептов","Опубликовано\nв книге","На проверке\nу Гнома"};

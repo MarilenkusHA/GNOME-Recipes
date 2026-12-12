@@ -241,3 +241,43 @@ tasks.named('preBuild').configure { dependsOn prepareProfileV12Assets, preparePr
 tasks.configureEach {
     if (name.startsWith('merge') && name.endsWith('Resources')) dependsOn prepareProfileV12Res
 }
+
+// Additive profile card artwork. Preserve all approved master packs unchanged.
+// Keep the previous card until the exact approved archive is present.
+def myRecipesZip = rootProject.file('GNOME-CHEF-MY-RECIPES-ART-V1.0.zip')
+def myRecipesAssets = layout.buildDirectory.dir('generated/myRecipes/assets')
+def myRecipesRes = layout.buildDirectory.dir('generated/myRecipes/res')
+def verifyMyRecipesArt = tasks.register('verifyMyRecipesArt') {
+    inputs.files(myRecipesZip)
+    doLast {
+        if (myRecipesZip.exists()) {
+            def actual = java.security.MessageDigest.getInstance('SHA-256').digest(myRecipesZip.bytes).encodeHex().toString()
+            if (actual != 'd196e64318a1ee9fcc94f43eafa86a14c7ad6de6148225914eaf58e9d059e3a5')
+                throw new GradleException('Approved My Recipes artwork archive SHA-256 mismatch')
+        }
+    }
+}
+def prepareMyRecipesAssets = tasks.register('prepareMyRecipesAssets', Sync) {
+    dependsOn verifyMyRecipesArt
+    into myRecipesAssets
+    if (myRecipesZip.exists()) from(zipTree(myRecipesZip)) {
+        include 'assets/art/ui_my_recipes/*.webp'
+        eachFile { path = path.substring('assets/'.length()) }
+        includeEmptyDirs = false
+    }
+}
+def prepareMyRecipesRes = tasks.register('prepareMyRecipesRes', Sync) {
+    dependsOn verifyMyRecipesArt
+    into myRecipesRes
+    if (myRecipesZip.exists()) from(zipTree(myRecipesZip)) {
+        include 'res/drawable-xxxhdpi/chef087_my_recipes_add.9.png'
+        eachFile { path = path.substring('res/'.length()) }
+        includeEmptyDirs = false
+    }
+}
+android.sourceSets.main.assets.srcDir(myRecipesAssets)
+android.sourceSets.main.res.srcDir(myRecipesRes)
+tasks.named('preBuild').configure { dependsOn prepareMyRecipesAssets, prepareMyRecipesRes }
+tasks.configureEach {
+    if (name.startsWith('merge') && name.endsWith('Resources')) dependsOn prepareMyRecipesRes
+}
