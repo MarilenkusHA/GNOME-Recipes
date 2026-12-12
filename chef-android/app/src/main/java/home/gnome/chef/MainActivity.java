@@ -1200,7 +1200,7 @@ public final class MainActivity extends Activity {
 
     private void selectRecipe(JSONObject recipe) {
         String opens="recipe:opens:"+recipe.optInt("id");
-        prefs.edit().putLong(opens,prefs.getLong(opens,0)+1).apply();
+        prefs.edit().putLong(opens,prefs.getLong(opens,0)+1).putLong("recipe:lastViewed:"+recipe.optInt("id"),System.currentTimeMillis()).apply();
         recipeId=recipe.optInt("id");focusStep="";allRecipeSteps=false;navigate("recipe");
     }
 
@@ -4457,14 +4457,39 @@ public final class MainActivity extends Activity {
             listOwnNotes(family);
         });
     }
+    private void profileViewHistory(){
+        ArrayList<JSONObject> viewed=new ArrayList<>();
+        for(int i=0;i<recipes.length();i++){
+            JSONObject r=recipes.optJSONObject(i);
+            if(r!=null&&prefs.getLong("recipe:opens:"+r.optInt("id"),0)>0)viewed.add(r);
+        }
+        viewed.sort(Comparator.comparingLong((JSONObject r)->prefs.getLong("recipe:lastViewed:"+r.optInt("id"),0)).reversed()
+            .thenComparing(r->r.optString("title")));
+        LinearLayout content=column();Dialog d=reviewDialog(content,true);
+        add(content,masterTitle("История просмотров",22),0);
+        if(viewed.isEmpty())add(content,homeText("Вы ещё не открывали рецепты.",15,false),8);
+        java.text.SimpleDateFormat date=new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm",new Locale("ru"));
+        for(JSONObject recipe:viewed){
+            LinearLayout tile=horizontal();reviewFrame(tile,7,5);tile.setMinimumHeight(dp(56));
+            tile.addView(photo(recipe,100),new LinearLayout.LayoutParams(dp(54),dp(48)));
+            LinearLayout copy=column();copy.setPadding(dp(6),0,dp(3),0);
+            add(copy,homeText(recipe.optString("title"),14,true),0);
+            long last=prefs.getLong("recipe:lastViewed:"+recipe.optInt("id"),0);
+            TextView detail=homeText(last>0?date.format(new Date(last)):"Просмотрено ранее",11,false);detail.setTextColor(MUTED);add(copy,detail,2);
+            tile.addView(copy,new LinearLayout.LayoutParams(0,-2,1));addIcon(tile,"chevron",OLIVE,15);
+            click(tile,recipe.optString("title"),()->{d.dismiss();selectRecipe(recipe);});add(content,tile,4);
+        }
+        add(content,reviewCapsule("Закрыть","",false,false,d::dismiss),8);showReviewDialog(d);
+    }
     private void showProfile11(){
         profileIdentity11();profileFamily11();profileContribution11();
-        String[] labels={"Избранные\nрецепты","Мои\nзаметки","Добавить\nзаписку","Мои\nпокупки"};
+        boolean history=profileMyRecipesReady()&&art.exists("ui_my_recipes/view_history");
+        String[] labels={"Избранные\nрецепты","Мои\nзаметки",history?"История\nпросмотров":"Добавить\nзаписку","Мои\nпокупки"};
         String[] icons={"favorites","notes","notes","shopping"};
-        Runnable[] actions={()->{favoritesOnly=true;query="";categoryFilter="";fastFilter=false;navigate("catalog");},()->profileNotes(localArray("journal")),this::profileAddFamilyNote,()->navigate("shopping")};
+        Runnable[] actions={()->{favoritesOnly=true;query="";categoryFilter="";fastFilter=false;navigate("catalog");},()->profileNotes(localArray("journal")),history?this::profileViewHistory:this::profileAddFamilyNote,()->navigate("shopping")};
         LinearLayout quick=horizontal();quick.setGravity(Gravity.TOP);
         int height=largeLayout()?62:Math.min(44,Math.max(30,homeWidth()/8));
-        for(int i=0;i<4;i++){LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,-2,1);cell.leftMargin=dp(2);cell.rightMargin=dp(2);quick.addView(home11Tile(labels[i],"ui_v1/icons/"+icons[i],actions[i],height,true),cell);}
+        for(int i=0;i<4;i++){LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,-2,1);cell.leftMargin=dp(2);cell.rightMargin=dp(2);quick.addView(home11Tile(labels[i],i==2&&history?"ui_my_recipes/view_history":"ui_v1/icons/"+icons[i],actions[i],height,true),cell);}
         add(body,quick,7);
         FrameLayout footer=new FrameLayout(this);
         if(uiV12()){
