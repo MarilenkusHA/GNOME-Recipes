@@ -10,6 +10,21 @@ from common import *
 from artwork import inspect, problems
 from validate_ingredients import positions
 
+def read_icon(product,canonical_root,feature_root):
+    path=product["icon"];source=product["artworkSource"]
+    if not safe_path(path):raise ValueError("Небезопасный путь иконки")
+    if source=="main":return read_relative(canonical_root,path)
+    if not source or not safe_path(source) or not source.endswith(".zip"):raise ValueError("Неизвестный источник иконки")
+    root=Path(feature_root).resolve()
+    archive=root/source
+    if not archive.resolve().is_relative_to(root) or archive.is_symlink():raise ValueError("Небезопасный архив")
+    try:
+        with zipfile.ZipFile(archive) as z:
+            info=z.getinfo(path)
+            if info.file_size>16*1024*1024 or stat.S_ISLNK(info.external_attr>>16):raise ValueError("Некорректная запись иконки")
+            return z.read(info)
+    except (KeyError,zipfile.BadZipFile) as e:raise ValueError("Иконка в архиве не найдена") from e
+
 def image_entries(canonical_root,feature_root):
     """Read ordinary files and ZIPs, never extract ZIP members."""
     for origin,root in [("main",Path(canonical_root)),("feature",Path(feature_root))]:

@@ -24,7 +24,7 @@ def select_advice(advice, timer_running=False, completed=False, success=None):
     if timer_running:return {"type":"waiting","text":None}
     return None
 
-def validate(r, mode=None, canonical_root=ROOT, registry_root=REGISTRY, resource_reader=None, products=None, units=None, source=None):
+def validate(r, mode=None, canonical_root=ROOT, registry_root=REGISTRY, resource_reader=None, products=None, units=None, source=None, feature_root=ROOT, icon_reader=None):
     mode=mode or (r.get("status","draft") if isinstance(r,dict) else "draft")
     out=Report(mode); rid=r.get("id") if isinstance(r,dict) else None
     strict=mode in ("ready","published")
@@ -100,8 +100,15 @@ def validate(r, mode=None, canonical_root=ROOT, registry_root=REGISTRY, resource
             if prod.get("verification")=="manual-review":missing("PRODUCT_REVIEW",p,"Неоднозначное соответствие продукта",iid)
             if prod.get("artworkStatus") not in ("verified","shared"):
                 missing("PRODUCT_ART",p,"Иконка не утверждена или отсутствует",iid)
-            if strict and prod.get("artworkStatus") in ("verified","shared") and not prod.get("icon"):
-                err("PRODUCT_ART_PATH",p,"У утверждённой иконки нет пути",iid)
+            if strict and prod.get("artworkStatus") in ("verified","shared"):
+                if not prod.get("icon"):err("PRODUCT_ART_PATH",p,"У утверждённой иконки нет пути",iid)
+                else:
+                    try:
+                        from validate_artwork import read_icon
+                        from artwork import inspect, problems
+                        data=icon_reader(prod) if icon_reader else read_icon(prod,canonical_root,feature_root)
+                        for problem in problems(inspect(data),"icon",False):err("PRODUCT_ART_INVALID",p,problem,iid)
+                    except (OSError,ValueError) as e:err("PRODUCT_ART_PATH",p,str(e),iid)
         if d["shopping"] is None or d["required"] is None:missing("ING_FLAGS",p,"Уточнить обязательность и покупки",iid)
         for alt in d["alternatives"]:
             if alt["productId"] not in by:err("PRODUCT_ALT",p+"/alternatives","Неизвестный альтернативный продукт",iid)
@@ -127,7 +134,9 @@ def validate(r, mode=None, canonical_root=ROOT, registry_root=REGISTRY, resource
             issues=resource_reader(path,kind) if resource_reader else check_file(canonical_root,path,kind)
         except (OSError,ValueError) as e:
             missing("ART_MISSING",p,str(e),oid);return
-        for issue in issues:err("ART_INVALID",p,issue,oid)
+        for issue in issues:
+            if strict or "не декодируется" in issue:err("ART_INVALID",p,issue,oid)
+            else:missing("ART_STANDARD",p,issue,oid)
     if rid:
         n=f"{rid:03d}"
         resource(r["dishImage"],f"recipes/photos/{n}.webp","cover","/dishImage")
@@ -199,7 +208,7 @@ def main():
     a=p.parse_args()
     try:
         r=load(a.recipe);src=load(a.source) if a.source else None
-        return validate(r,a.mode,a.canonical_root,a.registry,source=src).finish(a.json_report)
+        return validate(r,a.mode,a.canonical_root,a.registry,source=src,feature_root=a.feature_root).finish(a.json_report)
     except (ValueError,OSError) as exc:
         o=Report(a.mode or "draft");o.add("ERROR","INPUT",None,"/",str(exc),"Проверить файл и аргументы");return o.finish(a.json_report)
 if __name__=="__main__":raise SystemExit(main())
