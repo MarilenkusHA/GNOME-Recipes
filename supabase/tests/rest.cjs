@@ -35,6 +35,7 @@ async function request(path,token,body){
   const invite=await sql('chef_invite($1,$2)',f,user.email);
   assert.equal(await rpc('join',{p_token:invite}),f);
   assert.equal((await rpc('people')).people[0].id,owner);
+  assert.deepEqual(await rpc('book',{p_family:f}),[]);
   const dev=crypto.randomUUID();
   assert(await rpc('device',{p_device:dev,p_token:crypto.randomUUID()}));
   const send=()=>sql("chef_send($1,$2,'public','12',$3)",f,user.id,crypto.randomUUID());
@@ -46,6 +47,8 @@ async function request(path,token,body){
   assert(await rpc('ack',{p_delivery:item.delivery}));
   assert.equal(await rpc('inbox'),null);
   const note=await rpc('write_note',{p_family:f,p_title:'Test',p_body:'Synthetic'});
+  assert.equal((await rpc('book',{p_family:f,p_kind:'note',p_id:note}))[0].body,'Synthetic');
+  assert.equal((await sql("chef_book($1,'note',$2)",f,note))[0].body,'Synthetic');
   assert.equal(await rpc('send',{p_family:f,p_to:owner,p_kind:'note',p_id:note,p_request:crypto.randomUUID()}),'sent');
   assert.equal((await sql('chef_inbox()')).id,note);
   await sql('chef_remove_member($1,$2)',f,user.id);

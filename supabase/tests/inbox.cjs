@@ -64,11 +64,18 @@ async function run(){
  assert.equal(await send(a,B),'sent');await b('select chef_leave_family()');
  assert.equal(await inbox(b),null);assert.deepEqual(await b('select chef_book($1) v',f),[]);
  await join(1);assert.equal(await inbox(b),null);assert.equal(await send(a,B),'sent');
+ const another=uuid();
+ assert(await x('select chef_device($1,$2) v',another,uuid()));
  const dev=uuid();assert(await b('select chef_device($1,$2) v',dev,uuid()));
  await assert.rejects(b("select * from chef_private.claim_push()"),{code:"42501"});
  assert.equal(await admin("select device_id v from chef_private.claim_push()"),dev);
  assert.equal(await admin("select device_id v from chef_private.claim_push()"),undefined);
  assert.equal(await x('select chef_device($1,$2) v',dev,uuid()),false);
+ const rotated=uuid();
+ assert(await b('select chef_device($1,$2) v',dev,rotated));
+ assert.equal(await admin('select token v from chef_private.devices where device=$1',dev),rotated);
+ await admin('select chef_private.finish_push($1,$2,$3,true)',(await inbox(b)).delivery,dev,uuid());
+ assert.equal(await admin('select token v from chef_private.devices where device=$1',dev),rotated);
  await b('select chef_device($1,null)',dev);
  assert.equal(await admin('select count(*)::int v from chef_private.devices where device=$1',dev),0);
  console.log('PASS roster, RLS, RPC, objects, replay, 20 concurrent pairs, revocation, devices');
