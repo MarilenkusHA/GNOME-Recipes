@@ -14,7 +14,7 @@ function visibility(item){return item.visibility==='family'?'Только сем
 async function request(path,data,access=token){
  const headers={'apikey':KEY,'Content-Type':'application/json','Accept':'application/json'};if(access)headers.Authorization='Bearer '+access;
  const r=await fetch(BASE+path,{method:'POST',headers,body:JSON.stringify(data),cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
- if(!r.ok){const e=new Error(r.status===401?'Сессия истекла или данные входа неверны.':r.status===403?'Редакторский доступ не предоставлен.':r.status===404?'API панели ещё не подключён.':'Сервер отклонил запрос ('+r.status+').');e.status=r.status;throw e;}return r.json();
+ if(!r.ok){const e=new Error(r.status===401?'Сессия истекла или данные входа неверны.':r.status===403?'Редакторский доступ не предоставлен.':r.status===404?'API панели ещё не подключён.':'Сервер отклонил запрос ('+r.status+').');e.status=r.status;throw e;}const raw=await r.text();return raw?JSON.parse(raw):null;
 }
 function rpc(name,data={}){if(!token)throw Error('Войдите в аккаунт.');return request('/rest/v1/rpc/chef_workshop_'+name,data);}
 function clearSession(){token=null;selected=null;dirty=false;offset=0;stage='received';$('workspace').hidden=true;$('login').hidden=false;$('logout').hidden=true;$('queue').replaceChildren();$('detail').replaceChildren(el('p','Выберите заявку.'));$('stages').replaceChildren();}
