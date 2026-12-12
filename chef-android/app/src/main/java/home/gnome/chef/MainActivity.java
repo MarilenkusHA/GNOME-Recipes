@@ -1985,7 +1985,62 @@ public final class MainActivity extends Activity {
         });
     }
     private void familyNotebook(){
-        familyTask(()->familyCloud.people(),value->listBook(((JSONObject)value).optString("family")));
+        // Temporary entry only; the illustrated family notebook is a separate task.
+        familyTask(()->familyCloud.people(),value->{
+            if(!screen.equals("home"))return;
+            LinearLayout content=column();Dialog dialog=reviewDialog(content,true);
+            add(content,masterTitle("Семейные секреты",22),0);
+            add(content,reviewCapsule("Закрыть","",false,false,dialog::dismiss),8);
+            privateSheet(dialog);
+        });
+    }
+    private void listOwnNotes(String family){
+        familyTask(()->new JSONArray(familyCloud.call("chef_own_notes","p_family",family)),value->{
+            if(!screen.equals("profile"))return;
+            JSONArray items=(JSONArray)value;
+            LinearLayout content=column();Dialog dialog=reviewDialog(content,true);
+            add(content,masterTitle("Семейные секреты",22),0);
+            add(content,reviewCapsule("Добавить записку","note",false,false,()->{dialog.dismiss();writeNote(family,true);}),8);
+            if(items.length()==0)add(content,homeText("У вас пока нет записок.",15,false),8);
+            for(int i=0;i<items.length();i++){
+                JSONObject item=items.optJSONObject(i);if(item==null)continue;
+                add(content,reviewCapsule(item.optString("title"),"note",false,true,()->{
+                    dialog.dismiss();loadOwnNote(family,item.optString("id"));
+                }),6);
+            }
+            add(content,reviewCapsule("Закрыть","",false,false,dialog::dismiss),8);privateSheet(dialog);
+        });
+    }
+    private void loadOwnNote(String family,String id){
+        familyTask(()->new JSONArray(familyCloud.call("chef_own_notes","p_family",family,"p_id",id)).optJSONObject(0),value->{
+            if(!screen.equals("profile"))return;
+            JSONObject item=(JSONObject)value;
+            if(item==null||!id.equals(item.optString("id"))){familyMessage("Записка недоступна.");return;}
+            LinearLayout content=column();Dialog dialog=reviewDialog(content,true);
+            add(content,masterTitle(item.optString("title"),22),0);
+            TextView note=homeText(item.optString("body"),16,false);
+            note.setTypeface(Typeface.create("serif",Typeface.ITALIC));add(content,note,10);
+            add(content,reviewCapsule("Отправить участнику семьи","share",false,true,()->{
+                dialog.dismiss();pickRecipient(family,"note",id);
+            }),10);
+            add(content,reviewCapsule("Удалить","",false,false,()->{
+                dialog.dismiss();
+                LinearLayout confirm=column();Dialog question=reviewDialog(confirm,true);
+                add(confirm,masterTitle("Удалить записку?",22),0);
+                add(confirm,homeText("Записка будет удалена из семейной книги и станет недоступна всем участникам.",15,false),8);
+                add(confirm,reviewCapsule("Удалить","",false,false,()->{
+                    question.dismiss();
+                    familyTask(()->familyCloud.call("chef_delete_own_note","p_family",family,"p_id",id),result->{
+                        if("true".equals(String.valueOf(result)))listOwnNotes(family);
+                        else familyMessage("Записка уже удалена или недоступна.");
+                    });
+                }),8);
+                add(confirm,reviewCapsule("Отмена","",false,false,()->{question.dismiss();loadOwnNote(family,id);}),6);
+                privateSheet(question);
+            }),6);
+            add(content,reviewCapsule("Назад","",false,false,()->{dialog.dismiss();listOwnNotes(family);}),6);
+            privateSheet(dialog);
+        });
     }
     private void listBook(String family){
         familyTask(()->familyCloud.book(family),value->{
@@ -2021,7 +2076,8 @@ public final class MainActivity extends Activity {
         privateSheet(dialog);
         if(delivery!=null)acknowledgeAfterLayout(text,delivery);
     }
-    private void writeNote(String family){
+    private void writeNote(String family){writeNote(family,false);}
+    private void writeNote(String family,boolean own){
         LinearLayout content=column();Dialog dialog=reviewDialog(content,true);
         add(content,masterTitle("Записка для семьи",20),0);
         EditText title=cloudField(content,"Название",1),note=cloudField(content,"Текст записки",1);
@@ -2035,10 +2091,10 @@ public final class MainActivity extends Activity {
             familyTask(()->familyCloud.call("chef_write_note","p_family",family,"p_title",name,"p_body",bodyText),value->{
                 String id=String.valueOf(value);
                 if(id.isEmpty()||id.equals("null")){familyMessage("Нет доступа к этой семье.");return;}
-                dialog.dismiss();loadFamilyItem(family,"note",id);
+                dialog.dismiss();if(own)loadOwnNote(family,id);else loadFamilyItem(family,"note",id);
             });
         }),8);
-        add(content,reviewCapsule("Отмена","",false,false,dialog::dismiss),6);privateSheet(dialog);
+        add(content,reviewCapsule("Отмена","",false,false,()->{dialog.dismiss();if(own)listOwnNotes(family);}),6);privateSheet(dialog);
     }
 
     private void attachInbox(){
@@ -4301,7 +4357,7 @@ public final class MainActivity extends Activity {
                 reviewMenu("Семейная записка","Чтобы добавить записку, создайте семью или примите приглашение.",new String[]{"Семейный аккаунт"},new Runnable[]{this::accountMenu},"Закрыть");
                 return;
             }
-            writeNote(family);
+            listOwnNotes(family);
         });
     }
     private void showProfile11(){
