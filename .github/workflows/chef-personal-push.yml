@@ -1,0 +1,77 @@
+name: GNOME CHEF personal push
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/chef-personal-push.yml']
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      deliver:
+        description: 'Deliver queued personal notifications (unchecked = connection check only)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: chef-personal-push
+  cancel-in-progress: false
+jobs:
+  worker:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 50561d3e9e52c511744b1e67373ddaf6ee68a0f1
+          sparse-checkout: server
+          persist-credentials: false
+      - name: Install worker dependencies and test routing
+        run: |
+          python3 -m pip install --disable-pip-version-check 'psycopg[binary]==3.2.9' 'google-auth==2.40.3' 'requests==2.32.5'
+          python3 server/test_push.py
+      - name: Verify connection and process queue when scheduled
+        env:
+          CHEF_PUSH_DSN: ${{ secrets.CHEF_PUSH_DSN }}
+          CHEF_FIREBASE_SERVICE_ACCOUNT: ${{ secrets.CHEF_FIREBASE_SERVICE_ACCOUNT }}
+          CHEF_FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.CHEF_FIREBASE_GOOGLE_SERVICES_JSON }}
+          DELIVER: ${{ github.event_name == 'schedule' || inputs.deliver == true }}
+        run: |
+          PYTHONPATH=server python3 - <<'PY'
+          import json, os, sys
+          import psycopg
+          from google.oauth2.service_account import Credentials
+          from google.auth.transport.requests import AuthorizedSession, Request
+          from push import drain
+
+          try:
+              info = json.loads(os.environ["CHEF_FIREBASE_SERVICE_ACCOUNT"])
+              config = json.loads(os.environ["CHEF_FIREBASE_GOOGLE_SERVICES_JSON"])
+              project = info["project_id"]
+              if project != config["project_info"]["project_id"]:
+                  raise ValueError("Firebase project mismatch")
+              credentials = Credentials.from_service_account_info(
+                  info, scopes=["https://www.googleapis.com/auth/firebase.messaging"])
+              credentials.refresh(Request())
+          except Exception:
+              sys.exit("Firebase credential verification failed (details suppressed)")
+          print("Firebase credential refresh PASS")
+          try:
+              with psycopg.connect(os.environ["CHEF_PUSH_DSN"], autocommit=True,
+                                   connect_timeout=15, sslmode="verify-full",
+                                   sslrootcert="system") as conn:
+                  row = conn.execute("""select current_user,
+                      has_function_privilege(current_user,'chef_private.claim_push()','execute'),
+                      has_function_privilege(current_user,'chef_private.finish_push(uuid,uuid,text,boolean)','execute')""").fetchone()
+                  if row != ("chef_push_worker", True, True):
+                      raise ValueError("Unexpected worker privileges")
+                  print("Supabase worker connection and grants PASS")
+                  if os.environ["DELIVER"] == "true":
+                      drain(conn, AuthorizedSession(credentials).post, project)
+                      print("Queue processing finished")
+                  else:
+                      print("Preflight only: no queue claims or FCM messages")
+          except Exception:
+              sys.exit("Worker database or queue operation failed (details suppressed)")
+          PY
