@@ -248,6 +248,18 @@ jobs:
           path: chef-android/app/build/outputs/apk/review/app-review.apk
           if-no-files-found: error
 
+      - name: Assemble isolated offline notebook fixture
+        run: |
+          python3 chef-android/tests/notebook-fixture.py notebook-fixture
+          cd notebook-fixture
+          gradle --no-daemon :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-notebook-emulator-only
+          retention-days: 1
+          path: notebook-fixture/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
   portrait:
     needs: verify
     runs-on: ubuntu-latest
@@ -259,6 +271,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: GNOME-CHEF-0.1.87-phone-review-v12
+      - uses: actions/download-artifact@v4
+        with:
+          name: offline-notebook-emulator-only
       - name: Enable KVM
         run: sudo chown "$(whoami)" /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
@@ -266,7 +281,14 @@ jobs:
           api-level: 33
           arch: x86_64
           disable-animations: true
-          script: bash chef-android/tests/home-smoke.sh
+          script: |
+            bash chef-android/tests/notebook-motion.sh
+            bash chef-android/tests/home-smoke.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: notebook-motion
+          path: motion/
       - if: always()
         uses: actions/upload-artifact@v4
         with:
