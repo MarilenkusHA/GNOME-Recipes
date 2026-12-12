@@ -113,8 +113,32 @@ final class FamilyCloud {
         storeSession(next,id);return next.getString("access_token");
     }
     void syncDisplayName(String name)throws Exception{synchronized(LOCK){if(name.isEmpty()||!hasSession())return;String token=access();JSONObject user=new JSONObject(req("GET","/auth/v1/user",token,null,null));JSONObject meta=user.optJSONObject("user_metadata");if(meta==null||!name.equals(meta.optString("display_name")))req("PUT","/auth/v1/user",token,object("data",object("display_name",name)),null);}}
+    String call(String name,Object... args)throws Exception{
+        synchronized(LOCK){return rpc(name,object(args));}
+    }
+    JSONObject incoming(String id)throws Exception{
+        String raw=call("chef_inbox","p_delivery",id==null?JSONObject.NULL:id);
+        return raw.isEmpty()||raw.equals("null")?null:new JSONObject(raw);
+    }
+    JSONObject people()throws Exception{
+        String raw=call("chef_people");
+        if(raw.isEmpty()||raw.equals("null"))throw new IOException("Сначала вступите в семью.");
+        return new JSONObject(raw);
+    }
+    void device(String token)throws Exception{
+        synchronized(LOCK){
+            if(!hasSession())return;
+            String id=prefs.getString("chef:device","");
+            if(id.isEmpty()){
+                if(token==null)return;
+                id=java.util.UUID.randomUUID().toString();
+                if(!prefs.edit().putString("chef:device",id).commit())return;
+            }
+            call("chef_device","p_device",id,"p_token",token==null?JSONObject.NULL:token);
+        }
+    }
     void logout()throws Exception{
-        synchronized(LOCK){try{if(hasSession())req("POST","/auth/v1/logout?scope=local",access(),null,null);}finally{file.delete();}}
+        synchronized(LOCK){try{device(null);}catch(Exception ignored){}try{if(hasSession())req("POST","/auth/v1/logout?scope=local",access(),null,null);}finally{file.delete();}}
     }
     JSONArray families()throws Exception{synchronized(LOCK){return new JSONArray(req("GET","/rest/v1/chef_families?select=id,name,owner_id",access(),null,null));}}
     String create(String name)throws Exception{synchronized(LOCK){return rpc("chef_create_family",object("p_name",name));}}

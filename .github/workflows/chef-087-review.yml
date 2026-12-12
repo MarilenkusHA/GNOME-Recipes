@@ -99,6 +99,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Test delivery validation
+        run: |
+          mkdir -p /tmp/chef-gate
+          javac -encoding UTF-8 -d /tmp/chef-gate chef-android/app/src/main/java/home/gnome/chef/DeliveryGate.java chef-android/tests/DeliveryGateTest.java
+          java -cp /tmp/chef-gate home.gnome.chef.DeliveryGateTest
       - name: Test ingredient quantity scaling
         run: |
           mkdir -p /tmp/chef-quantity
@@ -166,7 +171,7 @@ jobs:
           set -o pipefail
           for attempt in 1 2 3; do
             log="$RUNNER_TEMP/chef-gradle-$attempt.log"
-            if gradle --no-daemon :app:assembleDebug :app:assembleReview 2>&1 | tee "$log"; then
+            if gradle --no-daemon :app:assembleReview 2>&1 | tee "$log"; then
               exit 0
             fi
             if ! grep -Eq 'Received status code (429|502|503|504) from server' "$log" || [ "$attempt" -eq 3 ]; then
@@ -190,12 +195,31 @@ jobs:
           echo "Verified persistent certificate SHA-256: $actual"
       - uses: actions/upload-artifact@v4
         with:
-          name: GNOME-CHEF-0.1.87-debug-v12
-          path: chef-android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
           name: GNOME-CHEF-0.1.87-phone-review-v12
           path: chef-android/app/build/outputs/apk/review/app-review.apk
           if-no-files-found: error
 
+  portrait:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: GNOME-CHEF-0.1.87-phone-review-v12
+      - name: Enable KVM
+        run: sudo chown "$(whoami)" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          disable-animations: true
+          script: bash chef-android/tests/home-smoke.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: home-portrait
+          path: captures/

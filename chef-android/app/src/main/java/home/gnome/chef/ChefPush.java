@@ -20,6 +20,12 @@ public final class ChefPush extends FirebaseMessagingService {
     static void configure(Context c){
         Context app=c.getApplicationContext();
         if(!available(app))return;
+        FamilyCloud cloud=new FamilyCloud(app,app.getSharedPreferences("chef",MODE_PRIVATE));
+        if(cloud.hasSession())try{
+            FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token->new Thread(()->{
+                try{cloud.device(token);}catch(Exception ignored){}
+            },"chef-device").start());
+        }catch(Exception ignored){}
         NotificationManager nm=app.getSystemService(NotificationManager.class);
         if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(new NotificationChannel(CHANNEL,"Новые рецепты",NotificationManager.IMPORTANCE_DEFAULT));
         boolean desired=app.getSharedPreferences("chef",MODE_PRIVATE).getBoolean(PREF,true);
@@ -37,6 +43,9 @@ public final class ChefPush extends FirebaseMessagingService {
     }
     @Override public void onNewToken(String token){synchronized(ChefPush.class){subscribed=null;}configure(this);}
     @Override public void onMessageReceived(RemoteMessage message){
+        if("chef_inbox".equals(message.getData().get("type"))){
+            receiveDelivery(message.getData().get("delivery"));return;
+        }
         if(!"new_recipe".equals(message.getData().get("type")))return;
         SharedPreferences prefs=getSharedPreferences("chef",MODE_PRIVATE);
         if(!prefs.getBoolean(PREF,true))return;
@@ -56,5 +65,38 @@ public final class ChefPush extends FirebaseMessagingService {
             nm.notify("chef_recipe",id,builder.setSmallIcon(R.drawable.ic_chef).setContentTitle("Новый рецепт GNOME CHEF").setContentText(title).setStyle(new Notification.BigTextStyle().bigText(title)).setContentIntent(tap).setAutoCancel(true).build());
             prefs.edit().putBoolean(key,true).apply();
         }
+    }
+
+    static void reconcile(Context context,String active){
+        NotificationManager nm=context.getSystemService(NotificationManager.class);
+        for(android.service.notification.StatusBarNotification n:nm.getActiveNotifications()){
+            String tag=n.getTag();
+            if(tag!=null&&tag.startsWith("family:")&&!tag.equals("family:"+active))nm.cancel(tag,n.getId());
+        }
+    }
+    private void receiveDelivery(String raw){
+        try{
+            String id=java.util.UUID.fromString(raw).toString();
+            SharedPreferences p=getSharedPreferences("chef",MODE_PRIVATE);
+            FamilyCloud cloud=new FamilyCloud(this,p);
+            if(!cloud.hasSession())return;
+            org.json.JSONObject item=cloud.incoming(null);
+            if(item==null||!id.equals(item.optString("delivery")))return;
+            sendBroadcast(new Intent("home.gnome.chef.INBOX").setPackage(getPackageName()));
+            NotificationManager nm=getSystemService(NotificationManager.class);
+            if(!nm.areNotificationsEnabled()||!cloud.hasSession())return;
+            String channel="chef_family_inbox";
+            if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(new NotificationChannel(channel,"Семейная книга",NotificationManager.IMPORTANCE_DEFAULT));
+            String nonce=java.util.UUID.randomUUID().toString();
+            p.edit().putString("chef:tap",nonce).apply();
+            Intent open=new Intent(this,MainActivity.class).setAction("family:"+id)
+                .putExtra("delivery",id).putExtra("chef:tap",nonce)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            PendingIntent tap=PendingIntent.getActivity(this,0,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,channel):new Notification.Builder(this);
+            nm.notify("family:"+id,1,b.setSmallIcon(R.drawable.ic_chef).setOnlyAlertOnce(true)
+                .setContentTitle("GNOME CHEF · Семейная книга").setContentText("Вам отправили рецепт или записку")
+                .setVisibility(Notification.VISIBILITY_SECRET).setContentIntent(tap).build());
+        }catch(Exception ignored){ /* onResume independently checks the server */ }
     }
 }
