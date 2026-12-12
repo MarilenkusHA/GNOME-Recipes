@@ -1,14 +1,14 @@
 """Generate SQL only. Never connects to a server."""
 from pathlib import Path
 import sys
-files=sorted(Path("supabase/migrations").glob("20261212*.sql"))
-assert [f.stem.split('_',1)[1] for f in files]==['inbox','push','catalog']
 rpc="""public.chef_people(), public.chef_write_note(uuid,text,text),
 public.chef_book(uuid,text,text), public.chef_send(uuid,uuid,text,text,uuid),
 public.chef_inbox(uuid), public.chef_ack(uuid), public.chef_device(uuid,text)"""
 if sys.argv[1:]==['disable']:
     print("revoke execute on function "+rpc+" from public,anon,authenticated;")
 elif not sys.argv[1:]:
+    files=sorted(Path("supabase/migrations").glob("20261212*.sql"))
+    assert [f.stem.split('_',1)[1] for f in files]==['inbox','push','catalog']
     print("""set local lock_timeout='3s';
 set local statement_timeout='30s';
 do $pre$
