@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "1.0",
+  "id": null,
+  "title": "",
+  "shortTitle": null,
+  "description": null,
+  "category": null,
+  "additionalCategories": [],
+  "tags": [],
+  "markdown": "",
+  "cookingTime": null,
+  "time": {
+    "totalMinutes": null,
+    "activeMinutes": null,
+    "minMinutes": null,
+    "maxMinutes": null,
+    "estimated": null
+  },
+  "catalogLabel": null,
+  "catalogIcon": null,
+  "yieldLabel": null,
+  "basePortions": null,
+  "yield": {
+    "amount": null,
+    "unit": null
+  },
+  "difficulty": null,
+  "equipment": [],
+  "dishImage": null,
+  "ingredientImage": null,
+  "recipeTip": null,
+  "advice": null,
+  "successAdvice": null,
+  "provenance": {
+    "source": null,
+    "author": null,
+    "createdAt": null,
+    "updatedAt": null,
+    "contentVersion": null,
+    "visibility": "unknown",
+    "missing": [
+      "Заполнить и проверить исходные данные"
+    ]
+  },
+  "status": "draft",
+  "ingredients": [],
+  "ingredientDetails": [],
+  "overview": [],
+  "stepGroups": [],
+  "methods": [],
+  "notes": [],
+  "storage": null
+}

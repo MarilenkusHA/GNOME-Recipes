@@ -1,0 +1,167 @@
+[
+  {
+    "id": "egg",
+    "name": "Яйцо",
+    "aliases": [
+      "Куриное яйцо"
+    ],
+    "category": null,
+    "icon": "ingredients/eggs",
+    "units": [
+      "piece"
+    ],
+    "shoppingMerge": "review"
+  },
+  {
+    "id": "milk",
+    "name": "Молоко",
+    "aliases": [
+      "Молоко комнатной температуры"
+    ],
+    "category": null,
+    "icon": "ingredients/milk",
+    "units": [
+      "ml"
+    ],
+    "shoppingMerge": "review"
+  },
+  {
+    "id": "flour_unspecified",
+    "name": "Мука (вид не уточнён)",
+    "aliases": [
+      "Мука"
+    ],
+    "category": null,
+    "icon": "ingredients/flour",
+    "units": [
+      "g"
+    ],
+    "shoppingMerge": "review"
+  },
+  {
+    "id": "salt",
+    "name": "Соль",
+    "aliases": [],
+    "category": null,
+    "icon": "ingredients/salt",
+    "units": [
+      "tsp"
+    ],
+    "shoppingMerge": "review"
+  },
+  {
+    "id": "sugar",
+    "name": "Сахар",
+    "aliases": [],
+    "category": null,
+    "icon": "ingredients/sugar",
+    "units": [
+      "tsp",
+      "tbsp"
+    ],
+    "shoppingMerge": "review"
+  },
+  {
+    "id": "baking_powder",
+    "name": "Разрыхлитель",
+    "aliases": [],
+    "category": null,
+    "icon": null,
+    "units": [
+      "tsp"
+    ],
+    "shoppingMerge": "review"
+  },
+  {
+    "id": "cheese_unspecified",
+    "name": "Сыр (вид не уточнён)",
+    "aliases": [
+      "Сыр"
+    ],
+    "category": null,
+    "icon": "ingredients/cheese",
+    "units": [
+      "g"
+    ],
+    "shoppingMerge": "review"
+  },
+  {
+    "id": "water",
+    "name": "Вода",
+    "aliases": [
+      "Вода комнатной температуры"
+    ],
+    "category": null,
+    "icon": "ingredients/water",
+    "units": [
+      "ml"
+    ],
+    "shoppingMerge": "review"
+  },
+  {
+    "id": "butter",
+    "name": "Сливочное масло",
+    "aliases": [],
+    "category": null,
+    "icon": "ingredients/butter",
+    "units": [
+      "g"
+    ],
+    "shoppingMerge": "review"
+  },
+  {
+    "id": "flour_molino_grassi",
+    "name": "Мука Molino Grassi",
+    "aliases": [],
+    "category": null,
+    "icon": "ingredients/flour",
+    "units": [
+      "g"
+    ],
+    "shoppingMerge": "review"
+  },
+  {
+    "id": "dry_yeast",
+    "name": "Сухие дрожжи",
+    "aliases": [],
+    "category": null,
+    "icon": "ingredients/yeast",
+    "units": [
+      "tsp"
+    ],
+    "shoppingMerge": "review"
+  },
+  {
+    "id": "wheat_flour",
+    "name": "Пшеничная мука",
+    "aliases": [],
+    "category": null,
+    "icon": "ingredients/flour",
+    "units": [
+      "g"
+    ],
+    "shoppingMerge": "review"
+  },
+  {
+    "id": "kefir",
+    "name": "Кефир",
+    "aliases": [],
+    "category": null,
+    "icon": "recipes/product-icons/kefir.webp",
+    "units": [
+      "glass"
+    ],
+    "shoppingMerge": "review"
+  },
+  {
+    "id": "vegetable_oil",
+    "name": "Растительное масло",
+    "aliases": [],
+    "category": null,
+    "icon": "ingredients/vegetable_oil",
+    "units": [
+      "tbsp"
+    ],
+    "shoppingMerge": "review"
+  }
+]
