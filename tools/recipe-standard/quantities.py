@@ -72,6 +72,7 @@ def check_quantity(q,units):
         return errors
     if p["unit"]!=q["unit"]:
         errors.append(("Q_UNIT","Единица не соответствует исходному количеству"))
+    if p["kind"]=="fraction" and kind!="fraction":errors.append(("Q_FRACTION_KIND","Дробное исходное значение должно хранить точную дробь"))
     if p["kind"]=="range":
         if kind!="range" or not compare_value(p["low"],q["min"]) or not compare_value(p["high"],q["max"]):
             errors.append(("Q_MISMATCH","Границы структурированного количества не соответствуют исходному"))

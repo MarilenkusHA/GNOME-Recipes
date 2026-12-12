@@ -46,7 +46,7 @@ jobs:
           for name in 001 005 012 012-gnome; do
             python tools/recipe-standard/validate_recipe.py "docs/recipe-standard/examples/recipe-$name.json" --mode draft --canonical-root canonical-main --json-report "$out/recipe-$name.json" || status=1
           done
-          python - "$out" <<'PY'
+          python - "$out" <<'PY' || status=1
           import json,sys,pathlib
           p=pathlib.Path(sys.argv[1])
           for name in ["ingredients","artwork","catalog","recipe-001","recipe-005","recipe-012","recipe-012-gnome"]:
@@ -59,9 +59,15 @@ jobs:
           if (p/"artwork/artwork-registry.json").exists():
               d=json.loads((p/"artwork/artwork-registry.json").read_text())
               for x in d["icons"]:
-                  print("ICON_JSON "+json.dumps({k:v for k,v in x.items() if k not in ("uses",)},ensure_ascii=False))
+                  print("ICON_JSON "+json.dumps(x,ensure_ascii=False))
               for x in d["products"]:
                   print("PRODUCT_JSON "+json.dumps({k:v for k,v in x.items() if k!="technical"},ensure_ascii=False))
+          if (p/"artwork/recipe-artwork.json").exists():
+              for x in json.loads((p/"artwork/recipe-artwork.json").read_text()):
+                  print("RECIPE_ART_JSON "+json.dumps(x,ensure_ascii=False))
+          if (p/"catalog.json").exists():
+              for x in json.loads((p/"catalog.json").read_text())["details"]["recipes"]:
+                  print("CATALOG_ROW_JSON "+json.dumps(x,ensure_ascii=False))
           if (p/"CATALOG-READINESS.md").exists():print((p/"CATALOG-READINESS.md").read_text())
           PY
           test -z "$(git status --porcelain --untracked-files=no)" || status=1

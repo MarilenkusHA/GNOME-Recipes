@@ -36,6 +36,7 @@ def audit(canonical_root=ROOT,feature_root=ROOT,registry_root=REGISTRY,artwork_d
         if not r.get("ingredients"):missing.append("ingredients (legacy)")
         if not r.get("dishImage"):missing.append("dishImage (legacy cover)")
         if art_count!=len(ss):missing.append("step images")
+        if img and (img["coverProblems"] or img["stillProblems"] or any(s["problems"] for s in img["steps"])):missing.append("artwork standard review")
         if any(not x or by[x]["verification"]=="manual-review" for x in mapped):missing.append("ingredient manual review")
         if any(not x or art_products.get(x,{}).get("status") not in ("verified","shared") for x in mapped):missing.append("icon approval")
         for field in missing:out.add("MISSING","V1_GAP",rid,field,"Не готово к V1.0","Заполнить/проверить на этапе миграции")

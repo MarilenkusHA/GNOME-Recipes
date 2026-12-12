@@ -9,7 +9,7 @@
     ],
     "icon": "art/ingredients/water.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "verified",
     "units": [
       "ml",
       "l",
@@ -17,14 +17,15 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
+    "verification": "visual-reviewed",
     "recipeIds": [
       1,
       2,
       8,
       10,
       11
-    ]
+    ],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "milk",
@@ -36,7 +37,7 @@
     ],
     "icon": "art/ingredients/milk.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "verified",
     "units": [
       "ml",
       "l",
@@ -44,12 +45,13 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
+    "verification": "visual-reviewed",
     "recipeIds": [
       1,
       5,
       6
-    ]
+    ],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "butter",
@@ -60,7 +62,7 @@
     ],
     "icon": "art/ingredients/butter.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "verified",
     "units": [
       "g",
       "kg",
@@ -69,7 +71,7 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
+    "verification": "visual-reviewed",
     "recipeIds": [
       1,
       3,
@@ -77,7 +79,8 @@
       6,
       9,
       12
-    ]
+    ],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "salt",
@@ -88,7 +91,7 @@
     ],
     "icon": "art/ingredients/salt.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "verified",
     "units": [
       "g",
       "kg",
@@ -98,7 +101,7 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
+    "verification": "visual-reviewed",
     "recipeIds": [
       1,
       2,
@@ -112,7 +115,8 @@
       10,
       11,
       12
-    ]
+    ],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "sugar",
@@ -123,7 +127,7 @@
     ],
     "icon": "art/ingredients/sugar.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "verified",
     "units": [
       "g",
       "kg",
@@ -133,14 +137,15 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
+    "verification": "visual-reviewed",
     "recipeIds": [
       1,
       2,
       5,
       6,
       12
-    ]
+    ],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "flour_molino_grassi",
@@ -221,7 +226,7 @@
     ],
     "icon": "art/ingredients/flour.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "verified",
     "units": [
       "g",
       "kg",
@@ -229,11 +234,12 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
+    "verification": "visual-reviewed",
     "recipeIds": [
       2,
       12
-    ]
+    ],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "flour_unspecified",
@@ -299,12 +305,13 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
+    "verification": "manual-review",
     "recipeIds": [
       2,
       7,
       12
-    ]
+    ],
+    "artworkReview": "Иконка изображает оливковое масло; проверить допустимость для неопределённого растительного масла."
   },
   {
     "id": "chicken_fillet",
@@ -315,7 +322,7 @@
     ],
     "icon": "art/ingredients/chicken.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "verified",
     "units": [
       "g",
       "kg",
@@ -323,11 +330,12 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
+    "verification": "visual-reviewed",
     "recipeIds": [
       3,
       4
-    ]
+    ],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "prunes",
@@ -338,7 +346,7 @@
     ],
     "icon": "art/ingredients/prunes.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "verified",
     "units": [
       "g",
       "kg",
@@ -346,11 +354,12 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
+    "verification": "visual-reviewed",
     "recipeIds": [
       3,
       4
-    ]
+    ],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "hard_cheese",
@@ -383,7 +392,7 @@
     ],
     "icon": "art/ingredients/sour_cream.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "verified",
     "units": [
       "g",
       "ml",
@@ -392,10 +401,11 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
+    "verification": "visual-reviewed",
     "recipeIds": [
       3
-    ]
+    ],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "sour_cream_unspecified",
@@ -429,20 +439,21 @@
     ],
     "icon": "art/ingredients/garlic.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "verified",
     "units": [
       "g",
       "clove"
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
+    "verification": "visual-reviewed",
     "recipeIds": [
       3,
       4,
       7,
       9
-    ]
+    ],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "mustard",
@@ -453,7 +464,7 @@
     ],
     "icon": "art/ingredients/mustard.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "invalid",
     "units": [
       "g",
       "tsp",
@@ -466,7 +477,8 @@
       3,
       4,
       7
-    ]
+    ],
+    "artworkReview": "Существующий legacy WebP декодируется и прозрачен, но холст не квадратный. Не генерировать заново без решения владельца."
   },
   {
     "id": "paprika_unspecified",
@@ -556,7 +568,8 @@
     "verification": "manual-review",
     "recipeIds": [
       3
-    ]
+    ],
+    "artworkReview": "Составная/альтернативная позиция: разделить/выбрать соответствующие продукты, не создавать отдельную иконку для сочетания."
   },
   {
     "id": "salt_pepper_combo",
@@ -574,7 +587,8 @@
     "verification": "manual-review",
     "recipeIds": [
       4
-    ]
+    ],
+    "artworkReview": "Составная/альтернативная позиция: разделить/выбрать соответствующие продукты, не создавать отдельную иконку для сочетания."
   },
   {
     "id": "walnuts",
@@ -586,18 +600,19 @@
     ],
     "icon": "art/ingredients/walnuts.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "verified",
     "units": [
       "g",
       "kg"
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
+    "verification": "visual-reviewed",
     "recipeIds": [
       3,
       4
-    ]
+    ],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "cream_curd_cheese",
@@ -608,7 +623,7 @@
     ],
     "icon": "art/ingredients/cottage_cheese.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "missing",
     "units": [
       "g",
       "kg"
@@ -618,7 +633,8 @@
     "verification": "manual-review",
     "recipeIds": [
       4
-    ]
+    ],
+    "artworkReview": "Отдельная подходящая иллюстрация не обнаружена; существующий кандидат сохранён как ссылка для сравнения, не считать готовым ресурсом."
   },
   {
     "id": "egg",
@@ -632,19 +648,20 @@
     ],
     "icon": "art/ingredients/eggs.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "verified",
     "units": [
       "piece",
       "g"
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
+    "verification": "visual-reviewed",
     "recipeIds": [
       5,
       6,
       12
-    ]
+    ],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "baking_powder",
@@ -666,7 +683,8 @@
     "verification": "manual-review",
     "recipeIds": [
       5
-    ]
+    ],
+    "artworkReview": "Отдельная подходящая иллюстрация не обнаружена; существующий кандидат сохранён как ссылка для сравнения, не считать готовым ресурсом."
   },
   {
     "id": "cheese_unspecified",
@@ -698,7 +716,7 @@
     ],
     "icon": "art/ingredients/spices.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "missing",
     "units": [
       "g",
       "pinch",
@@ -709,7 +727,8 @@
     "verification": "manual-review",
     "recipeIds": [
       6
-    ]
+    ],
+    "artworkReview": "Отдельная подходящая иллюстрация не обнаружена; существующий кандидат сохранён как ссылка для сравнения, не считать готовым ресурсом."
   },
   {
     "id": "cinnamon",
@@ -720,7 +739,7 @@
     ],
     "icon": "art/ingredients/spices.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "missing",
     "units": [
       "g",
       "tsp",
@@ -731,7 +750,8 @@
     "verification": "manual-review",
     "recipeIds": [
       6
-    ]
+    ],
+    "artworkReview": "Отдельная подходящая иллюстрация не обнаружена; существующий кандидат сохранён как ссылка для сравнения, не считать готовым ресурсом."
   },
   {
     "id": "pork_neck_preferred",
@@ -763,7 +783,7 @@
     ],
     "icon": "art/ingredients/soy_sauce.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "verified",
     "units": [
       "g",
       "ml",
@@ -772,10 +792,11 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
+    "verification": "visual-reviewed",
     "recipeIds": [
       7
-    ]
+    ],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "honey",
@@ -787,7 +808,7 @@
     ],
     "icon": "art/ingredients/honey.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "invalid",
     "units": [
       "g",
       "kg",
@@ -800,7 +821,8 @@
     "recipeIds": [
       7,
       8
-    ]
+    ],
+    "artworkReview": "Существующий legacy WebP декодируется и прозрачен, но холст не квадратный. Не генерировать заново без решения владельца."
   },
   {
     "id": "oil_unspecified",
@@ -823,7 +845,8 @@
     "verification": "manual-review",
     "recipeIds": [
       8
-    ]
+    ],
+    "artworkReview": "Текущий fallback на сливочное масло не подтверждает вид масла. Уточнить рецепт."
   },
   {
     "id": "pasta_choice",
@@ -834,7 +857,7 @@
     ],
     "icon": "art/ingredients/dry_pasta.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "invalid",
     "units": [
       "g",
       "kg"
@@ -844,7 +867,8 @@
     "verification": "manual-review",
     "recipeIds": [
       9
-    ]
+    ],
+    "artworkReview": "Существующий legacy WebP декодируется и прозрачен, но холст не квадратный. Не генерировать заново без решения владельца."
   },
   {
     "id": "shrimp_peeled",
@@ -855,7 +879,7 @@
     ],
     "icon": "art/ingredients/shrimp.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "invalid",
     "units": [
       "g",
       "kg"
@@ -865,7 +889,8 @@
     "verification": "pending-visual",
     "recipeIds": [
       9
-    ]
+    ],
+    "artworkReview": "Существующий legacy WebP декодируется и прозрачен, но холст не квадратный. Не генерировать заново без решения владельца."
   },
   {
     "id": "cream_20",
@@ -876,7 +901,7 @@
     ],
     "icon": "art/ingredients/cream.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "verified",
     "units": [
       "ml",
       "l",
@@ -884,10 +909,11 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
+    "verification": "visual-reviewed",
     "recipeIds": [
       9
-    ]
+    ],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "parmesan",
@@ -898,7 +924,7 @@
     ],
     "icon": "art/ingredients/cheese.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "missing",
     "units": [
       "g",
       "kg"
@@ -908,7 +934,8 @@
     "verification": "manual-review",
     "recipeIds": [
       9
-    ]
+    ],
+    "artworkReview": "Отдельная подходящая иллюстрация не обнаружена; существующий кандидат сохранён как ссылка для сравнения, не считать готовым ресурсом."
   },
   {
     "id": "pasta_water",
@@ -940,7 +967,7 @@
     ],
     "icon": "art/ingredients/pork.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "missing",
     "units": [
       "g",
       "kg"
@@ -950,7 +977,8 @@
     "verification": "manual-review",
     "recipeIds": [
       10
-    ]
+    ],
+    "artworkReview": "Отдельная подходящая иллюстрация не обнаружена; существующий кандидат сохранён как ссылка для сравнения, не считать готовым ресурсом."
   },
   {
     "id": "mustard_sauce",
@@ -961,7 +989,7 @@
     ],
     "icon": "art/ingredients/mustard.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "invalid",
     "units": [
       "g",
       "ml",
@@ -972,7 +1000,8 @@
     "verification": "manual-review",
     "recipeIds": [
       10
-    ]
+    ],
+    "artworkReview": "Существующий legacy WebP декодируется и прозрачен, но холст не квадратный. Не генерировать заново без решения владельца. Текущий Art.ingredient фактически возвращает корзинку для названия «Соус горчичный готовый»; кандидат mustard требует согласования."
   },
   {
     "id": "teriyaki",
@@ -983,7 +1012,7 @@
     ],
     "icon": "art/ingredients/teriyaki.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "verified",
     "units": [
       "g",
       "ml",
@@ -991,10 +1020,11 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
+    "verification": "visual-reviewed",
     "recipeIds": [
       10
-    ]
+    ],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "basmati_rice",
@@ -1005,7 +1035,7 @@
     ],
     "icon": "art/ingredients/rice.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "invalid",
     "units": [
       "g",
       "kg",
@@ -1016,7 +1046,8 @@
     "verification": "manual-review",
     "recipeIds": [
       10
-    ]
+    ],
+    "artworkReview": "Существующий legacy WebP декодируется и прозрачен, но холст не квадратный. Не генерировать заново без решения владельца."
   },
   {
     "id": "rice_unspecified",
@@ -1027,7 +1058,7 @@
     ],
     "icon": "art/ingredients/rice.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "invalid",
     "units": [
       "g",
       "kg",
@@ -1038,7 +1069,8 @@
     "verification": "pending-visual",
     "recipeIds": [
       11
-    ]
+    ],
+    "artworkReview": "Существующий legacy WebP декодируется и прозрачен, но холст не квадратный. Не генерировать заново без решения владельца."
   },
   {
     "id": "mayonnaise",
@@ -1049,7 +1081,7 @@
     ],
     "icon": "recipes/product-icons/mayonnaise.webp",
     "artworkSource": "main",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "verified",
     "units": [
       "g",
       "tbsp",
@@ -1057,10 +1089,11 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
+    "verification": "visual-reviewed",
     "recipeIds": [
       11
-    ]
+    ],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "roe_cream_sauce",
@@ -1071,7 +1104,7 @@
     ],
     "icon": "recipes/product-icons/roe.webp",
     "artworkSource": "main",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "verified",
     "units": [
       "g",
       "tbsp",
@@ -1079,10 +1112,11 @@
     ],
     "scaling": "review",
     "shoppingMerge": "review",
-    "verification": "manual-review",
+    "verification": "visual-reviewed",
     "recipeIds": [
       11
-    ]
+    ],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "crab_or_red_fish",
@@ -1103,7 +1137,8 @@
     "verification": "manual-review",
     "recipeIds": [
       11
-    ]
+    ],
+    "artworkReview": "Составная/альтернативная позиция: разделить/выбрать соответствующие продукты, не создавать отдельную иконку для сочетания."
   },
   {
     "id": "crab_sticks",
@@ -1114,7 +1149,7 @@
     ],
     "icon": "recipes/product-icons/crab_sticks.webp",
     "artworkSource": "main",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "verified",
     "units": [
       "g",
       "kg",
@@ -1122,10 +1157,11 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
+    "verification": "visual-reviewed",
     "recipeIds": [
       11
-    ]
+    ],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "red_fish",
@@ -1136,7 +1172,7 @@
     ],
     "icon": "art/ingredients/fish.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "invalid",
     "units": [
       "g",
       "kg"
@@ -1146,7 +1182,8 @@
     "verification": "manual-review",
     "recipeIds": [
       11
-    ]
+    ],
+    "artworkReview": "Существующий legacy WebP декодируется и прозрачен, но холст не квадратный. Не генерировать заново без решения владельца."
   },
   {
     "id": "nori",
@@ -1157,17 +1194,18 @@
     ],
     "icon": "recipes/product-icons/nori.webp",
     "artworkSource": "main",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "verified",
     "units": [
       "sheet",
       "g"
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
+    "verification": "visual-reviewed",
     "recipeIds": [
       11
-    ]
+    ],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "kefir",
@@ -1178,7 +1216,7 @@
     ],
     "icon": "recipes/product-icons/kefir.webp",
     "artworkSource": "main",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "verified",
     "units": [
       "ml",
       "l",
@@ -1186,10 +1224,11 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
+    "verification": "visual-reviewed",
     "recipeIds": [
       12
-    ]
+    ],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "onion",
@@ -1200,7 +1239,7 @@
     ],
     "icon": "art/ingredients/onion.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "unused",
     "units": [
       "g",
       "kg",
@@ -1208,8 +1247,9 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
-    "recipeIds": []
+    "verification": "visual-reviewed",
+    "recipeIds": [],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "potato",
@@ -1220,7 +1260,7 @@
     ],
     "icon": "art/ingredients/potato.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "unused",
     "units": [
       "g",
       "kg",
@@ -1228,8 +1268,9 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
-    "recipeIds": []
+    "verification": "visual-reviewed",
+    "recipeIds": [],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "tomato",
@@ -1241,7 +1282,7 @@
     ],
     "icon": "art/ingredients/tomato.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "unused",
     "units": [
       "g",
       "kg",
@@ -1249,8 +1290,9 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
-    "recipeIds": []
+    "verification": "visual-reviewed",
+    "recipeIds": [],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "carrot",
@@ -1261,7 +1303,7 @@
     ],
     "icon": "art/ingredients/carrot.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "unused",
     "units": [
       "g",
       "kg",
@@ -1269,8 +1311,9 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
-    "recipeIds": []
+    "verification": "visual-reviewed",
+    "recipeIds": [],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "greens_unspecified",
@@ -1319,15 +1362,16 @@
     ],
     "icon": "art/ingredients/beef.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "unused",
     "units": [
       "g",
       "kg"
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
-    "recipeIds": []
+    "verification": "visual-reviewed",
+    "recipeIds": [],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "fish_unspecified",
@@ -1338,7 +1382,7 @@
     ],
     "icon": "art/ingredients/fish.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "invalid",
     "units": [
       "g",
       "kg"
@@ -1346,7 +1390,8 @@
     "scaling": "review",
     "shoppingMerge": "review",
     "verification": "manual-review",
-    "recipeIds": []
+    "recipeIds": [],
+    "artworkReview": "Существующий legacy WebP декодируется и прозрачен, но холст не квадратный. Не генерировать заново без решения владельца."
   },
   {
     "id": "lemon",
@@ -1357,15 +1402,16 @@
     ],
     "icon": "art/ingredients/lemon.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "unused",
     "units": [
       "g",
       "piece"
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
-    "recipeIds": []
+    "verification": "visual-reviewed",
+    "recipeIds": [],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   },
   {
     "id": "tomato_paste",
@@ -1376,7 +1422,7 @@
     ],
     "icon": "art/ingredients/tomato_paste.webp",
     "artworkSource": "chef-android/chef-art-v1.zip",
-    "artworkStatus": "ambiguous",
+    "artworkStatus": "unused",
     "units": [
       "g",
       "tsp",
@@ -1384,7 +1430,8 @@
     ],
     "scaling": "compatible-numeric-only",
     "shoppingMerge": "same-product-and-compatible-unit",
-    "verification": "pending-visual",
-    "recipeIds": []
+    "verification": "visual-reviewed",
+    "recipeIds": [],
+    "artworkReview": "Технические метаданные подтверждены, миниатюра визуально соответствует продукту. Окончательная приёмка Еленой отдельно."
   }
 ]

@@ -47,6 +47,9 @@ class SchemaAndSemantics(unittest.TestCase):
     def test_invalid_date(self):
         r=example();r["provenance"]["createdAt"]="2026-02-31T12:00:00Z"
         self.assertIn("SCHEMA",codes(check(r)))
+    def test_date_format_checker_enabled(self):
+        from jsonschema import FormatChecker
+        self.assertFalse(FormatChecker().conforms("2026-02-31T12:00:00Z","date-time"))
     def test_success_wrong_type(self):
         r=example();r["successAdvice"]={"type":"warning","text":"Предупреждение"}
         self.assertIn("SCHEMA",codes(check(r)))
@@ -208,6 +211,10 @@ class Packages(unittest.TestCase):
         self.assertIn("PKG_ID_CONFLICT",codes(self.verify()))
     def test_incomplete(self):
         self.write(lambda m:m.update(complete=False,missing=["test"]));self.assertIn("PKG_INCOMPLETE",codes(self.verify()))
+    def test_missing_dependency(self):
+        self.write(lambda m:m.update(dependencies=[]));self.assertIn("PKG_DEP_COVERAGE",codes(self.verify()))
+    def test_mismatch_size(self):
+        self.write(lambda m:m["files"][0].update(bytes=1));self.assertIn("PKG_HASH",codes(self.verify()))
     def test_invalid_zip(self):
         self.path.write_bytes(b"bad zip");self.assertIn("PKG_INPUT",codes(self.verify()))
     def test_replay_conflict(self):

@@ -55,13 +55,16 @@ def validate(r, mode=None, canonical_root=ROOT, registry_root=REGISTRY, resource
     t=r["time"]
     for k in ("totalMinutes","activeMinutes","minMinutes","maxMinutes"):
         if t[k] is not None and t[k]<0:err("TIME","/time/"+k,"Отрицательное время")
-    if t["totalMinutes"] is not None and t["totalMinutes"]<=0:err("TIME_ZERO","/time/totalMinutes","Общее время должно быть положительным")
+    for k in ("totalMinutes","minMinutes","maxMinutes"):
+        if t[k] is not None and t[k]<=0:err("TIME_ZERO","/time/"+k,"Время должно быть положительным")
     if t["totalMinutes"] is not None and t["activeMinutes"] is not None and t["activeMinutes"]>t["totalMinutes"]:err("TIME_ACTIVE","/time/activeMinutes","Активное время больше общего")
     if t["minMinutes"] is not None and t["maxMinutes"] is not None and t["minMinutes"]>t["maxMinutes"]:err("TIME_RANGE","/time","Обратный диапазон")
     if t["totalMinutes"] is not None and ((t["minMinutes"] is not None and t["totalMinutes"]<t["minMinutes"]) or (t["maxMinutes"] is not None and t["totalMinutes"]>t["maxMinutes"])):err("TIME_TOTAL_RANGE","/time","Общее время вне диапазона")
     y=r["yield"]
     if y["amount"] is not None and y["amount"]<=0:err("YIELD","/yield/amount","Выход должен быть положительным")
     if (y["amount"] is None)!=(y["unit"] is None):missing("YIELD_PAIR","/yield","Количество и единица выхода должны быть согласованы")
+    if y["amount"] is not None and norm(y["unit"] or "") in ("порция","порции","порций") and r["basePortions"] not in (None,0) and y["amount"]!=r["basePortions"]:
+        err("YIELD_PORTIONS","/yield","Количество порций не согласовано с базовым числом")
     dates={}
     for k in ("createdAt","updatedAt"):
         x=r["provenance"][k]
@@ -114,6 +117,16 @@ def validate(r, mode=None, canonical_root=ROOT, registry_root=REGISTRY, resource
             if alt["productId"] not in by:err("PRODUCT_ALT",p+"/alternatives","Неизвестный альтернативный продукт",iid)
             elif aliases.get(norm(alt["name"]))!=alt["productId"]:err("PRODUCT_ALT",p+"/alternatives","Название альтернативы не соответствует продукту",iid)
         if len({a["productId"] for a in d["alternatives"]})!=len(d["alternatives"]):err("PRODUCT_ALT_DUP",p+"/alternatives","Дублирующиеся альтернативы",iid)
+    if mode=="published" and source is None:
+        try:
+            source=next((x for x in load(Path(canonical_root)/"data.json") if x["id"]==rid),None)
+        except (OSError,ValueError,TypeError) as e:
+            err("PUBLISHED_SOURCE","/id","Не удалось проверить каноническую запись: "+str(e))
+        if source is None:err("PUBLISHED_ID","/id","Нет опубликованной канонической записи")
+    if mode=="published" and source is not None:
+        if source.get("schemaVersion")!="1.0" or source.get("status")!="published":
+            err("PUBLISHED_STATUS","/status","Канонический объект ещё не опубликован по V1.0")
+        elif source!=r:err("PUBLISHED_CONTENT","/","Объект не совпадает с опубликованной записью")
     if source is not None:
         if source.get("id")!=rid:err("SOURCE_ID","/id","ID не соответствует исходному рецепту")
         if source.get("markdown")!=r["markdown"]:warn("SOURCE_MARKDOWN","/markdown","Markdown отличается от исходника; требуется редакторская проверка")
@@ -126,7 +139,7 @@ def validate(r, mode=None, canonical_root=ROOT, registry_root=REGISTRY, resource
             else:
                 for og,ng in zip(oldgroups,r["stepGroups"]):
                     for os,ns in zip(og["steps"],ng["steps"]):
-                        if os["timers"]!=[{k:v for k,v in t.items() if k!="id"} for t in ns["timers"]]:warn("SOURCE_TIMERS","/stepGroups","Изменён legacy таймер; проверить совместимость ключей",ns["id"])
+                        if [{k:v for k,v in t.items() if k!="id"} for t in os["timers"]]!=[{k:v for k,v in t.items() if k!="id"} for t in ns["timers"]]:warn("SOURCE_TIMERS","/stepGroups","Изменён legacy таймер; проверить совместимость ключей",ns["id"])
     def resource(path,expected,kind,p,oid=None):
         if not path:missing("ART_MISSING",p,"Не указан ресурс",oid);return
         if path!=expected or not safe_path(path):err("ART_PATH",p,"Путь не соответствует ID рецепта/шага",oid);return

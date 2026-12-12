@@ -66,6 +66,25 @@ def legacy_photos(root,recipes):
         if not match:raise ValueError(f"Некорректная legacy обложка {r['id']}")
         yield r["id"],base64.b64decode(match.group(2),validate=True)
 
+def legacy_icon_table(root):
+    # Inspect the old index's separate ICONS table; only actual data URIs are images.
+    html=(Path(root)/"index.html").read_text(encoding="utf-8")
+    m=re.search(r"\bICONS\s*=\s*",html)
+    if not m:return {"found":False,"keys":[],"embeddedImages":[]}
+    try:
+        table,end=json.JSONDecoder().raw_decode(html[m.end():].lstrip())
+    except json.JSONDecodeError:
+        # Never treat a non-JSON JavaScript table as an absent resource.
+        return {"found":True,"parsed":False,"keys":[],"embeddedImages":[]}
+    if not isinstance(table,dict):return {"found":True,"parsed":False,"keys":[],"embeddedImages":[]}
+    images=[]
+    for key,value in table.items():
+        if isinstance(value,str):
+            match=re.fullmatch(r"data:image/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)",value)
+            if match:
+                images.append({"key":key,**inspect(base64.b64decode(match.group(2),validate=True))})
+    return {"found":True,"parsed":True,"keys":list(table),"embeddedImages":images}
+
 def current_icon(name,rules,code):
     t=norm(name)
     for key,aliases in rules.items():
@@ -82,7 +101,8 @@ def current_icon(name,rules,code):
     return "art/kitchen/vegetable_basket.webp"
 
 def classify(p,meta):
-    if not p["icon"]:return "missing" if p["artworkStatus"]=="missing" else "ambiguous"
+    if p["artworkStatus"]=="missing":return "missing"
+    if not p["icon"]:return "ambiguous"
     if not meta:return "missing"
     if not meta["decodable"] or problems(meta,"icon",False):return "invalid"
     if not p["recipeIds"]:return "unused"
@@ -112,9 +132,10 @@ def contact_sheets(entries,output):
                 with Image.open(BytesIO(data)) as im:
                     im=im.convert("RGBA");im.thumbnail((150,142))
                     canvas.paste(im,(x+(275-im.width)//2,y+5),im)
-            name=", ".join(r.get("products",[])) or Path(r["path"]).stem
-            lines=textwrap.wrap(name,30)[:2]+textwrap.wrap(r["path"],30)[:2]+[r["status"]+" · "+r["origin"]+((" · "+Path(r["archive"]).stem) if r["archive"] else "")]
-            for i,line in enumerate(lines[:5]):d.text((x+7,y+151+i*16),line[:37],font=f,fill="#393b32")
+            name=", ".join(r.get("productNames",[])) or ("Универсальная корзинка" if "vegetable_basket" in r["path"] else Path(r["path"]).stem)
+            ids=", ".join(r.get("products",[])) or Path(r["path"]).stem
+            lines=textwrap.wrap(name,29)[:2]+textwrap.wrap(ids,31)[:2]+[r["status"]+" · "+r["origin"],Path(r["archive"]).stem if r["archive"] else r["path"]]
+            for i,line in enumerate(lines[:6]):d.text((x+7,y+148+i*15),line[:37],font=f,fill="#393b32")
         canvas.save(output/f"ingredient-icons-{page//24+1:02d}.png")
     return len(items),(len(items)+23)//24
 
@@ -147,6 +168,15 @@ def inventory(canonical_root=ROOT,feature_root=ROOT,registry_root=REGISTRY,outpu
         key=("main",None,p["icon"]) if p["artworkSource"]=="main" else ("feature",p["artworkSource"],p["icon"])
         meta=lookup.get(key);status=classify(p,meta)
         product_rows.append({"productId":p["id"],"name":p["name"],"path":p["icon"],"source":p["artworkSource"],"status":status,"recipeIds":p["recipeIds"],"sha256":meta["sha256"] if meta else None,"technical":meta if meta else None})
+    by_product={p["id"]:p for p in products}
+    status_by={p["productId"]:p["status"] for p in product_rows}
+    for icon in icons:
+        icon["productNames"]=[by_product[x]["name"] for x in icon["products"]]
+        if icon["status"] not in ("invalid","fallback"):
+            states={status_by[x] for x in icon["products"]}
+            if states=={"verified"}:icon["status"]="verified"
+            elif states=={"unused"}:icon["status"]="unused"
+            elif states=={"shared"}:icon["status"]="shared"
     legacy={rid:inspect(data) for rid,data in legacy_photos(canonical_root,main)}
     # Feature legacy table can differ from main: check both independent sources.
     legacy_feature={rid:inspect(data) for rid,data in legacy_photos(feature_root,feature)}
@@ -169,7 +199,7 @@ def inventory(canonical_root=ROOT,feature_root=ROOT,registry_root=REGISTRY,outpu
     for row in product_rows:
         if row["status"] in ("missing","invalid","ambiguous") and row["recipeIds"]:out.add("MISSING" if row["status"]=="missing" else "WARNING","ICON_"+row["status"].upper(),None,row["path"] or row["productId"],row["name"],"Проверить контактный лист и соответствие; не генерировать дубликат",row["productId"])
     for row in missing_steps:out.add("MISSING","STEP_ART",row["recipeId"],row["expected"],row["title"],"Проверить кандидаты и согласовать иллюстрацию",row["id"])
-    summary={"allImageFiles":len(all_images),"archiveCount":len(archives),"archives":archives,"iconFiles":len(icons),"uniqueIconHashes":len({x["sha256"] for x in icons}),"runtimeIngredientIcons":sum(x["archive"]=="chef-android/chef-art-v1.zip" and x["path"].startswith("art/ingredients/") for x in icons),"canonicalProductIcons":sum(x["origin"]=="main" and x["path"].startswith("recipes/product-icons/") for x in icons),"legacyCovers":len(legacy),"featureLegacyCovers":len(legacy_feature),"productStatuses":{k:sum(x["status"]==k for x in product_rows) for k in ("verified","shared","missing","fallback","ambiguous","invalid","unused")},"missingSteps":missing_steps,"invalidSteps":invalid}
+    summary={"allImageFiles":len(all_images),"archiveCount":len(archives),"archives":archives,"iconFiles":len(icons),"uniqueIconHashes":len({x["sha256"] for x in icons}),"runtimeIngredientIcons":sum(x["archive"]=="chef-android/chef-art-v1.zip" and x["path"].startswith("art/ingredients/") for x in icons),"canonicalProductIcons":sum(x["origin"]=="main" and x["path"].startswith("recipes/product-icons/") for x in icons),"legacyCovers":len(legacy),"featureLegacyCovers":len(legacy_feature),"legacyIconTables":{"main":legacy_icon_table(canonical_root),"feature":legacy_icon_table(feature_root)},"productStatuses":{k:sum(x["status"]==k for x in product_rows) for k in ("verified","shared","missing","fallback","ambiguous","invalid","unused")},"missingSteps":missing_steps,"invalidSteps":invalid}
     out.details=summary
     if output:
         output=Path(output);output.mkdir(parents=True,exist_ok=True)
