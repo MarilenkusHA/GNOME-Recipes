@@ -2,7 +2,7 @@ name: Chef isolated inbox
 on:
   push:
     branches: [feature/chef-087]
-    paths: ['supabase/**', '.github/workflows/chef-inbox.yml']
+    paths: ['supabase/**', 'ops/chef087-own-notes.sql', '.github/workflows/chef-inbox.yml']
 permissions:
   contents: read
 jobs:
@@ -26,6 +26,9 @@ jobs:
           supabase start
           export PGHOST=127.0.0.1 PGPORT=54322 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres
           psql -X -1 -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/087.sql"
+          supabase migration new chef087_own_notes
+          cp ops/chef087-own-notes.sql "$(find supabase/migrations -name '*_chef087_own_notes.sql' -print -quit)"
+          psql -X -1 -v ON_ERROR_STOP=1 -f ops/chef087-own-notes.sql
           npm install --ignore-scripts --no-save pg@8
           node supabase/tests/inbox.cjs 54322
           psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/family_access.sql
