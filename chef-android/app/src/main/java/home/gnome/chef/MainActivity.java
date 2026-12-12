@@ -159,7 +159,37 @@ public final class MainActivity extends Activity {
     private int dp(float v){return (int)(getResources().getDisplayMetrics().density*v+0.5f);}
     private JSONObject recipe(){for(int i=0;i<recipes.length();i++){JSONObject r=recipes.optJSONObject(i);if(r!=null&&r.optInt("id")==recipeId)return r;}return null;}
     private GradientDrawable actionBackground(int color,int border){GradientDrawable d=bg(color,border);d.setCornerRadius(dp(7));return d;}
-    private GradientDrawable vintageAction(boolean green){return shoppingSurface(green?0xffa4ac60:0xfffffbef,green?0xff778735:0xfff0dfbd,green?0xff69782e:0xffd5b67e,7);}
+    // Preserve the approved artwork; compress only its rounded end caps horizontally.
+    // The source is rendered once at its intended aspect ratio, without recoloring.
+    private final Map<Boolean,android.graphics.Bitmap> actionArtwork=new HashMap<>();
+    private android.graphics.drawable.Drawable vintageAction(boolean green){
+        int res=getResources().getIdentifier(green?"chef087_family_green_capsule":"chef087_timer_time_plate","drawable",getPackageName());
+        if(res==0)return actionBackground(green?OLIVE:PAPER,EDGE);
+        android.graphics.Bitmap image=actionArtwork.get(green);
+        if(image==null){
+            android.graphics.drawable.Drawable original=getDrawable(res);
+            if(original==null)return actionBackground(green?OLIVE:PAPER,EDGE);
+            image=android.graphics.Bitmap.createBitmap(288,144,android.graphics.Bitmap.Config.ARGB_8888);
+            original.setBounds(0,0,288,144);
+            original.draw(new android.graphics.Canvas(image));
+            actionArtwork.put(green,image);
+        }
+        final android.graphics.Bitmap source=image;
+        return new android.graphics.drawable.Drawable(){
+            private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG|android.graphics.Paint.FILTER_BITMAP_FLAG);
+            @Override public void draw(android.graphics.Canvas canvas){
+                android.graphics.Rect b=getBounds();if(b.width()<=0||b.height()<=0)return;
+                int sw=source.getWidth(),sh=source.getHeight(),end=sh/2;
+                int corner=Math.max(1,Math.min(dp(8),b.width()/2));
+                canvas.drawBitmap(source,new android.graphics.Rect(0,0,end,sh),new android.graphics.Rect(b.left,b.top,b.left+corner,b.bottom),paint);
+                canvas.drawBitmap(source,new android.graphics.Rect(end,0,sw-end,sh),new android.graphics.Rect(b.left+corner,b.top,b.right-corner,b.bottom),paint);
+                canvas.drawBitmap(source,new android.graphics.Rect(sw-end,0,sw,sh),new android.graphics.Rect(b.right-corner,b.top,b.right,b.bottom),paint);
+            }
+            @Override public void setAlpha(int alpha){paint.setAlpha(alpha);invalidateSelf();}
+            @Override public void setColorFilter(android.graphics.ColorFilter filter){paint.setColorFilter(filter);invalidateSelf();}
+            @Override public int getOpacity(){return android.graphics.PixelFormat.TRANSLUCENT;}
+        };
+    }
     private GradientDrawable bg(int color,int border){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(18));if(border!=0)d.setStroke(dp(1),border);return d;}
     private TextView text(String value,int sp,boolean heading){TextView t=new TextView(this);t.setText(value);t.setTextColor(INK);t.setTextSize(sp);t.setLineSpacing(dp(2),1.05f);if(heading)t.setTypeface(Typeface.create("serif",Typeface.BOLD));return t;}
     private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
@@ -1860,7 +1890,8 @@ public final class MainActivity extends Activity {
         TextView heading=masterTitle("Таймеры",largeLayout()?23:19);add(copy,heading,0);
         TextView caption=homeText("",13,false);add(copy,caption,2);
         TextView clock=masterTitle("",largeLayout()?30:24);clock.setGravity(Gravity.CENTER);
-        clock.setBackground(vintageAction(false));copy.addView(clock,new LinearLayout.LayoutParams(-1,dp(38)));
+        int timePlate=getResources().getIdentifier("chef087_timer_time_plate","drawable",getPackageName());
+        if(timePlate!=0)clock.setBackgroundResource(timePlate);else clock.setBackground(vintageAction(false));copy.addView(clock,new LinearLayout.LayoutParams(-1,dp(38)));
         ProgressBar track=progress(10000,0);add(copy,track,3);
         row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         row.addView(home11Button("action_next","Открыть таймеры",false,false,()->navigate("timers")),new LinearLayout.LayoutParams(dp(44),dp(44)));
@@ -3737,14 +3768,15 @@ public final class MainActivity extends Activity {
         LinearLayout row=horizontal();row.setGravity(Gravity.CENTER);
         row.setBackground(vintageAction(green));
         row.setPadding(dp(9),dp(4),dp(9),dp(4));
+        LinearLayout group=horizontal();group.setGravity(Gravity.CENTER_VERTICAL);row.addView(group,new LinearLayout.LayoutParams(-2,-2));
         String asset=icon.equals("note")?"profile_edit_pencil":icon.equals("info")?"profile_about":icon.equals("family_invite")?"family_invite":icon.equals("family")?"family_account":"";
         if(!icon.isEmpty()){
-            if(uiV12()&&!asset.isEmpty())row.addView(profileArt12("icons/"+asset,22),new LinearLayout.LayoutParams(dp(18),dp(18)));
-            else if(icon.equals("settings"))row.addView(home11Art("icons/settings",22),new LinearLayout.LayoutParams(dp(21),dp(21)));
-            else addIcon(row,icon.equals("family_invite")?"family":icon,green?Color.WHITE:0xff62482d,20);
+            if(uiV12()&&!asset.isEmpty())group.addView(profileArt12("icons/"+asset,22),new LinearLayout.LayoutParams(dp(18),dp(18)));
+            else if(icon.equals("settings"))group.addView(home11Art("icons/settings",22),new LinearLayout.LayoutParams(dp(21),dp(21)));
+            else addIcon(group,icon.equals("family_invite")?"family":icon,green?Color.WHITE:0xff62482d,20);
         }
         TextView label=homeText(title.replace('\n',' '),largeLayout()?15:12,true);label.setTextColor(green?Color.WHITE:0xff493421);label.setGravity(Gravity.CENTER);
-        label.setPadding(dp(3),0,dp(3),0);profileOneLine(label,9,largeLayout()?15:12);row.addView(label,new LinearLayout.LayoutParams(0,dp(36),1));
+        label.setPadding(dp(3),0,dp(3),0);profileOneLine(label,9,largeLayout()?15:12);group.addView(label,new LinearLayout.LayoutParams(-2,dp(36),1));
         row.setMinimumHeight(dp(48));click(row,title,action);return row;
     }
 
@@ -3754,16 +3786,17 @@ public final class MainActivity extends Activity {
         LinearLayout row=horizontal();row.setGravity(Gravity.CENTER);
         row.setBackground(vintageAction(green));
         row.setPadding(dp(6),0,dp(6),0);
+        LinearLayout group=horizontal();group.setGravity(Gravity.CENTER_VERTICAL);row.addView(group,new LinearLayout.LayoutParams(-2,-1));
         String asset=icon.equals("family_invite")?"family_invite":icon.equals("family")?"family_account":icon.equals("info")?"profile_about":"";
         if(!icon.isEmpty()){
-            if(uiV12()&&!asset.isEmpty())row.addView(profileArt12("icons/"+asset,20),new LinearLayout.LayoutParams(dp(16),dp(16)));
-            else if(icon.equals("settings"))row.addView(home11Art("icons/settings",20),new LinearLayout.LayoutParams(dp(16),dp(16)));
-            else addIcon(row,icon,green?Color.WHITE:0xff62482d,16);
+            if(uiV12()&&!asset.isEmpty())group.addView(profileArt12("icons/"+asset,20),new LinearLayout.LayoutParams(dp(16),dp(16)));
+            else if(icon.equals("settings"))group.addView(home11Art("icons/settings",20),new LinearLayout.LayoutParams(dp(16),dp(16)));
+            else addIcon(group,icon,green?Color.WHITE:0xff62482d,16);
         }
         TextView label=homeText(title,largeLayout()?14:11,true);label.setTextColor(green?Color.WHITE:0xff493421);label.setGravity(Gravity.CENTER);label.setPadding(dp(2),0,dp(2),0);
         profileOneLine(label,9,largeLayout()?14:11);
-        row.addView(label,new LinearLayout.LayoutParams(0,dp(30),1));
-        if(arrow)addIcon(row,"chevron",green?Color.WHITE:0xff62482d,12);
+        group.addView(label,new LinearLayout.LayoutParams(-2,dp(30),1));
+        if(arrow)addIcon(group,"chevron",green?Color.WHITE:0xff62482d,12);
         touch.addView(row,new FrameLayout.LayoutParams(-1,dp(largeLayout()?42:34),Gravity.CENTER));
         click(touch,title,action);return touch;
     }
