@@ -2571,26 +2571,29 @@ public final class MainActivity extends Activity {
     private void homeActiveTimers12(){
         if(!uiV12())return;
         boolean wide=largeLayout();
-        LinearLayout panel=column();masterCard(panel,9,10);
+        LinearLayout panel=column();masterCard(panel,7,8);
         panel.setTag("gnome-home-active-timers");
         panel.setVisibility(View.GONE);
         LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
-        int artWidth=wide?Math.min(202,Math.round(homeWidth()*.28f)):Math.max(88,Math.min(115,Math.round(homeWidth()*.29f)));
+        int artWidth=wide?Math.min(230,Math.round(homeWidth()*.30f)):Math.max(82,Math.min(118,Math.round(homeWidth()*.30f)));
         ImageView timerArt=art.view("ui_v12/decor/timer_main_art",dp(artWidth*2));
         timerArt.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        row.addView(timerArt,new LinearLayout.LayoutParams(dp(artWidth),dp(Math.round(artWidth*1.48f))));
-        LinearLayout copy=column();copy.setPadding(dp(5),0,0,0);
+        timerArt.setMinimumHeight(dp(Math.round(artWidth*1.36f)));
+        row.addView(timerArt,new LinearLayout.LayoutParams(dp(artWidth),-1));
+        LinearLayout copy=column();copy.setPadding(dp(3),0,0,0);
         LinearLayout headingRow=horizontal();headingRow.setGravity(Gravity.CENTER);
-        headingRow.addView(home11Art("icons/chef_hat",22),new LinearLayout.LayoutParams(dp(22),dp(22)));
-        TextView heading=masterTitle("Таймеры",wide?28:21);heading.setPadding(dp(3),0,0,0);
+        headingRow.addView(home11Art("icons/chef_hat",wide?28:20),new LinearLayout.LayoutParams(dp(wide?28:20),dp(wide?28:20)));
+        TextView heading=masterTitle("Таймеры",wide?30:22);heading.setSingleLine(true);heading.setPadding(dp(3),0,0,0);
         headingRow.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
-        headingRow.addView(art.view("ui_v12/decor/timer_olive_corner",dp(80)),new LinearLayout.LayoutParams(dp(wide?45:28),dp(32)));
+        headingRow.addView(art.view("ui_v12/decor/timer_olive_corner",dp(96)),new LinearLayout.LayoutParams(dp(wide?58:36),dp(wide?45:32)));
         add(copy,headingRow,0);
         TextView count=masterTitle("",wide?17:13);count.setGravity(Gravity.CENTER);
         int ribbon=getResources().getIdentifier("chef087_parchment_ribbon","drawable",getPackageName());
         if(ribbon!=0)count.setBackgroundResource(ribbon);
-        count.setPadding(dp(7),dp(5),dp(7),dp(5));
-        count.setMaxLines(2);add(copy,count,3);
+        count.setPadding(dp(7),dp(3),dp(7),dp(3));
+        count.setSingleLine(true);
+        if(Build.VERSION.SDK_INT>=26)count.setAutoSizeTextTypeUniformWithConfiguration(9,wide?17:13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        copy.addView(count,new LinearLayout.LayoutParams(-1,dp(wide?34:27)));
 
         final int previewCount=2;
         LinearLayout[] previews=new LinearLayout[previewCount];
@@ -2604,9 +2607,12 @@ public final class MainActivity extends Activity {
             homeTimerFocus=key!=null&&prefs.contains("timer:end:"+key)?key:"";
             collapseTimers=false;navigate("timers");
         };
-        int pictureSize=wide?64:43;
-        // On narrow phones the arrow occupies the heading instead of stealing title width from every timer row.
-        if(!wide)headingRow.addView(home11Button("action_next","Открыть таймеры",false,false,openCurrent),new LinearLayout.LayoutParams(dp(44),dp(44)));
+        int pictureSize=wide?68:Math.max(31,Math.min(43,Math.round(homeWidth()*.108f)));
+        LinearLayout lower=horizontal();lower.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout list=column();
+        lower.addView(list,new LinearLayout.LayoutParams(0,-2,1));
+        FrameLayout next=home11Button("action_next","Открыть таймеры",false,false,openCurrent);
+        lower.addView(next,new LinearLayout.LayoutParams(dp(wide?50:34),dp(48)));
         for(int i=0;i<previewCount;i++){
             final int index=i;
             LinearLayout preview=column();previews[i]=preview;
@@ -2616,34 +2622,33 @@ public final class MainActivity extends Activity {
             item.addView(icon,new LinearLayout.LayoutParams(dp(pictureSize),dp(pictureSize)));
             LinearLayout data=column();data.setPadding(dp(6),0,0,0);
             LinearLayout line=horizontal();line.setGravity(Gravity.CENTER_VERTICAL);
-            TextView title=homeText("",wide?18:14,true);title.setTextColor(0xff48311f);title.setTypeface(Typeface.create("serif",Typeface.BOLD));
-            title.setMaxLines(6);titles[i]=title;
+            TextView title=homeText("",wide?18:13,true);title.setTextColor(0xff48311f);title.setTypeface(Typeface.create("serif",Typeface.BOLD));
+            title.setMaxLines(wide?3:4);title.setEllipsize(TextUtils.TruncateAt.END);titles[i]=title;
             line.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-            TextView clock=masterTitle("",wide?23:17);clock.setTypeface(Typeface.create("serif",Typeface.BOLD));clock.setGravity(Gravity.CENTER);clock.setSingleLine(true);times[i]=clock;
+            TextView clock=masterTitle("",wide?23:15);clock.setTypeface(Typeface.create("serif",Typeface.BOLD));clock.setGravity(Gravity.CENTER);clock.setSingleLine(true);times[i]=clock;
             int plate=getResources().getIdentifier("chef087_timer_time_plate","drawable",getPackageName());
             LinearLayout timeBox=horizontal();timeBox.setGravity(Gravity.CENTER);
             if(plate!=0)timeBox.setBackgroundResource(plate);else timeBox.setBackground(bg(0xfffff2d5,0xffd9ba84));
-            timeBox.setPadding(dp(5),0,dp(5),0);
-            timeBox.addView(new LineIcon(this,"clock",OLIVE),new LinearLayout.LayoutParams(dp(wide?17:14),dp(wide?17:14)));
-            clock.setPadding(dp(3),0,0,0);
-            if(Build.VERSION.SDK_INT>=26)clock.setAutoSizeTextTypeUniformWithConfiguration(10,wide?23:17,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+            timeBox.setPadding(dp(wide?5:3),0,dp(wide?5:3),0);
+            timeBox.addView(new LineIcon(this,"clock",OLIVE),new LinearLayout.LayoutParams(dp(wide?17:12),dp(wide?17:12)));
+            clock.setPadding(dp(2),0,0,0);
+            if(Build.VERSION.SDK_INT>=26)clock.setAutoSizeTextTypeUniformWithConfiguration(9,wide?23:15,1,android.util.TypedValue.COMPLEX_UNIT_SP);
             timeBox.addView(clock,new LinearLayout.LayoutParams(0,-1,1));
-            LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(dp(wide?112:88),dp(wide?37:30));tp.leftMargin=dp(3);
-            if(wide)line.addView(timeBox,tp);
+            LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(dp(wide?112:Math.max(55,Math.min(70,Math.round(homeWidth()*.18f)))),dp(wide?37:27));tp.leftMargin=dp(3);
+            line.addView(timeBox,tp);
             add(data,line,0);
-            if(!wide){tp.gravity=Gravity.RIGHT;tp.topMargin=dp(3);data.addView(timeBox,tp);}
-            item.addView(data,new LinearLayout.LayoutParams(0,-2,1));add(preview,item,6);
             ProgressBar track=homeTimerTrack();tracks[i]=track;
-            LinearLayout.LayoutParams tr=new LinearLayout.LayoutParams(-1,dp(wide?12:9));tr.topMargin=dp(5);tr.bottomMargin=dp(2);preview.addView(track,tr);
-            preview.setPadding(0,0,0,dp(5));add(copy,preview,4);
+            LinearLayout.LayoutParams tr=new LinearLayout.LayoutParams(-1,dp(wide?12:8));tr.topMargin=dp(5);tr.bottomMargin=dp(2);data.addView(track,tr);
+            item.addView(data,new LinearLayout.LayoutParams(0,-2,1));add(preview,item,5);
+            preview.setPadding(0,0,0,dp(4));add(list,preview,3);
             click(preview,"Открыть таймер",()->{
                 String key=displayed[index];
                 if(key!=null&&timers.remaining(key)>0){homeTimerFocus=key;collapseTimers=false;navigate("timers");}
             });
         }
-        TextView more=homeText("",wide?14:11,false);more.setGravity(Gravity.CENTER);more.setTextColor(MUTED);add(copy,more,0);
+        TextView more=homeText("",wide?14:11,false);more.setGravity(Gravity.CENTER);more.setTextColor(MUTED);add(list,more,0);
+        add(copy,lower,3);
         row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-        if(wide)row.addView(home11Button("action_next","Открыть таймеры",false,false,openCurrent),new LinearLayout.LayoutParams(dp(52),dp(52)));
         add(panel,row,0);click(panel,"Активные таймеры",openCurrent);add(body,panel,7);
         Runnable refresh=()->{
             List<String> active=new ArrayList<>();
@@ -2669,11 +2674,11 @@ public final class MainActivity extends Activity {
                 }
                 JSONObject dish=findRecipe(prefs.getInt("timer:recipe:"+key,-1));
                 String label=prefs.getString("timer:label:"+key,"Кухонный таймер");
-                String name=dish==null?label:dish.optString("title",label);
+                String name=dish==null?label:homeRecipeTitle(dish);
                 updateLabel(titles[i],(timers.paused(key)?"Пауза · ":"")+name);
                 updateLabel(times[i],fmt((left+999)/1000));
                 tracks[i].setProgress(timers.progress(key,left));
-                previews[i].setContentDescription(name+", "+label+", "+(timers.paused(key)?"пауза, ":"")+times[i].getText());
+                previews[i].setContentDescription((dish==null?name:dish.optString("title",name))+", "+label+", "+(timers.paused(key)?"пауза, ":"")+times[i].getText());
             }
             more.setVisibility(active.size()>previewCount?View.VISIBLE:View.GONE);
             if(active.size()>previewCount)updateLabel(more,"Ещё "+(active.size()-previewCount)+" · Все таймеры");
