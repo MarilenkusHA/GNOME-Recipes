@@ -2,11 +2,11 @@
 param([ValidateRange(0,65535)][int]$Port=0)
 $ErrorActionPreference='Stop'
 $adb='C:\GnomeHomeTV\sdk\platform-tools\adb.exe'
-$ip='192.168.31.161'
+$ip='192.168.31.144'
 $package='home.gnome.chef.review.home'
-$run='48960052568'
-$id='16610742478'
-$expected='6abc375ed3848a811b748ab54ab68f63ee52973c0d4016dcbc235763aeadbf6b'
+$run='48963273521'
+$id='16611714705'
+$expected='c0cb836c262ac39e27f0aca53887bf4eb90ba098c3573a9c4baeb254f9e246bd'
 $repo='MarilenkusHA/GNOME-Recipes'
 $web="https://github.com/$repo/actions/runs/$run/artifacts/$id"
 $work=Join-Path ([IO.Path]::GetTempPath()) ("Chef087-"+[guid]::NewGuid())
@@ -52,7 +52,7 @@ try {
     Expand-Archive -LiteralPath $zip -DestinationPath $work
     $apk=Join-Path $work 'app-review.apk'
     if(!(Test-Path -LiteralPath $apk)){throw 'Missing review APK.'}
-    if((Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash -ne '1cfb9e1c9fc651daade68bf624bf6e0eb222618f35705954b81344f40a42d1ec'){throw 'APK SHA-256 mismatch.'}
+    if((Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash -ne 'd58a2548717aabd69184aab3040b355d458c02d2b938b6f1e4f8221489dc9342'){throw 'APK SHA-256 mismatch.'}
     $build=Join-Path (Split-Path (Split-Path $adb)) 'build-tools'
     $aapt=Get-ChildItem $build -Recurse -Filter aapt.exe -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
     if($aapt){
@@ -62,7 +62,7 @@ try {
     & $adb start-server
     function Find-ChefTablet {
         foreach($line in (& $adb devices)){
-            if($line -match '^192\.168\.31\.161:(\d+)\s+device\s*$'){return "$ip`:$($Matches[1])"}
+            if($line -match '^192\.168\.31\.144:(\d+)\s+device\s*$'){return "$ip`:$($Matches[1])"}
         }
     }
     $serial=Find-ChefTablet
@@ -70,9 +70,9 @@ try {
         $candidates=@()
         if($Port){$candidates+=$Port}
         foreach($line in (& $adb mdns services)){
-            if($line -match '_adb-tls-connect\._tcp.*192\.168\.31\.161:(\d+)'){$candidates+=[int]$Matches[1]}
+            if($line -match '_adb-tls-connect\._tcp.*192\.168\.31\.144:(\d+)'){$candidates+=[int]$Matches[1]}
         }
-        $candidates+=43169
+        $candidates+=38303
         foreach($p in ($candidates | Select-Object -Unique)){
             & $adb connect "$ip`:$p"
             $serial=Find-ChefTablet
@@ -90,5 +90,7 @@ try {
     if($LASTEXITCODE -ne 0){throw 'Install failed. No uninstall attempted.'}
     $installed=& $adb -s $serial shell pm path $package
     if(!($installed -match '^package:')){throw 'Review package missing.'}
+    $launch=& $adb -s $serial shell am start -W -n "$package/home.gnome.chef.MainActivity"
+    if($LASTEXITCODE -ne 0 -or !($launch -match 'Status: ok')){throw 'Launch failed.'}
     Write-Host "Installed $package on $serial"
 } finally {Remove-Item -LiteralPath $work -Recurse -Force}
