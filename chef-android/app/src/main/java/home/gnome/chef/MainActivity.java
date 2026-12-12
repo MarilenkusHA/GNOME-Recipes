@@ -158,9 +158,9 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed(){if(pageZoom!=null&&pageZoom.isZoomed()){pageZoom.reset();return;}if(screen.equals("cookTimer")){returnToCooking();return;}if(!screen.equals("home")){screen=(screen.equals("cook")||screen.equals("calculator")||screen.equals("recipeSteps"))?"recipe":screen.equals("recipe")?"catalog":"home";render();}else super.onBackPressed();}
     private int dp(float v){return (int)(getResources().getDisplayMetrics().density*v+0.5f);}
     private JSONObject recipe(){for(int i=0;i<recipes.length();i++){JSONObject r=recipes.optJSONObject(i);if(r!=null&&r.optInt("id")==recipeId)return r;}return null;}
-    private GradientDrawable actionBackground(int color,int border){GradientDrawable d=bg(color,border);d.setCornerRadius(dp(7));return d;}
-    // Preserve the approved artwork; compress only its rounded end caps horizontally.
-    // The source is rendered once at its intended aspect ratio, without recoloring.
+    private GradientDrawable actionBackground(int color,int border){GradientDrawable d=bg(color,border);d.setCornerRadius(0);return d;}
+    // Preserve the approved artwork's straight central strip and straight edge pixels.
+    // Rounded caps are excluded entirely: all four corners are square.
     private final Map<Boolean,android.graphics.Bitmap> actionArtwork=new HashMap<>();
     private android.graphics.drawable.Drawable vintageAction(boolean green){
         int res=getResources().getIdentifier(green?"chef087_family_green_capsule":"chef087_timer_time_plate","drawable",getPackageName());
@@ -179,11 +179,23 @@ public final class MainActivity extends Activity {
             private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG|android.graphics.Paint.FILTER_BITMAP_FLAG);
             @Override public void draw(android.graphics.Canvas canvas){
                 android.graphics.Rect b=getBounds();if(b.width()<=0||b.height()<=0)return;
-                int sw=source.getWidth(),sh=source.getHeight(),end=sh/2;
-                int corner=Math.max(1,Math.min(dp(8),b.width()/2));
-                canvas.drawBitmap(source,new android.graphics.Rect(0,0,end,sh),new android.graphics.Rect(b.left,b.top,b.left+corner,b.bottom),paint);
-                canvas.drawBitmap(source,new android.graphics.Rect(end,0,sw-end,sh),new android.graphics.Rect(b.left+corner,b.top,b.right-corner,b.bottom),paint);
-                canvas.drawBitmap(source,new android.graphics.Rect(sw-end,0,sw,sh),new android.graphics.Rect(b.right-corner,b.top,b.right,b.bottom),paint);
+                int sw=source.getWidth(),sh=source.getHeight(),mid=sw/2,cy=sh/2;
+                // Find the visible straight top and bottom edges of the original artwork.
+                int top=0,bottom=sh;
+                while(top<cy&&Color.alpha(source.getPixel(mid,top))<245)top++;
+                while(bottom>cy&&Color.alpha(source.getPixel(mid,bottom-1))<245)bottom--;
+                int left=0,right=sw;
+                while(left<mid&&Color.alpha(source.getPixel(left,cy))<245)left++;
+                while(right>mid&&Color.alpha(source.getPixel(right-1,cy))<245)right--;
+                if(bottom<=top||right<=left)return;
+                int edge=Math.max(1,Math.min(5,(right-left)/4));
+                int border=Math.max(1,Math.min(dp(2),b.width()/3));
+                // Central strip provides the original top/bottom bevel and fill.
+                canvas.drawBitmap(source,new android.graphics.Rect(mid-8,top,mid+8,bottom),b,paint);
+                // Straight side bevel samples from the original, excluding curved ends.
+                int inset=Math.min(dp(2),b.height()/3);
+                canvas.drawBitmap(source,new android.graphics.Rect(left,cy-2,left+edge,cy+3),new android.graphics.Rect(b.left,b.top+inset,b.left+border,b.bottom-inset),paint);
+                canvas.drawBitmap(source,new android.graphics.Rect(right-edge,cy-2,right,cy+3),new android.graphics.Rect(b.right-border,b.top+inset,b.right,b.bottom-inset),paint);
             }
             @Override public void setAlpha(int alpha){paint.setAlpha(alpha);invalidateSelf();}
             @Override public void setColorFilter(android.graphics.ColorFilter filter){paint.setColorFilter(filter);invalidateSelf();}
@@ -2361,7 +2373,7 @@ public final class MainActivity extends Activity {
     }
     private View shoppingButton(String caption,String icon,boolean primary,Runnable action){
         LinearLayout b=horizontal();b.setGravity(Gravity.CENTER);b.setPadding(dp(5),dp(3),dp(5),dp(3));b.setMinimumHeight(dp(40));
-        b.setBackground(primary?shoppingSurface(0xffbf8270,0xff9a5243,0xffffe8d8,7):shoppingSurface(0xfffffaf0,0xfff4ecd8,OLIVE,7));
+        b.setBackground(primary?shoppingSurface(0xffbf8270,0xff9a5243,0xffffe8d8,0):shoppingSurface(0xfffffaf0,0xfff4ecd8,OLIVE,0));
         b.setElevation(dp(1.5f));int color=primary?Color.WHITE:INK;addIcon(b,icon,primary?Color.WHITE:OLIVE,19);
         TextView t=homeText(caption,largeLayout()?15:12,false);t.setTextColor(color);t.setGravity(Gravity.CENTER);t.setPadding(dp(5),0,0,0);t.setSingleLine(true);
         if(Build.VERSION.SDK_INT>=26)t.setAutoSizeTextTypeUniformWithConfiguration(9,largeLayout()?15:12,1,android.util.TypedValue.COMPLEX_UNIT_SP);
@@ -2484,7 +2496,7 @@ public final class MainActivity extends Activity {
     private View shoppingRemovalButton(String label,boolean filled,Runnable action){
         LinearLayout row=horizontal();row.setGravity(Gravity.CENTER);row.setPadding(dp(8),dp(8),dp(8),dp(8));
         row.setMinimumHeight(dp(44));
-        row.setBackground(shoppingSurface(filled?0xffbe806f:0xfffff8ef,filled?0xffa15c4d:0xfff4e3db,filled?0xfff1d9d1:DARK_ROSE,7));
+        row.setBackground(shoppingSurface(filled?0xffbe806f:0xfffff8ef,filled?0xffa15c4d:0xfff4e3db,filled?0xfff1d9d1:DARK_ROSE,0));
         int color=filled?Color.WHITE:DARK_ROSE;
         TextView text=homeText(label,largeLayout()?15:13,true);text.setTextColor(color);text.setGravity(Gravity.CENTER);
         text.setMaxLines(2);row.addView(text,new LinearLayout.LayoutParams(0,-2,1));
@@ -3794,7 +3806,8 @@ public final class MainActivity extends Activity {
             else addIcon(group,icon,green?Color.WHITE:0xff62482d,16);
         }
         TextView label=homeText(title,largeLayout()?14:11,true);label.setTextColor(green?Color.WHITE:0xff493421);label.setGravity(Gravity.CENTER);label.setPadding(dp(2),0,dp(2),0);
-        profileOneLine(label,9,largeLayout()?14:11);
+        label.setSingleLine(false);label.setMaxLines(2);label.setEllipsize(null);
+        if(Build.VERSION.SDK_INT>=26)label.setAutoSizeTextTypeUniformWithConfiguration(8,largeLayout()?14:11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         group.addView(label,new LinearLayout.LayoutParams(-2,dp(30),1));
         if(arrow)addIcon(group,"chevron",green?Color.WHITE:0xff62482d,12);
         touch.addView(row,new FrameLayout.LayoutParams(-1,dp(largeLayout()?42:34),Gravity.CENTER));
@@ -3829,7 +3842,7 @@ public final class MainActivity extends Activity {
     }
     private void profileIdentity11(){
         FrameLayout card=new FrameLayout(this);masterCard(card,8,8);
-        int avatar=largeLayout()?118:82,buttonWidth=largeLayout()?142:76;
+        int avatar=largeLayout()?118:82,buttonWidth=largeLayout()?142:92;
         if(uiV12()){
             ImageView olive=profileArt12("decor/profile_identity_olive",96);olive.setAlpha(.46f);
             FrameLayout.LayoutParams deco=new FrameLayout.LayoutParams(dp(largeLayout()?100:68),dp(largeLayout()?86:60),Gravity.TOP|Gravity.RIGHT);deco.rightMargin=dp(buttonWidth+4);card.addView(olive,deco);
@@ -4825,7 +4838,7 @@ public final class MainActivity extends Activity {
         int middle=cookingBlend(base,Color.WHITE,light?.21f:.04f);
         int bottom=cookingBlend(base,0xff8a6040,light?.12f:.18f);
         GradientDrawable relief=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{top,middle,bottom});
-        relief.setCornerRadius(dp(7));relief.setStroke(dp(1),border==0?cookingBlend(base,0xff77543c,.18f):border);
+        relief.setCornerRadius(0);relief.setStroke(dp(1),border==0?cookingBlend(base,0xff77543c,.18f):border);
         return relief;
     }
 
