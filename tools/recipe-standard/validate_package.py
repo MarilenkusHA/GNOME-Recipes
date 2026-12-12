@@ -6,7 +6,7 @@ from pathlib import Path
 from common import *
 from artwork import inspect, problems
 from validate_recipe import validate
-from validate_artwork import read_icon
+from validate_artwork import read_icon, image_entries
 
 MAX_FILE=16*1024*1024
 MAX_TOTAL=96*1024*1024
@@ -22,7 +22,7 @@ def zip_bytes(path):
         for info in infos:
             name=info.filename
             if info.is_dir():raise ValueError("Явные каталоги не входят в V1.0 ZIP")
-            if not safe_path(name) or name.casefold() in seen or stat.S_ISLNK(info.external_attr>>16):raise ValueError("Небезопасный или повторный путь: "+name)
+            if info.orig_filename!=name or not safe_path(name) or name.casefold() in seen or stat.S_ISLNK(info.external_attr>>16):raise ValueError("Небезопасный или повторный путь: "+name)
             if info.flag_bits&1 or info.file_size>MAX_FILE:raise ValueError("Зашифрованный или слишком большой файл")
             if Path(name).suffix.lower() not in (".json",".md",".webp"):raise ValueError("Запрещённое расширение: "+name)
             seen.add(name.casefold())
@@ -32,7 +32,7 @@ def zip_bytes(path):
             files[name]=data
     return files
 
-def verify_package(path, canonical_root=ROOT, feature_root=ROOT, registry_root=REGISTRY, allow_draft=False, base_ref=None, products=None, units=None):
+def verify_package(path, canonical_root=ROOT, feature_root=ROOT, registry_root=REGISTRY, allow_draft=False, base_ref=None, products=None, units=None, history=None):
     out=Report("package");rid=None
     def err(code,p,msg):out.add("ERROR",code,rid,p,msg,"Исправить пакет; не импортировать и не публиковать")
     def get_json(data,name):
@@ -47,6 +47,9 @@ def verify_package(path, canonical_root=ROOT, feature_root=ROOT, registry_root=R
         if type(rid) is not int or not 1<=rid<=999:raise ValueError("Некорректный ID")
         if manifest["formatVersion"]!="1.0" or manifest["mode"] not in ("new","replace-artwork"):raise ValueError("Неизвестная версия или режим")
         if str(uuid.UUID(manifest["packageId"]))!=manifest["packageId"]:raise ValueError("packageId должен быть каноническим UUID")
+        if history is not None and manifest["packageId"] in history:
+            if history[manifest["packageId"]]!=digest(Path(path).read_bytes()):err("PKG_REPLAY_CONFLICT","/packageId","Этот packageId уже связан с другим содержимым")
+            else:out.add("INFO","PKG_REPLAY",rid,"/packageId","Пакет ранее проверен с тем же SHA-256","Не повторять импорт без проверки состояния")
         if type(manifest["contentVersion"]) is not int or manifest["contentVersion"]<1:raise ValueError("Некорректная версия содержимого")
         if manifest["visibility"]!="public":raise ValueError("Семейный/личный импорт использует отдельный закрытый формат")
         if type(manifest["complete"]) is not bool or not isinstance(manifest["missing"],list) or any(not isinstance(x,str) or not x.strip() for x in manifest["missing"]):raise ValueError("Некорректная полнота пакета")
@@ -98,6 +101,9 @@ def verify_package(path, canonical_root=ROOT, feature_root=ROOT, registry_root=R
                     current_hashes[digest(data)]=prod["icon"]
                     current_names.add(Path(prod["icon"]).name.casefold())
                 except (OSError,ValueError):pass
+        for origin,p,archive,data in image_entries(canonical_root,feature_root):
+            if p.startswith(("art/ingredients/","recipes/product-icons/")) or archive and re.search(r"(^|/)(ingredients|product.icons)(/|_)",p,re.I) and "recipe_ingredients" not in p:
+                current_hashes[digest(data)]=p;current_names.add(Path(p).name.casefold())
         for p in icon_paths:
             name=Path(p).name.casefold();sha=digest(files[p])
             if name in current_names or sha in current_hashes:err("PKG_ICON_DUP",p,"Существующая иконка повторно упакована или конфликтует")
@@ -153,6 +159,6 @@ def verify_package(path, canonical_root=ROOT, feature_root=ROOT, registry_root=R
     return out
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("zip",type=Path);add_roots(p);p.add_argument("--allow-draft",action="store_true");p.add_argument("--base-ref");a=p.parse_args()
-    return verify_package(a.zip,a.canonical_root,a.feature_root,a.registry,a.allow_draft,a.base_ref).finish(a.json_report)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("zip",type=Path);add_roots(p);p.add_argument("--allow-draft",action="store_true");p.add_argument("--base-ref");p.add_argument("--history",type=Path);a=p.parse_args()
+    return verify_package(a.zip,a.canonical_root,a.feature_root,a.registry,a.allow_draft,a.base_ref,history=load(a.history) if a.history else None).finish(a.json_report)
 if __name__=="__main__":raise SystemExit(main())

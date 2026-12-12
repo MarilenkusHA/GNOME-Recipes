@@ -60,7 +60,7 @@ def main():
             rid=r.get("id")
             if rid in seen:out.add("ERROR","CAT_ID",rid,"/id","Повторный ID","Исправить каталог")
             seen.add(rid)
-            sub=validate(r,canonical_root=a.canonical_root,registry_root=a.registry);out.extend(sub)
+            sub=validate(r,canonical_root=a.canonical_root,registry_root=a.registry,feature_root=a.feature_root);out.extend(sub)
             for g in r.get("stepGroups",[]):
                 for s in g.get("steps",[]):
                     if s.get("id") in step_ids:out.add("ERROR","CAT_STEP",rid,"/stepGroups","Повторный ID шага в каталоге","Исправить без потери прогресса",s.get("id"))

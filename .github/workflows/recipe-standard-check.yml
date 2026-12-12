@@ -1,0 +1,75 @@
+name: GNOME CHEF recipe standard (read-only)
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/chef-087]
+    paths:
+      - "tools/recipe-standard/**"
+      - ".github/workflows/recipe-standard-check.yml"
+      - "docs/recipe-standard/RECIPE-SCHEMA.json"
+      - "docs/recipe-standard/registry/**"
+      - "docs/recipe-standard/examples/**"
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/feature/chef-087'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: canonical-main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r tools/recipe-standard/requirements.txt
+      - name: Run semantic, artwork, package tests and real catalog audit
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p "$RUNNER_TEMP/recipe-report"
+          out="$RUNNER_TEMP/recipe-report"
+          git rev-parse HEAD > "$out/feature-ref.txt"
+          git -C canonical-main rev-parse HEAD > "$out/main-ref.txt"
+          export PYTHONPATH=tools/recipe-standard
+          status=0
+          python -m unittest discover -s tools/recipe-standard/tests -v 2>&1 | tee "$out/tests.log" || status=1
+          python tools/recipe-standard/validate_ingredients.py --canonical-root canonical-main --json-report "$out/ingredients.json" || status=1
+          python tools/recipe-standard/validate_artwork.py --canonical-root canonical-main --output "$out/artwork" --json-report "$out/artwork.json" || status=1
+          python tools/recipe-standard/validate_catalog.py --mode legacy --canonical-root canonical-main --artwork-dir "$out/artwork" --json-report "$out/catalog.json" --markdown-report "$out/CATALOG-READINESS.md" || status=1
+          for name in 001 005 012 012-gnome; do
+            python tools/recipe-standard/validate_recipe.py "docs/recipe-standard/examples/recipe-$name.json" --mode draft --canonical-root canonical-main --json-report "$out/recipe-$name.json" || status=1
+          done
+          python - "$out" <<'PY'
+          import json,sys,pathlib
+          p=pathlib.Path(sys.argv[1])
+          for name in ["ingredients","artwork","catalog","recipe-001","recipe-005","recipe-012","recipe-012-gnome"]:
+              f=p/(name+".json")
+              if f.exists():
+                  d=json.loads(f.read_text()); details=d["details"]
+                  if name=="catalog":details={k:v for k,v in details.items() if k!="recipes"}
+                  if name=="artwork":details={k:v for k,v in details.items() if k not in ("invalidSteps",)}
+                  print("AUDIT_JSON "+name+" "+json.dumps({"ok":d["ok"],"counts":d["counts"],"details":details},ensure_ascii=False))
+          if (p/"artwork/artwork-registry.json").exists():
+              d=json.loads((p/"artwork/artwork-registry.json").read_text())
+              for x in d["icons"]:
+                  print("ICON_JSON "+json.dumps({k:v for k,v in x.items() if k not in ("uses",)},ensure_ascii=False))
+              for x in d["products"]:
+                  print("PRODUCT_JSON "+json.dumps({k:v for k,v in x.items() if k!="technical"},ensure_ascii=False))
+          if (p/"CATALOG-READINESS.md").exists():print((p/"CATALOG-READINESS.md").read_text())
+          PY
+          test -z "$(git status --porcelain --untracked-files=no)" || status=1
+          test -z "$(git -C canonical-main status --porcelain)" || status=1
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: GNOME-CHEF-recipe-standard-audit
+          path: ${{ runner.temp }}/recipe-report/
+          retention-days: 30
