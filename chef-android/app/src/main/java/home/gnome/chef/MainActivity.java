@@ -68,6 +68,7 @@ public final class MainActivity extends Activity {
     private boolean planByDay=false;
     private List<JSONObject> homeRecipes=Collections.emptyList();
     private int homeDay;
+    private Runnable homeFamilyRefresh;
     private final Runnable refreshHomeDate=new Runnable() {
         @Override public void run() {
             if (recipes!=null && screen.equals("home") && homeDay!=today()) renderAtSameScroll();
@@ -134,6 +135,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){
         super.onResume();
         if(recipes!=null)refreshBook();
+        if(homeFamilyRefresh!=null&&screen.equals("home"))homeFamilyRefresh.run();
         if(familyCloud!=null&&familyCloud.hasSession()){String display=profileName();new Thread(()->{try{familyCloud.syncDisplayName(display);}catch(Exception ignored){}},"chef-profile-name").start();}
         ChefPush.configure(this);
         handler.removeCallbacks(tick);handler.post(tick);
@@ -233,6 +235,7 @@ public final class MainActivity extends Activity {
             try{applySyncedBook();art=new Art(this);}catch(JSONException ignored){}
         }
         clocks.clear();
+        homeFamilyRefresh=null;
         focusedTimer=null;
         cookingFooter=null;
         shell=column();
@@ -1747,13 +1750,19 @@ public final class MainActivity extends Activity {
         if(!familyCloud.hasSession())return;
         FrameLayout slot=new FrameLayout(this);slot.setVisibility(View.GONE);
         slot.setClipChildren(false);slot.setClipToPadding(false);add(body,slot,7);
-        String account=prefs.getString("cloud:owner","");
-        new Thread(()->{
+        final int[] generation={0};
+        homeFamilyRefresh=()->{
+            final int request=++generation[0];
+            slot.setVisibility(View.GONE);
+            slot.removeAllViews();
+            if(!familyCloud.hasSession())return;
+            String account=prefs.getString("cloud:owner","");
+            new Thread(()->{
             try{
                 JSONArray families=familyCloud.families();
                 if(families.optJSONObject(0)==null)return;
                 handler.post(()->{
-                    if(isFinishing()||isDestroyed()||!screen.equals("home")||!slot.isAttachedToWindow()
+                    if(request!=generation[0]||isFinishing()||isDestroyed()||!screen.equals("home")||!slot.isAttachedToWindow()
                       ||!familyCloud.hasSession()||!account.equals(prefs.getString("cloud:owner","")))return;
                     int width=homeWidth();
                     int bookWidth=Math.min(largeLayout()?178:110,Math.round(width*.30f));
@@ -1780,7 +1789,9 @@ public final class MainActivity extends Activity {
                     slot.setVisibility(View.VISIBLE);
                 });
             }catch(Exception ignored){}
-        }).start();
+            },"chef-home-family").start();
+        };
+        homeFamilyRefresh.run();
     }
     private void home11Suggestions(){
         if(homeRecipes.size()<2)return;
@@ -1856,26 +1867,56 @@ public final class MainActivity extends Activity {
     private void homeActiveTimers12(){
         if(!uiV12())return;
         LinearLayout panel=column();masterCard(panel,9,7);
+        panel.setVisibility(View.GONE);
         LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
         String asset="ui_v12/decor/timer_main_art";
-        ImageView timerArt=art.view(art.exists(asset)?asset:"kitchen/egg_timer",dp(180));
-        row.addView(timerArt,new LinearLayout.LayoutParams(dp(largeLayout()?112:76),dp(largeLayout()?124:90)));
-        LinearLayout copy=column();copy.setPadding(dp(7),0,dp(4),0);
-        TextView heading=masterTitle("Таймеры",largeLayout()?23:19);add(copy,heading,0);
-        TextView caption=homeText("",13,false);add(copy,caption,2);
+        ImageView timerArt=art.view(asset,dp(largeLayout()?224:180));
+        row.addView(timerArt,new LinearLayout.LayoutParams(dp(largeLayout()?126:86),dp(largeLayout()?148:110)));
+        LinearLayout copy=column();copy.setPadding(dp(6),0,dp(4),0);
+        LinearLayout headingRow=horizontal();headingRow.setGravity(Gravity.CENTER);
+        headingRow.addView(art.view("ui_v12/icons/icon_timer_small",dp(44)),new LinearLayout.LayoutParams(dp(22),dp(22)));
+        TextView heading=masterTitle("Таймеры",largeLayout()?24:20);
+        heading.setPadding(dp(3),0,0,0);
+        headingRow.addView(heading,new LinearLayout.LayoutParams(-2,-2));
+        add(copy,headingRow,0);
+        TextView count=homeText("",largeLayout()?15:12,true);count.setGravity(Gravity.CENTER);
+        int ribbon=getResources().getIdentifier("chef087_parchment_ribbon","drawable",getPackageName());
+        if(ribbon!=0)count.setBackgroundResource(ribbon);
+        count.setPadding(dp(8),0,dp(8),0);
+        copy.addView(count,new LinearLayout.LayoutParams(-1,dp(30)));
+        TextView caption=homeText("",largeLayout()?14:12,false);
+        caption.setGravity(Gravity.CENTER);caption.setMaxLines(2);caption.setEllipsize(TextUtils.TruncateAt.END);
+        add(copy,caption,1);
         TextView clock=masterTitle("",largeLayout()?30:24);clock.setGravity(Gravity.CENTER);
         int timePlate=getResources().getIdentifier("chef087_timer_time_plate","drawable",getPackageName());
-        if(timePlate!=0)clock.setBackgroundResource(timePlate);else clock.setBackground(vintageAction(false));copy.addView(clock,new LinearLayout.LayoutParams(-1,dp(38)));
+        if(timePlate!=0)clock.setBackgroundResource(timePlate);
+        clock.setPadding(dp(8),0,dp(8),0);clock.setSingleLine(true);
+        if(Build.VERSION.SDK_INT>=26)clock.setAutoSizeTextTypeUniformWithConfiguration(14,largeLayout()?30:24,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        copy.addView(clock,new LinearLayout.LayoutParams(-1,dp(48)));
         ProgressBar track=progress(10000,0);add(copy,track,3);
         row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-        row.addView(home11Button("action_next","Открыть таймеры",false,false,()->navigate("timers")),new LinearLayout.LayoutParams(dp(44),dp(44)));
+        FrameLayout side=new FrameLayout(this);
+        side.addView(art.view("ui_v12/decor/timer_olive_corner",dp(88)),new FrameLayout.LayoutParams(dp(largeLayout()?58:40),dp(largeLayout()?60:40),Gravity.TOP|Gravity.RIGHT));
+        side.addView(home11Button("action_next","Открыть таймеры",false,false,()->navigate("timers")),new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.BOTTOM|Gravity.RIGHT));
+        row.addView(side,new LinearLayout.LayoutParams(dp(largeLayout()?62:44),dp(largeLayout()?148:116)));
         add(panel,row,0);click(panel,"Активные таймеры",()->navigate("timers"));
         add(body,panel,7);
         Runnable refresh=()->{
-            String next=null;long remaining=Long.MAX_VALUE;int count=0;
-            for(String key:timerKeys()){long left=timers.remaining(key);if(left>0){count++;if(left<remaining){remaining=left;next=key;}}}
-            panel.setVisibility(count==0?View.GONE:View.VISIBLE);
-            if(next!=null){updateLabel(caption,"Активных: "+count+" · "+prefs.getString("timer:label:"+next,"Кухонный таймер"));updateLabel(clock,fmt((remaining+999)/1000));track.setProgress(timers.progress(next,remaining));}
+            String next=null;long remaining=Long.MAX_VALUE;int active=0,paused=0;
+            for(String key:timerKeys()){
+                long left=timers.remaining(key);
+                if(left<=0)continue;
+                active++;if(timers.paused(key))paused++;
+                if(next==null||left<remaining){remaining=left;next=key;}
+            }
+            panel.setVisibility(active==0?View.GONE:View.VISIBLE);
+            if(next!=null){
+                updateLabel(count,"Активных: "+active);
+                updateLabel(caption,(timers.paused(next)?"Пауза · ":"")+prefs.getString("timer:label:"+next,"Кухонный таймер"));
+                updateLabel(clock,fmt((remaining+999)/1000));
+                track.setProgress(timers.progress(next,remaining));
+                panel.setContentDescription("Активных таймеров: "+active+(paused>0?", на паузе: "+paused:"")+". "+caption.getText()+", "+clock.getText());
+            }
         };
         clocks.add(refresh);refresh.run();
     }
