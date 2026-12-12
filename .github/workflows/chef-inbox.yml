@@ -1,0 +1,25 @@
+name: Chef isolated inbox
+on:
+  push:
+    branches: [feature/chef-087]
+    paths: ['supabase/**', '.github/workflows/chef-inbox.yml']
+permissions:
+  contents: read
+jobs:
+  local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: |
+          supabase init
+          supabase start
+          npm install --ignore-scripts --no-save pg@8
+          node supabase/tests/inbox.cjs 54322
+      - if: always()
+        run: supabase stop --no-backup
