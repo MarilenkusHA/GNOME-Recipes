@@ -1,0 +1,17 @@
+{
+  "formatVersion": "1.0",
+  "packageId": null,
+  "recipeId": 12,
+  "mode": "new",
+  "visibility": "public",
+  "contentVersion": null,
+  "baseRef": "5ba51a6a2fefc7072ac063ef32a089cb81bc48db",
+  "recipePath": "recipe-012.json",
+  "markdownPath": "recipe-012.md",
+  "complete": false,
+  "missing": [
+    "Демонстрация структуры, не содержит файлов и контрольных сумм; ID 12 уже занят, не импортировать"
+  ],
+  "dependencies": [],
+  "files": []
+}
