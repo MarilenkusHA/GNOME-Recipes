@@ -2029,6 +2029,16 @@ public final class MainActivity extends Activity {
         glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         touch.addView(glyph,new FrameLayout.LayoutParams(-1,-1));click(touch,description,action);return touch;
     }
+    // Reuse the approved round parchment/gold arrow art, not a rectangular card or text glyph.
+    private FrameLayout notebookPageArrow(boolean reverse,Runnable action){
+        FrameLayout touch=new FrameLayout(this);
+        ImageView arrow=home11Art("icons/carousel_next",48);
+        arrow.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        if(reverse)arrow.setScaleX(-1f);
+        touch.addView(arrow,new FrameLayout.LayoutParams(dp(40),dp(40),Gravity.CENTER));
+        click(touch,reverse?"Предыдущая страница":"Следующая страница",action);
+        return touch;
+    }
     private String notebookValue(JSONObject item,String key){
         return item==null||item.isNull(key)?"":item.optString(key,"");
     }
@@ -2134,10 +2144,10 @@ public final class MainActivity extends Activity {
             sheet=new FrameLayout(MainActivity.this);book.addView(sheet,new FrameLayout.LayoutParams(-1,-1));
             ImageView rings=art.view("ui_v1/notebook/rings",dp(800));rings.setScaleType(ImageView.ScaleType.FIT_XY);
             FrameLayout.LayoutParams ringsLp=new FrameLayout.LayoutParams(dp(32),-1,Gravity.LEFT);ringsLp.topMargin=dp(27);ringsLp.bottomMargin=dp(30);book.addView(rings,ringsLp);
-            left=notebookControl("‹","Предыдущая страница",()->turn(-1));
-            right=notebookControl("›","Следующая страница",()->turn(1));
-            FrameLayout.LayoutParams l=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.BOTTOM|Gravity.LEFT);l.leftMargin=dp(46);l.bottomMargin=dp(10);book.addView(left,l);
-            FrameLayout.LayoutParams r=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.BOTTOM|Gravity.RIGHT);r.rightMargin=dp(24);r.bottomMargin=dp(10);book.addView(right,r);
+            left=notebookPageArrow(true,()->turn(-1));
+            right=notebookPageArrow(false,()->turn(1));
+            FrameLayout.LayoutParams l=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.BOTTOM|Gravity.LEFT);l.leftMargin=dp(46);l.bottomMargin=dp(8);book.addView(left,l);
+            FrameLayout.LayoutParams r=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.BOTTOM|Gravity.RIGHT);r.rightMargin=dp(24);r.bottomMargin=dp(8);book.addView(right,r);
             book.previous=()->turn(-1);book.next=()->turn(1);
             book.addOnLayoutChangeListener((v,a,b,c,d,oa,ob,oc,od)->{if(dialog.isShowing())measure(c-a,d-b);});
             dialog.setContentView(root);showNotebookSheet(dialog);book.post(()->{if(dialog.isShowing())measure(book.getWidth(),book.getHeight());});
