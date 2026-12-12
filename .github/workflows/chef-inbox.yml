@@ -2,7 +2,7 @@ name: Chef isolated inbox
 on:
   push:
     branches: [feature/chef-087]
-    paths: ['supabase/**', 'ops/chef087-own-notes.sql', 'ops/chef087-workshop.sql', 'ops/chef087-workshop-panel.sql', 'ops/chef087-notebook.sql', 'ops/chef087-family-results.sql', 'workshop/**', '.github/workflows/chef-inbox.yml']
+    paths: ['supabase/**', 'ops/chef087-own-notes.sql', 'ops/chef087-workshop.sql', 'ops/chef087-workshop-panel.sql', 'ops/chef087-notebook.sql', 'ops/chef087-family-results.sql', 'ops/chef087-member-recipes.sql', 'workshop/**', '.github/workflows/chef-inbox.yml']
 permissions:
   contents: read
 jobs:
@@ -43,6 +43,9 @@ jobs:
           supabase migration new chef087_family_results
           cp ops/chef087-family-results.sql "$(find supabase/migrations -name '*_chef087_family_results.sql' -print -quit)"
           psql -X -1 -v ON_ERROR_STOP=1 -f ops/chef087-family-results.sql
+          supabase migration new chef087_member_recipes
+          cp ops/chef087-member-recipes.sql "$(find supabase/migrations -name '*_chef087_member_recipes.sql' -print -quit)"
+          psql -X -1 -v ON_ERROR_STOP=1 -f ops/chef087-member-recipes.sql
           npm install --ignore-scripts --no-save pg@8
           node supabase/tests/inbox.cjs 54322
           psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/family_access.sql

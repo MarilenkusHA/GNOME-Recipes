@@ -136,6 +136,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){
         super.onResume();
         startInbox();
+        if(memberCatalogResume){memberCatalogResume=false;if(screen.equals("profile"))render();}
         if(returnNotebookPhoto!=null){NotebookForm form=returnNotebookPhoto;returnNotebookPhoto=null;handler.post(form::resume);}
         if(recipes!=null)refreshBook();
         if(homeFamilyRefresh!=null&&screen.equals("home"))homeFamilyRefresh.run();
@@ -149,7 +150,7 @@ public final class MainActivity extends Activity {
         if (speech!=null) speech.shutdown();
         super.onDestroy();
     }
-    @Override protected void onSaveInstanceState(Bundle state){state.putString("pendingExport",pendingExport);state.putString("screen",screen);state.putInt("recipeId",recipeId);state.putString("query",query);state.putBoolean("favoritesOnly",favoritesOnly);state.putString("timerKey",timerKey);state.putString("focusStep",focusStep);super.onSaveInstanceState(state);}
+    @Override protected void onSaveInstanceState(Bundle state){state.putString("pendingExport",pendingExport);state.putString("screen",screen.equals("memberCatalog")?"profile":screen);state.putInt("recipeId",recipeId);state.putString("query",query);state.putBoolean("favoritesOnly",favoritesOnly);state.putString("timerKey",timerKey);state.putString("focusStep",focusStep);super.onSaveInstanceState(state);}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(captureFamilyInvite(intent)){showFamilyInvite();return;}if(intent.getBooleanExtra("openPlan",false)){screen="plan";render();}else if(openTimerIntent(intent))render();else if(intent.hasExtra("pushRecipeId")){readPushIntent(intent);render();refreshBook();}}
     private boolean openTimerIntent(Intent intent){
         if(intent==null)return false;
@@ -160,7 +161,7 @@ public final class MainActivity extends Activity {
         if(id>0&&findRecipe(id)!=null&&canOpenCookingTimer(findRecipe(id),stepOf(key))){recipeId=id;focusStep=stepOf(key);screen="cookTimer";}else screen="timers";
         return true;
     }
-    @Override public void onBackPressed(){if(pageZoom!=null&&pageZoom.isZoomed()){pageZoom.reset();return;}if(screen.equals("cookTimer")){returnToCooking();return;}if(!screen.equals("home")){screen=(screen.equals("cook")||screen.equals("calculator")||screen.equals("recipeSteps"))?"recipe":screen.equals("recipe")?"catalog":"home";render();}else super.onBackPressed();}
+    @Override public void onBackPressed(){if(pageZoom!=null&&pageZoom.isZoomed()){pageZoom.reset();return;}if(screen.equals("memberCatalog")){navigate("profile");return;}if(screen.equals("cookTimer")){returnToCooking();return;}if(!screen.equals("home")){screen=(screen.equals("cook")||screen.equals("calculator")||screen.equals("recipeSteps"))?"recipe":screen.equals("recipe")?"catalog":"home";render();}else super.onBackPressed();}
     private int dp(float v){return (int)(getResources().getDisplayMetrics().density*v+0.5f);}
     private JSONObject recipe(){for(int i=0;i<recipes.length();i++){JSONObject r=recipes.optJSONObject(i);if(r!=null&&r.optInt("id")==recipeId)return r;}return null;}
     private GradientDrawable actionBackground(int color,int border){GradientDrawable d=bg(color,border);d.setCornerRadius(dp(18));return d;}
@@ -234,6 +235,9 @@ public final class MainActivity extends Activity {
     }
 
     private void render() {
+        if(screen.equals("memberCatalog")&&memberCatalogItems==null)screen="profile";
+        if(screen.equals("memberCatalog")){getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);memberCatalogWindow=true;}
+        else if(memberCatalogWindow)clearMemberCatalog();
         if(!screen.equals("cook")&&!screen.equals("cookTimer")&&!appliedBookVersion.equals(RecipeSync.version())){
             try{applySyncedBook();art=new Art(this);}catch(JSONException ignored){}
         }
@@ -254,6 +258,7 @@ public final class MainActivity extends Activity {
         pageZoom=new PageZoom(this,shell,prefs.getBoolean("profile:gestureZoom",false));
         setContentView(pageZoom);
         shell.requestApplyInsets();
+        if(memberCatalogWindow&&!screen.equals("memberCatalog")){getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);memberCatalogWindow=false;}
         scroll=new ScrollView(this);
         pageZoom.setScroll(scroll);
         scroll.setFillViewport(true);
@@ -277,7 +282,7 @@ public final class MainActivity extends Activity {
                 body.setFocusableInTouchMode(true);body.requestFocus();
             }
             body.addView(catalogMasthead(),new LinearLayout.LayoutParams(-1,dp(largeLayout()?99:87)));
-            if(!screen.equals("catalog"))addHeaderControls();
+            if(!screen.equals("catalog")&&!screen.equals("memberCatalog"))addHeaderControls();
         }
         switch (screen) {
             case "recipe": if (recipe()!=null) showRecipe(recipe()); break;
@@ -290,6 +295,7 @@ public final class MainActivity extends Activity {
             case "shopping": showShopping(); break;
             case "categories": showCategories(); break;
             case "plan": showPlan(); break;
+            case "memberCatalog": showMemberCatalog(); break;
             case "profile": showProfile(); break;
             case "home": showHome(); break;
             default: showCatalog();
@@ -392,7 +398,7 @@ public final class MainActivity extends Activity {
                     dp(sideWidth),dp(height-29),Gravity.TOP|(right?Gravity.RIGHT:Gravity.LEFT));
             scenePosition.topMargin=dp(8);frame.addView(sceneArt,scenePosition);
         }
-        boolean catalog=screen.equals("catalog");
+        boolean catalog=screen.equals("catalog")||screen.equals("memberCatalog");
         LinearLayout words=column();words.setGravity(Gravity.CENTER_HORIZONTAL);
         TextView wordmark=text(catalog?"Рецепты":"GNOME CHEF",largeLayout()?30:23,true);
         wordmark.setGravity(Gravity.CENTER);wordmark.setMaxLines(1);
@@ -450,7 +456,7 @@ public final class MainActivity extends Activity {
             pages=new String[]{"home","timers","catalog","plan","shopping","profile"};
             labels=new String[]{"Главная","Таймеры","Рецепты","План","Покупки","Профиль"};
         }
-        String active=Arrays.asList("recipe","recipeSteps","categories").contains(screen)?"catalog":
+        String active=Arrays.asList("recipe","recipeSteps","categories","memberCatalog").contains(screen)?"catalog":
                 Arrays.asList("calculator","pantry").contains(screen)?"home":screen;
         for (int i=0;i<pages.length;i++) {
             String page=pages[i], label=labels[i];
@@ -1833,6 +1839,7 @@ public final class MainActivity extends Activity {
         foreground=false;
         clearInbox();
         if(familySheet!=null)familySheet.dismiss();
+        if(screen.equals("memberCatalog")){clearMemberCatalog();screen="profile";memberCatalogResume=true;if(body!=null)body.removeAllViews();}
     }
     private void clearInbox(){
         handler.removeCallbacks(inboxPoll);gate.next();
@@ -4633,6 +4640,8 @@ public final class MainActivity extends Activity {
                 tile.addView(avatar,new LinearLayout.LayoutParams(dp(avatarSize),dp(avatarSize)));
                 TextView name=homeText(display,largeLayout()?13:11,true);name.setGravity(Gravity.CENTER);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);add(tile,name,2);
                 if(admin){TextView role=homeText("(админ)",10,false);role.setGravity(Gravity.CENTER);add(tile,role,0);}
+                final String relativeId=member.optString("user_id"),relativeName=display;
+                if(!relativeId.isEmpty())click(tile,"Рецепты: "+relativeName,()->openMemberCatalog(familyId,relativeId,relativeName,0));
                 members.addView(tile,new LinearLayout.LayoutParams(dp(memberWidth),-2));
             }
             add(copy,strip,5);
@@ -4643,7 +4652,6 @@ public final class MainActivity extends Activity {
             }else add(copy,profileAction("Семейный аккаунт","family",true,false,true,this::accountMenu),5);
         }
         row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));add(card,row,2);
-        if(family!=null)add(card,reviewCapsule("Оформленные рецепты семьи","catalog",false,true,()->familyResults(family.optString("id"),0)),4);
     }
     // Section 5: use the original V1.0 thin frame and additive approved sprite art only.
     private TextView profileOwnNotesBadge,profileWorkshopBadge;
@@ -4789,19 +4797,92 @@ public final class MainActivity extends Activity {
             }catch(JSONException e){familyMessage("Готовый рецепт недоступен.");}
         });
     }
-    private void familyResults(String family,int offset){
-        familyTask(()->new JSONArray(familyCloud.call("chef_family_results","p_family",family,"p_offset",offset)),value->{
-            JSONArray items=(JSONArray)value;LinearLayout content=column();Dialog d=reviewDialog(content,true);
-            add(content,masterTitle("Оформленные рецепты семьи",22),0);
-            if(items.length()==0)add(content,homeText("Готовых рецептов пока нет.",15,false),8);
-            for(int i=0;i<items.length();i++){
-                JSONObject item=items.optJSONObject(i);if(item==null)continue;
-                add(content,reviewCapsule(item.optString("title"),"catalog",false,true,()->{d.dismiss();openFamilyResult(family,item.optString("id"));}),5);
-            }
-            if(offset>0)add(content,reviewCapsule("Предыдущие","",false,false,()->{d.dismiss();familyResults(family,Math.max(0,offset-40));}),5);
-            if(items.length()==40)add(content,reviewCapsule("Ещё рецепты","",false,true,()->{d.dismiss();familyResults(family,offset+40);}),5);
-            add(content,reviewCapsule("Закрыть","",false,false,d::dismiss),8);privateSheet(d);
+    // Author-filtered catalog: never insert private recipes into the public/local recipe array.
+    private JSONArray memberCatalogItems;
+    private String memberCatalogFamily="",memberCatalogAuthor="",memberCatalogName="",memberCatalogAccount="";
+    private int memberCatalogOffset,memberCatalogGeneration;
+    private boolean memberCatalogWindow,memberCatalogResume;
+    private java.util.concurrent.ExecutorService memberCatalogMedia;
+    private final Runnable memberCatalogCheck=new Runnable(){public void run(){
+        if(!memberCatalogLive(memberCatalogGeneration))return;
+        final int g=memberCatalogGeneration;final String family=memberCatalogFamily,author=memberCatalogAuthor;
+        final int offset=memberCatalogOffset;
+        new Thread(()->{
+            JSONArray current=null;
+            try{current=new JSONArray(familyCloud.call("chef_member_recipes","p_family",family,"p_member",author,"p_offset",offset));}catch(Exception ignored){}
+            final JSONArray result=current;
+            handler.post(()->{if(!memberCatalogLive(g))return;
+                if(result==null){if(familySheet!=null)familySheet.dismiss();navigate("profile");familyMessage("Рецепты родственника больше недоступны.");}
+                else if(!result.toString().equals(memberCatalogItems.toString())&&familySheet==null){memberCatalogItems=result;render();}
+                else handler.postDelayed(this,30000);
+            });
+        },"chef-member-catalog-access").start();
+    }};
+    private boolean memberCatalogLive(int generation){
+        return generation==memberCatalogGeneration&&foreground&&screen.equals("memberCatalog")&&memberCatalogItems!=null
+            &&familyCloud.hasSession()&&memberCatalogAccount.equals(prefs.getString("cloud:owner",""))&&!isFinishing()&&!isDestroyed();
+    }
+    private void clearMemberCatalog(){
+        memberCatalogGeneration++;handler.removeCallbacks(memberCatalogCheck);
+        if(memberCatalogMedia!=null){memberCatalogMedia.shutdownNow();memberCatalogMedia=null;}
+        memberCatalogItems=null;memberCatalogFamily="";memberCatalogAuthor="";memberCatalogName="";memberCatalogAccount="";
+    }
+    private void openMemberCatalog(String family,String author,String name,int offset){
+        final String origin=screen;
+        familyTask(()->new JSONArray(familyCloud.call("chef_member_recipes","p_family",family,"p_member",author,"p_offset",offset)),value->{
+            if(!screen.equals(origin))return;
+            memberCatalogFamily=family;memberCatalogAuthor=author;memberCatalogName=name;
+            memberCatalogAccount=prefs.getString("cloud:owner","");memberCatalogOffset=offset;memberCatalogItems=(JSONArray)value;
+            navigate("memberCatalog");
         });
+    }
+    private void showMemberCatalog(){
+        if(memberCatalogMedia!=null)memberCatalogMedia.shutdownNow();
+        memberCatalogMedia=java.util.concurrent.Executors.newSingleThreadExecutor();
+        final int g=++memberCatalogGeneration;
+        final String family=memberCatalogFamily,author=memberCatalogAuthor,name=memberCatalogName;
+        final int offset=memberCatalogOffset;
+        LinearLayout tools=horizontal();
+        tools.addView(iconButton("back","Назад в профиль",INK,()->navigate("profile")),new LinearLayout.LayoutParams(dp(44),dp(40)));
+        TextView heading=masterTitle("Рецепты: "+name,20);heading.setGravity(Gravity.CENTER);weight(tools,heading);add(body,tools,4);
+        add(body,reviewCapsule("Все рецепты","catalog",false,false,()->showCategory("",false)),4);
+        if(memberCatalogItems.length()==0){
+            TextView empty=homeText(offset==0?name+" ещё не добавил(ла) ни одного рецепта":"Больше рецептов нет.",16,false);
+            empty.setGravity(Gravity.CENTER);add(body,empty,16);
+        }
+        for(int i=0;i<memberCatalogItems.length();i+=2){
+            LinearLayout row=horizontal();row.setGravity(Gravity.TOP);
+            for(int j=0;j<2;j++){
+                JSONObject item=memberCatalogItems.optJSONObject(i+j);
+                if(item==null){weight(row,new View(this));continue;}
+                final String id=item.optString("id"),kind=item.optString("kind");
+                LinearLayout tile=column();tile.setBackground(bg(PAPER,EDGE));tile.setClipToOutline(true);
+                int height=Math.round((Math.min(840,getResources().getConfiguration().screenWidthDp)-30)/3.52f);
+                if("family".equals(kind)){
+                    ImageView cover=new ImageView(this);cover.setBackgroundColor(PAPER);cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                    cover.setContentDescription("Обложка рецепта");tile.addView(cover,new LinearLayout.LayoutParams(-1,dp(height)));
+                    memberCatalogMedia.submit(()->{
+                        android.graphics.Bitmap decoded=null;
+                        try{String raw=familyCloud.call("chef_family_result_media","p_family",family,"p_id",id,"p_slot","cover");
+                            if(!"null".equals(raw))decoded=recipeBitmap(new JSONObject(raw).optString("jpeg"));
+                        }catch(Exception ignored){}
+                        final android.graphics.Bitmap bmp=decoded;handler.post(()->{if(!memberCatalogLive(g)){if(bmp!=null)bmp.recycle();return;}if(bmp!=null)cover.setImageBitmap(bmp);});
+                    });
+                }
+                LinearLayout caption=column();caption.setPadding(dp(7),dp(7),dp(7),dp(8));
+                TextView title=homeText(item.optString("title"),largeLayout()?17:15,true);title.setMaxLines(3);title.setEllipsize(TextUtils.TruncateAt.END);add(caption,title,0);
+                String category=item.optString("category","");if(!category.isEmpty()&&!"null".equals(category))add(caption,homeText(category,12,false),3);
+                add(caption,homeText("family".equals(kind)?"Только семье":"Поделились с семьёй",12,false),3);add(tile,caption,0);
+                click(tile,item.optString("title"),()->{if(!memberCatalogLive(g))return;if("family".equals(kind))openFamilyResult(family,id);else if("shared".equals(kind))loadFamilyItem(family,"recipe",id);});
+                weight(row,tile);
+            }
+            add(body,row,9);
+        }
+        LinearLayout pager=horizontal();
+        if(offset>0)weight(pager,reviewCapsule("Предыдущие","",false,false,()->openMemberCatalog(family,author,name,Math.max(0,offset-40))));
+        if(memberCatalogItems.length()==40)weight(pager,reviewCapsule("Ещё рецепты","",false,false,()->openMemberCatalog(family,author,name,offset+40)));
+        if(pager.getChildCount()>0)add(body,pager,8);
+        handler.removeCallbacks(memberCatalogCheck);handler.postDelayed(memberCatalogCheck,30000);
     }
     private void openFamilyResult(String family,String id){
         familyTask(()->new JSONArray(familyCloud.call("chef_family_results","p_family",family,"p_id",id)).optJSONObject(0),value->{
