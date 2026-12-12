@@ -31,7 +31,7 @@ public final class MainActivity extends Activity {
     private boolean openPendingPush(){
         if(pendingPushRecipe<1)return false;
         JSONObject r=findRecipe(pendingPushRecipe);if(r==null)return false;
-        recipeId=pendingPushRecipe;pendingPushRecipe=-1;screen="recipe";focusStep="";allRecipeSteps=false;return true;
+        recordRecipeView(r);recipeId=pendingPushRecipe;pendingPushRecipe=-1;screen="recipe";focusStep="";allRecipeSteps=false;return true;
     }
     private void applySyncedBook() throws JSONException {
         JSONArray next=RecipeSync.book();JSONArray local=localArray("personalRecipes");
@@ -1198,9 +1198,12 @@ public final class MainActivity extends Activity {
         ImageView v=photo(r,height);parent.addView(v,new LinearLayout.LayoutParams(-1,dp(height)));
     }
 
-    private void selectRecipe(JSONObject recipe) {
+    private void recordRecipeView(JSONObject recipe){
         String opens="recipe:opens:"+recipe.optInt("id");
         prefs.edit().putLong(opens,prefs.getLong(opens,0)+1).putLong("recipe:lastViewed:"+recipe.optInt("id"),System.currentTimeMillis()).apply();
+    }
+    private void selectRecipe(JSONObject recipe) {
+        recordRecipeView(recipe);
         recipeId=recipe.optInt("id");focusStep="";allRecipeSteps=false;navigate("recipe");
     }
 
@@ -5176,7 +5179,7 @@ public final class MainActivity extends Activity {
             }
             add(c,text("Совпадение: "+Math.round(scores.get(r.optInt("id"))*100)+"%",13,false),3);
             add(c,text(missing.isEmpty()?"Все обязательные названия отмечены. Проверьте количество.":"Не отмечены: "+android.text.TextUtils.join(", ",missing),largeLayout()?13:12,false),4);
-            add(c,shoppingButton("Открыть рецепт","arrowRight",false,()->{recipeId=r.optInt("id");navigate("recipe");}),8);
+            add(c,shoppingButton("Открыть рецепт","arrowRight",false,()->selectRecipe(r)),8);
         }
     }
 
