@@ -1,0 +1,695 @@
+[
+  {
+    "recipeId": 1,
+    "group": "Ингредиенты",
+    "name": "Вода комнатной температуры",
+    "quantity": "200 мл",
+    "productId": "water"
+  },
+  {
+    "recipeId": 1,
+    "group": "Ингредиенты",
+    "name": "Молоко комнатной температуры",
+    "quantity": "100 мл",
+    "productId": "milk"
+  },
+  {
+    "recipeId": 1,
+    "group": "Ингредиенты",
+    "name": "Сливочное масло",
+    "quantity": "30 г",
+    "productId": "butter"
+  },
+  {
+    "recipeId": 1,
+    "group": "Ингредиенты",
+    "name": "Соль",
+    "quantity": "1,5 ч. л. без горки",
+    "productId": "salt"
+  },
+  {
+    "recipeId": 1,
+    "group": "Ингредиенты",
+    "name": "Сахар",
+    "quantity": "1,5 ст. л.",
+    "productId": "sugar"
+  },
+  {
+    "recipeId": 1,
+    "group": "Ингредиенты",
+    "name": "Мука Molino Grassi",
+    "quantity": "450 г",
+    "productId": "flour_molino_grassi"
+  },
+  {
+    "recipeId": 1,
+    "group": "Ингредиенты",
+    "name": "Сухие дрожжи",
+    "quantity": "1 ч. л. без горки",
+    "productId": "dry_yeast"
+  },
+  {
+    "recipeId": 2,
+    "group": "Ингредиенты",
+    "name": "Мука пшеничная",
+    "quantity": "500 г",
+    "productId": "wheat_flour"
+  },
+  {
+    "recipeId": 2,
+    "group": "Ингредиенты",
+    "name": "Вода",
+    "quantity": "250 мл",
+    "productId": "water"
+  },
+  {
+    "recipeId": 2,
+    "group": "Ингредиенты",
+    "name": "Сухие дрожжи",
+    "quantity": "5 г",
+    "productId": "dry_yeast"
+  },
+  {
+    "recipeId": 2,
+    "group": "Ингредиенты",
+    "name": "Сахар",
+    "quantity": "25 г",
+    "productId": "sugar"
+  },
+  {
+    "recipeId": 2,
+    "group": "Ингредиенты",
+    "name": "Соль",
+    "quantity": "3 г",
+    "productId": "salt"
+  },
+  {
+    "recipeId": 2,
+    "group": "Ингредиенты",
+    "name": "Растительное масло",
+    "quantity": "10 г",
+    "productId": "vegetable_oil"
+  },
+  {
+    "recipeId": 3,
+    "group": "Ингредиенты",
+    "name": "Куриное филе",
+    "quantity": "600 г",
+    "productId": "chicken_fillet"
+  },
+  {
+    "recipeId": 3,
+    "group": "Ингредиенты",
+    "name": "Чернослив без косточек",
+    "quantity": "120 г",
+    "productId": "prunes"
+  },
+  {
+    "recipeId": 3,
+    "group": "Ингредиенты",
+    "name": "Твёрдый сыр",
+    "quantity": "100 г",
+    "productId": "hard_cheese"
+  },
+  {
+    "recipeId": 3,
+    "group": "Ингредиенты",
+    "name": "Сметана 20%",
+    "quantity": "150 г",
+    "productId": "sour_cream_20"
+  },
+  {
+    "recipeId": 3,
+    "group": "Ингредиенты",
+    "name": "Чеснок",
+    "quantity": "2–3 зубчика",
+    "productId": "garlic"
+  },
+  {
+    "recipeId": 3,
+    "group": "Ингредиенты",
+    "name": "Сливочное масло",
+    "quantity": "20 г",
+    "productId": "butter"
+  },
+  {
+    "recipeId": 3,
+    "group": "Ингредиенты",
+    "name": "Горчица",
+    "quantity": "1 ч. л.",
+    "productId": "mustard"
+  },
+  {
+    "recipeId": 3,
+    "group": "Ингредиенты",
+    "name": "Паприка",
+    "quantity": "1 ч. л.",
+    "productId": "paprika_unspecified"
+  },
+  {
+    "recipeId": 3,
+    "group": "Ингредиенты",
+    "name": "Соль, чёрный перец",
+    "quantity": "По вкусу",
+    "productId": "salt_black_pepper_combo"
+  },
+  {
+    "recipeId": 3,
+    "group": "Ингредиенты",
+    "name": "Грецкие орехи (по желанию)",
+    "quantity": "30–40 г",
+    "productId": "walnuts"
+  },
+  {
+    "recipeId": 4,
+    "group": "Ингредиенты",
+    "name": "Куриное филе",
+    "quantity": "600 г",
+    "productId": "chicken_fillet"
+  },
+  {
+    "recipeId": 4,
+    "group": "Ингредиенты",
+    "name": "Чернослив без косточек",
+    "quantity": "120 г",
+    "productId": "prunes"
+  },
+  {
+    "recipeId": 4,
+    "group": "Ингредиенты",
+    "name": "Сливочный творожный сыр",
+    "quantity": "100 г",
+    "productId": "cream_curd_cheese"
+  },
+  {
+    "recipeId": 4,
+    "group": "Ингредиенты",
+    "name": "Грецкие орехи",
+    "quantity": "40 г",
+    "productId": "walnuts"
+  },
+  {
+    "recipeId": 4,
+    "group": "Ингредиенты",
+    "name": "Чеснок",
+    "quantity": "2 зубчика",
+    "productId": "garlic"
+  },
+  {
+    "recipeId": 4,
+    "group": "Ингредиенты",
+    "name": "Сливочное масло",
+    "quantity": "20 г",
+    "productId": "butter"
+  },
+  {
+    "recipeId": 4,
+    "group": "Ингредиенты",
+    "name": "Сметана",
+    "quantity": "2 ст. л.",
+    "productId": "sour_cream_unspecified"
+  },
+  {
+    "recipeId": 4,
+    "group": "Ингредиенты",
+    "name": "Горчица",
+    "quantity": "1 ч. л.",
+    "productId": "mustard"
+  },
+  {
+    "recipeId": 4,
+    "group": "Ингредиенты",
+    "name": "Паприка",
+    "quantity": "1 ч. л.",
+    "productId": "paprika_unspecified"
+  },
+  {
+    "recipeId": 4,
+    "group": "Ингредиенты",
+    "name": "Соль, перец",
+    "quantity": "По вкусу",
+    "productId": "salt_pepper_combo"
+  },
+  {
+    "recipeId": 5,
+    "group": "Ингредиенты",
+    "name": "Яйцо",
+    "quantity": "1 шт.",
+    "productId": "egg"
+  },
+  {
+    "recipeId": 5,
+    "group": "Ингредиенты",
+    "name": "Молоко",
+    "quantity": "200 мл",
+    "productId": "milk"
+  },
+  {
+    "recipeId": 5,
+    "group": "Ингредиенты",
+    "name": "Мука",
+    "quantity": "150 г",
+    "productId": "flour_unspecified"
+  },
+  {
+    "recipeId": 5,
+    "group": "Ингредиенты",
+    "name": "Соль",
+    "quantity": "0,5 ч. л.",
+    "productId": "salt"
+  },
+  {
+    "recipeId": 5,
+    "group": "Ингредиенты",
+    "name": "Сахар",
+    "quantity": "0,5 ч. л.",
+    "productId": "sugar"
+  },
+  {
+    "recipeId": 5,
+    "group": "Ингредиенты",
+    "name": "Разрыхлитель",
+    "quantity": "0,5 ч. л.",
+    "productId": "baking_powder"
+  },
+  {
+    "recipeId": 5,
+    "group": "Ингредиенты",
+    "name": "Сыр",
+    "quantity": "200 г",
+    "productId": "cheese_unspecified"
+  },
+  {
+    "recipeId": 6,
+    "group": "Ингредиенты для теста",
+    "name": "Молоко",
+    "quantity": "250 мл",
+    "productId": "milk"
+  },
+  {
+    "recipeId": 6,
+    "group": "Ингредиенты для теста",
+    "name": "Мука",
+    "quantity": "500 г",
+    "productId": "flour_unspecified"
+  },
+  {
+    "recipeId": 6,
+    "group": "Ингредиенты для теста",
+    "name": "Сахар",
+    "quantity": "70 г",
+    "productId": "sugar"
+  },
+  {
+    "recipeId": 6,
+    "group": "Ингредиенты для теста",
+    "name": "Сливочное масло",
+    "quantity": "70 г",
+    "productId": "butter"
+  },
+  {
+    "recipeId": 6,
+    "group": "Ингредиенты для теста",
+    "name": "Яйцо",
+    "quantity": "1 шт.",
+    "productId": "egg"
+  },
+  {
+    "recipeId": 6,
+    "group": "Ингредиенты для теста",
+    "name": "Сухие дрожжи",
+    "quantity": "7 г",
+    "productId": "dry_yeast"
+  },
+  {
+    "recipeId": 6,
+    "group": "Ингредиенты для теста",
+    "name": "Соль",
+    "quantity": "½ ч. л.",
+    "productId": "salt"
+  },
+  {
+    "recipeId": 6,
+    "group": "Ингредиенты для теста",
+    "name": "Ванилин",
+    "quantity": "на кончике ножа",
+    "productId": "vanillin"
+  },
+  {
+    "recipeId": 6,
+    "group": "Начинка",
+    "name": "Сахар",
+    "quantity": "100 г",
+    "productId": "sugar"
+  },
+  {
+    "recipeId": 6,
+    "group": "Начинка",
+    "name": "Сливочное масло",
+    "quantity": "40 г",
+    "productId": "butter"
+  },
+  {
+    "recipeId": 6,
+    "group": "Начинка",
+    "name": "Корица",
+    "quantity": "по желанию",
+    "productId": "cinnamon"
+  },
+  {
+    "recipeId": 7,
+    "group": "Ингредиенты",
+    "name": "Свинина (лучше шея)",
+    "quantity": "800 г",
+    "productId": "pork_neck_preferred"
+  },
+  {
+    "recipeId": 7,
+    "group": "Ингредиенты",
+    "name": "Чеснок",
+    "quantity": "4 зубчика",
+    "productId": "garlic"
+  },
+  {
+    "recipeId": 7,
+    "group": "Ингредиенты",
+    "name": "Горчица",
+    "quantity": "1 ст. л.",
+    "productId": "mustard"
+  },
+  {
+    "recipeId": 7,
+    "group": "Ингредиенты",
+    "name": "Соевый соус",
+    "quantity": "2 ст. л.",
+    "productId": "soy_sauce"
+  },
+  {
+    "recipeId": 7,
+    "group": "Ингредиенты",
+    "name": "Растительное масло",
+    "quantity": "1 ст. л.",
+    "productId": "vegetable_oil"
+  },
+  {
+    "recipeId": 7,
+    "group": "Ингредиенты",
+    "name": "Паприка",
+    "quantity": "1 ч. л.",
+    "productId": "paprika_unspecified"
+  },
+  {
+    "recipeId": 7,
+    "group": "Ингредиенты",
+    "name": "Чёрный перец",
+    "quantity": "½ ч. л.",
+    "productId": "black_pepper"
+  },
+  {
+    "recipeId": 7,
+    "group": "Ингредиенты",
+    "name": "Соль",
+    "quantity": "по вкусу",
+    "productId": "salt"
+  },
+  {
+    "recipeId": 7,
+    "group": "Ингредиенты",
+    "name": "Мёд (по желанию)",
+    "quantity": "1 ч. л.",
+    "productId": "honey"
+  },
+  {
+    "recipeId": 8,
+    "group": "Ингредиенты",
+    "name": "Цельнозерновая мука",
+    "quantity": "500 г",
+    "productId": "wholegrain_flour"
+  },
+  {
+    "recipeId": 8,
+    "group": "Ингредиенты",
+    "name": "Вода",
+    "quantity": "340 мл",
+    "productId": "water"
+  },
+  {
+    "recipeId": 8,
+    "group": "Ингредиенты",
+    "name": "Масло",
+    "quantity": "30 г",
+    "productId": "oil_unspecified"
+  },
+  {
+    "recipeId": 8,
+    "group": "Ингредиенты",
+    "name": "Мёд",
+    "quantity": "25 г",
+    "productId": "honey"
+  },
+  {
+    "recipeId": 8,
+    "group": "Ингредиенты",
+    "name": "Соль",
+    "quantity": "10 г",
+    "productId": "salt"
+  },
+  {
+    "recipeId": 8,
+    "group": "Ингредиенты",
+    "name": "Сухие быстродействующие дрожжи",
+    "quantity": "7 г",
+    "productId": "instant_dry_yeast"
+  },
+  {
+    "recipeId": 9,
+    "group": "Ингредиенты",
+    "name": "Паста (фетучини, тальятелле или спагетти)",
+    "quantity": "250 г",
+    "productId": "pasta_choice"
+  },
+  {
+    "recipeId": 9,
+    "group": "Ингредиенты",
+    "name": "Креветки очищенные",
+    "quantity": "350–400 г",
+    "productId": "shrimp_peeled"
+  },
+  {
+    "recipeId": 9,
+    "group": "Ингредиенты",
+    "name": "Сливочное масло",
+    "quantity": "30 г",
+    "productId": "butter"
+  },
+  {
+    "recipeId": 9,
+    "group": "Ингредиенты",
+    "name": "Чеснок",
+    "quantity": "3 зубчика",
+    "productId": "garlic"
+  },
+  {
+    "recipeId": 9,
+    "group": "Ингредиенты",
+    "name": "Сливки 20%",
+    "quantity": "200 мл",
+    "productId": "cream_20"
+  },
+  {
+    "recipeId": 9,
+    "group": "Ингредиенты",
+    "name": "Пармезан, мелко натёртый",
+    "quantity": "50 г",
+    "productId": "parmesan"
+  },
+  {
+    "recipeId": 9,
+    "group": "Ингредиенты",
+    "name": "Соль",
+    "quantity": "по вкусу",
+    "productId": "salt"
+  },
+  {
+    "recipeId": 9,
+    "group": "Ингредиенты",
+    "name": "Чёрный молотый перец",
+    "quantity": "по вкусу",
+    "productId": "black_pepper_ground"
+  },
+  {
+    "recipeId": 9,
+    "group": "Ингредиенты",
+    "name": "Вода от варки пасты",
+    "quantity": "50–100 мл, при необходимости",
+    "productId": "pasta_water"
+  },
+  {
+    "recipeId": 10,
+    "group": "Ингредиенты для рёбер",
+    "name": "Свиные рёбра",
+    "quantity": "1,2–1,4 кг",
+    "productId": "pork_ribs"
+  },
+  {
+    "recipeId": 10,
+    "group": "Ингредиенты для рёбер",
+    "name": "Соус горчичный готовый",
+    "quantity": "100 г",
+    "productId": "mustard_sauce"
+  },
+  {
+    "recipeId": 10,
+    "group": "Ингредиенты для рёбер",
+    "name": "Соус терияки",
+    "quantity": "100 г",
+    "productId": "teriyaki"
+  },
+  {
+    "recipeId": 10,
+    "group": "Ингредиенты для рёбер",
+    "name": "Соль",
+    "quantity": "½ ч. л. или по вкусу",
+    "productId": "salt"
+  },
+  {
+    "recipeId": 10,
+    "group": "Ингредиенты для рёбер",
+    "name": "Чёрный молотый перец",
+    "quantity": "½ ч. л.",
+    "productId": "black_pepper_ground"
+  },
+  {
+    "recipeId": 10,
+    "group": "Ингредиенты для риса",
+    "name": "Рис басмати (сухой)",
+    "quantity": "1 стакан, примерно 180–200 г",
+    "productId": "basmati_rice"
+  },
+  {
+    "recipeId": 10,
+    "group": "Ингредиенты для риса",
+    "name": "Вода",
+    "quantity": "2 таких же стакана, примерно 400 мл",
+    "productId": "water"
+  },
+  {
+    "recipeId": 10,
+    "group": "Ингредиенты для риса",
+    "name": "Соль",
+    "quantity": "½ ч. л. или по вкусу",
+    "productId": "salt"
+  },
+  {
+    "recipeId": 11,
+    "group": "Ингредиенты",
+    "name": "Рис сухой",
+    "quantity": "200 г (1 кружка)",
+    "productId": "rice_unspecified"
+  },
+  {
+    "recipeId": 11,
+    "group": "Ингредиенты",
+    "name": "Вода",
+    "quantity": "400 мл (2 кружки по 200 мл)",
+    "productId": "water"
+  },
+  {
+    "recipeId": 11,
+    "group": "Ингредиенты",
+    "name": "Соль",
+    "quantity": "1 ч. л. или по вкусу",
+    "productId": "salt"
+  },
+  {
+    "recipeId": 11,
+    "group": "Ингредиенты",
+    "name": "Майонез",
+    "quantity": "2 ст. л.",
+    "productId": "mayonnaise"
+  },
+  {
+    "recipeId": 11,
+    "group": "Ингредиенты",
+    "name": "Икра в сливочном соусе",
+    "quantity": "2 ст. л.",
+    "productId": "roe_cream_sauce"
+  },
+  {
+    "recipeId": 11,
+    "group": "Ингредиенты",
+    "name": "Крабовые палочки или красная рыба",
+    "quantity": "≈ 100 г (один вариант)",
+    "productId": "crab_or_red_fish"
+  },
+  {
+    "recipeId": 11,
+    "group": "Ингредиенты",
+    "name": "Твёрдый сыр",
+    "quantity": "100 г",
+    "productId": "hard_cheese"
+  },
+  {
+    "recipeId": 11,
+    "group": "Ингредиенты",
+    "name": "Нори",
+    "quantity": "1 лист",
+    "productId": "nori"
+  },
+  {
+    "recipeId": 12,
+    "group": "Ингредиенты",
+    "name": "Пшеничная мука",
+    "quantity": "250 г",
+    "productId": "wheat_flour"
+  },
+  {
+    "recipeId": 12,
+    "group": "Ингредиенты",
+    "name": "Кефир",
+    "quantity": "1 стакан",
+    "productId": "kefir"
+  },
+  {
+    "recipeId": 12,
+    "group": "Ингредиенты",
+    "name": "Растительное масло",
+    "quantity": "3 ст. л.",
+    "productId": "vegetable_oil"
+  },
+  {
+    "recipeId": 12,
+    "group": "Ингредиенты",
+    "name": "Сухие дрожжи",
+    "quantity": "1 ч. л.",
+    "productId": "dry_yeast"
+  },
+  {
+    "recipeId": 12,
+    "group": "Ингредиенты",
+    "name": "Сахар",
+    "quantity": "1,5 ст. л.",
+    "productId": "sugar"
+  },
+  {
+    "recipeId": 12,
+    "group": "Ингредиенты",
+    "name": "Соль",
+    "quantity": "1 ч. л.",
+    "productId": "salt"
+  },
+  {
+    "recipeId": 12,
+    "group": "Ингредиенты",
+    "name": "Куриное яйцо",
+    "quantity": "1 шт. (для смазывания)",
+    "productId": "egg"
+  },
+  {
+    "recipeId": 12,
+    "group": "Ингредиенты",
+    "name": "Сливочное масло",
+    "quantity": "по необходимости",
+    "productId": "butter"
+  }
+]

@@ -1,0 +1,581 @@
+{
+  "schemaVersion": "1.0",
+  "id": 12,
+  "title": "Домашний батон на кефире",
+  "shortTitle": "Батон на кефире",
+  "description": "Батон из дрожжевого теста на кефире с двумя вариантами выпечки.",
+  "category": "Домашняя выпечка",
+  "additionalCategories": [],
+  "tags": [],
+  "markdown": "# Домашний батон на кефире\n\n## Ингредиенты\n\n| Ингредиент | Количество |\n|---|---|\n| Пшеничная мука | 250 г |\n| Кефир | 1 стакан |\n| Растительное масло | 3 ст. л. |\n| Сухие дрожжи | 1 ч. л. |\n| Сахар | 1,5 ст. л. |\n| Соль | 1 ч. л. |\n| Куриное яйцо | 1 шт. (для смазывания) |\n| Сливочное масло | по необходимости |\n\n## Подготовка теста\n\n1. **Активируйте дрожжи.** Соедините кефир с растительным маслом, прогрейте до 36 °C. Размешайте сахар и дрожжи. Оставьте на 15 минут до появления пены.\n2. **Замесите тесто и дайте подняться.** Вмешайте соль и постепенно просеянную муку. Вымесите мягкое, слегка липкое тесто, накройте и оставьте в тепле примерно на час. Обомните.\n3. **Сформируйте батон.** Разделите тесто на заготовки по размеру формы. Раскатайте прямоугольниками, сверните рулетами и защипните швы. Переложите в смазанную сливочным маслом форму. Оставьте в тепле на 30 минут.\n4. **Сделайте надрезы и смажьте яйцом.** Надрежьте поднявшиеся заготовки острым ножом и смажьте взбитым яйцом.\n\n## В духовке\n\n1. **Выпекайте в духовке.** Разогрейте духовку до 180 °C. Выпекайте примерно 30 минут до румяной корочки и готовности мякиша.\n\n## В аэрогриле\n\n1. **Выпекайте в аэрогриле.** Выберите режим «Выпечка» на 20 минут. Для компактной корзины сделайте небольшие батоны. Проверьте готовность; при необходимости продлите выпекание. Температура зависит от программы прибора.\n\n## Завершение\n\n1. **Смажьте маслом и остудите.** По желанию смажьте горячий батон сливочным маслом для мягкой корочки. Остудите на решётке.\n\nВыберите только один вариант выпечки.\n\n## Совет Гнома\n\nДобавляйте муку постепенно: тесто должно оставаться мягким. Для аэрогриля формируйте небольшие батоны, чтобы они пропеклись равномерно.\n\n## Заметки\n\nПропорции сверены с оригиналом на 12 порций. Объём стакана в источнике не уточнён. Смазывание готового хлеба маслом — дополнение GNOME CHEF.\n\nИсточник: https://1000.menu/cooking/35011-baton-v-duxovke-domashnii\n",
+  "cookingTime": "≈ 2 ч 30 мин",
+  "time": {
+    "totalMinutes": 150,
+    "activeMinutes": null,
+    "minMinutes": null,
+    "maxMinutes": null,
+    "estimated": true
+  },
+  "catalogLabel": "Домашний хлеб",
+  "catalogIcon": "bread",
+  "yieldLabel": "12 порций",
+  "basePortions": 12,
+  "yield": {
+    "amount": 12,
+    "unit": "порция"
+  },
+  "difficulty": "Легко",
+  "equipment": [
+    "Духовка",
+    "Аэрогриль",
+    "Форма",
+    "Решётка"
+  ],
+  "dishImage": "recipes/photos/012.webp",
+  "ingredientImage": "recipes/ingredients/012.webp",
+  "recipeTip": "Добавляйте муку постепенно: тесто должно оставаться мягким. Для аэрогриля формируйте небольшие батоны, чтобы они пропеклись равномерно.",
+  "advice": {
+    "type": "tip",
+    "text": "Добавляйте муку постепенно: тесто должно оставаться мягким. Для аэрогриля формируйте небольшие батоны, чтобы они пропеклись равномерно."
+  },
+  "successAdvice": {
+    "type": "success",
+    "text": "Приготовление завершено! Дайте батону остыть на решётке и наслаждайтесь домашней выпечкой."
+  },
+  "provenance": {
+    "source": "https://1000.menu/cooking/35011-baton-v-duxovke-domashnii",
+    "author": null,
+    "createdAt": null,
+    "updatedAt": null,
+    "contentVersion": null,
+    "visibility": "public",
+    "missing": [
+      "Объём стакана кефира не уточнён",
+      "Температура аэрогриля зависит от программы",
+      "Активное время и точные даты не подтверждены",
+      "Проверить авторство, права, иконки и визуальную графику",
+      "Связи ингредиентов, покупки и признаки готовности требуют редакторской проверки",
+      "Тексты четырёх состояний предложены редактором, ожидают согласования Еленой"
+    ]
+  },
+  "status": "draft",
+  "ingredients": [
+    {
+      "group": "Ингредиенты",
+      "name": "Пшеничная мука",
+      "quantity": "250 г"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Кефир",
+      "quantity": "1 стакан"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Растительное масло",
+      "quantity": "3 ст. л."
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Сухие дрожжи",
+      "quantity": "1 ч. л."
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Сахар",
+      "quantity": "1,5 ст. л."
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Соль",
+      "quantity": "1 ч. л."
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Куриное яйцо",
+      "quantity": "1 шт. (для смазывания)"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Сливочное масло",
+      "quantity": "по необходимости"
+    }
+  ],
+  "ingredientDetails": [
+    {
+      "id": "12-i1",
+      "productId": "wheat_flour",
+      "group": "Ингредиенты",
+      "name": "Пшеничная мука",
+      "quantity": {
+        "kind": "exact",
+        "raw": "250 г",
+        "unit": "g",
+        "value": 250,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": null,
+      "alternatives": []
+    },
+    {
+      "id": "12-i2",
+      "productId": "kefir",
+      "group": "Ингредиенты",
+      "name": "Кефир",
+      "quantity": {
+        "kind": "exact",
+        "raw": "1 стакан",
+        "unit": "glass",
+        "value": 1,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": false
+      },
+      "required": true,
+      "shopping": null,
+      "alternatives": []
+    },
+    {
+      "id": "12-i3",
+      "productId": "vegetable_oil",
+      "group": "Ингредиенты",
+      "name": "Растительное масло",
+      "quantity": {
+        "kind": "exact",
+        "raw": "3 ст. л.",
+        "unit": "tbsp",
+        "value": 3,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": null,
+      "alternatives": []
+    },
+    {
+      "id": "12-i4",
+      "productId": "dry_yeast",
+      "group": "Ингредиенты",
+      "name": "Сухие дрожжи",
+      "quantity": {
+        "kind": "exact",
+        "raw": "1 ч. л.",
+        "unit": "tsp",
+        "value": 1,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": null,
+      "alternatives": []
+    },
+    {
+      "id": "12-i5",
+      "productId": "sugar",
+      "group": "Ингредиенты",
+      "name": "Сахар",
+      "quantity": {
+        "kind": "exact",
+        "raw": "1,5 ст. л.",
+        "unit": "tbsp",
+        "value": 1.5,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": null,
+      "alternatives": []
+    },
+    {
+      "id": "12-i6",
+      "productId": "salt",
+      "group": "Ингредиенты",
+      "name": "Соль",
+      "quantity": {
+        "kind": "exact",
+        "raw": "1 ч. л.",
+        "unit": "tsp",
+        "value": 1,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": null,
+      "alternatives": []
+    },
+    {
+      "id": "12-i7",
+      "productId": "egg",
+      "group": "Ингредиенты",
+      "name": "Куриное яйцо",
+      "quantity": {
+        "kind": "exact",
+        "raw": "1 шт. (для смазывания)",
+        "unit": "piece",
+        "value": 1,
+        "min": null,
+        "max": null,
+        "qualifier": "(для смазывания)",
+        "scalable": false
+      },
+      "required": true,
+      "shopping": null,
+      "alternatives": []
+    },
+    {
+      "id": "12-i8",
+      "productId": "butter",
+      "group": "Ингредиенты",
+      "name": "Сливочное масло",
+      "quantity": {
+        "kind": "text",
+        "raw": "по необходимости",
+        "unit": null,
+        "value": null,
+        "min": null,
+        "max": null,
+        "qualifier": "по необходимости",
+        "scalable": false
+      },
+      "required": false,
+      "shopping": null,
+      "alternatives": []
+    }
+  ],
+  "overview": [
+    {
+      "id": "12-o1",
+      "text": "Активировать дрожжи — 15 минут.",
+      "stepIds": [
+        "12-1-1"
+      ],
+      "methodId": null
+    },
+    {
+      "id": "12-o2",
+      "text": "Замесить тесто и оставить примерно на час.",
+      "stepIds": [
+        "12-1-2"
+      ],
+      "methodId": null
+    },
+    {
+      "id": "12-o3",
+      "text": "Сформировать батон и оставить на 30 минут.",
+      "stepIds": [
+        "12-1-3"
+      ],
+      "methodId": null
+    },
+    {
+      "id": "12-o4",
+      "text": "Надрезать и смазать яйцом.",
+      "stepIds": [
+        "12-1-4"
+      ],
+      "methodId": null
+    },
+    {
+      "id": "12-o5",
+      "text": "Выпекать в духовке при 180 °C около 30 минут.",
+      "stepIds": [
+        "12-2-1"
+      ],
+      "methodId": "12-m2"
+    },
+    {
+      "id": "12-o6",
+      "text": "Выпекать в аэрогриле в режиме «Выпечка» — 20 минут.",
+      "stepIds": [
+        "12-3-1"
+      ],
+      "methodId": "12-m3"
+    },
+    {
+      "id": "12-o7",
+      "text": "По желанию смазать маслом и остудить.",
+      "stepIds": [
+        "12-4-1"
+      ],
+      "methodId": null
+    }
+  ],
+  "stepGroups": [
+    {
+      "title": "Подготовка теста",
+      "alternative": false,
+      "steps": [
+        {
+          "id": "12-1-1",
+          "title": "Активируйте дрожжи",
+          "text": "Соедините кефир с растительным маслом, прогрейте до 36 °C. Размешайте сахар и дрожжи. Оставьте на 15 минут до появления пены.",
+          "image": "recipes/images/012/12-1-1.webp",
+          "timers": [
+            {
+              "label": "Активация дрожжей",
+              "minSeconds": 900,
+              "maxSeconds": 900,
+              "id": "12-1-1-timer-1"
+            }
+          ],
+          "order": 1,
+          "groupId": "12-g1",
+          "ingredientIds": [
+            "12-i2",
+            "12-i3",
+            "12-i4",
+            "12-i5"
+          ],
+          "equipment": [],
+          "temperatureC": 36,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": {
+            "type": "tip",
+            "text": "Ориентируйтесь на появление пены после активации дрожжей."
+          },
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "12-1-2",
+          "title": "Замесите тесто и дайте подняться",
+          "text": "Вмешайте соль и постепенно просеянную муку. Вымесите мягкое, слегка липкое тесто, накройте и оставьте в тепле примерно на час. Обомните.",
+          "image": "recipes/images/012/12-1-2.webp",
+          "timers": [
+            {
+              "label": "Первая расстойка",
+              "minSeconds": 3600,
+              "maxSeconds": 3600,
+              "id": "12-1-2-timer-1"
+            }
+          ],
+          "order": 2,
+          "groupId": "12-g1",
+          "ingredientIds": [
+            "12-i1",
+            "12-i6"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": {
+            "type": "waiting",
+            "text": "Оставьте тесто в тепле примерно на час; дождитесь подъёма."
+          },
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "12-1-3",
+          "title": "Сформируйте батон",
+          "text": "Разделите тесто на заготовки по размеру формы. Раскатайте прямоугольниками, сверните рулетами и защипните швы. Переложите в смазанную сливочным маслом форму. Оставьте в тепле на 30 минут.",
+          "image": "recipes/images/012/12-1-3.webp",
+          "timers": [
+            {
+              "label": "Вторая расстойка",
+              "minSeconds": 1800,
+              "maxSeconds": 1800,
+              "id": "12-1-3-timer-1"
+            }
+          ],
+          "order": 3,
+          "groupId": "12-g1",
+          "ingredientIds": [
+            "12-i8"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "12-1-4",
+          "title": "Сделайте надрезы и смажьте яйцом",
+          "text": "Надрежьте поднявшиеся заготовки острым ножом и смажьте взбитым яйцом.",
+          "image": "recipes/images/012/12-1-4.webp",
+          "timers": [],
+          "order": 4,
+          "groupId": "12-g1",
+          "ingredientIds": [
+            "12-i7"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        }
+      ],
+      "id": "12-g1",
+      "order": 1,
+      "methodId": null
+    },
+    {
+      "title": "В духовке",
+      "alternative": true,
+      "steps": [
+        {
+          "id": "12-2-1",
+          "title": "Выпекайте в духовке",
+          "text": "Разогрейте духовку до 180 °C. Выпекайте примерно 30 минут до румяной корочки и готовности мякиша.",
+          "image": "recipes/images/012/12-2-1.webp",
+          "timers": [
+            {
+              "label": "Выпечка в духовке",
+              "minSeconds": 1800,
+              "maxSeconds": 1800,
+              "id": "12-2-1-timer-1"
+            }
+          ],
+          "order": 1,
+          "groupId": "12-g2",
+          "ingredientIds": [],
+          "equipment": [
+            "Духовка"
+          ],
+          "temperatureC": 180,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": null,
+          "methodId": "12-m2",
+          "voice": true
+        }
+      ],
+      "id": "12-g2",
+      "order": 2,
+      "methodId": "12-m2"
+    },
+    {
+      "title": "В аэрогриле",
+      "alternative": true,
+      "steps": [
+        {
+          "id": "12-3-1",
+          "title": "Выпекайте в аэрогриле",
+          "text": "Выберите режим «Выпечка» на 20 минут. Для компактной корзины сделайте небольшие батоны. Проверьте готовность; при необходимости продлите выпекание. Температура зависит от программы прибора.",
+          "image": "recipes/images/012/12-3-1.webp",
+          "timers": [
+            {
+              "label": "Выпечка в аэрогриле",
+              "minSeconds": 1200,
+              "maxSeconds": 1200,
+              "id": "12-3-1-timer-1"
+            }
+          ],
+          "order": 1,
+          "groupId": "12-g3",
+          "ingredientIds": [],
+          "equipment": [
+            "Аэрогриль"
+          ],
+          "temperatureC": null,
+          "mode": "Выпечка",
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": {
+            "type": "warning",
+            "text": "Формируйте небольшие батоны для компактной корзины. Проверьте готовность и при необходимости продлите выпекание."
+          },
+          "methodId": "12-m3",
+          "voice": true
+        }
+      ],
+      "id": "12-g3",
+      "order": 3,
+      "methodId": "12-m3"
+    },
+    {
+      "title": "Завершение",
+      "alternative": false,
+      "steps": [
+        {
+          "id": "12-4-1",
+          "title": "Смажьте маслом и остудите",
+          "text": "По желанию смажьте горячий батон сливочным маслом для мягкой корочки. Остудите на решётке.",
+          "image": "recipes/images/012/12-4-1.webp",
+          "timers": [],
+          "order": 1,
+          "groupId": "12-g4",
+          "ingredientIds": [
+            "12-i8"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        }
+      ],
+      "id": "12-g4",
+      "order": 4,
+      "methodId": null
+    }
+  ],
+  "methods": [
+    {
+      "id": "12-m2",
+      "title": "В духовке",
+      "groupIds": [
+        "12-g2"
+      ],
+      "routeStepIds": [
+        "12-1-1",
+        "12-1-2",
+        "12-1-3",
+        "12-1-4",
+        "12-2-1",
+        "12-4-1"
+      ]
+    },
+    {
+      "id": "12-m3",
+      "title": "В аэрогриле",
+      "groupIds": [
+        "12-g3"
+      ],
+      "routeStepIds": [
+        "12-1-1",
+        "12-1-2",
+        "12-1-3",
+        "12-1-4",
+        "12-3-1",
+        "12-4-1"
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "title": "Пропорции и дополнения",
+      "text": "Пропорции сверены с оригиналом на 12 порций. Объём стакана в источнике не уточнён. Смазывание готового хлеба маслом — дополнение GNOME CHEF."
+    }
+  ],
+  "storage": null
+}

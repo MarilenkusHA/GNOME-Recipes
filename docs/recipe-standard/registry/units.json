@@ -1,0 +1,160 @@
+[
+  {
+    "id": "g",
+    "dimension": "масса",
+    "factor": 1,
+    "aliases": [
+      "г",
+      "гр",
+      "грамм",
+      "грамма",
+      "граммов"
+    ],
+    "autoConvert": true
+  },
+  {
+    "id": "kg",
+    "dimension": "масса",
+    "factor": 1000,
+    "aliases": [
+      "кг",
+      "килограмм",
+      "килограмма",
+      "килограммов"
+    ],
+    "autoConvert": true
+  },
+  {
+    "id": "ml",
+    "dimension": "объём",
+    "factor": 1,
+    "aliases": [
+      "мл",
+      "миллилитр",
+      "миллилитра",
+      "миллилитров"
+    ],
+    "autoConvert": true
+  },
+  {
+    "id": "l",
+    "dimension": "объём",
+    "factor": 1000,
+    "aliases": [
+      "л",
+      "литр",
+      "литра",
+      "литров"
+    ],
+    "autoConvert": true
+  },
+  {
+    "id": "piece",
+    "dimension": "штуки",
+    "factor": 1,
+    "aliases": [
+      "шт.",
+      "шт",
+      "штука",
+      "штуки",
+      "штук"
+    ],
+    "autoConvert": false
+  },
+  {
+    "id": "tsp",
+    "dimension": "ложка чайная",
+    "factor": null,
+    "aliases": [
+      "ч. л.",
+      "ч.л.",
+      "чайная ложка",
+      "чайные ложки",
+      "чайных ложек"
+    ],
+    "autoConvert": false
+  },
+  {
+    "id": "tbsp",
+    "dimension": "ложка столовая",
+    "factor": null,
+    "aliases": [
+      "ст. л.",
+      "ст.л.",
+      "столовая ложка",
+      "столовые ложки",
+      "столовых ложек"
+    ],
+    "autoConvert": false
+  },
+  {
+    "id": "glass",
+    "dimension": "стакан",
+    "factor": null,
+    "aliases": [
+      "стакан",
+      "стакана",
+      "стаканов",
+      "кружка",
+      "кружки",
+      "кружек",
+      "таких же стакана"
+    ],
+    "autoConvert": false
+  },
+  {
+    "id": "clove",
+    "dimension": "зубчик",
+    "factor": null,
+    "aliases": [
+      "зубчик",
+      "зубчика",
+      "зубчиков"
+    ],
+    "autoConvert": false
+  },
+  {
+    "id": "pinch",
+    "dimension": "щепотка",
+    "factor": null,
+    "aliases": [
+      "щепотка",
+      "щепотки",
+      "щепоток"
+    ],
+    "autoConvert": false
+  },
+  {
+    "id": "bunch",
+    "dimension": "пучок",
+    "factor": null,
+    "aliases": [
+      "пучок",
+      "пучка",
+      "пучков"
+    ],
+    "autoConvert": false
+  },
+  {
+    "id": "pack",
+    "dimension": "упаковка",
+    "factor": null,
+    "aliases": [
+      "упаковка",
+      "упаковки",
+      "упаковок"
+    ],
+    "autoConvert": false
+  },
+  {
+    "id": "sheet",
+    "dimension": "лист",
+    "factor": null,
+    "aliases": [
+      "лист",
+      "листа",
+      "листов"
+    ],
+    "autoConvert": false
+  }
+]

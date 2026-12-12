@@ -84,7 +84,8 @@
       "type": "array",
       "items": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "pattern": "\\S"
       },
       "uniqueItems": true
     },
@@ -154,19 +155,30 @@
       "type": "array",
       "items": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "pattern": "\\S"
       }
     },
     "dishImage": {
-      "type": [
-        "string",
-        "null"
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^recipes/photos/[0-9]{3}\\.webp$"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "ingredientImage": {
-      "type": [
-        "string",
-        "null"
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^recipes/ingredients/[0-9]{3}\\.webp$"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "recipeTip": {
@@ -178,7 +190,21 @@
     "advice": {
       "anyOf": [
         {
-          "$ref": "#/$defs/advice"
+          "allOf": [
+            {
+              "$ref": "#/$defs/advice"
+            },
+            {
+              "properties": {
+                "type": {
+                  "enum": [
+                    "tip",
+                    "warning"
+                  ]
+                }
+              }
+            }
+          ]
         },
         {
           "type": "null"
@@ -188,7 +214,20 @@
     "successAdvice": {
       "anyOf": [
         {
-          "$ref": "#/$defs/advice"
+          "allOf": [
+            {
+              "$ref": "#/$defs/advice"
+            },
+            {
+              "properties": {
+                "type": {
+                  "enum": [
+                    "success"
+                  ]
+                }
+              }
+            }
+          ]
         },
         {
           "type": "null"
@@ -242,11 +281,13 @@
         "properties": {
           "title": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           },
           "text": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           }
         },
         "required": [
@@ -312,7 +353,8 @@
         },
         "text": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         }
       },
       "required": [
@@ -330,7 +372,8 @@
         },
         "label": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "minSeconds": {
           "type": "integer",
@@ -363,12 +406,25 @@
         },
         "raw": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "unit": {
-          "type": [
-            "string",
-            "null"
+          "enum": [
+            null,
+            "g",
+            "kg",
+            "ml",
+            "l",
+            "piece",
+            "tsp",
+            "tbsp",
+            "glass",
+            "clove",
+            "pinch",
+            "bunch",
+            "pack",
+            "sheet"
           ]
         },
         "value": {
@@ -475,7 +531,8 @@
               },
               "unit": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "\\S"
               },
               "min": {
                 "type": "null"
@@ -506,7 +563,8 @@
               },
               "unit": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "\\S"
               },
               "value": {
                 "type": "null"
@@ -572,13 +630,15 @@
         },
         "name": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "aliases": {
           "type": "array",
           "items": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           },
           "uniqueItems": true
         },
@@ -598,7 +658,8 @@
           "type": "array",
           "items": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           },
           "uniqueItems": true
         },
@@ -626,15 +687,18 @@
       "properties": {
         "group": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "name": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "quantity": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         }
       },
       "required": [
@@ -664,11 +728,13 @@
         },
         "group": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "name": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "quantity": {
           "$ref": "#/$defs/quantity"
@@ -703,7 +769,8 @@
               },
               "name": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "\\S"
               }
             },
             "required": [
@@ -735,16 +802,23 @@
         },
         "title": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "text": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "image": {
-          "type": [
-            "string",
-            "null"
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^recipes/images/[0-9]{3}/[0-9A-Za-z-]+\\.webp$"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "timers": {
@@ -773,13 +847,20 @@
           "type": "array",
           "items": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           }
         },
         "temperatureC": {
-          "type": [
-            "number",
-            "null"
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -273.15,
+              "maximum": 500
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "mode": {
@@ -822,7 +903,22 @@
         "advice": {
           "anyOf": [
             {
-              "$ref": "#/$defs/advice"
+              "allOf": [
+                {
+                  "$ref": "#/$defs/advice"
+                },
+                {
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "tip",
+                        "warning",
+                        "waiting"
+                      ]
+                    }
+                  }
+                }
+              ]
             },
             {
               "type": "null"
@@ -873,7 +969,8 @@
         },
         "title": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "alternative": {
           "type": "boolean"
@@ -920,7 +1017,8 @@
         },
         "text": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "stepIds": {
           "type": "array",
@@ -960,7 +1058,8 @@
         },
         "title": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "groupIds": {
           "type": "array",
@@ -1095,15 +1194,25 @@
           ]
         },
         "createdAt": {
-          "type": [
-            "string",
-            "null"
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "updatedAt": {
-          "type": [
-            "string",
-            "null"
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "contentVersion": {
@@ -1129,7 +1238,8 @@
           "type": "array",
           "items": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           },
           "uniqueItems": true
         }
@@ -1167,15 +1277,18 @@
           },
           "title": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           },
           "shortTitle": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           },
           "description": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           },
           "category": {
             "enum": [
@@ -1200,23 +1313,27 @@
           },
           "markdown": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           },
           "cookingTime": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           },
           "catalogLabel": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 22
+            "maxLength": 22,
+            "pattern": "\\S"
           },
           "catalogIcon": {
             "type": "string"
           },
           "yieldLabel": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           },
           "basePortions": {
             "type": "integer",
@@ -1239,7 +1356,8 @@
           },
           "recipeTip": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           },
           "advice": {
             "type": "object"
@@ -1253,7 +1371,8 @@
               "properties": {
                 "productId": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "pattern": "\\S"
                 },
                 "required": {
                   "type": "boolean"
@@ -1299,6 +1418,38 @@
               },
               "missing": {
                 "maxItems": 0
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "source": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            }
+          },
+          "time": {
+            "properties": {
+              "totalMinutes": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          },
+          "yield": {
+            "properties": {
+              "amount": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "unit": {
+                "type": "string",
+                "pattern": "\\S"
               }
             }
           }

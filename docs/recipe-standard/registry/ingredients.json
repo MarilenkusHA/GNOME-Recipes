@@ -1,0 +1,1390 @@
+[
+  {
+    "id": "water",
+    "name": "Вода",
+    "category": "напитки",
+    "aliases": [
+      "Вода комнатной температуры",
+      "Вода"
+    ],
+    "icon": "art/ingredients/water.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "ml",
+      "l",
+      "glass"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      1,
+      2,
+      8,
+      10,
+      11
+    ]
+  },
+  {
+    "id": "milk",
+    "name": "Молоко",
+    "category": "молочное",
+    "aliases": [
+      "Молоко комнатной температуры",
+      "Молоко"
+    ],
+    "icon": "art/ingredients/milk.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "ml",
+      "l",
+      "glass"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      1,
+      5,
+      6
+    ]
+  },
+  {
+    "id": "butter",
+    "name": "Сливочное масло",
+    "category": "молочное",
+    "aliases": [
+      "Сливочное масло"
+    ],
+    "icon": "art/ingredients/butter.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg",
+      "tsp",
+      "tbsp"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      1,
+      3,
+      4,
+      6,
+      9,
+      12
+    ]
+  },
+  {
+    "id": "salt",
+    "name": "Соль",
+    "category": "приправы",
+    "aliases": [
+      "Соль"
+    ],
+    "icon": "art/ingredients/salt.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg",
+      "tsp",
+      "tbsp",
+      "pinch"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ]
+  },
+  {
+    "id": "sugar",
+    "name": "Сахар",
+    "category": "бакалея",
+    "aliases": [
+      "Сахар"
+    ],
+    "icon": "art/ingredients/sugar.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg",
+      "tsp",
+      "tbsp",
+      "glass"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      1,
+      2,
+      5,
+      6,
+      12
+    ]
+  },
+  {
+    "id": "flour_molino_grassi",
+    "name": "Мука Molino Grassi",
+    "category": "бакалея",
+    "aliases": [
+      "Мука Molino Grassi"
+    ],
+    "icon": "art/ingredients/flour.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg",
+      "glass"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      1
+    ]
+  },
+  {
+    "id": "dry_yeast",
+    "name": "Сухие дрожжи",
+    "category": "бакалея",
+    "aliases": [
+      "Сухие дрожжи"
+    ],
+    "icon": "art/ingredients/yeast.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "tsp",
+      "pack"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      1,
+      2,
+      6,
+      12
+    ]
+  },
+  {
+    "id": "instant_dry_yeast",
+    "name": "Сухие быстродействующие дрожжи",
+    "category": "бакалея",
+    "aliases": [
+      "Сухие быстродействующие дрожжи"
+    ],
+    "icon": "art/ingredients/yeast.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "tsp",
+      "pack"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      8
+    ]
+  },
+  {
+    "id": "wheat_flour",
+    "name": "Пшеничная мука",
+    "category": "бакалея",
+    "aliases": [
+      "Мука пшеничная",
+      "Пшеничная мука"
+    ],
+    "icon": "art/ingredients/flour.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg",
+      "glass"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      2,
+      12
+    ]
+  },
+  {
+    "id": "flour_unspecified",
+    "name": "Мука (вид не уточнён)",
+    "category": "бакалея",
+    "aliases": [
+      "Мука"
+    ],
+    "icon": "art/ingredients/flour.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg",
+      "glass"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      5,
+      6
+    ]
+  },
+  {
+    "id": "wholegrain_flour",
+    "name": "Цельнозерновая мука",
+    "category": "бакалея",
+    "aliases": [
+      "Цельнозерновая мука"
+    ],
+    "icon": "art/ingredients/flour.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg",
+      "glass"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      8
+    ]
+  },
+  {
+    "id": "vegetable_oil",
+    "name": "Растительное масло",
+    "category": "масла",
+    "aliases": [
+      "Растительное масло"
+    ],
+    "icon": "art/ingredients/vegetable_oil.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "ml",
+      "l",
+      "tsp",
+      "tbsp"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      2,
+      7,
+      12
+    ]
+  },
+  {
+    "id": "chicken_fillet",
+    "name": "Куриное филе",
+    "category": "мясо",
+    "aliases": [
+      "Куриное филе"
+    ],
+    "icon": "art/ingredients/chicken.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg",
+      "piece"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      3,
+      4
+    ]
+  },
+  {
+    "id": "prunes",
+    "name": "Чернослив без косточек",
+    "category": "сухофрукты",
+    "aliases": [
+      "Чернослив без косточек"
+    ],
+    "icon": "art/ingredients/prunes.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg",
+      "piece"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      3,
+      4
+    ]
+  },
+  {
+    "id": "hard_cheese",
+    "name": "Твёрдый сыр",
+    "category": "молочное",
+    "aliases": [
+      "Твёрдый сыр"
+    ],
+    "icon": "art/ingredients/cheese.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      3,
+      11
+    ]
+  },
+  {
+    "id": "sour_cream_20",
+    "name": "Сметана 20%",
+    "category": "молочное",
+    "aliases": [
+      "Сметана 20%"
+    ],
+    "icon": "art/ingredients/sour_cream.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "ml",
+      "tsp",
+      "tbsp"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      3
+    ]
+  },
+  {
+    "id": "sour_cream_unspecified",
+    "name": "Сметана (жирность не уточнена)",
+    "category": "молочное",
+    "aliases": [
+      "Сметана"
+    ],
+    "icon": "art/ingredients/sour_cream.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "ml",
+      "tsp",
+      "tbsp"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      4
+    ]
+  },
+  {
+    "id": "garlic",
+    "name": "Чеснок",
+    "category": "овощи",
+    "aliases": [
+      "Чеснок"
+    ],
+    "icon": "art/ingredients/garlic.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "clove"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      3,
+      4,
+      7,
+      9
+    ]
+  },
+  {
+    "id": "mustard",
+    "name": "Горчица",
+    "category": "соусы",
+    "aliases": [
+      "Горчица"
+    ],
+    "icon": "art/ingredients/mustard.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "tsp",
+      "tbsp"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      3,
+      4,
+      7
+    ]
+  },
+  {
+    "id": "paprika_unspecified",
+    "name": "Паприка (вид не уточнён)",
+    "category": "приправы",
+    "aliases": [
+      "Паприка"
+    ],
+    "icon": "art/ingredients/spices.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "tsp",
+      "tbsp",
+      "pinch"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      3,
+      4,
+      7
+    ]
+  },
+  {
+    "id": "black_pepper",
+    "name": "Чёрный перец",
+    "category": "приправы",
+    "aliases": [
+      "Чёрный перец"
+    ],
+    "icon": "art/ingredients/spices.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "tsp",
+      "pinch"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      3,
+      4,
+      7
+    ]
+  },
+  {
+    "id": "black_pepper_ground",
+    "name": "Чёрный молотый перец",
+    "category": "приправы",
+    "aliases": [
+      "Чёрный молотый перец"
+    ],
+    "icon": "art/ingredients/spices.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "tsp",
+      "pinch"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      9,
+      10
+    ]
+  },
+  {
+    "id": "salt_black_pepper_combo",
+    "name": "Соль и чёрный перец (составная позиция)",
+    "category": "приправы",
+    "aliases": [
+      "Соль, чёрный перец"
+    ],
+    "icon": null,
+    "artworkSource": null,
+    "artworkStatus": "ambiguous",
+    "units": [],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      3
+    ]
+  },
+  {
+    "id": "salt_pepper_combo",
+    "name": "Соль и перец (составная позиция)",
+    "category": "приправы",
+    "aliases": [
+      "Соль, перец"
+    ],
+    "icon": null,
+    "artworkSource": null,
+    "artworkStatus": "ambiguous",
+    "units": [],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      4
+    ]
+  },
+  {
+    "id": "walnuts",
+    "name": "Грецкие орехи",
+    "category": "орехи",
+    "aliases": [
+      "Грецкие орехи",
+      "Грецкие орехи (по желанию)"
+    ],
+    "icon": "art/ingredients/walnuts.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      3,
+      4
+    ]
+  },
+  {
+    "id": "cream_curd_cheese",
+    "name": "Сливочный творожный сыр",
+    "category": "молочное",
+    "aliases": [
+      "Сливочный творожный сыр"
+    ],
+    "icon": "art/ingredients/cottage_cheese.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      4
+    ]
+  },
+  {
+    "id": "egg",
+    "name": "Яйцо",
+    "category": "яйца",
+    "aliases": [
+      "Яйцо",
+      "Куриное яйцо",
+      "Яйцо куриное",
+      "Яйца"
+    ],
+    "icon": "art/ingredients/eggs.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "piece",
+      "g"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      5,
+      6,
+      12
+    ]
+  },
+  {
+    "id": "baking_powder",
+    "name": "Разрыхлитель",
+    "category": "бакалея",
+    "aliases": [
+      "Разрыхлитель"
+    ],
+    "icon": null,
+    "artworkSource": null,
+    "artworkStatus": "missing",
+    "units": [
+      "g",
+      "tsp",
+      "pack"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "manual-review",
+    "recipeIds": [
+      5
+    ]
+  },
+  {
+    "id": "cheese_unspecified",
+    "name": "Сыр (вид не уточнён)",
+    "category": "молочное",
+    "aliases": [
+      "Сыр"
+    ],
+    "icon": "art/ingredients/cheese.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      5
+    ]
+  },
+  {
+    "id": "vanillin",
+    "name": "Ванилин",
+    "category": "бакалея",
+    "aliases": [
+      "Ванилин"
+    ],
+    "icon": "art/ingredients/spices.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "pinch",
+      "pack"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      6
+    ]
+  },
+  {
+    "id": "cinnamon",
+    "name": "Корица",
+    "category": "приправы",
+    "aliases": [
+      "Корица"
+    ],
+    "icon": "art/ingredients/spices.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "tsp",
+      "pinch"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      6
+    ]
+  },
+  {
+    "id": "pork_neck_preferred",
+    "name": "Свинина (лучше шея)",
+    "category": "мясо",
+    "aliases": [
+      "Свинина (лучше шея)"
+    ],
+    "icon": "art/ingredients/pork.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      7
+    ]
+  },
+  {
+    "id": "soy_sauce",
+    "name": "Соевый соус",
+    "category": "соусы",
+    "aliases": [
+      "Соевый соус"
+    ],
+    "icon": "art/ingredients/soy_sauce.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "ml",
+      "tsp",
+      "tbsp"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      7
+    ]
+  },
+  {
+    "id": "honey",
+    "name": "Мёд",
+    "category": "бакалея",
+    "aliases": [
+      "Мёд",
+      "Мёд (по желанию)"
+    ],
+    "icon": "art/ingredients/honey.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg",
+      "tsp",
+      "tbsp"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      7,
+      8
+    ]
+  },
+  {
+    "id": "oil_unspecified",
+    "name": "Масло (вид не уточнён)",
+    "category": "масла",
+    "aliases": [
+      "Масло"
+    ],
+    "icon": null,
+    "artworkSource": null,
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "ml",
+      "tsp",
+      "tbsp"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      8
+    ]
+  },
+  {
+    "id": "pasta_choice",
+    "name": "Паста (выбор формы)",
+    "category": "бакалея",
+    "aliases": [
+      "Паста (фетучини, тальятелле или спагетти)"
+    ],
+    "icon": "art/ingredients/dry_pasta.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      9
+    ]
+  },
+  {
+    "id": "shrimp_peeled",
+    "name": "Креветки очищенные",
+    "category": "морепродукты",
+    "aliases": [
+      "Креветки очищенные"
+    ],
+    "icon": "art/ingredients/shrimp.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      9
+    ]
+  },
+  {
+    "id": "cream_20",
+    "name": "Сливки 20%",
+    "category": "молочное",
+    "aliases": [
+      "Сливки 20%"
+    ],
+    "icon": "art/ingredients/cream.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "ml",
+      "l",
+      "g"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      9
+    ]
+  },
+  {
+    "id": "parmesan",
+    "name": "Пармезан",
+    "category": "молочное",
+    "aliases": [
+      "Пармезан, мелко натёртый"
+    ],
+    "icon": "art/ingredients/cheese.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      9
+    ]
+  },
+  {
+    "id": "pasta_water",
+    "name": "Вода от варки пасты",
+    "category": "полуфабрикаты",
+    "aliases": [
+      "Вода от варки пасты"
+    ],
+    "icon": "art/ingredients/water.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "ml",
+      "l"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      9
+    ]
+  },
+  {
+    "id": "pork_ribs",
+    "name": "Свиные рёбра",
+    "category": "мясо",
+    "aliases": [
+      "Свиные рёбра"
+    ],
+    "icon": "art/ingredients/pork.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      10
+    ]
+  },
+  {
+    "id": "mustard_sauce",
+    "name": "Соус горчичный готовый",
+    "category": "соусы",
+    "aliases": [
+      "Соус горчичный готовый"
+    ],
+    "icon": "art/ingredients/mustard.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "ml",
+      "tbsp"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      10
+    ]
+  },
+  {
+    "id": "teriyaki",
+    "name": "Соус терияки",
+    "category": "соусы",
+    "aliases": [
+      "Соус терияки"
+    ],
+    "icon": "art/ingredients/teriyaki.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "ml",
+      "tbsp"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      10
+    ]
+  },
+  {
+    "id": "basmati_rice",
+    "name": "Рис басмати (сухой)",
+    "category": "бакалея",
+    "aliases": [
+      "Рис басмати (сухой)"
+    ],
+    "icon": "art/ingredients/rice.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg",
+      "glass"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      10
+    ]
+  },
+  {
+    "id": "rice_unspecified",
+    "name": "Рис сухой",
+    "category": "бакалея",
+    "aliases": [
+      "Рис сухой"
+    ],
+    "icon": "art/ingredients/rice.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg",
+      "glass"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      11
+    ]
+  },
+  {
+    "id": "mayonnaise",
+    "name": "Майонез",
+    "category": "соусы",
+    "aliases": [
+      "Майонез"
+    ],
+    "icon": "recipes/product-icons/mayonnaise.webp",
+    "artworkSource": "main",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "tbsp",
+      "tsp"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      11
+    ]
+  },
+  {
+    "id": "roe_cream_sauce",
+    "name": "Икра в сливочном соусе",
+    "category": "морепродукты",
+    "aliases": [
+      "Икра в сливочном соусе"
+    ],
+    "icon": "recipes/product-icons/roe.webp",
+    "artworkSource": "main",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "tbsp",
+      "tsp"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      11
+    ]
+  },
+  {
+    "id": "crab_or_red_fish",
+    "name": "Крабовые палочки или красная рыба (выбор)",
+    "category": "морепродукты",
+    "aliases": [
+      "Крабовые палочки или красная рыба"
+    ],
+    "icon": null,
+    "artworkSource": null,
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      11
+    ]
+  },
+  {
+    "id": "crab_sticks",
+    "name": "Крабовые палочки",
+    "category": "морепродукты",
+    "aliases": [
+      "Крабовые палочки"
+    ],
+    "icon": "recipes/product-icons/crab_sticks.webp",
+    "artworkSource": "main",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg",
+      "piece"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      11
+    ]
+  },
+  {
+    "id": "red_fish",
+    "name": "Красная рыба (вид не уточнён)",
+    "category": "рыба",
+    "aliases": [
+      "Красная рыба"
+    ],
+    "icon": "art/ingredients/fish.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": [
+      11
+    ]
+  },
+  {
+    "id": "nori",
+    "name": "Нори",
+    "category": "бакалея",
+    "aliases": [
+      "Нори"
+    ],
+    "icon": "recipes/product-icons/nori.webp",
+    "artworkSource": "main",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "sheet",
+      "g"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      11
+    ]
+  },
+  {
+    "id": "kefir",
+    "name": "Кефир",
+    "category": "молочное",
+    "aliases": [
+      "Кефир"
+    ],
+    "icon": "recipes/product-icons/kefir.webp",
+    "artworkSource": "main",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "ml",
+      "l",
+      "glass"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": [
+      12
+    ]
+  },
+  {
+    "id": "onion",
+    "name": "Лук",
+    "category": "овощи",
+    "aliases": [
+      "Лук"
+    ],
+    "icon": "art/ingredients/onion.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg",
+      "piece"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": []
+  },
+  {
+    "id": "potato",
+    "name": "Картофель",
+    "category": "овощи",
+    "aliases": [
+      "Картофель"
+    ],
+    "icon": "art/ingredients/potato.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg",
+      "piece"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": []
+  },
+  {
+    "id": "tomato",
+    "name": "Помидор",
+    "category": "овощи",
+    "aliases": [
+      "Помидор",
+      "Томат"
+    ],
+    "icon": "art/ingredients/tomato.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg",
+      "piece"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": []
+  },
+  {
+    "id": "carrot",
+    "name": "Морковь",
+    "category": "овощи",
+    "aliases": [
+      "Морковь"
+    ],
+    "icon": "art/ingredients/carrot.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg",
+      "piece"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": []
+  },
+  {
+    "id": "greens_unspecified",
+    "name": "Зелень (вид не уточнён)",
+    "category": "зелень",
+    "aliases": [
+      "Зелень"
+    ],
+    "icon": "art/ingredients/greens.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "bunch"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": []
+  },
+  {
+    "id": "mushrooms_unspecified",
+    "name": "Грибы (вид не уточнён)",
+    "category": "овощи",
+    "aliases": [
+      "Грибы"
+    ],
+    "icon": "art/ingredients/mushrooms.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": []
+  },
+  {
+    "id": "beef",
+    "name": "Говядина",
+    "category": "мясо",
+    "aliases": [
+      "Говядина"
+    ],
+    "icon": "art/ingredients/beef.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": []
+  },
+  {
+    "id": "fish_unspecified",
+    "name": "Рыба (вид не уточнён)",
+    "category": "рыба",
+    "aliases": [
+      "Рыба"
+    ],
+    "icon": "art/ingredients/fish.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "kg"
+    ],
+    "scaling": "review",
+    "shoppingMerge": "review",
+    "verification": "manual-review",
+    "recipeIds": []
+  },
+  {
+    "id": "lemon",
+    "name": "Лимон",
+    "category": "фрукты",
+    "aliases": [
+      "Лимон"
+    ],
+    "icon": "art/ingredients/lemon.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "piece"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": []
+  },
+  {
+    "id": "tomato_paste",
+    "name": "Томатная паста",
+    "category": "соусы",
+    "aliases": [
+      "Томатная паста"
+    ],
+    "icon": "art/ingredients/tomato_paste.webp",
+    "artworkSource": "chef-android/chef-art-v1.zip",
+    "artworkStatus": "ambiguous",
+    "units": [
+      "g",
+      "tsp",
+      "tbsp"
+    ],
+    "scaling": "compatible-numeric-only",
+    "shoppingMerge": "same-product-and-compatible-unit",
+    "verification": "pending-visual",
+    "recipeIds": []
+  }
+]
