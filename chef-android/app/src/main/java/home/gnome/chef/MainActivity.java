@@ -714,8 +714,9 @@ public final class MainActivity extends Activity {
     private LinearLayout recipeAction(String label,String icon,boolean primary,Runnable action) {
         LinearLayout control=horizontal();control.setGravity(Gravity.CENTER);
         control.setPadding(dp(5),dp(4),dp(5),dp(4));
-        int fg=primary?Color.WHITE:INK;
-        control.setBackground(bg(primary?ROSE:Color.TRANSPARENT,primary?0:OLIVE));
+        int fg=primary&&!uiV11()?Color.WHITE:INK;
+        if(uiV11())reviewFrame(control,5,4);
+        else control.setBackground(bg(primary?ROSE:Color.TRANSPARENT,primary?0:OLIVE));
         addIcon(control,icon,fg,17);
         TextView text=homeText(label,13,false);text.setTextColor(fg);text.setGravity(Gravity.CENTER);
         text.setPadding(dp(4),0,0,0);text.setSingleLine(true);
@@ -3244,7 +3245,7 @@ public final class MainActivity extends Activity {
         int preferredDays=dp(7*47+(from.isEmpty()?0:43));
         content.addView(choices,new LinearLayout.LayoutParams(-1,Math.min(maxDays,preferredDays)));
         LinearLayout remove=horizontal();remove.setGravity(Gravity.CENTER);
-        remove.setBackground(bg(0xfff8e6e1,DARK_ROSE));remove.setMinimumHeight(dp(43));
+        if(uiV11())reviewFrame(remove,8,4);else remove.setBackground(bg(0xfff8e6e1,DARK_ROSE));remove.setMinimumHeight(dp(43));
         TextView removeLabel=homeText("Удалить из плана",13,true);removeLabel.setTextColor(DARK_ROSE);remove.addView(removeLabel);
         click(remove,"Удалить из плана",()->chefAlert()
             .setMessage("Убрать блюдо из меню недели?")
@@ -3254,7 +3255,7 @@ public final class MainActivity extends Activity {
         d[0]=weekDialog(content,false);
     }
     private View weekSetting(String label,String value,String icon,Runnable action){
-        LinearLayout row=horizontal();row.setPadding(dp(8),dp(7),dp(8),dp(7));row.setBackground(bg(PAPER,EDGE));addIcon(row,icon,OLIVE,20);
+        LinearLayout row=horizontal();row.setPadding(dp(8),dp(7),dp(8),dp(7));if(uiV11())reviewFrame(row,8,7);else row.setBackground(bg(PAPER,EDGE));addIcon(row,icon,OLIVE,20);
         TextView name=homeText(label,13,true);name.setPadding(dp(6),0,dp(4),0);row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
         TextView v=homeText(value,13,false);v.setTextColor(DARK_ROSE);v.setGravity(Gravity.END);v.setMaxLines(2);row.addView(v,new LinearLayout.LayoutParams(0,-2,1));
         addIcon(row,"chevron",OLIVE,16);row.setMinimumHeight(dp(43));click(row,label,action);return row;
@@ -3672,7 +3673,7 @@ public final class MainActivity extends Activity {
     }
     private View profileSetting(String icon,String name,String description,String state,Runnable action){
         LinearLayout tile=horizontal();tile.setPadding(dp(5),dp(6),dp(5),dp(6));tile.setMinimumHeight(dp(52));
-        if(uiV12()&&screen.equals("profile"))masterCard(tile,8,7);else tile.setBackground(shoppingSurface(0xfffffaf1,0xfff2e7d8,0xffe5d5bf,12));addIcon(tile,icon,DARK_ROSE,largeLayout()?24:20);
+        if(uiV12())reviewFrame(tile,8,7);else tile.setBackground(shoppingSurface(0xfffffaf1,0xfff2e7d8,0xffe5d5bf,12));addIcon(tile,icon,DARK_ROSE,largeLayout()?24:20);
         LinearLayout copy=column();copy.setPadding(dp(5),0,dp(2),0);
         TextView title=homeText(name,largeLayout()?14:12,true);title.setMaxLines(2);add(copy,title,0);
         TextView sub=homeText(description,largeLayout()?11:10,false);sub.setTextColor(MUTED);sub.setMaxLines(2);add(copy,sub,2);
@@ -3738,7 +3739,7 @@ public final class MainActivity extends Activity {
         toggle.setSwitchMinWidth(dp(46));
     }
     private View profileSwitchSetting(String icon,String name,String description,boolean checked,boolean enabled,java.util.function.Consumer<Boolean> action){
-        LinearLayout tile=horizontal();tile.setPadding(dp(6),dp(6),dp(6),dp(6));tile.setMinimumHeight(dp(58));if(uiV12()&&screen.equals("profile"))masterCard(tile,8,7);else tile.setBackground(shoppingSurface(0xfffffaf1,0xfff2e7d8,0xffe5d5bf,12));addIcon(tile,icon,DARK_ROSE,20);
+        LinearLayout tile=horizontal();tile.setPadding(dp(6),dp(6),dp(6),dp(6));tile.setMinimumHeight(dp(58));if(uiV12())reviewFrame(tile,8,7);else tile.setBackground(shoppingSurface(0xfffffaf1,0xfff2e7d8,0xffe5d5bf,12));addIcon(tile,icon,DARK_ROSE,20);
         LinearLayout copy=column();copy.setPadding(dp(5),0,dp(2),0);TextView title=homeText(name,largeLayout()?14:12,true);title.setMaxLines(2);add(copy,title,0);
         TextView sub=homeText(description,largeLayout()?11:10,false);sub.setTextColor(MUTED);sub.setMaxLines(2);add(copy,sub,2);tile.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         Switch toggle=new Switch(this);toggle.setShowText(false);toggle.setChecked(checked);toggle.setEnabled(enabled);toggle.setContentDescription(name);
