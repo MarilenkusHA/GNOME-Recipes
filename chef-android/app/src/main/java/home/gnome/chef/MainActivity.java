@@ -1438,12 +1438,12 @@ public final class MainActivity extends Activity {
     private boolean uiV1(){return art!=null&&art.exists("ui_v1/headers/home")&&!prefs.getBoolean("profile:dark",false);}
     private boolean uiV11(){return uiV1()&&art.exists("ui_v11/decor/footer_divider")&&getResources().getIdentifier("chef087_card_v11","drawable",getPackageName())!=0;}
     private void masterCard(View view,int horizontal,int vertical){
-        int frame=getResources().getIdentifier(uiV11()&&screen.equals("home")?"chef087_card_v11":"chef087_card","drawable",getPackageName());
+        int frame=getResources().getIdentifier(uiV11()&&(screen.equals("home")||screen.equals("profile"))?"chef087_card_v11":"chef087_card","drawable",getPackageName());
         if(frame!=0)view.setBackgroundResource(frame);else view.setBackground(bg(0xfffff2d5,0xffd9ba84));
         view.setPadding(dp(horizontal),dp(vertical),dp(horizontal),dp(vertical));
     }
     private View masterMasthead(boolean home){
-        if(home&&uiV11())return masterHomeHeader11();
+        if(uiV11())return home?masterHomeHeader11():profileHeader11();
         LinearLayout result=column();
         ImageView banner=art.view("ui_v1/headers/"+(home?"home":"profile"),dp(homeWidth()));
         banner.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -1622,6 +1622,7 @@ public final class MainActivity extends Activity {
     }
     private void home11Settings(){
         navigate("profile");
+        if(uiV11()){profileSettings11();return;}
         ScrollView target=scroll;
         target.post(()->{
             View settings=body.findViewWithTag("gnome-settings-anchor");
@@ -3624,7 +3625,239 @@ public final class MainActivity extends Activity {
         }).start();
     }
 
+
+    // Profile V1.1 uses the accepted Home artwork, with the original profile kept for the dark/legacy mode.
+    private View profileHeader11(){
+        FrameLayout header=new FrameLayout(this);
+        ImageView banner=art.view("ui_v1/headers/profile",dp(homeWidth()));
+        header.addView(banner,new FrameLayout.LayoutParams(-1,dp(homeWidth()/4f)));
+        LinearLayout tools=horizontal();
+        FrameLayout bell=home11Button("bell","Таймеры",true,false,()->navigate("timers"));
+        tools.addView(bell,new LinearLayout.LayoutParams(dp(44),dp(44)));
+        LinearLayout.LayoutParams second=new LinearLayout.LayoutParams(dp(44),dp(44));second.leftMargin=dp(3);
+        tools.addView(home11Button("settings","Настройки приложения",true,false,this::profileSettings11),second);
+        FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);pos.topMargin=dp(3);pos.rightMargin=dp(3);header.addView(tools,pos);
+        View dot=new View(this);GradientDrawable red=new GradientDrawable();red.setShape(GradientDrawable.OVAL);red.setColor(0xffdf402e);red.setStroke(dp(1),Color.WHITE);dot.setBackground(red);
+        FrameLayout.LayoutParams indicator=new FrameLayout.LayoutParams(dp(9),dp(9),Gravity.TOP|Gravity.RIGHT);indicator.topMargin=dp(6);indicator.rightMargin=dp(6);bell.addView(dot,indicator);
+        List<String> keys=timerKeys();
+        Runnable refresh=()->{int n=0;for(String key:keys)if(timers.remaining(key)>0)n++;dot.setVisibility(n>0?View.VISIBLE:View.GONE);bell.setContentDescription(n>0?"Таймеры, активных: "+n:"Таймеры");};
+        clocks.add(refresh);refresh.run();return header;
+    }
+    private void profileChoosePhoto11(){
+        Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+        startActivityForResult(pick,103);
+    }
+    private void profileEdit11(){
+        new AlertDialog.Builder(this).setTitle("Редактировать профиль").setItems(new String[]{"Изменить имя","Выбрать фотографию"},(d,i)->{if(i==0)editLocalProfile(false);else profileChoosePhoto11();}).setNegativeButton("Отмена",null).show();
+    }
+    private FrameLayout profileAvatar11(String name,boolean self,boolean decorated,int size){
+        FrameLayout holder=new FrameLayout(this);
+        int inner=decorated?Math.round(size*.68f):size-4;
+        FrameLayout center=new FrameLayout(this);
+        GradientDrawable circle=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xfffff7df,0xffe6cfa6});circle.setShape(GradientDrawable.OVAL);circle.setStroke(dp(2),0xfffffbef);
+        center.setBackground(circle);center.setClipToOutline(true);
+        ImageView own=new ImageView(this);
+        String uri=self?prefs.getString("profile:avatar",""):"";
+        if(!uri.isEmpty())try{own.setImageURI(android.net.Uri.parse(uri));}catch(RuntimeException ignored){}
+        if(own.getDrawable()!=null){own.setScaleType(ImageView.ScaleType.CENTER_CROP);center.addView(own,new FrameLayout.LayoutParams(-1,-1));}
+        else {
+            String initial=name==null||name.trim().isEmpty()?"?":new String(Character.toChars(name.trim().codePointAt(0))).toUpperCase(Locale.ROOT);
+            TextView letter=masterTitle(initial,Math.max(14,Math.round(inner*.43f)));letter.setTextColor(OLIVE);center.addView(letter,new FrameLayout.LayoutParams(-1,-1));
+        }
+        holder.addView(center,new FrameLayout.LayoutParams(dp(inner),dp(inner),Gravity.CENTER));
+        if(decorated)holder.addView(art.view("ui_v1/decor/avatar_frame",dp(size*2)),new FrameLayout.LayoutParams(-1,-1));
+        return holder;
+    }
+    private View profileSmallAction11(String title,String icon,boolean green,Runnable action){
+        LinearLayout row=horizontal();row.setGravity(Gravity.CENTER);
+        if(green){
+            GradientDrawable fill=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xffa4ac4d,0xff79862d});fill.setCornerRadius(dp(22));fill.setStroke(dp(1),0xff737f36);
+            row.setBackground(fill);row.setPadding(dp(9),dp(7),dp(9),dp(7));
+        }else masterCard(row,8,7);
+        if(!icon.isEmpty()){
+            if(icon.equals("settings"))row.addView(home11Art("icons/settings",22),new LinearLayout.LayoutParams(dp(21),dp(21)));
+            else addIcon(row,icon,green?Color.WHITE:0xff62482d,20);
+        }
+        TextView label=homeText(title,largeLayout()?15:12,true);label.setTextColor(green?Color.WHITE:0xff493421);label.setGravity(Gravity.CENTER);label.setMaxLines(2);
+        label.setPadding(dp(4),0,dp(4),0);row.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+        if(!green)addIcon(row,"chevron",0xff62482d,14);
+        row.setMinimumHeight(dp(44));click(row,title,action);return row;
+    }
+    private void profileIdentity11(){
+        FrameLayout card=new FrameLayout(this);masterCard(card,8,8);
+        card.setClipChildren(false);card.setClipToPadding(false);
+        LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
+        String name=profileName().isEmpty()?"Ваш профиль":profileName();
+        int avatar=largeLayout()?118:82;
+        FrameLayout portrait=profileAvatar11(name,true,true,avatar);click(portrait,"Выбрать аватар",this::profileChoosePhoto11);
+        row.addView(portrait,new LinearLayout.LayoutParams(dp(avatar),dp(avatar)));
+        LinearLayout copy=column();copy.setPadding(dp(4),0,dp(4),0);
+        LinearLayout title=horizontal();title.setGravity(Gravity.CENTER_VERTICAL);
+        TextView who=masterTitle(name,largeLayout()?28:22);who.setGravity(Gravity.LEFT);who.setMaxLines(2);who.setEllipsize(TextUtils.TruncateAt.END);
+        title.addView(who,new LinearLayout.LayoutParams(0,-2,1));
+        title.addView(home11Art("icons/chef_hat",20),new LinearLayout.LayoutParams(dp(19),dp(19)));add(copy,title,0);
+        TextView motto=homeText("Готовим вместе.\nС любовью к семье.",largeLayout()?17:12,false);
+        motto.setTypeface(Typeface.create("serif",Typeface.ITALIC));motto.setTextColor(0xff493421);add(copy,motto,3);
+        row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout edit=column();edit.setGravity(Gravity.CENTER);
+        ImageView branch=home11Art("decor/family_olive_corner",40);edit.addView(branch,new LinearLayout.LayoutParams(-1,dp(largeLayout()?36:23)));
+        add(edit,profileSmallAction11("Редактировать\nпрофиль","note",false,this::profileEdit11),2);
+        row.addView(edit,new LinearLayout.LayoutParams(dp(largeLayout()?174:106),-2));
+        card.addView(row,new FrameLayout.LayoutParams(-1,-2));add(body,card,-2);
+    }
+    private void profileFamilyManage11(){
+        if(!familyCloud.hasSession()){accountMenu();return;}
+        LinearLayout panel=column();masterCard(panel,7,7);
+        ScrollView viewport=new ScrollView(this);viewport.setFillViewport(false);viewport.addView(panel);
+        AlertDialog d=new AlertDialog.Builder(this).setTitle("Управление семьёй").setView(viewport).setNegativeButton("Закрыть",(x,w)->renderAtSameScroll()).create();
+        panel.setTag(Boolean.TRUE);add(panel,homeText("Загрузка состава семьи…",14,false),0);
+        d.show();loadFamilyAdminPanel(panel);
+    }
+    private void profileFamily11(){
+        LinearLayout card=column();masterCard(card,9,8);add(body,card,7);
+        profileFamily11Content(card,null,null,false,false);
+        if(!familyCloud.hasSession())return;
+        String account=prefs.getString("cloud:owner","");
+        new Thread(()->{
+            try{
+                JSONArray families=familyCloud.families();JSONObject family=families.optJSONObject(0);
+                if(family==null){handler.post(()->{if(profileFamily11Live(card,account))profileFamily11Content(card,null,null,true,false);});return;}
+                String id=family.getString("id");boolean owner=account.equals(family.optString("owner_id"));
+                JSONArray people;boolean named=false;
+                if(owner){try{people=familyCloud.adminRoster(id).getJSONArray("members");named=true;}catch(Exception ignored){people=familyCloud.members(id);}}
+                else people=familyCloud.members(id);
+                final JSONArray roster=people;final boolean namesAvailable=named;
+                handler.post(()->{if(profileFamily11Live(card,account))profileFamily11Content(card,family,roster,true,namesAvailable);});
+            }catch(Exception ignored){handler.post(()->{
+                if(profileFamily11Live(card,account)){
+                    card.removeAllViews();add(card,masterTitle("Моя семья",19),0);
+                    add(card,homeText("Не удалось обновить состав семьи.",13,false),5);
+                    add(card,profileSmallAction11("Семейный аккаунт","family",false,this::accountMenu),5);
+                }
+            });}
+        }).start();
+    }
+    private boolean profileFamily11Live(View card,String account){
+        return !isFinishing()&&!isDestroyed()&&screen.equals("profile")&&card.isAttachedToWindow()&&familyCloud.hasSession()&&account.equals(prefs.getString("cloud:owner",""));
+    }
+    private void profileFamily11Content(LinearLayout card,JSONObject family,JSONArray people,boolean loaded,boolean named){
+        card.removeAllViews();
+        LinearLayout titleRow=horizontal();titleRow.setGravity(Gravity.CENTER);
+        titleRow.addView(home11Art("decor/heading_olive_left",32),new LinearLayout.LayoutParams(dp(32),dp(23)));
+        LinearLayout title=horizontal();title.setGravity(Gravity.CENTER);title.setBackground(bg(0xffefd39b,0xffd5b37a));title.setPadding(dp(8),dp(3),dp(8),dp(3));
+        addIcon(title,"home",0xff62482d,19);TextView header=masterTitle("Моя семья",largeLayout()?24:19);header.setPadding(dp(5),0,dp(5),0);title.addView(header,new LinearLayout.LayoutParams(-2,-2));
+        titleRow.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        titleRow.addView(home11Art("decor/heading_olive_right",32),new LinearLayout.LayoutParams(dp(32),dp(23)));add(card,titleRow,0);
+        LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
+        int artWidth=Math.min(largeLayout()?200:100,Math.round(homeWidth()*.30f));
+        row.addView(art.view("ui_v1/decor/family_kitchen",dp(artWidth*2)),new LinearLayout.LayoutParams(dp(artWidth),dp(largeLayout()?160:115)));
+        LinearLayout copy=column();copy.setPadding(dp(5),0,0,0);
+        if(family==null){
+            TextView hint=homeText(!familyCloud.hasSession()?"Войдите, чтобы готовить вместе.":loaded?"Создайте семью или примите приглашение.":"Загрузка состава семьи…",14,false);
+            hint.setTextColor(MUTED);add(copy,hint,0);
+            if(!familyCloud.hasSession()||loaded)add(copy,profileSmallAction11("Семейный аккаунт","family",true,this::accountMenu),7);
+        }else{
+            final String familyId=family.optString("id");
+            String account=prefs.getString("cloud:owner","");boolean owner=account.equals(family.optString("owner_id"));
+            TextView familyName=masterTitle(family.optString("name"),largeLayout()?22:18);familyName.setGravity(Gravity.LEFT);add(copy,familyName,0);
+            LinearLayout total=horizontal();addIcon(total,"family",0xff62482d,16);TextView count=homeText("Участников: "+people.length(),12,true);count.setPadding(dp(4),0,0,0);total.addView(count);add(copy,total,2);
+            HorizontalScrollView strip=new HorizontalScrollView(this);strip.setHorizontalScrollBarEnabled(false);
+            LinearLayout members=horizontal();members.setGravity(Gravity.TOP);strip.addView(members,new FrameLayout.LayoutParams(-2,-2));
+            int avatarSize=largeLayout()?54:38;int memberWidth=largeLayout()?82:59;
+            for(int i=0;i<people.length();i++){
+                JSONObject member=people.optJSONObject(i);if(member==null)continue;
+                boolean self=account.equals(member.optString("user_id"));boolean admin="owner".equals(member.optString("role"))||family.optString("owner_id").equals(member.optString("user_id"));
+                String display=self&&!profileName().isEmpty()?profileName():member.optString("display_name","");
+                if(display.isEmpty()||display.equals("null"))display=self?"Вы":"Участник";
+                LinearLayout tile=column();tile.setGravity(Gravity.CENTER_HORIZONTAL);
+                FrameLayout avatar=profileAvatar11(display,self,false,avatarSize);
+                if(admin){
+                    TextView crown=homeText("★",10,true);crown.setTextColor(Color.WHITE);crown.setGravity(Gravity.CENTER);
+                    GradientDrawable gold=new GradientDrawable();gold.setShape(GradientDrawable.OVAL);gold.setColor(0xffc28e32);gold.setStroke(dp(1),Color.WHITE);crown.setBackground(gold);
+                    avatar.addView(crown,new FrameLayout.LayoutParams(dp(16),dp(16),Gravity.BOTTOM|Gravity.RIGHT));
+                }
+                tile.addView(avatar,new LinearLayout.LayoutParams(dp(avatarSize),dp(avatarSize)));
+                TextView name=homeText(display,largeLayout()?13:11,true);name.setGravity(Gravity.CENTER);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);add(tile,name,2);
+                if(admin){TextView role=homeText("(админ)",10,false);role.setGravity(Gravity.CENTER);add(tile,role,0);}
+                members.addView(tile,new LinearLayout.LayoutParams(dp(memberWidth),-2));
+            }
+            add(copy,strip,5);
+            if(!named){TextView status=homeText("Имена остальных участников пока не синхронизируются.",10,false);status.setTextColor(MUTED);add(copy,status,3);}
+            if(owner){
+                add(copy,profileSmallAction11("Пригласить в семью","family",true,()->inviteRelative(familyId,this::renderAtSameScroll)),5);
+                TextView manage=homeText("Управление семьёй ›",12,true);manage.setGravity(Gravity.CENTER);manage.setTextColor(OLIVE);manage.setMinHeight(dp(40));click(manage,"Управление семьёй",this::profileFamilyManage11);add(copy,manage,1);
+            }else add(copy,profileSmallAction11("Семейный аккаунт","family",false,this::accountMenu),5);
+        }
+        row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));add(card,row,2);
+    }
+    private void profileContribution11(){
+        LinearLayout card=horizontal();card.setGravity(Gravity.CENTER_VERTICAL);masterCard(card,8,7);
+        int width=Math.min(largeLayout()?170:80,Math.round(homeWidth()*.24f));
+        card.addView(art.view("ui_v1/decor/contribution_book",dp(width*2)),new LinearLayout.LayoutParams(dp(width),dp(largeLayout()?135:100)));
+        LinearLayout copy=column();copy.setPadding(dp(5),0,0,0);
+        LinearLayout header=horizontal();header.addView(art.view("ui_v1/icons/recipes",dp(48)),new LinearLayout.LayoutParams(dp(22),dp(22)));
+        TextView title=masterTitle("Мой вклад в кулинарную книгу",largeLayout()?22:16);title.setMaxLines(2);header.addView(title,new LinearLayout.LayoutParams(0,-2,1));add(copy,header,0);
+        LinearLayout stats=horizontal();stats.setGravity(Gravity.TOP);
+        String[] icons={"submitted","published","pending"};String[] labels={"Отправлено\nрецептов","Опубликовано\nв книге","На проверке\nу Гнома"};
+        for(int i=0;i<3;i++){
+            if(i>0){View line=new View(this);line.setBackgroundColor(0xffc7ab7b);stats.addView(line,new LinearLayout.LayoutParams(dp(1),dp(65)));}
+            LinearLayout col=column();col.setGravity(Gravity.CENTER_HORIZONTAL);
+            col.addView(art.view("ui_v1/icons/"+icons[i],dp(60)),new LinearLayout.LayoutParams(dp(24),dp(25)));
+            TextView label=homeText(labels[i],largeLayout()?13:10,false);label.setGravity(Gravity.CENTER);label.setMinLines(2);label.setMaxLines(3);add(col,label,2);
+            TextView value=masterTitle("—",largeLayout()?22:18);add(col,value,1);
+            stats.addView(col,new LinearLayout.LayoutParams(0,-2,1));
+        }
+        add(copy,stats,4);
+        TextView status=homeText("Мастерская ещё не подключена",10,false);status.setTextColor(MUTED);status.setGravity(Gravity.CENTER);add(copy,status,2);
+        card.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+        card.addView(home11Button("action_next","Мой вклад в кулинарную книгу",false,false,this::profileContributionInfo11),new LinearLayout.LayoutParams(dp(38),dp(44)));
+        click(card,"Мой вклад в кулинарную книгу",this::profileContributionInfo11);add(body,card,7);
+    }
+    private void profileContributionInfo11(){
+        new AlertDialog.Builder(this).setTitle("Мой вклад в кулинарную книгу").setMessage("Мастерская Гнома пока не подключена. Отправка на оформление и статусы заявок появятся после серверной реализации. Ваши личные рецепты сохранены.").setPositiveButton("Мои рецепты",(d,w)->profileRecipeList("Мои рецепты",profilePersonal(),this::newRecipe)).setNegativeButton("Закрыть",null).show();
+    }
+    private void profileSettings11(){
+        ScrollView viewport=new ScrollView(this);LinearLayout options=column();options.setPadding(dp(10),dp(8),dp(10),dp(12));options.setBackgroundColor(PAPER);viewport.addView(options);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Настройки приложения").setView(viewport).setNegativeButton("Закрыть",null).create();
+        boolean notifications=Build.VERSION.SDK_INT<24||getSystemService(NotificationManager.class).areNotificationsEnabled();
+        boolean supported=Build.VERSION.SDK_INT>=29;
+        add(options,profileSwitchSetting("moon","Тёмный режим",supported?"":"Android 10+",prefs.getBoolean("profile:dark",false),supported,v->{dialog.dismiss();profileDarkMode(v);}),2);
+        add(options,profileSetting("bell","Уведомления",notifications?"Напоминания разрешены":"Напоминания выключены",notifications?"✓":"",()->{dialog.dismiss();startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));}),5);
+        add(options,profileSetting("download","Офлайн-режим","Рецепты на устройстве","✓",null),5);
+        add(options,profileSetting("export","Экспорт","Рецепты и заметки в файл","",()->{dialog.dismiss();profileExport(localArray("journal"));}),5);
+        add(options,profileSetting("family","Семейный аккаунт",familyCloud.hasSession()?prefs.getString("cloud:email","Подключён"):"Вход, регистрация и семейная книга","",()->{dialog.dismiss();accountMenu();}),5);
+        add(options,profileSwitchSetting("bell","Новые рецепты",ChefPush.available(this)?"Push о новых блюдах":"Push пока не подключён",prefs.getBoolean("push:recipes",true),ChefPush.available(this),enabled->{prefs.edit().putBoolean("push:recipes",enabled).apply();ChefPush.configure(this);}),5);
+        add(options,profileSetting("download","Обновления приложения","Проверить новую версию","",()->{dialog.dismiss();ChefUpdates.check(this,true);}),5);
+        add(options,profileSwitchSetting("filters","Масштабирование жестом","Увеличение страницы двумя пальцами",prefs.getBoolean("profile:gestureZoom",false),true,enabled->{prefs.edit().putBoolean("profile:gestureZoom",enabled).apply();if(pageZoom!=null)pageZoom.setZoomEnabled(enabled);}),5);
+        add(options,profileSetting("catalog","Мои рецепты","Личная коллекция","",()->{dialog.dismiss();profileRecipeList("Мои рецепты",profilePersonal(),this::newRecipe);}),5);
+        add(options,profileSetting("basket","Семейная подборка","Локально выбранные рецепты","",()->{dialog.dismiss();profileRecipeList("Семейная подборка",profileFamily(),this::profileFamilyChoose);}),5);
+        add(options,profileSetting("share","Поделиться рецептом","Через другие приложения","",()->{dialog.dismiss();chooseRecipe("Поделиться рецептом",recipe->shareText(recipe.optString("title")+"\n\n"+recipe.optString("sourceMarkdown")));}),5);
+        dialog.show();
+    }
+    private void profileAbout11(){
+        String version="";
+        try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){}
+        new AlertDialog.Builder(this).setTitle("GNOME CHEF").setMessage("Кулинарная книга нашей семьи\nВерсия "+version+"\n\nГотовим вместе. С любовью к семье.").setPositiveButton("Закрыть",null).setNeutralButton("Обновления",(d,w)->ChefUpdates.check(this,true)).show();
+    }
+    private void showProfile11(){
+        profileIdentity11();profileFamily11();profileContribution11();
+        String[] labels={"Избранные\nрецепты","Мои\nзаметки","Мой план\nпитания","Мои\nпокупки"};
+        String[] icons={"favorites","notes","plan","shopping"};
+        Runnable[] actions={()->{favoritesOnly=true;query="";categoryFilter="";fastFilter=false;navigate("catalog");},()->profileNotes(localArray("journal")),()->navigate("plan"),()->navigate("shopping")};
+        LinearLayout quick=horizontal();quick.setGravity(Gravity.TOP);
+        int height=largeLayout()?62:Math.min(44,Math.max(30,homeWidth()/8));
+        for(int i=0;i<4;i++){LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,-2,1);cell.leftMargin=dp(2);cell.rightMargin=dp(2);quick.addView(home11Tile(labels[i],"ui_v1/icons/"+icons[i],actions[i],height,true),cell);}
+        add(body,quick,7);
+        LinearLayout bottom=horizontal();bottom.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.addView(home11Art("decor/heading_olive_left",22),new LinearLayout.LayoutParams(dp(18),dp(35)));
+        View settings=profileSmallAction11("Настройки\nприложения","settings",false,this::profileSettings11);settings.setTag("gnome-settings-anchor");
+        weight(bottom,settings);weight(bottom,profileSmallAction11("О приложении","info",false,this::profileAbout11));
+        bottom.addView(home11Art("decor/heading_olive_right",22),new LinearLayout.LayoutParams(dp(18),dp(35)));
+        add(body,bottom,8);
+    }
+
     private void showProfile() {
+        if(uiV11()){showProfile11();return;}
         List<JSONObject> favorites=new ArrayList<>(),personal=profilePersonal(),familyRecipes=profileFamily();
         JSONArray notes=localArray("journal");
         for(int i=0;i<recipes.length();i++){JSONObject recipe=recipes.optJSONObject(i);if(recipe!=null&&prefs.getBoolean("favorite:"+recipe.optInt("id"),false))favorites.add(recipe);}
