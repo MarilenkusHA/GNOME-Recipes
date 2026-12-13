@@ -6662,7 +6662,7 @@ public final class MainActivity extends Activity {
     private void showCook(JSONObject recipe) {
         if(!RecipeMethodGroups.sessionAllowsStart(prefs.getInt("cooking:recipe",-1),recipe.optInt("id"))){body.post(()->{navigate("recipe");canStartSession(recipe.optInt("id"));});return;}
         if(hasMethodGroups(recipe)&&(!recipePageResolved(recipe)||!lockMethodSession(recipe))){body.post(()->navigate("recipe"));return;}
-        TextView title=cookText(recipe.optString("title"),largeLayout()?30:23,Typeface.BOLD,RECIPE_INK);title.setGravity(Gravity.CENTER);add(body,title,5);
+        TextView title=recipeHeading(recipe.optString("title"),largeLayout()?30:21,Typeface.BOLD);title.setGravity(Gravity.CENTER);add(body,title,5);
         String[] options=routeOptions(recipe);
         if(options.length>1){
             if(!cookingRouteLocked(recipe)){
@@ -6709,17 +6709,21 @@ public final class MainActivity extends Activity {
 
 
     private TextView cookText(String text,int sp,int style,int color){
-        TextView t=homeText(text,sp,false);t.setTypeface(Typeface.create("serif",style));t.setTextColor(color);t.setHorizontallyScrolling(false);return t;
+        TextView t=homeText(text,sp,false);t.setTypeface(Typeface.create("serif",style));t.setTextColor(color);t.setHorizontallyScrolling(false);
+        t.setTextScaleX(.93f);
+        if(style==Typeface.NORMAL)t.getPaint().setFakeBoldText(true);
+        return t;
     }
     private LinearLayout cookButton(String caption,String icon,boolean primary,Runnable action){
         LinearLayout button=horizontal();button.setGravity(Gravity.CENTER);button.setMinimumHeight(dp(44));button.setPadding(dp(6),dp(6),dp(6),dp(6));
-        button.setBackground(recipeGlaze(primary,12));int color=primary?Color.WHITE:RECIPE_GREEN;
+        button.setBackground(primary?vintageAction(true):recipeGlaze(false,12));
+        button.setPadding(dp(6),dp(6),dp(6),dp(6));button.setElevation(dp(1));int color=primary?Color.WHITE:RECIPE_GREEN;
         if(!icon.isEmpty()&&!icon.equals("arrowRight")){
-            LineIcon image=new LineIcon(this,icon.equals("arrowLeft")?"arrowRight":icon,color);
+            LineIcon image=new LineIcon(this,icon.equals("arrowLeft")?"arrowRight":icon.equals("note")?"recipePencil":icon,color);
             if(icon.equals("arrowLeft"))image.setRotation(180);
             button.addView(image,new LinearLayout.LayoutParams(dp(20),dp(20)));
         }
-        TextView t=cookText(caption,largeLayout()?19:15,Typeface.BOLD,color);t.setGravity(Gravity.CENTER);
+        TextView t=cookText(caption,largeLayout()?20:primary?17:15,Typeface.BOLD,color);t.setGravity(Gravity.CENTER);
         t.setPadding(dp(3),0,dp(3),0);button.addView(t,new LinearLayout.LayoutParams(0,-2,1));
         if(icon.equals("arrowRight"))addIcon(button,icon,color,18);
         click(button,caption,action);return button;
@@ -6747,7 +6751,7 @@ public final class MainActivity extends Activity {
         if(!screen.equals("cookTimer")&&prefs.getString("cooking:focus","").isEmpty())
             prefs.edit().putString("cooking:focus",id).apply();
         String instruction=clean(step.optString("text")),title=stepTitle(step);
-        add(body,cookStepProgress(steps.size(),index,instruction,step.optBoolean("voice",true)),5);
+        add(body,cookStepProgress(steps.size(),index,instruction,step.optBoolean("voice",true)),0);
         android.graphics.Bitmap own=recipeBitmap(step.optString("userPhoto"));
         if(own!=null||art.exists(stepArt(step))){
             ImageView image=own==null?art.view(stepArt(step),dp(homeWidth())):new ImageView(this);
@@ -6756,12 +6760,14 @@ public final class MainActivity extends Activity {
                 image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setAdjustViewBounds(true);
                 image.setBackground(bg(0x00ffffff,RECIPE_EDGE));image.setClipToOutline(true);image.setContentDescription(title);
                 int maxHeight=dp(largeLayout()?420:Math.max(170,homeWidth()));
-                image.setMaxHeight(maxHeight);add(body,image,7);
+                image.setMaxHeight(maxHeight);
+                GradientDrawable outline=new GradientDrawable();outline.setCornerRadius(dp(18));
+                outline.setStroke(dp(.85f),0xffcf913b);image.setForeground(outline);add(body,image,0);
             }
         }
-        TextView heading=cookText(title,largeLayout()?30:25,Typeface.BOLD,RECIPE_INK);heading.setGravity(Gravity.CENTER);add(body,heading,6);
+        TextView heading=recipeHeading(title,largeLayout()?32:26,Typeface.BOLD);heading.setGravity(Gravity.CENTER);add(body,heading,6);
         if(!instruction.isEmpty()&&!title.equals(instruction)){
-            TextView detail=cookText(instruction,largeLayout()?21:17,Typeface.NORMAL,RECIPE_INK);detail.setGravity(Gravity.CENTER);add(body,detail,3);
+            TextView detail=cookText(instruction,largeLayout()?22:18,Typeface.NORMAL,RECIPE_INK);detail.setGravity(Gravity.CENTER);add(body,detail,3);
         }
         cookingStepDetails(recipe,step,instruction);
         if(hasMethodGroups(recipe))for(JSONObject included:CookingState.included(logicalSteps(recipe),id)){
@@ -6773,8 +6779,9 @@ public final class MainActivity extends Activity {
         for(int i:CookingState.timerIndices(step,selected)){
             String key=id+":"+i;keys.add(key);inlineTimer(key,durations.optJSONObject(i));
         }
+        int beforeAdvice=body.getChildCount();
         cookingAdvice(recipe,step,selected);
-        recipePageDivider(body,8);
+        if(body.getChildCount()==beforeAdvice)recipePageDivider(body,8);
         cookingFooter=horizontal();cookingFooter.setPadding(dp(9),dp(5),dp(9),dp(5));
         LinearLayout previous=cookButton("Назад","arrowLeft",false,()->{
             if(index>0){int target=CookingState.target(index,steps.size(),-1);saveCookingPosition(steps,target);openStep(steps.get(target));}
@@ -6798,13 +6805,13 @@ public final class MainActivity extends Activity {
         clocks.add(footerUpdate);footerUpdate.run();
     }
     private View cookStepProgress(int n,int index,String instruction,boolean voice){
-        LinearLayout row=horizontal();TextView count=cookText("Шаг "+(index+1)+" из "+n,largeLayout()?18:14,Typeface.BOLD,RECIPE_INK);
+        LinearLayout row=horizontal();TextView count=cookText("Шаг "+(index+1)+" из "+n,largeLayout()?19:15,Typeface.BOLD,RECIPE_INK);
         count.setPadding(0,0,dp(8),0);row.addView(count,new LinearLayout.LayoutParams(-2,-2));
         View segments=new View(this){
             final android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
             @Override protected void onDraw(android.graphics.Canvas c){
                 if(n<=0)return;float gap=Math.min(dp(4),getWidth()/(float)(n*3)),w=Math.max(0,(getWidth()-gap*(n-1))/n),h=dp(7),y=(getHeight()-h)/2;
-                for(int i=0;i<n;i++){p.setColor(i<=index?RECIPE_GREEN:0xffe8bc65);float x=i*(w+gap);c.drawRoundRect(x,y,x+w,y+h,h/2,h/2,p);}
+                for(int i=0;i<n;i++){p.setColor(i<=index?RECIPE_GREEN:0xffedb857);float x=i*(w+gap);c.drawRoundRect(x,y,x+w,y+h,h/2,h/2,p);}
             }
         };
         segments.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -6858,15 +6865,20 @@ public final class MainActivity extends Activity {
         focusStep="";timerKey="";navigate("cookComplete");
     }
     private void showCookingComplete(JSONObject recipe){
-        TextView title=cookText("Готово!",largeLayout()?40:32,Typeface.BOLD,RECIPE_GREEN);title.setGravity(Gravity.CENTER);add(body,title,9);
+        TextView title=cookText("Готово!",largeLayout()?40:32,Typeface.BOLD,RECIPE_GREEN);title.setGravity(Gravity.CENTER);LinearLayout crown=horizontal();crown.setGravity(Gravity.CENTER);
+        crown.addView(recipePageSprig(false,52),new LinearLayout.LayoutParams(dp(52),dp(32)));
+        title.setPadding(dp(12),0,dp(12),0);crown.addView(title,new LinearLayout.LayoutParams(-2,-2));
+        crown.addView(recipePageSprig(true,52),new LinearLayout.LayoutParams(dp(52),dp(32)));
+        add(body,crown,9);
         ImageView gnome=cookCharacter("success");if(gnome.getDrawable()!=null){
             LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(-1,dp(largeLayout()?340:250));slot.topMargin=dp(5);body.addView(gnome,slot);
         }
-        TextView dish=cookText(recipe.optString("title"),largeLayout()?28:24,Typeface.BOLD,RECIPE_INK);dish.setGravity(Gravity.CENTER);add(body,dish,7);
+        TextView dish=recipeHeading(recipe.optString("title"),largeLayout()?28:22,Typeface.BOLD);dish.setGravity(Gravity.CENTER);add(body,dish,7);
         TextView congratulations=cookText("Поздравляю! Приготовление завершено.",largeLayout()?22:18,Typeface.NORMAL,RECIPE_INK);congratulations.setGravity(Gravity.CENTER);add(body,congratulations,6);
         for(CookingState.Advice a:CookingState.success(recipe,hasMethodGroups(recipe)?selectedMethods(recipe):new JSONObject())){
             TextView text=cookText(a.text,largeLayout()?20:17,Typeface.ITALIC,RECIPE_INK);text.setGravity(Gravity.CENTER);add(body,text,5);
         }
+        recipePageDivider(body,10);
         if(!isReviewDemo(recipe))add(body,cookButton("Добавить заметку","note",false,()->noteDialog(recipe)),12);
         add(body,cookButton("Вернуться к рецепту","arrowRight",true,()->navigate("recipe")),7);
         add(body,cookButton("На главную","home",false,()->navigate("home")),7);
@@ -6982,16 +6994,29 @@ public final class MainActivity extends Activity {
     }
     private void cookingAdvice(JSONObject recipe,JSONObject step,JSONObject selected){
         for(CookingState.Advice advice:CookingState.advice(recipe,step,selected)){
-            recipePageDivider(body,7);
-            LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,dp(5),0,dp(5));
+            LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setBackground(new android.graphics.drawable.Drawable(){
+                final android.graphics.Paint ink=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                public void draw(android.graphics.Canvas c){
+                    ink.setColor(0xffdba854);ink.setStrokeWidth(dp(.85f));
+                    for(int y:new int[]{dp(10),getBounds().height()-dp(9)})
+                        c.drawLine(0,y,getBounds().width(),y,ink);
+                }
+                public void setAlpha(int alpha){ink.setAlpha(alpha);}
+                public void setColorFilter(android.graphics.ColorFilter f){ink.setColorFilter(f);}
+                public int getOpacity(){return android.graphics.PixelFormat.TRANSLUCENT;}
+            });
             ImageView gnome=cookCharacter(advice.type);
-            int width=largeLayout()?135:Math.min(115,Math.max(72,homeWidth()/3));
+            int width=largeLayout()?135:Math.min(110,Math.max(80,Math.round(homeWidth()*.30f)));
             if(gnome.getDrawable()!=null)row.addView(gnome,new LinearLayout.LayoutParams(dp(width),dp(width*1.5f)));
-            LinearLayout copy=column();copy.setPadding(dp(7),0,0,0);
-            TextView title=cookText(CookingState.heading(advice.type),largeLayout()?24:20,Typeface.BOLD_ITALIC,RECIPE_INK);
-            add(copy,title,0);
-            TextView text=cookText(clean(advice.text),largeLayout()?20:16,Typeface.NORMAL,RECIPE_INK);add(copy,text,4);
-            row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));add(body,row,0);
+            LinearLayout copy=column();copy.setPadding(dp(9),dp(18),dp(4),dp(18));
+            TextView title=recipeHeading(CookingState.heading(advice.type),largeLayout()?26:22,Typeface.BOLD_ITALIC);
+            LinearLayout heading=horizontal();heading.setGravity(Gravity.CENTER_VERTICAL);
+            heading.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+            heading.addView(recipePageSprig(true,38),new LinearLayout.LayoutParams(dp(38),dp(24)));
+            add(copy,heading,0);
+            TextView text=cookText(clean(advice.text),largeLayout()?20:16,Typeface.NORMAL,RECIPE_INK);text.setLineSpacing(dp(1),1);add(copy,text,5);
+            row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));add(body,row,3);
         }
     }
 
@@ -7042,10 +7067,11 @@ public final class MainActivity extends Activity {
         if(definition==null)return;
         final int minimum=definition.optInt("minSeconds"),maximum=definition.optInt("maxSeconds",minimum);
         if(minimum<=0)return;
-        LinearLayout panel=column();panel.setPadding(dp(12),dp(7),dp(12),dp(9));
-        panel.setBackground(shoppingSurface(0x55fff2cb,0x33fff7df,0xffcb9b48,12));add(body,panel,9);
+        LinearLayout panel=column();
+        panel.setBackground(shoppingSurface(0xbffff8df,0x99ffeab8,0xffd7a043,13));
+        panel.setPadding(dp(12),0,dp(12),dp(9));add(body,panel,9);
         if(key.equals(timerKey))focusedTimer=panel;
-        LinearLayout header=horizontal();addIcon(header,"clock",RECIPE_GREEN,23);
+        LinearLayout header=horizontal();addIcon(header,"recipeClock",RECIPE_GREEN,23);
         TextView label=cookText(definition.optString("label"),largeLayout()?20:16,Typeface.BOLD,RECIPE_INK);
         label.setPadding(dp(5),0,0,0);header.addView(label,new LinearLayout.LayoutParams(0,-2,1));
         TextView menu=cookText("···",24,Typeface.BOLD,RECIPE_INK);menu.setGravity(Gravity.CENTER);
@@ -7057,9 +7083,9 @@ public final class MainActivity extends Activity {
         });
         add(panel,header,0);
         LinearLayout face=horizontal();
-        TextView clock=cookText("",largeLayout()?43:34,Typeface.BOLD,RECIPE_INK);
-        clock.setGravity(Gravity.CENTER);clock.setSingleLine(true);if(Build.VERSION.SDK_INT>=26)clock.setAutoSizeTextTypeUniformWithConfiguration(17,largeLayout()?43:34,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-        face.addView(clock,new LinearLayout.LayoutParams(0,dp(largeLayout()?61:52),1));
+        TextView clock=cookText("",largeLayout()?56:46,Typeface.BOLD,RECIPE_INK);
+        clock.setGravity(Gravity.CENTER);clock.setSingleLine(true);if(Build.VERSION.SDK_INT>=26)clock.setAutoSizeTextTypeUniformWithConfiguration(17,largeLayout()?56:46,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        face.addView(clock,new LinearLayout.LayoutParams(0,dp(largeLayout()?70:57),1));
         LinearLayout start=cookButton("Запустить","play",true,()->{
             if(!CookingState.canStart(cookingTimerPhase(key)))return;
             if(minimum!=maximum||definition.optString("label").startsWith("ИЛИ "))timerDialog(key,definition);
@@ -7069,19 +7095,24 @@ public final class MainActivity extends Activity {
         LinearLayout controls=horizontal();
         LinearLayout plus=cookButton("+5 мин","",false,()->{if(CookingState.active(cookingTimerPhase(key)))timers.extend(key,300000);});
         controls.addView(plus,new LinearLayout.LayoutParams(0,-2,1));
-        LinearLayout pause=cookButton("Пауза","pause",false,()->{if(CookingState.active(cookingTimerPhase(key)))timers.togglePause(key);});
-        LinearLayout.LayoutParams pslot=new LinearLayout.LayoutParams(0,-2,1);pslot.leftMargin=dp(4);controls.addView(pause,pslot);
-        face.addView(controls,new LinearLayout.LayoutParams(0,-2,1.2f));add(panel,face,0);
+        LinearLayout pause=horizontal();pause.setGravity(Gravity.CENTER);pause.setBackground(recipeGlaze(false,11));pause.setElevation(dp(1));
+        click(pause,"Пауза",()->{if(CookingState.active(cookingTimerPhase(key)))timers.togglePause(key);});
+
+        View pauseGlyph=new LineIcon(this,"pause",RECIPE_GREEN),playGlyph=new LineIcon(this,"play",RECIPE_GREEN);
+        pause.addView(pauseGlyph,new LinearLayout.LayoutParams(dp(25),dp(25)));
+        pause.addView(playGlyph,new LinearLayout.LayoutParams(dp(25),dp(25)));
+        LinearLayout.LayoutParams pslot=new LinearLayout.LayoutParams(dp(46),dp(44));pslot.leftMargin=dp(8);controls.addView(pause,pslot);
+        face.addView(controls,new LinearLayout.LayoutParams(0,-2,1));add(panel,face,0);
         LinearLayout finished=horizontal();
-        if(art.exists("kitchen/alarm_clock"))finished.addView(art.view("kitchen/alarm_clock",dp(140)),new LinearLayout.LayoutParams(dp(65),dp(75)));
-        TextView ended=cookText("Время вышло!",largeLayout()?33:24,Typeface.BOLD,0xff9d391c);ended.setGravity(Gravity.CENTER);
+        if(art.exists("kitchen/alarm_clock"))finished.addView(art.view("kitchen/alarm_clock",dp(140)),new LinearLayout.LayoutParams(dp(74),dp(80)));
+        TextView ended=cookText("Время вышло!",largeLayout()?36:27,Typeface.BOLD,0xff9d391c);ended.setGravity(Gravity.CENTER);
         finished.addView(ended,new LinearLayout.LayoutParams(0,-2,1));
         LinearLayout extend=cookButton("+1 мин","",false,()->{
             CookingState.TimerPhase phase=cookingTimerPhase(key);
             if(phase==CookingState.TimerPhase.EXPIRED||phase==CookingState.TimerPhase.ACKNOWLEDGED)timers.extend(key,60000);
         });
-        finished.addView(extend,new LinearLayout.LayoutParams(dp(83),-2));add(panel,finished,0);
-        LinearLayout acknowledge=cookButton("Подтвердить завершение","",false,()->{if(cookingTimerPhase(key)==CookingState.TimerPhase.EXPIRED)timers.acknowledge(key);});
+        finished.addView(extend,new LinearLayout.LayoutParams(dp(78),-2));add(panel,finished,0);
+        View acknowledge=recipePageLink("Подтвердить завершение","",()->{if(cookingTimerPhase(key)==CookingState.TimerPhase.EXPIRED)timers.acknowledge(key);});
         add(panel,acknowledge,4);
         final int[] fraction={0};
         View bar=new View(this){
@@ -7101,8 +7132,11 @@ public final class MainActivity extends Activity {
             updateLabel(ended,ack?"Завершён":"Время вышло!");ended.setTextColor(ack?RECIPE_GREEN:0xff9d391c);
             updateLabel(clock,fmt((left+999)/1000));
             updateLabel(label,definition.optString("label")+(idle&&minimum!=maximum?" · "+human(minimum)+" – "+human(maximum):""));
-            TextView pauseLabel=(TextView)pause.getChildAt(pause.getChildCount()-1);
-            String pauseText=phase==CookingState.TimerPhase.PAUSED?"Продолжить":"Пауза";updateLabel(pauseLabel,pauseText);pause.setContentDescription(pauseText);
+            boolean paused=phase==CookingState.TimerPhase.PAUSED;
+            pauseGlyph.setVisibility(paused?View.GONE:View.VISIBLE);
+            playGlyph.setVisibility(paused?View.VISIBLE:View.GONE);
+            bar.setVisibility(active?View.VISIBLE:View.GONE);
+            String pauseText=phase==CookingState.TimerPhase.PAUSED?"Продолжить":"Пауза";pause.setContentDescription(pauseText);
             int value=active?timers.progress(key,left):0;if(fraction[0]!=value){fraction[0]=value;bar.invalidate();}
         };
         clocks.add(update);update.run();
