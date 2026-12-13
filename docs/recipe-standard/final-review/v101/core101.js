@@ -39,12 +39,12 @@ function items(old,r){
    else if(!a&&b&&!b.conditions?.length&&!r.stepGroups.find(g=>g.id===b.groupId)?.conditions?.length)add("step",id,b.title,null,b,{added:true});
  }
  for(let g of r.methodGroups||[])for(let o of g.options){
-   if(o.approval32==="proposed"||!old&&o.approval32!=="source"||o.approval32!=="source"&&!optionMap[r.id]){
+   if(o.approval32!=="source"){
     let aggregate=Object.entries(optionMap[r.id]||{}).find(([,ids])=>ids.includes(g.id+"/"+o.id))?.[0];
-    add("option",g.id+"/"+o.id,o.title,null,o,{groupId:g.id,optionId:o.id,aggregate});
+    let legacy=r.review32?.proposals.find(p=>p.key===aggregate);add("option",g.id+"/"+o.id,o.title,null,o,{groupId:g.id,optionId:o.id,aggregate,legacyCurrent:legacy?.text,legacyProposal:legacy?.sources});
    }
  }
- for(let p of r.review32?.proposals||[])if(!optionMap[r.id]?.[p.key])add("proposal",p.key,p.text,null,p);
+ for(let p of r.review32?.proposals||[])if(!optionMap[r.id]?.[p.key])add("proposal",p.key,p.text,null,p,{legacyCurrent:p.text,legacyProposal:p.sources});
  // Notes, provenance and structural edits not guessed into source fields: an explicit review of the entire structure.
  const structural=x=>({stepGroups:(x?.stepGroups||[]).map(g=>({id:g.id,title:g.title,conditions:g.conditions??null,steps:g.steps.map(s=>({id:s.id,conditions:s.conditions??null,operationKey:s.operationKey??null}))})),overview:x?.overview||[],methodGroups:x?.methodGroups||[],methods:x?.methods||[],requiredOperations:x?.requiredOperations||[],notes:x?.notes||[]});
  if(!eq(structural(old),structural(r)))add("structure","routes","Структура маршрутов и обзор",structural(old),structural(r));
@@ -56,7 +56,7 @@ function decision(state,i,baseRef){
  // Only exact old aggregate decisions are inherited, individual options can be overridden.
  let k=i.kind==="option"&&i.aggregate?i.recipeId+":tz10-"+i.aggregate:i.kind==="proposal"?i.recipeId+":tz10-"+i.objectId:null;
  let old=k&&state.decisions[k];
- if(old&&["resolved","rejected","deferred"].includes(old.status)&&old.snapshot?.kind==="tz10"&&old.fingerprint===JSON.stringify([old.snapshot.current,old.snapshot.proposal])){
+ if(old&&["resolved","rejected","deferred"].includes(old.status)&&old.snapshot?.kind==="tz10"&&old.fingerprint===JSON.stringify([i.legacyCurrent,i.legacyProposal])){
    return {status:old.status,recipeId:i.recipeId,objectId:i.objectId,original:cp(i.original),proposed:cp(i.proposed),finalValue:cp(old.status==="rejected"?i.original:i.proposed),comment:old.comment||"",date:old.date||null,baseRef:OLD,inheritedFrom:k};
  }
  return {status:"open",recipeId:i.recipeId,objectId:i.objectId,original:cp(i.original),proposed:cp(i.proposed),finalValue:null,comment:d?.comment||"",date:null,baseRef};
@@ -66,10 +66,10 @@ function record(state,i,status,comment,finalValue,date,baseRef){
  let old=decision(state,i,baseRef),value=status==="rejected"?i.original:status==="modified"?finalValue:status==="resolved"?i.proposed:null;
  state.decisions[i.id]={recipeId:i.recipeId,objectId:i.objectId,original:cp(i.original),proposed:cp(i.proposed),finalValue:clone(value)??null,status,comment:String(comment||""),date,baseRef,previous:old.date?{status:old.status,date:old.date,comment:old.comment,finalValue:old.finalValue}:null};
 }
-function putIngredient(r,i,v){
+function putIngredient(r,i,v,rejected){
  let index=r.ingredientDetails.findIndex(d=>d.id===i.objectId);
  if(index>=0)r.ingredientDetails.splice(index,1);
- if(v!==null){if(v.id!==i.objectId)throw Error("Нельзя менять постоянный ID ингредиента");let at=i.oldIndex>=0?i.oldIndex:i.newIndex;r.ingredientDetails.splice(Math.min(Math.max(0,at),r.ingredientDetails.length),0,cp(v))}
+ if(v!==null){if(v.id!==i.objectId)throw Error("Нельзя менять постоянный ID ингредиента");let at=rejected&&i.oldIndex>=0?i.oldIndex:i.newIndex;r.ingredientDetails.splice(Math.min(Math.max(0,at),r.ingredientDetails.length),0,cp(v))}
 }
 function applyStep(r,old,i,value){
  let group=r.stepGroups.find(g=>g.steps.some(s=>s.id===i.objectId)),s=group?.steps.find(s=>s.id===i.objectId);
@@ -124,10 +124,10 @@ function effective(old,candidate,state,baseRef){
    let v=d.finalValue;
    try{
     if(i.kind==="option"){if(d.status==="rejected")removed.push(i.objectId);else {let g=r.methodGroups.find(g=>g.id===i.groupId),o=g.options.find(o=>o.id===i.optionId);if(!v||v.id!==o.id)throw Error("Нельзя менять ID варианта");Object.assign(o,cp(v))}}
-    else if(i.kind==="ingredient")putIngredient(r,i,v);
+    else if(i.kind==="ingredient")putIngredient(r,i,v,d.status==="rejected");
     else if(i.kind==="field")r[i.objectId]=clone(v);
     else if(i.kind==="step")applyStep(r,old,i,v);
-    else if(i.kind==="structure"||i.kind==="proposal")blocks.push("Нужно явно исправить зависимые данные: "+i.title+" (автоматическая замена небезопасна)");
+    else if(i.kind==="proposal"&&i.objectId==="filling"&&d.status==="rejected"){let x=old?.ingredientDetails.find(x=>x.id==="11-i6");if(x)putIngredient(r,{objectId:x.id,oldIndex:old.ingredientDetails.indexOf(x)},x,true);blocks.push("Уточни альтернативы начинки: исходная общая позиция восстановлена, отдельные количества требуют решения.")}else if(i.kind==="proposal"&&i.objectId==="fish-safety"&&d.status==="rejected"){blocks.push("Уточни безопасный критерий температуры для нового способа ролл-торта либо исключи его. Исходный режим сохранён.")}else if(i.kind==="structure"||i.kind==="proposal")blocks.push("Нужно явно исправить зависимые данные: "+i.title+" (автоматическая замена небезопасна)");
    }catch(e){blocks.push(i.title+": "+e.message)}
  }
  prune(r,removed,blocks);
@@ -141,6 +141,7 @@ function effective(old,candidate,state,baseRef){
    if(t){let x={selectedMethods:cp(row.selected),time:cp(t),confirmed32:true};r.routeEstimates32=(r.routeEstimates32||[]).filter(e=>!eq(e.selectedMethods,row.selected));r.routeEstimates32.push(x)}
    else pending.push("Уточнить время: "+Object.values(row.selected).join(" / "));
  }
+ if(audit.rows.length===1){let e=r.routeEstimates32?.find(e=>e.confirmed32&&eq(e.selectedMethods,audit.rows[0].selected));if(e)r.time={totalMinutes:e.time.totalMinutes,activeMinutes:e.time.activeMinutes,minMinutes:e.time.minMinutes,maxMinutes:e.time.maxMinutes,estimated:e.time.estimated}}
  return {recipe:r,removed,blocks:[...new Set(blocks)],pending:[...new Set(pending)],audit:C.auditMethods(r)};
 }
 function timeDecision(state,r,row,t,comment,date,baseRef){validateTime(t);let id=timeKey(r,row.selected);state.decisions[id]={recipeId:r.id,objectId:id,original:row.time??null,proposed:row.time??null,finalValue:cp(t),status:"modified",comment,date,baseRef,routeSnapshot:row.steps.map(s=>({id:s.id,text:s.text,timing:s.timing??null,timers:s.timers}))}}
