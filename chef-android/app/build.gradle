@@ -368,3 +368,12 @@ tasks.register("stageLiveTimerAtlas", Sync) {
 }
 android.sourceSets.main.assets.srcDir(liveTimerAssets)
 tasks.named("preBuild") { dependsOn "stageLiveTimerAtlas" }
+
+tasks.named('compileRecipeLogicTest') {
+    source files('src/main/java/home/gnome/chef/PersonalRecipeDelete.java', '../tests/PersonalRecipeDeleteTest.java')
+}
+tasks.register('verifyPersonalRecipeDelete', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.PersonalRecipeDeleteTest'
+}
