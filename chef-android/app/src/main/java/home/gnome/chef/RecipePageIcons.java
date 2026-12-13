@@ -1,0 +1,70 @@
+package home.gnome.chef;
+import java.util.*;
+/** Exact reviewed registry aliases; intentionally no substring guessing. */
+final class RecipePageIcons {
+    private static final Map<String,String> PATHS=new HashMap<>();
+    static {
+        PATHS.put("вода комнатной температуры","ingredients/water");
+        PATHS.put("вода","ingredients/water");
+        PATHS.put("молоко комнатной температуры","ingredients/milk");
+        PATHS.put("молоко","ingredients/milk");
+        PATHS.put("сливочное масло","ingredients/butter");
+        PATHS.put("соль","ingredients/salt");
+        PATHS.put("сахар","ingredients/sugar");
+        PATHS.put("мука molino grassi","ingredients/flour");
+        PATHS.put("сухие дрожжи","ingredients/yeast");
+        PATHS.put("сухие быстродействующие дрожжи","ingredients/yeast");
+        PATHS.put("мука пшеничная","ingredients/flour");
+        PATHS.put("пшеничная мука","ingredients/flour");
+        PATHS.put("мука","ingredients/flour");
+        PATHS.put("цельнозерновая мука","ingredients/flour");
+        PATHS.put("растительное масло","ingredients/vegetable_oil");
+        PATHS.put("куриное филе","ingredients/chicken");
+        PATHS.put("чернослив без косточек","ingredients/prunes");
+        PATHS.put("твердый сыр","ingredients/cheese");
+        PATHS.put("сметана 20%","ingredients/sour_cream");
+        PATHS.put("сметана","ingredients/sour_cream");
+        PATHS.put("чеснок","ingredients/garlic");
+        PATHS.put("горчица","ingredients/mustard");
+        PATHS.put("паприка","ingredients/spices");
+        PATHS.put("черный перец","ingredients/spices");
+        PATHS.put("черный молотый перец","ingredients/spices");
+        PATHS.put("грецкие орехи","ingredients/walnuts");
+        PATHS.put("грецкие орехи (по желанию)","ingredients/walnuts");
+        PATHS.put("яйцо","ingredients/eggs");
+        PATHS.put("куриное яйцо","ingredients/eggs");
+        PATHS.put("яйцо куриное","ingredients/eggs");
+        PATHS.put("яйца","ingredients/eggs");
+        PATHS.put("сыр","ingredients/cheese");
+        PATHS.put("свинина (лучше шея)","ingredients/pork");
+        PATHS.put("соевый соус","ingredients/soy_sauce");
+        PATHS.put("мед","ingredients/honey");
+        PATHS.put("мед (по желанию)","ingredients/honey");
+        PATHS.put("паста (фетучини, тальятелле или спагетти)","ingredients/dry_pasta");
+        PATHS.put("креветки очищенные","ingredients/shrimp");
+        PATHS.put("сливки 20%","ingredients/cream");
+        PATHS.put("вода от варки пасты","ingredients/water");
+        PATHS.put("соус горчичный готовый","ingredients/mustard");
+        PATHS.put("соус терияки","ingredients/teriyaki");
+        PATHS.put("рис басмати (сухой)","ingredients/rice");
+        PATHS.put("рис сухой","ingredients/rice");
+        PATHS.put("майонез","product_icons/mayonnaise");
+        PATHS.put("икра в сливочном соусе","product_icons/roe");
+        PATHS.put("крабовые палочки","product_icons/crab_sticks");
+        PATHS.put("красная рыба","ingredients/fish");
+        PATHS.put("нори","product_icons/nori");
+        PATHS.put("кефир","product_icons/kefir");
+        PATHS.put("лук","ingredients/onion");
+        PATHS.put("картофель","ingredients/potato");
+        PATHS.put("помидор","ingredients/tomato");
+        PATHS.put("томат","ingredients/tomato");
+        PATHS.put("морковь","ingredients/carrot");
+        PATHS.put("зелень","ingredients/greens");
+        PATHS.put("грибы","ingredients/mushrooms");
+        PATHS.put("говядина","ingredients/beef");
+        PATHS.put("рыба","ingredients/fish");
+        PATHS.put("лимон","ingredients/lemon");
+        PATHS.put("томатная паста","ingredients/tomato_paste");
+    }
+    static String path(String name) { return PATHS.get(RecipePageRules.normalized(name)); }
+}
