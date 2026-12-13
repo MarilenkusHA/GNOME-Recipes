@@ -1006,8 +1006,15 @@
           "$ref": "#/$defs/conditions"
         },
         "operationKey": {
-          "type": "string",
-          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$"
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "timing": {
           "oneOf": [
@@ -1086,6 +1093,18 @@
               "additionalProperties": false
             }
           ]
+        },
+        "stageAmounts": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
         }
       },
       "required": [
@@ -1833,11 +1852,39 @@
                 },
                 "required": {
                   "type": "boolean"
-                },
-                "shopping": {
-                  "type": "boolean"
                 }
-              }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "required": [
+                      "alternatives32"
+                    ],
+                    "properties": {
+                      "alternatives32": {
+                        "minItems": 1
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "shopping": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      }
+                    }
+                  },
+                  "else": {
+                    "properties": {
+                      "shopping": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              ]
             }
           },
           "overview": {
