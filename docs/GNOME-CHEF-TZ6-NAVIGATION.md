@@ -29,3 +29,27 @@
 Официальный review-workflow привязан к feature/chef-087-recipe-ui условием verify и не предназначен для этой ветки. Не менять workflow и не запускать эмулятор; фактические результаты проверок фиксируются отдельно. Android-компиляция, автоматические и физические проверки должны быть явно различены. Не считать визуальную приёмку подтверждённой.
 
 Без изменений main, исходной ветки, showCatalog(), showPlan(), showShopping(), рецептур/графики, production, Supabase, Firebase или release. Merge не выполняется.
+
+## Фактический результат 13.12.2026
+
+Ревизия реализации `f78f5e0a5d8464dab40195f5fca81c4dcca56633`. Локально JDK 21, `javac --release 17 -encoding UTF-8`. Git blob SHA-1 всех 19 локально использованных файлов (производственный код + тесты) совпал с веткой.
+
+| Проверка | Результат |
+|---|---|
+| NavigationSectionTest | PASS — 67 assertions |
+| NotebookPaginationTest | PASS |
+| FamilyFailureTest | PASS |
+| DeliveryGateTest | PASS |
+| QuantityTest | PASS |
+| ShoppingSelectionTest | PASS |
+| RecipePageRulesTest | PASS |
+| CookingRouteTest | PASS |
+| PlanMathTest | PASS |
+| RecipeMethodGroupsTest / CookingStateTest | NOT RUN — org.json/Gradle недоступны |
+| Android compile | NOT RUN — нет Android SDK/Gradle; git network DNS недоступен |
+| Review CI | NOT RUN — branch guard verify; workflow не изменён; у GitHub connector нет dispatch |
+| Emulator / physical UI | NOT RUN |
+
+Статический аудит фактических GitHub-файлов (сравнение с базой): PASS — одна установка masterNavigation, нет bottomNavigation, 6 вызовов navigate("shopping") неизменны, capture/restore/Back, панель после cookingFooter вне ScrollView, геометрия/арт/действия masterNavigation совпадают побайтово после исключения строк определения selected. Проверены неизменные тела showCatalog, showPlan, showShopping, showRecipe, showCook, showHome, resumeCooking, chooseRecipe, shoppingPicker, recipePickerSheet, recipePageMasthead, showActiveStep, inlineTimer, showCookingComplete. Добавленный Python regression script оставлен для локального запуска из checkout; аналогичные проверки выполнены непосредственно над полученными GitHub исходниками, не запускался сам Python-файл.
+
+Итого 8 из 10 прежних JVM-наборов выполнены успешно, новая JVM-проверка успешна. Компиляция Android, оставшиеся два JVM-набора, проверка поведения Back/таймеров на устройстве, ширин и accessibility font scaling остаются для объединённой проверки после разрешения владельца. Не считать итоговый APK/CI/визуальную приёмку подтверждёнными. Ветку не объединять, релиз не публиковать.
