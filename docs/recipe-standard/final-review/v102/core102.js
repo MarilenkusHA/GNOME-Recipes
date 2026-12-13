@@ -81,11 +81,11 @@ function nativeCard(r,i){
  return {...i,native:i,title,where,detail,category:"owner",canAccept:true};
 }
 function imageCard(D,s,r,key,path,label,kind,target){
- let m=meta(D,s,path);return {id:id(r,"photo",key),recipeId:r.id,kind:"art",objectId:key,target,category:"images",title:label,where:kind==="cover"?"Каталог и страница рецепта":kind==="still"?"Раздел ингредиентов":"Пошаговое приготовление",original:path||null,proposed:path||null,path,artKind:kind,canAccept:!!m&&m.decodable!==false,detail:!m?"Изображение отсутствует. Добавь файл.":"Выбери, подходит ли имеющееся изображение."};
+ let m=meta(D,s,path),old=oldFor(D,r),original=kind==="cover"?(old?.dishImage||D.covers[r.id]||null):kind==="still"?old?.ingredientImage||null:old&&C.flat(old).find(x=>x.id===target)?.image||null;return {id:id(r,"photo",key),recipeId:r.id,kind:"art",objectId:key,target,category:"images",title:label,where:kind==="cover"?"Каталог и страница рецепта":kind==="still"?"Раздел ингредиентов":"Пошаговое приготовление",original:original||null,proposed:path||null,path,artKind:kind,canAccept:!!m&&m.decodable!==false,detail:!m?"Изображение отсутствует. Добавь файл.":"Выбери, подходит ли имеющееся изображение."};
 }
 function iconCard(D,s,r,d){
- let p=s.products[d.productId],path=pathFor(s,d),m=meta(D,s,path);
- return {id:d.icon32?id(r,"icon",d.id):"product:v102:icon:"+d.productId,recipeId:r.id,kind:"icon",objectId:d.id,productId:d.productId,category:"images",title:"Подходит ли иконка «"+(p?.name||d.name)+"»?",where:"Ингредиенты и покупки во всех рецептах, использующих этот продукт",original:{path,sha256:m?.sha256||null},proposed:{path,sha256:m?.sha256||null},path,canAccept:!!m&&m.decodable!==false,detail:!m?"Файл отсутствует. Добавь изображение.":"Художественная оценка не заменяет проверку формата и размера."};
+ let p=s.products[d.productId],actual=pathFor(s,d),normal=D.normalizedIcons102?.[d.productId],path=normal?.path===actual?normal.source:actual,m=meta(D,s,path);
+ return {id:d.icon32?id(r,"icon",d.id):"product:v102:icon:"+d.productId,recipeId:r.id,kind:"icon",objectId:d.id,productId:d.productId,category:"images",title:"Подходит ли иконка «"+(p?.name||d.name)+"»?",where:"Ингредиенты и покупки во всех рецептах, использующих этот продукт",original:{path:"assets/icons/"+d.productId+".webp",sha256:meta(D,s,"assets/icons/"+d.productId+".webp")?.sha256||null},proposed:{path,sha256:m?.sha256||null},path,actualPath:actual,normalization:normal?.source===path?normal:null,canAccept:!!m&&m.decodable!==false,detail:!m?"Файл отсутствует. Добавь изображение.":"Художественная оценка не заменяет проверку формата и размера."};
 }
 function tech(r,key,title,detail,target=null,kind="technical"){return {id:id(r,"technical",key),recipeId:r.id,kind:"technical",category:"technical",title,where:"Проверка готовности к публикации",detail,objectId:target||key,original:null,proposed:null,canAccept:false,technicalKind:kind}}
 function specific(r,t,n){
@@ -106,13 +106,13 @@ function tasks(D,s,r,withTechnical=true){
  const old=oldFor(D,r),out=[],native=originalItems(old,r);
  for(let i of native){
   // Photos have their own actionable cards. General advice and recipeTip are one question.
-  if(i.kind==="field"&&["dishImage","cover32","ingredientImage","recipeTip"].includes(i.objectId))continue;
+  if(i.kind==="field"&&(["dishImage","cover32","ingredientImage"].includes(i.objectId)||i.objectId==="recipeTip"&&native.some(x=>x.kind==="field"&&x.objectId==="advice")))continue;
   out.push(nativeCard(r,i));
  }
  if(!native.some(i=>i.kind==="field"&&i.objectId==="advice")&&r.advice?.proposed){let i={id:r.id+":v101:field:advice",recipeId:r.id,kind:"field",objectId:"advice",title:"advice",original:old?.advice||null,proposed:cp(r.advice)};if(!eq(i.original,i.proposed))out.push(nativeCard(r,i))}
  if(r.id===1)out.push(liquidItem(r));
  const cpPath=cover(D,r);out.push(imageCard(D,s,r,"cover",cpPath,"Оставить эту фотографию главным изображением?", "cover","cover"));
- if(!r.ingredientImage||!meta(D,s,r.ingredientImage))out.push(imageCard(D,s,r,"still",r.ingredientImage,"Добавить фотографию ингредиентов","still","ingredientImage"));
+ if(!r.ingredientImage||!meta(D,s,r.ingredientImage)||old?.ingredientImage!==r.ingredientImage)out.push(imageCard(D,s,r,"still",r.ingredientImage,"Добавить фотографию ингредиентов","still","ingredientImage"));
  for(let step of C.flat(r).filter(C.actionable)){let oldStep=old&&C.flat(old).find(x=>x.id===step.id);
   if(!step.image||!meta(D,s,step.image)||oldStep?.image!==step.image)out.push(imageCard(D,s,r,step.id,step.image,"Фотография шага «"+step.title+"»","step",step.id));
  }
@@ -145,7 +145,7 @@ function tasks(D,s,r,withTechnical=true){
    if(b.kind==="icon"){let d1=res.recipe.ingredientDetails.flatMap(d=>[d,...(d.alternatives32||[])]).find(x=>x.id===b.target);if(d1)key="icon-file:"+d1.productId+":"+pathFor(s,d1)}
    if(b.kind==="provenance"&&/автор|происхожд/i.test(b.message))key="book-metadata";
    if(seen.has(key)){let prev=out.find(x=>x.id===id(r,"technical",key));if(prev&&!prev.detail.includes(b.message))prev.detail+="\n"+b.message;continue}
-   seen.add(key);out.push(tech(r,key,label,b.message,b.target,b.kind));
+   seen.add(key);let card=tech(r,key,label,b.message,b.target,b.kind);if(key.startsWith("icon-file:"))card.id="product:v102:technical:"+key;out.push(card);
   }
   for(let w of r.validatorReview32||[]){
    // Preserve otherwise unaddressed validator evidence, but do not offer meaningless approval.
@@ -153,7 +153,7 @@ function tasks(D,s,r,withTechnical=true){
    if(/соответствие продукта/i.test(t)&&out.some(x=>["ingredient","source102"].includes(x.kind)))continue;
    const targets=r.ingredientDetails.filter(d=>s.products[d.productId]?.verification==="manual-review"||!s.products[d.productId]);
    let detail=t+(targets.length?"\nПозиции для проверки: "+targets.map(d=>d.name).join(", "):"\nПроверить исходный отчёт и конкретную позицию; данных для автоматического решения недостаточно.");
-   out.push(tech(r,"validator:"+w.key,"Проверка исходных данных рецепта",detail,targets.length===1?targets[0].id:null,"validator"));
+   out.push(tech(r,"validator:"+w.key,targets.length?"Проверка продукта: "+targets.map(d=>d.name).join(", "):"Проверка исходных данных: "+t,detail,targets.length===1?targets[0].id:null,"validator"));
   }
  }
  return [...new Map(out.map(x=>[x.id,x])).values()];
@@ -183,7 +183,15 @@ function selectedComposition(r,s,D){let g=r.compositionGroups?.[0]||composition(
 function settings(s){return s.decisions["book:v102:settings"]?.finalValue||{author:"",title:"GNOME CHEF",source:"",textRights:"",imageRights:"",recipeIds:[]}}
 function effective(old,r,s,ref,D){
  // Existing projection remains the single executor for standard field/step/option decisions.
- const res=originalEffective(old,r,s,ref),rr=res.recipe;
+ const working={...s,decisions:{...s.decisions}};
+ const native=originalItems(old,r);
+ for(let i of native.filter(x=>x.kind==="field")){
+  let picItem=null;if(["cover32","dishImage"].includes(i.objectId))picItem=imageCard(D,s,r,"cover",cover(D,r),"","cover","cover");
+  if(i.objectId==="ingredientImage")picItem=imageCard(D,s,r,"still",r.ingredientImage,"","still","ingredientImage");
+  if(picItem&&isClosed(decision(s,picItem,D)))V.record(working,i,"resolved","Художественная проверка",i.proposed,"",ref);
+  if(i.objectId==="recipeTip"&&native.some(x=>x.kind==="field"&&x.objectId==="advice"))V.record(working,i,"resolved","Текст совета связан с основным советом",i.proposed,"",ref);
+ }
+ const res=originalEffective(old,r,working,ref),rr=res.recipe;
  if(r.id===1){
   rr.markdown=rr.markdown.replace("Буханка 750 г.","Выход — 1 буханка. Настройка веса хлебопечки — 750 г.");
   const group=composition(r,s,D);if(group)rr.compositionGroups=[cp(group)];
@@ -193,6 +201,20 @@ function effective(old,r,s,ref,D){
  if(revision){p.updatedAt=revision.date;p.contentVersion=revision.version}
  const path=cover(D,rr),ci=imageCard(D,s,r,"cover",path,"","cover","cover"),cd=decision(s,ci,D);
  if(cd.status==="resolved"||cd.status==="modified"){if(ci.canAccept)rr.cover32=path}
+ if(cd.status==="rejected"){rr.cover32=ci.original||null;rr.dishImage=ci.original||null}
+ if(!isClosed(cd)||!meta(D,s,cover(D,rr)))res.pending.push("Обложка: требуется решение владельца или файл");
+ for(let step of C.flat(r).filter(C.actionable)){
+  let previous=old&&C.flat(old).find(x=>x.id===step.id);
+  if(!step.image||!meta(D,s,step.image)||previous?.image!==step.image){
+   let i=imageCard(D,s,r,step.id,step.image,"","step",step.id),d=decision(s,i,D),target=C.flat(rr).find(x=>x.id===step.id);
+   if(target){if(d.status==="rejected")target.image=i.original;if(!isClosed(d))res.pending.push("Фотография шага «"+step.title+"»");}
+  }
+ }
+ if(!r.ingredientImage||!meta(D,s,r.ingredientImage)||old?.ingredientImage!==r.ingredientImage){let i=imageCard(D,s,r,"still",r.ingredientImage,"","still","ingredientImage"),d=decision(s,i,D);if(d.status==="rejected")rr.ingredientImage=i.original;if(!isClosed(d))res.pending.push("Фотография ингредиентов")}
+ for(let d of rr.ingredientDetails.flatMap(x=>x.alternatives32?.length?x.alternatives32:[x])){
+  let p=s.products[d.productId],i=iconCard(D,s,r,d),v=decision(s,i,D);
+  if((!p||!["verified","shared","unused"].includes(p.artworkStatus)||d.icon32||p.icon32)&&!isClosed(v))res.pending.push("Иконка «"+d.name+"»: нужна оценка");
+ }
  // Eliminate duplicate prose only when represented by a concrete check/decision.
  let source=(rr.provenance?.missing||[]);
  rr.provenance.missing=source.filter(t=>{
@@ -207,7 +229,7 @@ function effective(old,r,s,ref,D){
   if((r.review32?.proposals||[]).some(x=>x.text===t)){let p1=r.review32.proposals.find(x=>x.text===t),related=originalItems(old,r).filter(i=>i.aggregate===p1.key||i.kind==="proposal"&&i.objectId===p1.key);return !related.length||related.some(i=>!isClosed(V.decision(s,i,ref)))}
   if((r.review32?.exclusions||[]).some(x=>x.text===t)){let n=r.review32.exclusions.findIndex(x=>x.text===t),i={id:id(r,"exclusion",n),recipeId:r.id,kind:"exclusion",objectId:String(n),original:"Исходные способы сохранены",proposed:t};return !isClosed(decision(s,i,D))}
   if(/Иконки или семантика/.test(t))return rr.ingredientDetails.some(d=>{let p=s.products[d.productId];return !p||!["verified","shared","unused"].includes(p.artworkStatus)&&!isClosed(decision(s,iconCard(D,s,r,d),D))});
-  if(/отдельн.*иконк|3-rest:/.test(t))return true;
+  if(/отдельн.*иконк/.test(t))return rr.ingredientDetails.some(d=>{let p=s.products[d.productId];return !p||!["verified","shared","unused"].includes(p.artworkStatus)});if(/3-rest:/.test(t))return !C.flat(rr).find(x=>x.id==="3-rest")?.image;
   if(/Крабовые палочки или красная рыба/.test(t))return !rr.ingredientDetails.some(d=>d.alternatives32?.length===2);
   let i=specific(r,t,(r.provenance.missing||[]).indexOf(t)),d=decision(s,i,D);return !isClosed(d)||d.status==="rejected";
  });
