@@ -7922,7 +7922,7 @@ public final class MainActivity extends Activity {
             String key=PhotoTimerState.select(states,preferred[0],initialized[0]?observedExpired:null);
             observedExpired.clear();observedExpired.addAll(PhotoTimerState.expired(states));initialized[0]=true;
             preferred[0]=key;
-            if(key.isEmpty()){holder.setVisibility(View.GONE);return;}
+            if(key.isEmpty()){holder.setVisibility(View.GONE);if(focusedTimer==view)focusedTimer=null;if(definitions.containsKey(timerKey))timerKey="";return;}
             holder.setVisibility(View.VISIBLE);JSONObject definition=definitions.get(key);CookingState.TimerPhase phase=states.get(key);
             displayed[0]=phase;timerKey=key;
             long configured=definition.optInt("minSeconds")*1000L;

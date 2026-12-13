@@ -40,7 +40,8 @@ final class PhotoTimerView extends FrameLayout {
         v.setFocusable(true);v.setClickable(true);v.setOnClickListener(clicked->action.run());return v;
     }
     void update(String label,String value,CookingState.TimerPhase next,boolean longer,int pending,int ended){
-        boolean changed=!time.equals(value)||phase!=next||longBody!=longer||count!=pending||expired!=ended;
+        boolean geometryChanged=longBody!=longer;
+        boolean changed=!time.equals(value)||phase!=next||geometryChanged||count!=pending||expired!=ended;
         time=value;phase=next;longBody=longer;count=pending;expired=ended;
         String action;
         switch(PhotoTimerState.action(next)){
@@ -55,7 +56,7 @@ final class PhotoTimerView extends FrameLayout {
         String description=action+" — "+label;
         if(!description.contentEquals(button.getContentDescription()==null?"":button.getContentDescription()))button.setContentDescription(description);
         button.setEnabled(PhotoTimerState.action(next)!=PhotoTimerState.Action.NONE);
-        if(changed){requestLayout();invalidate();}
+        if(geometryChanged)requestLayout();if(changed)invalidate();
     }
     private int touchWidth(int w){return PhotoTimerState.buttonTouchWidth(w,getResources().getDisplayMetrics().density,longBody);}
     @Override protected void onMeasure(int ws,int hs){
@@ -135,7 +136,7 @@ final class PhotoTimerView extends FrameLayout {
             default:break;
         }
         if(count>1){
-            float radius=Math.max(5,h*.115f),bx=x+w*.045f+radius,by=y+h*.11f;
+            float radius=Math.max(5,h*.115f),bx=x+w*.045f+radius,by=y+h*.125f;
             ink.setColor(expired>0?0xffa34020:0xfff7e6bd);c.drawCircle(bx,by,radius,ink);
             ink.setColor(expired>0?Color.WHITE:0xff493720);ink.setTypeface(Typeface.DEFAULT_BOLD);ink.setTextSize(radius*1.35f);ink.setTextAlign(Paint.Align.CENTER);
             c.drawText(count>99?"99+":String.valueOf(count),bx,by-(ink.ascent()+ink.descent())/2,ink);ink.setTextAlign(Paint.Align.LEFT);

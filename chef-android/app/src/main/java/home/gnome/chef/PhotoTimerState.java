@@ -44,7 +44,7 @@ final class PhotoTimerState {
         return new Size(width,height);
     }
     static int buttonTouchWidth(int width,float density,boolean longBody){
-        return Math.min(width,Math.max(Math.round(48*density),Math.round(width*(longBody?.17f:.28f))));
+        return Math.min(width,Math.max(Math.round(48*density),Math.round(width*(longBody?.23f:.32f))));
     }
     static boolean visible(CookingState.TimerPhase phase){return phase!=CookingState.TimerPhase.ACKNOWLEDGED;}
     static Set<String> expired(Map<String,CookingState.TimerPhase> states){

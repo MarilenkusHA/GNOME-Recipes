@@ -42,6 +42,8 @@ public final class PhotoTimerStateTest{
             check(a.height>=48&&b.height>=48,"touch height "+dp);
             check(PhotoTimerState.buttonTouchWidth(a.width,1,false)>=48&&PhotoTimerState.buttonTouchWidth(b.width,1,true)>=48,"touch width "+dp);
             check(b.width>a.width,"long body "+dp);
+            check(a.width-PhotoTimerState.buttonTouchWidth(a.width,1,false)<=Math.round(a.width*.682f),"full short button target "+dp);
+            check(b.width-PhotoTimerState.buttonTouchWidth(b.width,1,true)<=Math.round(b.width*.783f),"full long button target "+dp);
             check(Math.abs(b.width/(double)b.height-907.0/233)<.08,"long aspect "+dp);
             if(dp>=390)check(a.width/(double)photo>=.38&&a.width/(double)photo<=.42,"short width "+dp);
         }
