@@ -1,0 +1,417 @@
+{
+  "id": 901,
+  "title": "Демонстрация способов (QA)",
+  "category": "Выпечка",
+  "cookingTime": "—",
+  "yieldLabel": "4 порции",
+  "basePortions": 4,
+  "difficulty": "Легко",
+  "sourceMarkdown": "Техническая тестовая запись, не рецепт.",
+  "methodGroups": [
+    {
+      "id": "kneading",
+      "title": "Замес теста",
+      "required": true,
+      "defaultOptionId": "manual",
+      "options": [
+        {
+          "id": "manual",
+          "title": "Вручную",
+          "equipment": [],
+          "excludes": []
+        },
+        {
+          "id": "mixer",
+          "title": "Тестомес",
+          "equipment": [
+            "Тестомес"
+          ],
+          "excludes": [],
+          "artwork": "categories/mixer"
+        },
+        {
+          "id": "breadmaker",
+          "title": "Хлебопечка",
+          "equipment": [
+            "Хлебопечка"
+          ],
+          "excludes": [],
+          "artwork": "categories/bread_maker"
+        }
+      ]
+    },
+    {
+      "id": "baking",
+      "title": "Выпечка",
+      "required": true,
+      "defaultOptionId": "oven",
+      "options": [
+        {
+          "id": "oven",
+          "title": "Духовка",
+          "equipment": [
+            "Духовка"
+          ],
+          "excludes": [],
+          "artwork": "categories/oven"
+        },
+        {
+          "id": "airfryer",
+          "title": "Аэрогриль",
+          "equipment": [
+            "Аэрогриль"
+          ],
+          "excludes": [],
+          "artwork": "categories/air_fryer"
+        }
+      ]
+    }
+  ],
+  "ingredients": [
+    {
+      "name": "Мука",
+      "group": "Ингредиенты",
+      "quantity": "200 г"
+    },
+    {
+      "name": "Сливочное масло",
+      "group": "Ингредиенты",
+      "quantity": "10 г",
+      "conditions": [
+        {
+          "baking": [
+            "oven"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Растительное масло",
+      "group": "Ингредиенты",
+      "quantity": "5 г",
+      "conditions": [
+        {
+          "baking": [
+            "airfryer"
+          ]
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "title": "Приготовление",
+      "steps": [
+        {
+          "id": "901-1",
+          "title": "Подготовка",
+          "text": "Подготовка. Тестовый этап.",
+          "timers": []
+        },
+        {
+          "id": "901-2",
+          "title": "Ручной замес",
+          "text": "Ручной замес. Тестовый этап.",
+          "timers": [
+            {
+              "id": "901-t2",
+              "label": "QA Ручной замес",
+              "minSeconds": 600,
+              "maxSeconds": 600
+            }
+          ],
+          "conditions": [
+            {
+              "kneading": [
+                "manual"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "901-3",
+          "title": "Замес тестомесом",
+          "text": "Замес тестомесом. Тестовый этап.",
+          "timers": [
+            {
+              "id": "901-t3",
+              "label": "QA Замес тестомесом",
+              "minSeconds": 300,
+              "maxSeconds": 300
+            }
+          ],
+          "conditions": [
+            {
+              "kneading": [
+                "mixer"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "901-4",
+          "title": "Цикл хлебопечки",
+          "text": "Цикл хлебопечки. Тестовый этап.",
+          "timers": [
+            {
+              "id": "901-t4",
+              "label": "QA Цикл хлебопечки",
+              "minSeconds": 1800,
+              "maxSeconds": 1800
+            }
+          ],
+          "conditions": [
+            {
+              "kneading": [
+                "breadmaker"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "901-5",
+          "title": "Первая расстойка",
+          "text": "Первая расстойка. Тестовый этап.",
+          "timers": [
+            {
+              "id": "901-t5",
+              "label": "QA Первая расстойка",
+              "minSeconds": 1200,
+              "maxSeconds": 1200
+            }
+          ],
+          "conditions": [
+            {
+              "kneading": [
+                "manual",
+                "mixer"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "901-6",
+          "title": "Выпекание в духовке",
+          "text": "Выпекание в духовке. Тестовый этап.",
+          "timers": [
+            {
+              "id": "901-t6",
+              "label": "QA Выпекание в духовке",
+              "minSeconds": 900,
+              "maxSeconds": 900
+            }
+          ],
+          "conditions": [
+            {
+              "baking": [
+                "oven"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "901-7",
+          "title": "Выпекание в аэрогриле",
+          "text": "Выпекание в аэрогриле. Тестовый этап.",
+          "timers": [
+            {
+              "id": "901-t7",
+              "label": "QA Выпекание в аэрогриле",
+              "minSeconds": 600,
+              "maxSeconds": 600
+            }
+          ],
+          "conditions": [
+            {
+              "baking": [
+                "airfryer"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "901-8",
+          "title": "Завершение",
+          "text": "Завершение. Тестовый этап.",
+          "timers": []
+        }
+      ]
+    }
+  ],
+  "methods": [],
+  "routeEstimates32": [
+    {
+      "selectedMethods": {
+        "kneading": "manual",
+        "baking": "oven"
+      },
+      "time": {
+        "totalMinutes": 45,
+        "minMinutes": 45,
+        "maxMinutes": 45,
+        "estimated": true
+      }
+    },
+    {
+      "selectedMethods": {
+        "kneading": "manual",
+        "baking": "airfryer"
+      },
+      "time": {
+        "totalMinutes": 40,
+        "minMinutes": 40,
+        "maxMinutes": 40,
+        "estimated": true
+      }
+    },
+    {
+      "selectedMethods": {
+        "kneading": "mixer",
+        "baking": "oven"
+      },
+      "time": {
+        "totalMinutes": 40,
+        "minMinutes": 40,
+        "maxMinutes": 40,
+        "estimated": true
+      }
+    },
+    {
+      "selectedMethods": {
+        "kneading": "mixer",
+        "baking": "airfryer"
+      },
+      "time": {
+        "totalMinutes": 35,
+        "minMinutes": 35,
+        "maxMinutes": 35,
+        "estimated": true
+      }
+    },
+    {
+      "selectedMethods": {
+        "kneading": "breadmaker",
+        "baking": "oven"
+      },
+      "time": {
+        "totalMinutes": 45,
+        "minMinutes": 45,
+        "maxMinutes": 45,
+        "estimated": true
+      }
+    },
+    {
+      "selectedMethods": {
+        "kneading": "breadmaker",
+        "baking": "airfryer"
+      },
+      "time": {
+        "totalMinutes": 40,
+        "minMinutes": 40,
+        "maxMinutes": 40,
+        "estimated": true
+      }
+    }
+  ],
+  "overview": [
+    {
+      "id": "901-o1",
+      "text": "Подготовка",
+      "stepIds": [
+        "901-1"
+      ]
+    },
+    {
+      "id": "901-o2",
+      "text": "Ручной замес",
+      "stepIds": [
+        "901-2"
+      ],
+      "conditions": [
+        {
+          "kneading": [
+            "manual"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "901-o3",
+      "text": "Замес тестомесом",
+      "stepIds": [
+        "901-3"
+      ],
+      "conditions": [
+        {
+          "kneading": [
+            "mixer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "901-o4",
+      "text": "Цикл хлебопечки",
+      "stepIds": [
+        "901-4"
+      ],
+      "conditions": [
+        {
+          "kneading": [
+            "breadmaker"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "901-o5",
+      "text": "Первая расстойка",
+      "stepIds": [
+        "901-5"
+      ],
+      "conditions": [
+        {
+          "kneading": [
+            "manual",
+            "mixer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "901-o6",
+      "text": "Выпекание в духовке",
+      "stepIds": [
+        "901-6"
+      ],
+      "conditions": [
+        {
+          "baking": [
+            "oven"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "901-o7",
+      "text": "Выпекание в аэрогриле",
+      "stepIds": [
+        "901-7"
+      ],
+      "conditions": [
+        {
+          "baking": [
+            "airfryer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "901-o8",
+      "text": "Завершение",
+      "stepIds": [
+        "901-8"
+      ]
+    }
+  ]
+}

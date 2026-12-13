@@ -18,6 +18,9 @@ CANDIDATE["sourceMarkdown"] = CANDIDATE["markdown"]
 TITLES = {r["id"]: r["title"] for r in BOOK}
 fixture = [] if 12 in TITLES else [CANDIDATE]
 TITLES.setdefault(12, CANDIDATE["title"])
+DEMO=json.loads(Path("chef-android/tests/recipe-method-groups-fixture.json").read_text(encoding="utf-8"))
+fixture.append(DEMO)
+TITLES[901]=DEMO["title"]
 
 def adb(*args, input=None):
     return subprocess.run(["adb", *args], input=input, stdout=subprocess.PIPE,
@@ -202,6 +205,66 @@ try:
     assert visible("Способ: Аэрогриль"), "selected route was not passed to cooking"
     capture("route-012-cooking")
     report("PASS route selection and start")
+    # Seed separately: legacy recipe 012 has an active session. Do not mix it with the synthetic fixture.
+    seed()
+    size(390, 1)
+    results=[]
+    for k, klabel, kstep, ktimer, kmins in (("manual","Вручную","Ручной замес",600,30),("mixer","Тестомес","Замес тестомесом",300,25),("breadmaker","Хлебопечка","Цикл хлебопечки",1800,30)):
+        for b, blabel, bstep, btimer, bmins in (("oven","Духовка","Выпекание в духовке",900,15),("airfryer","Аэрогриль","Выпекание в аэрогриле",600,10)):
+            open_recipe(901)
+            # Locate the group, not a bare option label.
+            for group,label in (("Замес теста",klabel),("Выпечка",blabel)):
+                open_recipe(901)
+                prefix=group+": "+label
+                for _ in range(12):
+                    if visible(prefix+", выбрано"): break
+                    if visible(prefix+", не выбрано"):
+                        click(prefix+", не выбрано")
+                        break
+                    root,_=dump()
+                    scroll=next(n for n in root.iter("node") if n.get("scrollable")=="true" and n.get("class")=="android.widget.ScrollView")
+                    l,t,r,bot=map(int,re.findall(r"\d+",scroll.get("bounds","")))
+                    shell("input","swipe",str((l+r)//2),str(t+int((bot-t)*.8)),str((l+r)//2),str(t+int((bot-t)*.3)),"400")
+                    wait()
+                else: raise AssertionError(prefix)
+            saved=json.loads(prefs()["selectedMethods:901"])
+            assert saved=={"kneading":k,"baking":b},saved
+            open_recipe(901)
+            scroll_to("Замес теста: "+klabel+", выбрано")
+            capture("methods-"+k+"-"+b)
+            expected=["Подготовка",kstep]+([] if k=="breadmaker" else ["Первая расстойка"])+[bstep,"Завершение"]
+            summary=f"{len(expected)} шага" if len(expected)==4 else f"{len(expected)} шагов"
+            scroll_to(summary+f" · ≈ {kmins+bmins} мин")
+            for label in expected: scroll_to(label)
+            capture("overview-"+k+"-"+b)
+            # Start and traverse actual cooking UI; every active step is observed.
+            scroll_to("Начать готовить")
+            click("Начать готовить")
+            assert json.loads(prefs()["cooking:selectedMethods"])==saved
+            for index,label in enumerate(expected):
+                scroll_to(label)
+                capture(f"cook-{k}-{b}-{index+1}")
+                if index+1<len(expected):
+                    scroll_to("Следующий шаг")
+                    click("Следующий шаг")
+            # Leave via back and try switching method; snapshot must remain locked.
+            shell("input","keyevent","4")
+            wait()
+            other="Тестомес" if k=="manual" else "Вручную"
+            scroll_to("Замес теста: "+other+", не выбрано")
+            click("Замес теста: "+other+", не выбрано")
+            assert json.loads(prefs()["cooking:selectedMethods"])==saved
+            assert json.loads(prefs()["selectedMethods:901"])==saved
+            # Explicit cancellation via existing UI, never reset data in a live session.
+            scroll_to("Начать готовить")
+            click("Начать готовить")
+            scroll_to("Отменить приготовление")
+            click("Отменить приготовление")
+            click("Отменить")
+            assert prefs().get("cooking:recipe") is None
+            results.append({"kneading":k,"baking":b,"steps":expected,"timeMinutes":kmins+bmins})
+            report("PASS method combination "+k+" + "+b)
+    (OUT/"method-combinations.json").write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding="utf-8")
 finally:
     shell("settings", "put", "system", "font_scale", "1.0")
     shell("wm", "size", "reset")
