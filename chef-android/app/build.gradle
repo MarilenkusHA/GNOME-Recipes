@@ -312,3 +312,19 @@ tasks.register('verifyCookingLogic', JavaExec) {
     mainClass = 'home.gnome.chef.CookingStateTest'
     args rootProject.file('tests/recipe-method-groups-fixture.json').absolutePath
 }
+
+ // TZ 6: independent pure-Java mapping, without Android or network dependencies.
+def navigationLogicClasses = layout.buildDirectory.dir('navigationLogicClasses')
+tasks.register('compileNavigationLogicTest', JavaCompile) {
+    source = files('src/main/java/home/gnome/chef/NavigationSection.java', '../tests/NavigationSectionTest.java')
+    classpath = files()
+    destinationDirectory.set(navigationLogicClasses)
+    options.encoding = 'UTF-8'
+    sourceCompatibility = '17'
+    targetCompatibility = '17'
+}
+tasks.register('verifyNavigationLogic', JavaExec) {
+    dependsOn 'compileNavigationLogicTest'
+    classpath = files(navigationLogicClasses)
+    mainClass = 'home.gnome.chef.NavigationSectionTest'
+}

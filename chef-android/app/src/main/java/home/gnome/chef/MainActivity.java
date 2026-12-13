@@ -55,6 +55,8 @@ public final class MainActivity extends Activity {
     private LinearLayout shell, body;
     private PageZoom pageZoom;
     private String screen="home", query="";
+    // Shopping has no independent tab; remember the actual entry screen.
+    private String shoppingReturnScreen="home";
     private boolean favoritesOnly=false;
     private int recipeId=-1;
     private String pendingExport;
@@ -125,7 +127,7 @@ public final class MainActivity extends Activity {
         }catch(Exception e){
             TextView error=new TextView(this); error.setText("Не удалось открыть встроенную книгу: "+e.getMessage());setContentView(error);return;
         }
-        if(state!=null){pendingExport=state.getString("pendingExport");screen=state.getString("screen","home");recipeId=state.getInt("recipeId",-1);query=state.getString("query","");favoritesOnly=state.getBoolean("favoritesOnly",false);timerKey=state.getString("timerKey","");focusStep=state.getString("focusStep","");}
+        if(state!=null){pendingExport=state.getString("pendingExport");screen=state.getString("screen","home");shoppingReturnScreen=NavigationSection.shoppingReturn(state.getString("shoppingReturnScreen","home"));recipeId=state.getInt("recipeId",-1);query=state.getString("query","");favoritesOnly=state.getBoolean("favoritesOnly",false);timerKey=state.getString("timerKey","");focusStep=state.getString("focusStep","");}
         if(getIntent().getBooleanExtra("openPlan",false))screen="plan";else if(!openTimerIntent(getIntent()))readPushIntent(getIntent());
         planRestoreReminders();
         render();
@@ -150,7 +152,7 @@ public final class MainActivity extends Activity {
         if (speech!=null) speech.shutdown();
         super.onDestroy();
     }
-    @Override protected void onSaveInstanceState(Bundle state){state.putString("pendingExport",pendingExport);state.putString("screen",screen.equals("memberCatalog")?"profile":screen);state.putInt("recipeId",recipeId);state.putString("query",query);state.putBoolean("favoritesOnly",favoritesOnly);state.putString("timerKey",timerKey);state.putString("focusStep",focusStep);super.onSaveInstanceState(state);}
+    @Override protected void onSaveInstanceState(Bundle state){state.putString("pendingExport",pendingExport);state.putString("screen",screen.equals("memberCatalog")?"profile":screen);state.putString("shoppingReturnScreen",shoppingReturnScreen);state.putInt("recipeId",recipeId);state.putString("query",query);state.putBoolean("favoritesOnly",favoritesOnly);state.putString("timerKey",timerKey);state.putString("focusStep",focusStep);super.onSaveInstanceState(state);}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(captureFamilyInvite(intent)){showFamilyInvite();return;}if(intent.getBooleanExtra("openPlan",false)){screen="plan";render();}else if(openTimerIntent(intent))render();else if(intent.hasExtra("pushRecipeId")){readPushIntent(intent);render();refreshBook();}}
     private boolean openTimerIntent(Intent intent){
         if(intent==null)return false;
@@ -161,7 +163,7 @@ public final class MainActivity extends Activity {
         if(id>0&&findRecipe(id)!=null&&canOpenCookingTimer(findRecipe(id),stepOf(key))){recipeId=id;focusStep=stepOf(key);screen="cookTimer";}else screen="timers";
         return true;
     }
-    @Override public void onBackPressed(){if(pageZoom!=null&&pageZoom.isZoomed()){pageZoom.reset();return;}if(screen.equals("memberCatalog")){navigate("profile");return;}if(screen.equals("cookTimer")){returnToCooking();return;}if(!screen.equals("home")){screen=(screen.equals("cook")||screen.equals("cookComplete")||screen.equals("calculator")||screen.equals("recipeSteps"))?"recipe":screen.equals("recipe")?"catalog":"home";render();}else super.onBackPressed();}
+    @Override public void onBackPressed(){if(pageZoom!=null&&pageZoom.isZoomed()){pageZoom.reset();return;}if(screen.equals("memberCatalog")){navigate("profile");return;}if(screen.equals("cookTimer")){returnToCooking();return;}if(screen.equals("shopping")){String target=NavigationSection.shoppingReturn(shoppingReturnScreen);if((target.equals("recipe")||target.equals("recipeSteps")||target.equals("calculator"))&&recipe()==null)target="catalog";navigate(target);return;}if(!screen.equals("home")){screen=(screen.equals("cook")||screen.equals("cookComplete")||screen.equals("calculator")||screen.equals("recipeSteps"))?"recipe":screen.equals("recipe")?"catalog":"home";render();}else super.onBackPressed();}
     private int dp(float v){return (int)(getResources().getDisplayMetrics().density*v+0.5f);}
     private static final int REVIEW_DEMO_ID=2147483000;
     private JSONObject methodReviewDemo;
@@ -337,13 +339,12 @@ public final class MainActivity extends Activity {
             case "home": showHome(); break;
             default: showCatalog();
         }
-        if(cooking||screen.equals("cookComplete")){
-            if(cookingFooter!=null){
-                shell.setClipChildren(false);
-                shell.addView(cookingFooter,new LinearLayout.LayoutParams(-1,-2));
-            }
-            add(shell,masterNavigation(),0);
-        }else add(shell,bottomNavigation(),0);
+        if((cooking||screen.equals("cookComplete"))&&cookingFooter!=null){
+            shell.setClipChildren(false);
+            shell.addView(cookingFooter,new LinearLayout.LayoutParams(-1,-2));
+        }
+        // One panel, outside the scrolling content, after any cooking controls.
+        add(shell,masterNavigation(),0);
         if (cooking) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         boolean fromHomeTimer=screen.equals("timers")&&!homeTimerFocus.isEmpty();
@@ -478,50 +479,6 @@ public final class MainActivity extends Activity {
         actions.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
         if(bell)actions.addView(iconButton("bell","Таймеры",OLIVE,()->navigate("timers")),new LinearLayout.LayoutParams(dp(44),dp(40)));
         if(back||bell)add(body,actions,0);
-    }
-
-    private View bottomNavigation() {
-        if(uiV1()&&(screen.equals("home")||screen.equals("profile")))return masterNavigation();
-        LinearLayout nav=horizontal();
-        boolean home=screen.equals("home");
-        boolean detail=screen.equals("recipe");
-        nav.setBackground(detail?recipeGlaze(false,15):bg(PAPER,home?0xffefe0cf:EDGE));
-        nav.setPadding(dp(3),dp(4),dp(3),dp(4));
-        String[] pages={"home","catalog","plan","shopping","profile"};
-        String[] labels={"Главная","Рецепты","План","Покупки","Профиль"};
-        if (screen.equals("timers")) {
-            pages=new String[]{"home","timers","catalog","plan","shopping","profile"};
-            labels=new String[]{"Главная","Таймеры","Рецепты","План","Покупки","Профиль"};
-        }
-        String active=Arrays.asList("recipe","recipeSteps","categories","memberCatalog").contains(screen)?"catalog":
-                Arrays.asList("calculator","pantry").contains(screen)?"home":screen;
-        for (int i=0;i<pages.length;i++) {
-            String page=pages[i], label=labels[i];
-            boolean current=active.equals(page);
-            LinearLayout item=column();
-            item.setGravity(Gravity.CENTER);
-            item.setPadding(0,dp(5),0,dp(5));
-            item.setMinimumHeight(dp(49));
-            if (current) item.setBackground(detail?recipeGlaze(true,12):bg(BLUSH,0));
-            int color=current?DARK_ROSE:INK;
-            if(detail){
-                String asset="ui_v1/icons/"+(page.equals("catalog")?"recipes":page);
-                item.addView(art.view(asset,dp(72)),new LinearLayout.LayoutParams(dp(42),dp(29)));
-                color=current?Color.WHITE:RECIPE_INK;
-            }else item.addView(new LineIcon(this,home&&current?"homeFilled":page,color),new LinearLayout.LayoutParams(dp(22),dp(22)));
-            TextView caption=detail?recipeHeading(label,12,Typeface.BOLD):text(label,12,false);
-            caption.setGravity(Gravity.CENTER);caption.setTextColor(color);
-            add(item,caption,1);
-            item.setSelected(current);
-            click(item,label,()->{
-                if (page.equals("catalog")) showCategory("",false);
-                else {favoritesOnly=false;navigate(page);}
-            });
-            LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,1);
-            if (home) slot.setMargins(dp(3),0,dp(3),0);
-            nav.addView(item,slot);
-        }
-        return nav;
     }
 
     private void section(LinearLayout target,String title,String action,Runnable onAction) {
@@ -1785,6 +1742,7 @@ public final class MainActivity extends Activity {
         return id==REVIEW_DEMO_ID?reviewDemo():null;
     }
     private void navigate(String page) {
+        if(page.equals("shopping")&&!screen.equals("shopping"))shoppingReturnScreen=NavigationSection.shoppingReturn(screen);
         if (page.equals("calculator")) substitutionTab=false;
         screen=page;
         render();
@@ -3431,10 +3389,12 @@ public final class MainActivity extends Activity {
         LinearLayout nav=horizontal();nav.setBackground(bg(0xfffff5df,EDGE));nav.setPadding(dp(3),dp(4),dp(3),dp(4));
         String[] labels={"Главная","Рецепты","Готовим","План","Профиль"};
         String[] icons={"home","recipes","cook","plan","profile"};
+        final int active=NavigationSection.activeIndex(screen,shoppingReturnScreen);
         for(int i=0;i<5;i++){
             final int index=i;
             LinearLayout item=column();item.setGravity(Gravity.CENTER);item.setPadding(dp(2),dp(4),dp(2),dp(4));
-            boolean current=(screen.equals("home")&&i==0)||(screen.equals("profile")&&i==4)||((screen.equals("cook")||screen.equals("cookTimer")||screen.equals("cookComplete"))&&i==2);
+            boolean current=active==i;
+            item.setSelected(current);
             if(current)item.setBackground(bg(OLIVE,0));
             item.addView(art.view("ui_v1/icons/"+icons[i],dp(64)),new LinearLayout.LayoutParams(dp(30),dp(30)));
             TextView label=homeText(labels[i],12,true);label.setGravity(Gravity.CENTER);label.setTextColor(current?Color.WHITE:INK);add(item,label,2);
