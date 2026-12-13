@@ -8,9 +8,10 @@ final class MealPlanData {
     private MealPlanData(){}
     static final class Entry {
         final String uid,source,date;
-        final int recipe,prepared,consumed;
-        Entry(String uid,String source,String date,int recipe,int prepared,int consumed){
-            this.uid=uid;this.source=source;this.date=date;this.recipe=recipe;this.prepared=prepared;this.consumed=consumed;
+        final int recipe,prepared,consumed,ready;
+        Entry(String uid,String source,String date,int recipe,int prepared,int consumed){this(uid,source,date,recipe,prepared,consumed,-1);}
+        Entry(String uid,String source,String date,int recipe,int prepared,int consumed,int ready){
+            this.uid=uid;this.source=source;this.date=date;this.recipe=recipe;this.prepared=prepared;this.consumed=consumed;this.ready=ready;
         }
     }
     static Entry find(List<Entry> all,String uid){
@@ -21,16 +22,18 @@ final class MealPlanData {
         if(source.isEmpty())return 0;
         long total=0;for(Entry e:all)if(source.equals(e.source)&&!excluding.equals(e.uid))total+=Math.max(0,e.prepared);return total;
     }
+    static boolean canResume(String requested,String active){return !requested.isEmpty()&&requested.equals(active);}
+    private static boolean chronological(Entry root,Entry serving){return MealPlanRules.chronological(root.date,serving.date)&&(!root.date.equals(serving.date)||root.ready<0||serving.ready<0||root.ready<=serving.ready);}
     static String validate(List<Entry> all,Entry candidate){
         if(candidate.uid.isEmpty()||candidate.prepared<1||candidate.prepared>60)return "Количество порций должно быть от 1 до 60.";
         if(!candidate.source.isEmpty()){
             Entry root=find(all,candidate.source);
             if(root==null||!root.source.isEmpty()||root.recipe!=candidate.recipe||root.uid.equals(candidate.uid))return "Исходное приготовление не найдено.";
-            if(!MealPlanRules.chronological(root.date,candidate.date))return "Употребление должно быть не раньше приготовления.";
+            if(!chronological(root,candidate))return "Употребление должно быть не раньше приготовления.";
             if(!MealPlanRules.portionsValid(root.prepared,root.consumed,allocated(all,root.uid,candidate.uid)+candidate.prepared))return "Недостаточно свободных приготовленных порций.";
         }else{
             if(!MealPlanRules.portionsValid(candidate.prepared,candidate.consumed,allocated(all,candidate.uid,"")))return "Уменьшите распределённые порции или увеличьте объём приготовления.";
-            for(Entry e:all)if(candidate.uid.equals(e.source)&&!MealPlanRules.chronological(candidate.date,e.date))return "Нельзя перенести приготовление позже связанных приёмов пищи.";
+            for(Entry e:all)if(candidate.uid.equals(e.source)&&!chronological(candidate,e))return "Нельзя перенести приготовление позже связанных приёмов пищи.";
         }return "";
     }
     static <T> List<T> replace(List<T> old,String uid,T replacement,Function<T,String> identity){
@@ -65,11 +68,12 @@ final class MealPlanData {
     }
     static String amount(String raw,double factor,boolean scalable){
         if(!scalable||factor==1||!Double.isFinite(factor)||factor<=0)return raw;
-        Quantity.Value v=Quantity.value(raw);
+        boolean approximate=raw.startsWith("≈");
+        Quantity.Value v=Quantity.value(approximate?raw.substring(1).trim():raw);
         if(v==null)return raw; // unquantified, "to taste" or ambiguous: preserve source
         double low=v.low*factor,high=v.high*factor;
         if(!Double.isFinite(low)||!Double.isFinite(high))return raw;
-        return Quantity.format(low)+(v.low==v.high?"":"–"+Quantity.format(high))+" "+v.unit+v.suffix;
+        return (approximate?"≈ ":"")+Quantity.format(low)+(v.low==v.high?"":"–"+Quantity.format(high))+" "+v.unit+v.suffix;
     }
     static final class Need {
         final String product,name,amount;

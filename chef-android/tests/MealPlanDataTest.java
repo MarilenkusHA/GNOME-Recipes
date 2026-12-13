@@ -68,6 +68,16 @@ public final class MealPlanDataTest {
         check(totals.size()==4&&totals.stream().anyMatch(n->n.product.equals("flour")&&n.amount.equals("1200 г")),"compatible units and explicit product identity");
         check(totals.stream().anyMatch(n->n.product.equals("flour")&&n.amount.equals("100 мл")),"incompatible units separate");
         check(totals.stream().anyMatch(n->n.product.isEmpty()&&n.amount.equals("100 г")),"unknown identity separate");
+        MealPlanData.Entry timedRoot=new MealPlanData.Entry("timed","","2026-12-14",1,8,4,19*60);
+        MealPlanData.Entry early=new MealPlanData.Entry("early","timed","2026-12-14",1,4,4,18*60);
+        check(!MealPlanData.validate(Collections.singletonList(timedRoot),early).isEmpty(),"same-day use before preparation rejected");
+        MealPlanData.Entry later=new MealPlanData.Entry("later","timed","2026-12-14",1,4,4,20*60);
+        check(MealPlanData.validate(Collections.singletonList(timedRoot),later).isEmpty(),"same-day use after preparation");
+        check(!MealPlanData.validate(Arrays.asList(timedRoot,later),new MealPlanData.Entry("timed","","2026-12-14",1,8,4,21*60)).isEmpty(),"source time change cannot invalidate serving");
+        check(MealPlanData.canResume("planned-1","planned-1"),"resume same planned session");
+        check(!MealPlanData.canResume("planned-2","planned-1"),"different preparation cannot resume old session");
+        check(!MealPlanData.canResume("planned-2",""),"independent cooking session is not reused");
+        check(MealPlanData.amount("≈ 100 г",2,true).equals("≈ 200 г"),"approximate quantity scaling");
         System.out.println("PASS MealPlanData ("+assertions+" assertions)");
     }
 }

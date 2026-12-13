@@ -69,6 +69,7 @@ public final class MainActivity extends Activity {
     private boolean planByDay=false;
     private String planSelectedDate="";
     private final Set<Integer> planExtraMeals=new HashSet<>();
+    private Boolean planNotificationPermission;
     private List<JSONObject> homeRecipes=Collections.emptyList();
     private int homeDay;
     private Runnable homeFamilyRefresh;
@@ -127,8 +128,8 @@ public final class MainActivity extends Activity {
         }catch(Exception e){
             TextView error=new TextView(this); error.setText("Не удалось открыть встроенную книгу: "+e.getMessage());setContentView(error);return;
         }
-        if(state!=null){pendingExport=state.getString("pendingExport");screen=state.getString("screen","home");recipeId=state.getInt("recipeId",-1);query=state.getString("query","");favoritesOnly=state.getBoolean("favoritesOnly",false);timerKey=state.getString("timerKey","");focusStep=state.getString("focusStep","");}
-        if(getIntent().getBooleanExtra("openPlan",false))screen="plan";else if(!openTimerIntent(getIntent()))readPushIntent(getIntent());
+        if(state!=null){planSelectedDate=state.getString("planSelectedDate","");pendingExport=state.getString("pendingExport");screen=state.getString("screen","home");recipeId=state.getInt("recipeId",-1);query=state.getString("query","");favoritesOnly=state.getBoolean("favoritesOnly",false);timerKey=state.getString("timerKey","");focusStep=state.getString("focusStep","");}
+        if(getIntent().getBooleanExtra("openPlan",false))openPlanIntent(getIntent());else if(!openTimerIntent(getIntent()))readPushIntent(getIntent());
         planRestoreReminders();
         render();
         if(prefs.getBoolean("profile:nameConfigured",false))handler.postDelayed(()->ChefUpdates.check(this,false),2500);
@@ -140,7 +141,7 @@ public final class MainActivity extends Activity {
         startInbox();
         if(memberCatalogResume){memberCatalogResume=false;if(screen.equals("profile"))render();}
         if(returnNotebookPhoto!=null){NotebookForm form=returnNotebookPhoto;returnNotebookPhoto=null;handler.post(form::resume);}
-        if(recipes!=null)refreshBook();
+        if(recipes!=null){refreshBook();if(planNotificationPermission==null||planNotificationPermission!=planNotificationsAllowed())planRestoreReminders();}
         if(homeFamilyRefresh!=null&&screen.equals("home"))homeFamilyRefresh.run();
         if(familyCloud!=null&&familyCloud.hasSession()){String display=profileName();new Thread(()->{try{familyCloud.syncDisplayName(display);}catch(Exception ignored){}},"chef-profile-name").start();}
         ChefPush.configure(this);
@@ -152,8 +153,8 @@ public final class MainActivity extends Activity {
         if (speech!=null) speech.shutdown();
         super.onDestroy();
     }
-    @Override protected void onSaveInstanceState(Bundle state){state.putString("pendingExport",pendingExport);state.putString("screen",screen.equals("memberCatalog")?"profile":screen);state.putInt("recipeId",recipeId);state.putString("query",query);state.putBoolean("favoritesOnly",favoritesOnly);state.putString("timerKey",timerKey);state.putString("focusStep",focusStep);super.onSaveInstanceState(state);}
-    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(captureFamilyInvite(intent)){showFamilyInvite();return;}if(intent.getBooleanExtra("openPlan",false)){screen="plan";render();}else if(openTimerIntent(intent))render();else if(intent.hasExtra("pushRecipeId")){readPushIntent(intent);render();refreshBook();}}
+    @Override protected void onSaveInstanceState(Bundle state){state.putString("planSelectedDate",planSelectedDate);state.putString("pendingExport",pendingExport);state.putString("screen",screen.equals("memberCatalog")?"profile":screen);state.putInt("recipeId",recipeId);state.putString("query",query);state.putBoolean("favoritesOnly",favoritesOnly);state.putString("timerKey",timerKey);state.putString("focusStep",focusStep);super.onSaveInstanceState(state);}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(captureFamilyInvite(intent)){showFamilyInvite();return;}if(intent.getBooleanExtra("openPlan",false)){openPlanIntent(intent);render();}else if(openTimerIntent(intent))render();else if(intent.hasExtra("pushRecipeId")){readPushIntent(intent);render();refreshBook();}}
     private boolean openTimerIntent(Intent intent){
         if(intent==null)return false;
         String key=intent.getStringExtra("timerKey");
@@ -793,6 +794,7 @@ public final class MainActivity extends Activity {
         return prefs.getInt("portions:base:"+recipe.optInt("id"),recipe.optInt("basePortions",0));
     }
     private int recipePortionCount(JSONObject recipe) {
+        if(planCookingScreen(recipe))return prefs.getInt("cooking:planPortions",planPortions(recipe));
         int base=recipeBase(recipe);if (base<=0) return 0;
         double factor=Quantity.parse(prefs.getString("appliedFactor:"+recipe.optInt("id"),"1"));
         return Math.max(1,(int)Math.round(base*factor));
@@ -1106,8 +1108,9 @@ public final class MainActivity extends Activity {
         return "recipeUi:choice:"+recipe.optInt("id")+":"+stable;
     }
     private JSONObject recipePageSelected(JSONObject recipe,int index,JSONObject item,JSONObject detail,ArrayList<JSONObject> options){
-        String value=prefs.getString(recipePageChoiceKey(recipe,index,item,detail),
-                detail==null?"":detail.optString("defaultProductId",""));
+        String key=recipePageChoiceKey(recipe,index,item,detail);
+        String value=prefs.getString(key,detail==null?"":detail.optString("defaultProductId",""));
+        if(planCookingScreen(recipe))value=readMethodSelection("cooking:planIngredientChoices").optString(key,value);
         for(JSONObject option:options)if(recipePageChoiceId(option).equals(value))return option;
         return null;
     }
@@ -1117,6 +1120,7 @@ public final class MainActivity extends Activity {
         String raw=q==null?item.optString("quantity"):q.optString("raw",item.optString("quantity"));
         boolean scalable=q==null||q.optBoolean("scalable",true);
         double factor=Quantity.parse(prefs.getString("appliedFactor:"+recipe.optInt("id"),"1"));
+        if(planCookingScreen(recipe))return MealPlanData.amount(RecipePageRules.amount(raw,1,scalable,option!=null),(double)prefs.getInt("cooking:planPortions",planPortions(recipe))/Math.max(1,recipeBase(recipe)),scalable);
         return RecipePageRules.amount(raw,factor,scalable,option!=null);
     }
     // Source icons have different transparent margins. Fit the painted area, keeping its aspect ratio.
@@ -1459,7 +1463,7 @@ public final class MainActivity extends Activity {
         if(!RecipeMethodGroups.ready(recipe,selection)||activeSteps(recipe).isEmpty())return false;
         SharedPreferences.Editor edit=prefs.edit().putInt("cooking:recipe",id).putInt("cooking:methodRecipe",id).putString("cooking:selectedMethods",selection.toString());
         if(current!=id){
-            edit.putLong("cooking:startedAt",System.currentTimeMillis());
+            clearPlanCooking(edit);edit.putLong("cooking:startedAt",System.currentTimeMillis());
             JSONArray groups=recipe.optJSONArray("groups");for(int i=0;groups!=null&&i<groups.length();i++){
                 JSONObject group=groups.optJSONObject(i);JSONArray steps=group==null?null:group.optJSONArray("steps");
                 for(int j=0;steps!=null&&j<steps.length();j++){JSONObject step=steps.optJSONObject(j);if(step!=null)edit.remove("step:"+step.optString("id"));}
@@ -1817,7 +1821,7 @@ public final class MainActivity extends Activity {
             .setNegativeButton("Продолжить готовить",null)
             .setPositiveButton("Отменить",(d,w)->{
                 if(prefs.getInt("cooking:recipe",-1)!=rid)return;
-                SharedPreferences.Editor edit=prefs.edit().remove("cooking:recipe").remove("cooking:focus").remove("cooking:methodRecipe").remove("cooking:selectedMethods").remove("cooking:startedAt");
+                SharedPreferences.Editor edit=prefs.edit().remove("cooking:recipe").remove("cooking:focus").remove("cooking:methodRecipe").remove("cooking:selectedMethods").remove("cooking:startedAt");clearPlanCooking(edit);
                 JSONArray groups=recipe.optJSONArray("groups");
                 for(int i=0;groups!=null&&i<groups.length();i++){
                     JSONObject g=groups.optJSONObject(i);if(g==null)continue;JSONArray steps=g.optJSONArray("steps");
@@ -4259,10 +4263,14 @@ public final class MainActivity extends Activity {
         PlanAlarm.schedule(this,uid,start,shortTitle(recipe));
     }
     private boolean planNotificationsAllowed(){
-        return Build.VERSION.SDK_INT<33||checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)==android.content.pm.PackageManager.PERMISSION_GRANTED;
+        return (Build.VERSION.SDK_INT<33||checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)==android.content.pm.PackageManager.PERMISSION_GRANTED)&&getSystemService(NotificationManager.class).areNotificationsEnabled();
+    }
+    private void openPlanIntent(Intent intent){
+        screen="plan";planExtraMeals.clear();planSelectedDate=planDate(Calendar.getInstance());
+        if(intent.getData()!=null){String uid=intent.getData().getLastPathSegment();if(uid!=null){MealPlanData.Entry entry=MealPlanData.find(planAllDated(),uid);if(entry!=null)planSelectedDate=entry.date;}}
     }
     private void planRestoreReminders(){
-        Set<String> active=new HashSet<>();
+        planNotificationPermission=planNotificationsAllowed();Set<String> active=new HashSet<>();
         for(String key:prefs.getAll().keySet())if(key.startsWith("plan:v2:")){
             String date=key.substring("plan:v2:".length());JSONArray a=localArray(key);
             for(int i=0;i<a.length();i++){JSONObject e=a.optJSONObject(i);if(e!=null){active.add(e.optString("uid"));planReminder(date,e);}}
@@ -4506,7 +4514,7 @@ public final class MainActivity extends Activity {
     }
     private MealPlanData.Entry planData(String date,JSONObject entry){
         int portions=entry.optInt("portions");
-        return new MealPlanData.Entry(entry.optString("uid"),entry.optString("sourceUid"),date,entry.optInt("recipe"),portions,entry.optInt("consumePortions",portions));
+        return new MealPlanData.Entry(entry.optString("uid"),entry.optString("sourceUid"),date,entry.optInt("recipe"),portions,entry.optInt("consumePortions",portions),entry.optInt("ready",-1));
     }
     private ArrayList<MealPlanData.Entry> planAllDated(){
         ArrayList<MealPlanData.Entry> all=new ArrayList<>();
@@ -4569,25 +4577,40 @@ public final class MainActivity extends Activity {
             weekStore(week,date,entry,null);renderAtSameScroll();
         }).show();
     }
+    // Session-local overrides: never change the recipe's global portions, methods or ingredient preferences.
+    private boolean planCookingSession(JSONObject recipe){
+        return prefs.getInt("cooking:recipe",-1)==recipe.optInt("id")&&!prefs.getString("cooking:planUid","").isEmpty();
+    }
+    private boolean planCookingScreen(JSONObject recipe){
+        return planCookingSession(recipe)&&(screen.equals("cook")||screen.equals("cookTimer"));
+    }
+    private void clearPlanCooking(SharedPreferences.Editor edit){
+        edit.remove("cooking:planUid").remove("cooking:planRoute").remove("cooking:planPortions").remove("cooking:planIngredientChoices");
+    }
     private void planStartCooking(JSONObject recipe,JSONObject entry){
-        int id=recipe.optInt("id");if(!canStartSession(id))return;
-        if(hasMethodGroups(recipe)){
-            JSONObject selection=planMethods(recipe,entry);
-            if(!RecipeMethodGroups.ready(recipe,selection)||RecipeMethodGroups.activeSteps(recipe,selection).isEmpty()){planError("Уточните способ приготовления в настройках блюда.");return;}
-            int current=prefs.getInt("cooking:recipe",-1);
-            if(current==id){
-                if(!selectedMethods(recipe).toString().equals(selection.toString())){planError("Уже начато приготовление с другим способом. Сначала завершите или отмените его.");return;}
-            }else{
-                SharedPreferences.Editor edit=prefs.edit().putInt("cooking:recipe",id).putInt("cooking:methodRecipe",id).putString("cooking:selectedMethods",selection.toString()).putLong("cooking:startedAt",System.currentTimeMillis()).remove("cooking:focus");
-                JSONArray groups=recipe.optJSONArray("groups");for(int i=0;groups!=null&&i<groups.length();i++){
-                    JSONObject group=groups.optJSONObject(i);JSONArray steps=group==null?null:group.optJSONArray("steps");
-                    for(int j=0;steps!=null&&j<steps.length();j++){JSONObject step=steps.optJSONObject(j);if(step!=null)edit.remove("step:"+step.optString("id"));}
-                }edit.apply();
-            }
+        if(planLeftover(entry))return;
+        int id=recipe.optInt("id"),current=prefs.getInt("cooking:recipe",-1);if(!canStartSession(id))return;
+        String uid=entry.optString("uid");
+        if(current==id){
+            if(!MealPlanData.canResume(uid,prefs.getString("cooking:planUid",""))){planError("Уже начато другое приготовление этого рецепта. Сначала завершите или отмените его.");return;}
             recipeId=id;startCooking();return;
         }
-        if(routeOptions(recipe).length>1){selectRecipe(recipe);return;}
-        recipeId=id;startCooking();
+        JSONObject methods=hasMethodGroups(recipe)?planMethods(recipe,entry):new JSONObject();
+        if(hasMethodGroups(recipe)&&(!RecipeMethodGroups.ready(recipe,methods)||RecipeMethodGroups.activeSteps(recipe,methods).isEmpty())){
+            planError("Уточните способ приготовления в настройках блюда.");return;
+        }
+        JSONObject snapshot=planClone(entry);planFreezeChoices(recipe,snapshot);
+        SharedPreferences.Editor edit=prefs.edit();clearPlanCooking(edit);
+        edit.putInt("cooking:recipe",id).putInt("cooking:methodRecipe",id).putLong("cooking:startedAt",System.currentTimeMillis())
+            .putString("cooking:planUid",uid).putInt("cooking:planPortions",entry.optInt("portions",planPortions(recipe)))
+            .putString("cooking:planIngredientChoices",snapshot.optJSONObject("ingredientChoices").toString()).remove("cooking:focus");
+        if(hasMethodGroups(recipe))edit.putString("cooking:selectedMethods",methods.toString());
+        else edit.remove("cooking:selectedMethods").putInt("cooking:planRoute",entry.optInt("route",selectedRoute(recipe)));
+        JSONArray groups=recipe.optJSONArray("groups");for(int i=0;groups!=null&&i<groups.length();i++){
+            JSONObject group=groups.optJSONObject(i);JSONArray steps=group==null?null:group.optJSONArray("steps");
+            for(int j=0;steps!=null&&j<steps.length();j++){JSONObject step=steps.optJSONObject(j);if(step!=null)edit.remove("step:"+step.optString("id"));}
+        }
+        edit.apply();recipeId=id;focusStep="";startCooking();
     }
     private Dialog weekDialog(LinearLayout content,boolean tall){
         Dialog d=new Dialog(this);d.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -4749,7 +4772,7 @@ public final class MainActivity extends Activity {
             if(q==null&&detail!=null)q=RecipeMethodGroups.quantity(detail,methods);
             JSONObject value=new JSONObject();planPut(value,"index",i);
             planPut(value,"name",option==null?item.optString("name"):option.optString("name"));
-            planPut(value,"productId",option==null?(detail==null?"":detail.optString("productId","")):option.optString("productId",""));
+            JSONObject identity=option==null?detail:option;planPut(value,"productId",identity==null||identity.isNull("productId")?"":identity.optString("productId",""));
             planPut(value,"quantity",q==null?item.optString("quantity"):q.optString("raw",item.optString("quantity")));
             planPut(value,"scalable",q==null||q.optBoolean("scalable",true));result.put(value);
         }return result;
@@ -7094,7 +7117,7 @@ public final class MainActivity extends Activity {
     }
     private void newLegacyCookingSession(JSONObject recipe){
         if(prefs.getInt("cooking:recipe",-1)==recipe.optInt("id"))return;
-        SharedPreferences.Editor edit=prefs.edit().putInt("cooking:recipe",recipe.optInt("id")).putLong("cooking:startedAt",System.currentTimeMillis()).remove("cooking:focus").remove("cooking:methodRecipe").remove("cooking:selectedMethods");
+        SharedPreferences.Editor edit=prefs.edit().putInt("cooking:recipe",recipe.optInt("id")).putLong("cooking:startedAt",System.currentTimeMillis()).remove("cooking:focus").remove("cooking:methodRecipe").remove("cooking:selectedMethods");clearPlanCooking(edit);
         JSONArray groups=recipe.optJSONArray("groups");
         for(int i=0;groups!=null&&i<groups.length();i++){
             JSONObject g=groups.optJSONObject(i);JSONArray steps=g==null?null:g.optJSONArray("steps");
@@ -7223,7 +7246,7 @@ public final class MainActivity extends Activity {
     }
     private void completeCooking(JSONObject recipe,List<JSONObject> steps){
         if(prefs.getInt("cooking:recipe",-1)!=recipe.optInt("id"))return;
-        SharedPreferences.Editor completed=prefs.edit();
+        SharedPreferences.Editor completed=prefs.edit();clearPlanCooking(completed);
         for(JSONObject item:steps)completed.putBoolean("step:"+item.optString("id"),true);
         completed.putLong("recipe:cooked:"+recipe.optInt("id"),System.currentTimeMillis()).remove("cooking:recipe").remove("cooking:focus").remove("cooking:methodRecipe").remove("cooking:selectedMethods").remove("cooking:startedAt").apply();
         focusStep="";timerKey="";navigate("cookComplete");
@@ -7535,7 +7558,9 @@ public final class MainActivity extends Activity {
         return labels;
     }
     private int selectedRoute(JSONObject recipe){
-        return CookingRoute.selected(recipe.optInt("id"),routeFlags(recipe),prefs.getInt("variant:"+recipe.optInt("id"),0));
+        int stored=prefs.getInt("variant:"+recipe.optInt("id"),0);
+        if(planCookingSession(recipe)&&prefs.contains("cooking:planRoute"))stored=prefs.getInt("cooking:planRoute",stored);
+        return CookingRoute.selected(recipe.optInt("id"),routeFlags(recipe),stored);
     }
     private boolean cookingRouteLocked(JSONObject recipe){
         int id=recipe.optInt("id");
@@ -7544,9 +7569,10 @@ public final class MainActivity extends Activity {
     private void chooseCookingRoute(JSONObject recipe,int selected){
         int id=recipe.optInt("id");if(!canStartSession(id))return;
         if(cookingRouteLocked(recipe)&&selected!=selectedRoute(recipe))return;
+        if(planCookingSession(recipe)){recipeId=id;startCooking();return;}
         boolean resume=prefs.getInt("cooking:recipe",-1)==id;
         SharedPreferences.Editor edit=prefs.edit().putInt("variant:"+id,selected)
-                .putInt("cooking:recipe",id).putInt("cooking:methodRecipe",id);
+                .putInt("cooking:recipe",id).putInt("cooking:methodRecipe",id);clearPlanCooking(edit);
         if(!resume){
             edit.putLong("cooking:startedAt",System.currentTimeMillis());
             JSONArray groups=recipe.optJSONArray("groups");
