@@ -126,6 +126,7 @@ public final class MainActivity extends Activity {
             TextView error=new TextView(this); error.setText("Не удалось открыть встроенную книгу: "+e.getMessage());setContentView(error);return;
         }
         if(state!=null){pendingExport=state.getString("pendingExport");screen=state.getString("screen","home");recipeId=state.getInt("recipeId",-1);query=state.getString("query","");favoritesOnly=state.getBoolean("favoritesOnly",false);timerKey=state.getString("timerKey","");focusStep=state.getString("focusStep","");}
+        catalogPageRestore(state);
         if(getIntent().getBooleanExtra("openPlan",false))screen="plan";else if(!openTimerIntent(getIntent()))readPushIntent(getIntent());
         planRestoreReminders();
         render();
@@ -150,7 +151,7 @@ public final class MainActivity extends Activity {
         if (speech!=null) speech.shutdown();
         super.onDestroy();
     }
-    @Override protected void onSaveInstanceState(Bundle state){state.putString("pendingExport",pendingExport);state.putString("screen",screen.equals("memberCatalog")?"profile":screen);state.putInt("recipeId",recipeId);state.putString("query",query);state.putBoolean("favoritesOnly",favoritesOnly);state.putString("timerKey",timerKey);state.putString("focusStep",focusStep);super.onSaveInstanceState(state);}
+    @Override protected void onSaveInstanceState(Bundle state){state.putString("pendingExport",pendingExport);state.putString("screen",screen.equals("memberCatalog")?"profile":screen);state.putInt("recipeId",recipeId);state.putString("query",query);state.putBoolean("favoritesOnly",favoritesOnly);state.putString("timerKey",timerKey);state.putString("focusStep",focusStep);catalogPageSave(state);super.onSaveInstanceState(state);}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(captureFamilyInvite(intent)){showFamilyInvite();return;}if(intent.getBooleanExtra("openPlan",false)){screen="plan";render();}else if(openTimerIntent(intent))render();else if(intent.hasExtra("pushRecipeId")){readPushIntent(intent);render();refreshBook();}}
     private boolean openTimerIntent(Intent intent){
         if(intent==null)return false;
@@ -313,10 +314,11 @@ public final class MainActivity extends Activity {
             body.setClipToPadding(false);
             body.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0x40ffcf6a,0x52fff3c6,0x40ffcf6a}));
             LinearLayout.LayoutParams mast=new LinearLayout.LayoutParams(-1,-2);mast.leftMargin=mast.rightMargin=-body.getPaddingLeft();body.addView(recipePageMasthead(),mast);
+        }else if(screen.equals("catalog")){
+            body.setFocusableInTouchMode(true);body.requestFocus();body.setClipToPadding(false);
+            body.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0x40ffcf6a,0x52fff3c6,0x40ffcf6a}));
+            LinearLayout.LayoutParams mast=new LinearLayout.LayoutParams(-1,-2);mast.leftMargin=mast.rightMargin=-body.getPaddingLeft();body.addView(catalogPageMasthead(),mast);
         }else{
-            if(screen.equals("catalog")){
-                body.setFocusableInTouchMode(true);body.requestFocus();
-            }
             body.addView(catalogMasthead(),new LinearLayout.LayoutParams(-1,dp(largeLayout()?99:87)));
             if(!screen.equals("catalog")&&!screen.equals("memberCatalog"))addHeaderControls();
         }
@@ -602,7 +604,7 @@ public final class MainActivity extends Activity {
     }
 
     private void showCategory(String category,boolean quick) {
-        favoritesOnly=false;query="";categoryFilter=category;fastFilter=quick;navigate("catalog");
+        catalogPageResetAdvanced();favoritesOnly=false;query="";categoryFilter=category;fastFilter=quick;navigate("catalog");
     }
 
     private String shortTitle(JSONObject recipe) {
@@ -625,92 +627,383 @@ public final class MainActivity extends Activity {
         return result;
     }
 
-    private void showCatalog() {
-        EditText search=searchField(query,"Найти рецепт, ингредиент или блюдо…",true,null);search.setTag("gnome-catalog-search");
-        List<View> filters=new ArrayList<>();
-        filters.add(catalogFilter("Все","",null));
-        for (String[] tile:CATEGORY_TILES) {
-            String category=tile.length==3?tile[2]:tile[0];
-            filters.add(catalogFilter(tile[0],category,"categories/"+tile[1]));
+
+    // TZ7: catalog presentation and state are isolated from the shared recipe tiles and navigation.
+    private int catalogPageTime=0,catalogPageScrollY=0,catalogPageLoaded=0;
+    private String catalogPageDifficulty="",catalogPageEquipment="";
+    private List<CatalogPageRules.Entry<JSONObject>> catalogPageEntries=Collections.emptyList(),catalogPageMatches=Collections.emptyList();
+    private LinearLayout catalogPageGrid;
+    private TextView catalogPageTitle,catalogPageCount,catalogPageCategoryLabel,catalogPageSortLabel,catalogPageFilterBadge;
+    private FrameLayout catalogPageFilterControl;
+    private View catalogPageMore;
+    private int catalogPageColumns=2,catalogPageRendered=0;
+    private boolean catalogPageRestoring=false;
+    private static final String[] CATALOG_PAGE_ORDER={"По популярности","По алфавиту","Порядок книги"};
+    private final Runnable catalogPageSearchUpdate=()->{if(screen.equals("catalog")&&catalogPageGrid!=null)catalogPageRefresh(false);};
+
+    private CatalogPageRules.Filters catalogPageFilters(){
+        return new CatalogPageRules.Filters(catalogPageTime,catalogPageDifficulty,catalogPageEquipment,favoritesOnly,fastFilter);
+    }
+    private void catalogPageApply(CatalogPageRules.Filters f){
+        catalogPageTime=f.maxMinutes;catalogPageDifficulty=f.difficulty;catalogPageEquipment=f.equipment;favoritesOnly=f.favorites;fastFilter=f.quick;
+    }
+    private void catalogPageResetAdvanced(){
+        catalogPageTime=0;catalogPageDifficulty="";catalogPageEquipment="";catalogPageScrollY=0;catalogPageLoaded=0;
+    }
+    private void catalogPageRemember(){
+        if(screen.equals("catalog")&&scroll!=null){catalogPageScrollY=scroll.getScrollY();catalogPageLoaded=catalogPageRendered;}
+    }
+    private void catalogPageSave(Bundle state){
+        catalogPageRemember();state.putString("catalogPage:category",categoryFilter);
+        state.putStringArray("catalogPage:filters",catalogPageFilters().snapshot());
+        state.putInt("catalogPage:scroll",catalogPageScrollY);state.putInt("catalogPage:loaded",catalogPageLoaded);
+    }
+    private void catalogPageRestore(Bundle state){
+        if(state==null)return;
+        categoryFilter=state.getString("catalogPage:category","");
+        if(state.containsKey("catalogPage:filters"))catalogPageApply(CatalogPageRules.Filters.restore(state.getStringArray("catalogPage:filters")));
+        catalogPageScrollY=Math.max(0,state.getInt("catalogPage:scroll",0));catalogPageLoaded=Math.max(0,state.getInt("catalogPage:loaded",0));
+    }
+    private int catalogPageOrder(){return CatalogPageRules.order(prefs.getInt("catalog:order",0));}
+    private String catalogPageCategoryName(){
+        for(String[] tile:CATEGORY_TILES)if(categoryFilter.equals(tile.length==3?tile[2]:tile[0]))return tile[0];
+        return categoryFilter.isEmpty()?"Все категории":categoryFilter;
+    }
+    private String catalogPageDisplayTitle(JSONObject r){
+        // Use the existing short display titles; retain the complete original for search/accessibility.
+        if(r.optInt("id")==10)return "Рёбрышки в двух соусах";
+        if(r.optInt("id")==11)return "Ролл-торт";
+        return homeRecipeTitle(r);
+    }
+    private void catalogPageIngredientNames(StringBuilder out,JSONArray items){
+        for(int i=0;items!=null&&i<items.length();i++){
+            JSONObject item=items.optJSONObject(i);if(item==null)continue;
+            out.append(' ').append(item.optString("name")).append(' ').append(item.optString("productId"));
+            catalogPageIngredientNames(out,item.optJSONArray("alternatives"));catalogPageIngredientNames(out,item.optJSONArray("alternatives32"));
         }
-        int available=dp(Math.min(840,getResources().getConfiguration().screenWidthDp)-18);
-        int height=dp(34), gap=dp(4);
-        LinearLayout row=null;
-        int occupied=0;
-        for (View filter:filters) {
-            filter.measure(View.MeasureSpec.makeMeasureSpec(available,View.MeasureSpec.AT_MOST),
-                    View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY));
-            int width=filter.getMeasuredWidth();
-            if (row==null || occupied+gap+width>available) {
-                row=horizontal();
-                add(body,row,4);
-                occupied=0;
+    }
+    private void catalogPageCollectEquipment(JSONObject node,Set<String> out){
+        if(node==null)return;Object value=node.opt("equipment");
+        if(value instanceof JSONArray){JSONArray a=(JSONArray)value;for(int i=0;i<a.length();i++){String v=a.optString(i,"");if(CatalogPageRules.known(v))out.add(v);}}
+        else if(value instanceof String&&CatalogPageRules.known((String)value))out.add((String)value);
+        JSONArray common=node.optJSONArray("commonEquipment32");for(int i=0;common!=null&&i<common.length();i++){String v=common.optString(i,"");if(CatalogPageRules.known(v))out.add(v);}
+        for(String k:new String[]{"methodGroups","options","methods","groups","stepGroups","steps"}){
+            JSONArray a=node.optJSONArray(k);for(int i=0;a!=null&&i<a.length();i++)catalogPageCollectEquipment(a.optJSONObject(i),out);
+        }
+    }
+    private void catalogPageIndex(){
+        List<CatalogPageRules.Entry<JSONObject>> entries=new ArrayList<>();
+        // The same local/public source as the existing catalog. Never query memberCatalogItems or family cloud.
+        for(int i=0;i<recipes.length();i++){
+            JSONObject r=recipes.optJSONObject(i);if(r==null||r.optBoolean("demoOnly32"))continue;
+            int id=r.optInt("id");StringBuilder search=new StringBuilder(catalogPageDisplayTitle(r)).append(' ').append(r.optString("category"));
+            catalogPageIngredientNames(search,r.optJSONArray("ingredients"));catalogPageIngredientNames(search,r.optJSONArray("ingredientDetails"));
+            Set<String> categories=new LinkedHashSet<>(),equipmentNames=new LinkedHashSet<>();
+            if(CatalogPageRules.known(r.optString("category")))categories.add(r.optString("category"));
+            JSONArray additional=r.optJSONArray("additionalCategories");for(int n=0;additional!=null&&n<additional.length();n++)categories.add(additional.optString(n));
+            catalogPageCollectEquipment(r,equipmentNames);
+            // Retain already supported legacy equipment/category matching, not an invented difficulty/time.
+            if(!hasMethodGroups(r)){String known=equipment(r);if(CatalogPageRules.known(known))equipmentNames.add(known);}
+            for(int j=0;j<CATEGORY_TILES.length;j++){
+                String[] tile=CATEGORY_TILES[j];String category=tile.length==3?tile[2]:tile[0];
+                if(matchesCategory(r,category)||categories.contains(category)){
+                    categories.add(category);if(j>=10)equipmentNames.add(category);
+                }
             }
-            LinearLayout.LayoutParams placement=new LinearLayout.LayoutParams(width,height);
-            placement.leftMargin=occupied==0?0:gap;
-            row.addView(filter,placement);
-            occupied+=placement.leftMargin+width;
+            // Search and filters run on these immutable entries, not on the network.
+            entries.add(new CatalogPageRules.Entry<>(r,id,r.optString("title"),search.toString(),categories,
+                    r.optString("difficulty",""),equipmentNames,knownRecipeTime(r),
+                    prefs.getBoolean("favorite:"+id,false),id==5||id==9,prefs.getLong("recipe:opens:"+id,0)));
         }
-        catalogDivider(body,"decor/divider_rose",250,65,29,15);
-        LinearLayout tools=horizontal();
-        TextView count=subdued("",13);
-        tools.addView(count,new LinearLayout.LayoutParams(0,-2,1));
-        String[] ordering={"По популярности","По алфавиту","Порядок книги"};
-        int selectedOrder=prefs.getInt("catalog:order",0);
-        View sort=catalogChip(ordering[selectedOrder]+" ⌄","sort",false,()->
-                chefAlert().setTitle("Сортировка").setSingleChoiceItems(
-                        ordering,selectedOrder,(dialog,index)->{
-                            prefs.edit().putInt("catalog:order",index).apply();
-                            dialog.dismiss();render();
-                        }).show());
-        tools.addView(sort,new LinearLayout.LayoutParams(-2,-2));
-        add(body,tools,0);
-        LinearLayout list=column();add(body,list,3);
-        populate(list,count);
+        catalogPageEntries=entries;
+    }
+    private List<CatalogPageRules.Entry<JSONObject>> catalogPageResults(CatalogPageRules.Filters f){
+        return CatalogPageRules.select(catalogPageEntries,query,categoryFilter,f,catalogPageOrder());
+    }
+    private TextView catalogPageText(String value,int sp,int style,int color){
+        TextView t=recipePageText(value,sp,style,color);t.setGravity(Gravity.CENTER);t.setIncludeFontPadding(true);return t;
+    }
+    private View catalogPageMasthead(){return recipePageMasthead();}
+    private LinearLayout catalogPageHeading(String title){
+        LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
+        int leaf=largeLayout()?56:Math.min(40,homeWidth()/10);
+        row.addView(recipePageSprig(false,leaf),new LinearLayout.LayoutParams(dp(leaf),dp(32)));
+        TextView label=recipeHeading(title,largeLayout()?29:25,Typeface.BOLD_ITALIC);label.setGravity(Gravity.CENTER);
+        label.setPadding(dp(4),dp(2),dp(4),dp(2));row.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+        row.addView(recipePageSprig(true,leaf),new LinearLayout.LayoutParams(dp(leaf),dp(32)));
+        return row;
+    }
+    private TextView catalogPageButton(String label,boolean selected,Runnable action){
+        TextView t=catalogPageText(label,largeLayout()?16:14,Typeface.BOLD,selected?Color.WHITE:RECIPE_INK);
+        t.setBackground(recipeGlaze(selected,12));t.setElevation(dp(1));t.setPadding(dp(7),dp(5),dp(7),dp(5));
+        t.setMinHeight(dp(44));t.setSelected(selected);click(t,label,action);return t;
+    }
+    private LinearLayout catalogPageSelector(String label,Runnable action){
+        LinearLayout control=horizontal();control.setGravity(Gravity.CENTER);
+        control.setBackground(recipeGlaze(false,14));control.setElevation(dp(1.5f));control.setPadding(dp(7),0,dp(6),0);
+        TextView t=catalogPageText(label,largeLayout()?18:15,Typeface.BOLD,RECIPE_INK);t.setMaxLines(2);
+        t.setEllipsize(TextUtils.TruncateAt.END);control.addView(t,new LinearLayout.LayoutParams(0,-2,1));
+        LineIcon caret=new LineIcon(this,"chevron",RECIPE_INK);caret.setRotation(90);
+        control.addView(caret,new LinearLayout.LayoutParams(dp(16),dp(16)));click(control,label,action);return control;
+    }
+    private void showCatalog(){
+        handler.removeCallbacks(catalogPageSearchUpdate);catalogPageIndex();
+        LinearLayout searchRow=horizontal();searchRow.setClipChildren(false);searchRow.setClipToPadding(false);
+        LinearLayout searchBox=horizontal();searchBox.setBackground(recipeGlaze(false,14));searchBox.setElevation(dp(2));
+        searchBox.setPadding(dp(9),0,dp(3),0);
+        searchBox.addView(new LineIcon(this,"search",RECIPE_INK),new LinearLayout.LayoutParams(dp(23),dp(23)));
+        EditText search=new EditText(this);search.setTag("gnome-catalog-search");search.setSingleLine(true);
+        search.setTypeface(Typeface.create("serif",Typeface.NORMAL));search.setTextSize(15);search.setTextColor(RECIPE_INK);search.setHintTextColor(0xff78563b);
+        search.setBackgroundColor(Color.TRANSPARENT);search.setPadding(dp(6),0,dp(2),0);search.setHint("Найти рецепт или ингредиент");search.setText(query);
+        search.setInputType(android.text.InputType.TYPE_CLASS_TEXT);search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        searchBox.addView(search,new LinearLayout.LayoutParams(0,-1,1));
+        TextView clear=catalogPageText("×",24,Typeface.BOLD,RECIPE_INK);clear.setVisibility(query.isEmpty()?View.GONE:View.VISIBLE);
+        click(clear,"Очистить поиск",()->search.setText(""));searchBox.addView(clear,new LinearLayout.LayoutParams(dp(40),-1));
+        searchRow.addView(searchBox,new LinearLayout.LayoutParams(0,dp(48),1));
+        catalogPageFilterControl=new FrameLayout(this);catalogPageFilterControl.setBackground(recipeGlaze(false,14));catalogPageFilterControl.setElevation(dp(2));
+        catalogPageFilterControl.addView(new LineIcon(this,"filters",RECIPE_GREEN),new FrameLayout.LayoutParams(dp(26),dp(26),Gravity.CENTER));
+        catalogPageFilterBadge=catalogPageText("",11,Typeface.BOLD,Color.WHITE);
+        GradientDrawable badge=new GradientDrawable();badge.setColor(RECIPE_GREEN);badge.setCornerRadius(dp(10));
+        catalogPageFilterBadge.setBackground(badge);FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(dp(19),dp(19),Gravity.TOP|Gravity.RIGHT);bp.topMargin=dp(1);bp.rightMargin=dp(1);catalogPageFilterControl.addView(catalogPageFilterBadge,bp);
+        click(catalogPageFilterControl,"Фильтры рецептов",this::catalogPageFilterSheet);
+        LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(dp(48),dp(48));fp.leftMargin=dp(7);searchRow.addView(catalogPageFilterControl,fp);add(body,searchRow,6);
+        LinearLayout selectors=horizontal();selectors.setClipChildren(false);
+        LinearLayout category=catalogPageSelector(catalogPageCategoryName(),this::catalogPageCategorySheet),sort=catalogPageSelector(CATALOG_PAGE_ORDER[catalogPageOrder()],this::catalogPageSortSheet);
+        catalogPageCategoryLabel=(TextView)category.getChildAt(0);catalogPageSortLabel=(TextView)sort.getChildAt(0);
+        selectors.addView(category,new LinearLayout.LayoutParams(0,dp(44),1));
+        LinearLayout.LayoutParams sortSlot=new LinearLayout.LayoutParams(0,dp(44),1);sortSlot.leftMargin=dp(7);selectors.addView(sort,sortSlot);add(body,selectors,8);
+        LinearLayout heading=catalogPageHeading("Все рецепты");catalogPageTitle=(TextView)heading.getChildAt(1);add(body,heading,9);
+        catalogPageCount=catalogPageText("",12,Typeface.NORMAL,0xff806247);add(body,catalogPageCount,0);
+        catalogPageGrid=column();catalogPageGrid.setClipChildren(false);catalogPageGrid.setClipToPadding(false);add(body,catalogPageGrid,4);
+        catalogPageColumns=CatalogPageRules.columns(homeWidth(),getResources().getConfiguration().fontScale);
+        ScrollView owner=scroll;
+        owner.setOnScrollChangeListener((v,x,y,oldX,oldY)->{
+            if(owner!=scroll||!screen.equals("catalog")||catalogPageRestoring)return;
+            catalogPageScrollY=y;
+            if(y>oldY&&catalogPageRendered<catalogPageMatches.size()&&body.getHeight()-y-owner.getHeight()<dp(480))catalogPageLoadMore();
+        });
         search.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int a,int c,int f){}
-            public void onTextChanged(CharSequence s,int a,int b,int c){query=s.toString();populate(list,count);}
+            public void onTextChanged(CharSequence s,int a,int b,int c){
+                query=s.toString();clear.setVisibility(query.isEmpty()?View.GONE:View.VISIBLE);catalogPageScrollY=0;catalogPageLoaded=0;
+                handler.removeCallbacks(catalogPageSearchUpdate);handler.postDelayed(catalogPageSearchUpdate,100);
+            }
             public void afterTextChanged(Editable e){}
         });
+        search.setOnEditorActionListener((v,action,event)->{
+            if(action==android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH){handler.removeCallbacks(catalogPageSearchUpdate);catalogPageRefresh(false);catalogPageHideKeyboard();return true;}return false;
+        });
+        catalogPageRefresh(true);
+    }
+    private void catalogPageHideKeyboard(){
+        View focus=getCurrentFocus();if(focus!=null){
+            android.view.inputmethod.InputMethodManager keyboard=(android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);
+            if(keyboard!=null)keyboard.hideSoftInputFromWindow(focus.getWindowToken(),0);focus.clearFocus();
+        }
+    }
+    private void catalogPageRefresh(boolean restore){
+        if(!screen.equals("catalog")||catalogPageGrid==null)return;
+        int targetY=restore?catalogPageScrollY:0,previous=restore?catalogPageLoaded:0;
+        catalogPageRestoring=true;
+        catalogPageMatches=catalogPageResults(catalogPageFilters());
+        catalogPageCategoryLabel.setText(catalogPageCategoryName());catalogPageSortLabel.setText(CATALOG_PAGE_ORDER[catalogPageOrder()]);
+        int active=catalogPageFilters().active();catalogPageFilterBadge.setText(String.valueOf(active));catalogPageFilterBadge.setVisibility(active==0?View.GONE:View.VISIBLE);
+        catalogPageFilterControl.setContentDescription(active==0?"Фильтры рецептов":"Фильтры рецептов, активных: "+active);
+        catalogPageTitle.setText(!query.trim().isEmpty()?"Результаты поиска":categoryFilter.isEmpty()?"Все рецепты":catalogPageCategoryName());
+        catalogPageCount.setText(CatalogPageRules.countLabel(catalogPageMatches.size()));
+        catalogPageGrid.removeAllViews();catalogPageMore=null;catalogPageRendered=0;
+        if(catalogPageMatches.isEmpty()){
+            TextView empty=catalogPageText(CatalogPageRules.empty(favoritesOnly,!query.trim().isEmpty()||!categoryFilter.isEmpty()||catalogPageFilters().narrowed()),19,Typeface.BOLD,RECIPE_INK);
+            empty.setPadding(dp(8),dp(18),dp(8),dp(12));add(catalogPageGrid,empty,6);
+            add(catalogPageGrid,catalogPageButton("Сбросить фильтры",false,this::catalogPageReset),2);
+        }else catalogPageAppend(Math.min(catalogPageMatches.size(),CatalogPageRules.slots(CatalogPageRules.initialLimit(catalogPageMatches.size(),catalogPageColumns,previous),catalogPageColumns)));
+        ScrollView owner=scroll;
+        owner.post(()->{if(owner==scroll&&screen.equals("catalog")){owner.scrollTo(0,targetY);catalogPageScrollY=owner.getScrollY();catalogPageRestoring=false;}});
+    }
+    private void catalogPageReset(){
+        catalogPageApply(CatalogPageRules.Filters.empty());categoryFilter="";query="";catalogPageScrollY=0;catalogPageLoaded=0;
+        View search=body.findViewWithTag("gnome-catalog-search");if(search instanceof EditText)((EditText)search).setText("");
+        handler.removeCallbacks(catalogPageSearchUpdate);catalogPageHideKeyboard();catalogPageRefresh(false);
+    }
+    private void catalogPageLoadMore(){
+        if(catalogPageRendered>=catalogPageMatches.size())return;
+        catalogPageAppend(CatalogPageRules.nextLimit(catalogPageMatches.size(),catalogPageColumns,catalogPageRendered));
+    }
+    private void catalogPageAppend(int limit){
+        if(catalogPageMore!=null){catalogPageGrid.removeView(catalogPageMore);catalogPageMore=null;}
+        int columns=catalogPageColumns,cardWidth=(homeWidth()-Math.max(0,columns-1)*8)/columns;
+        for(int i=catalogPageRendered;i<limit;i+=columns){
+            LinearLayout row=horizontal();row.setGravity(Gravity.TOP);row.setClipChildren(false);row.setClipToPadding(false);
+            for(int j=0;j<columns;j++){
+                boolean present=i+j<limit;View card=present?catalogPageCard(catalogPageMatches.get(i+j),cardWidth):new View(this);
+                LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,present?-1:0,1);if(j>0)slot.leftMargin=dp(8);row.addView(card,slot);
+            }
+            add(catalogPageGrid,row,i==0?0:10);
+        }
+        catalogPageRendered=limit;catalogPageLoaded=limit;
+        if(limit<catalogPageMatches.size()){catalogPageMore=catalogPageButton("Показать ещё",false,this::catalogPageLoadMore);add(catalogPageGrid,catalogPageMore,10);}
+    }
+    private ImageView catalogPagePhoto(JSONObject recipe,int width){
+        // Art.view uses a sampled decode and shared LRU; pass half the actual target pixel width.
+        int target=Math.max(dp(width),64);ImageView image=art.view(Art.recipe(recipe),Math.max(32,target/2));
+        String encoded=recipe.optString("userPhoto","");
+        if(!encoded.isEmpty()&&encoded.length()<=300000)try{
+            byte[] bytes=android.util.Base64.decode(encoded,android.util.Base64.NO_WRAP);
+            android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();opts.inJustDecodeBounds=true;
+            android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);
+            if(opts.outWidth>0&&opts.outHeight>0&&opts.outWidth<=1600&&opts.outHeight<=1600){
+                opts.inJustDecodeBounds=false;opts.inSampleSize=1;while(Math.max(opts.outWidth,opts.outHeight)/(opts.inSampleSize*2)>=target)opts.inSampleSize*=2;
+                android.graphics.Bitmap own=android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);if(own!=null)image.setImageBitmap(own);
+            }
+        }catch(RuntimeException ignored){}
+        image.setScaleType(ImageView.ScaleType.CENTER_CROP);image.setBackground(bg(0xffffebc4,0));return image;
+    }
+    private View catalogPageHeart(boolean selected){
+        return new View(this){
+            final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(android.graphics.Canvas c){
+                super.onDraw(c);c.save();c.scale(getWidth()/24f,getHeight()/24f);
+                android.graphics.Path p=new android.graphics.Path();p.moveTo(12,21);p.cubicTo(10,19,2,14,2,8);p.cubicTo(2,3,8,2,12,7);p.cubicTo(16,2,22,3,22,8);p.cubicTo(22,14,14,19,12,21);
+                paint.setColor(selected?0xffd75837:RECIPE_INK);paint.setStyle(selected?android.graphics.Paint.Style.FILL:android.graphics.Paint.Style.STROKE);
+                paint.setStrokeWidth(1.9f);paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);c.drawPath(p,paint);c.restore();
+            }
+        };
+    }
+    private void catalogPageFavorite(FrameLayout cover,JSONObject recipe){
+        int id=recipe.optInt("id");String key="favorite:"+id;
+        FrameLayout touch=new FrameLayout(this),disc=new FrameLayout(this);disc.setBackground(recipeGlaze(false,20));disc.setElevation(dp(2));
+        touch.addView(disc,new FrameLayout.LayoutParams(dp(36),dp(36),Gravity.CENTER));
+        Runnable refresh=()->{
+            boolean selected=prefs.getBoolean(key,false);disc.removeAllViews();disc.addView(catalogPageHeart(selected),new FrameLayout.LayoutParams(dp(24),dp(24),Gravity.CENTER));
+            touch.setSelected(selected);touch.setContentDescription((selected?"Убрать из избранного: ":"В избранное: ")+recipe.optString("title"));
+        };
+        touch.setFocusable(true);touch.setOnClickListener(v->{
+            prefs.edit().putBoolean(key,!prefs.getBoolean(key,false)).apply();refresh.run();catalogPageIndex();
+            if(favoritesOnly){catalogPageRemember();catalogPageRefresh(true);}
+        });refresh.run();
+        FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.RIGHT);pos.topMargin=dp(2);pos.rightMargin=dp(2);cover.addView(touch,pos);
+    }
+    private LinearLayout catalogPageCard(CatalogPageRules.Entry<JSONObject> entry,int width){
+        JSONObject recipe=entry.value;LinearLayout tile=column();tile.setClipChildren(false);
+        tile.setBackground(recipeGlaze(false,15));tile.setElevation(dp(2));tile.setPadding(dp(1),dp(1),dp(1),dp(1));
+        FrameLayout cover=new FrameLayout(this);GradientDrawable clip=new GradientDrawable();clip.setColor(0xffffecd0);clip.setCornerRadius(dp(14));
+        cover.setBackground(clip);cover.setClipToOutline(true);
+        int photoHeight=Math.max(100,Math.round((width-2)*.75f));
+        cover.addView(catalogPagePhoto(recipe,width),new FrameLayout.LayoutParams(-1,-1));catalogPageFavorite(cover,recipe);
+        tile.addView(cover,new LinearLayout.LayoutParams(-1,dp(photoHeight)));
+        TextView name=catalogPageText(catalogPageDisplayTitle(recipe),largeLayout()?19:17,Typeface.BOLD,RECIPE_INK);
+        name.setPadding(dp(5),dp(5),dp(5),dp(4));name.setMinLines(catalogPageColumns==1?1:2);
+        name.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);tile.addView(name,new LinearLayout.LayoutParams(-1,-2));
+        tile.addView(new View(this),new LinearLayout.LayoutParams(-1,0,1));
+        boolean time=CatalogPageRules.known(entry.timeLabel),difficulty=CatalogPageRules.known(entry.difficulty);
+        if(time||difficulty){
+            LinearLayout meta=horizontal();meta.setGravity(Gravity.CENTER);meta.setPadding(dp(5),0,dp(5),dp(6));
+            if(time)catalogPageFact(meta,"recipeClock",entry.timeLabel,time&&difficulty);
+            if(time&&difficulty){View separator=new View(this);separator.setBackgroundColor(0xffc7b477);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(1),dp(15));p.leftMargin=p.rightMargin=dp(3);meta.addView(separator,p);}
+            if(difficulty)catalogPageFact(meta,"difficulty",entry.difficulty,time&&difficulty);
+            tile.addView(meta,new LinearLayout.LayoutParams(-1,-2));
+        }
+        click(tile,recipe.optString("title"),()->{handler.removeCallbacks(catalogPageSearchUpdate);catalogPageHideKeyboard();catalogPageRemember();selectRecipe(recipe);});
+        return tile;
+    }
+    private void catalogPageFact(LinearLayout parent,String icon,String label,boolean weighted){
+        LinearLayout item=horizontal();item.setGravity(Gravity.CENTER);
+        item.addView(new LineIcon(this,icon,RECIPE_GREEN),new LinearLayout.LayoutParams(dp(17),dp(17)));
+        TextView t=catalogPageText(label,largeLayout()?13:11,Typeface.NORMAL,RECIPE_INK);t.setPadding(dp(3),0,0,0);
+        t.setMaxLines(2);t.setEllipsize(TextUtils.TruncateAt.END);
+        if(Build.VERSION.SDK_INT>=26)t.setAutoSizeTextTypeUniformWithConfiguration(9,largeLayout()?13:11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        item.addView(t,new LinearLayout.LayoutParams(0,dp(30),1));parent.addView(item,new LinearLayout.LayoutParams(0,-2,weighted?1:2));
     }
 
-    private View catalogFilter(String title,String category,String picture) {
-        boolean selected=category.equals(categoryFilter)&&!fastFilter&&!favoritesOnly;
-        LinearLayout filter=horizontal();
-        filter.setPadding(dp(9),0,dp(9),0);
-        filter.setBackground(bg(selected?OLIVE:0xfff8ecdf,selected?0:EDGE));
-        filter.setGravity(Gravity.CENTER);
-        if (picture==null) addIcon(filter,"leaf",selected?Color.WHITE:OLIVE,12);
-        else image(filter,picture,16,16);
-        TextView label=homeText(title,12,false);
-        label.setSingleLine();
-        label.setTextColor(selected?Color.WHITE:INK);
-        label.setPadding(dp(4),0,0,0);
-        filter.addView(label,new LinearLayout.LayoutParams(-2,-2));
-        filter.setSelected(selected);
-        click(filter,title,()->showCategory(category,false));
-        return filter;
+    private final class CatalogPageSheet {
+        final Dialog dialog=new Dialog(MainActivity.this);final LinearLayout content=column(),footer=column();final LinearLayout root=column();
+        CatalogPageSheet(String title,int requestedHeight){
+            catalogPageHideKeyboard();dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+            root.setBackground(recipeGlaze(false,18));root.setPadding(dp(12),dp(8),dp(12),dp(12));
+            LinearLayout top=horizontal();top.addView(catalogPageHeading(title),new LinearLayout.LayoutParams(0,-2,1));
+            TextView close=catalogPageText("×",25,Typeface.BOLD,RECIPE_INK);click(close,"Закрыть",dialog::dismiss);top.addView(close,new LinearLayout.LayoutParams(dp(44),dp(44)));add(root,top,0);
+            recipePageDivider(root,3);
+            ScrollView viewport=new ScrollView(MainActivity.this);viewport.setVerticalScrollBarEnabled(false);viewport.setFillViewport(false);
+            content.setPadding(dp(2),dp(4),dp(2),dp(7));viewport.addView(content);
+            root.addView(viewport,new LinearLayout.LayoutParams(-1,0,1));add(root,footer,5);
+            dialog.setContentView(root);dialog.setCanceledOnTouchOutside(true);dialog.show();
+            Window window=dialog.getWindow();if(window!=null){
+                window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));window.setGravity(Gravity.BOTTOM);
+                int maxHeight=Math.round(getResources().getConfiguration().screenHeightDp*.84f);
+                window.setLayout(Math.min(getResources().getDisplayMetrics().widthPixels,dp(840)),dp(Math.min(requestedHeight,maxHeight)));
+                window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);window.setDimAmount(.4f);
+            }
+        }
     }
-
-    private View catalogChip(String title,String icon,boolean selected,Runnable action) {
-        LinearLayout chip=horizontal();
-        chip.setGravity(Gravity.CENTER);
-        chip.setPadding(dp(4),dp(2),dp(4),dp(2));
-        chip.setBackground(bg(selected?OLIVE:0xfff8ecdf,selected?0:EDGE));
-        int tint=selected?Color.WHITE:DARK_ROSE;
-        addIcon(chip,icon,tint,16);
-        TextView label=homeText(title,12,false);
-        label.setGravity(Gravity.CENTER);
-        label.setTextColor(selected?Color.WHITE:INK);
-        label.setPadding(dp(4),0,0,0);
-        label.setMaxLines(2);
-        label.setMinLines(2);
-        label.setEllipsize(TextUtils.TruncateAt.END);
-        chip.addView(label,new LinearLayout.LayoutParams(-2,-2));
-        chip.setMinimumHeight(dp(36));
-        chip.setSelected(selected);
-        click(chip,title,action);
-        return chip;
+    private void catalogPageCategorySheet(){
+        CatalogPageSheet sheet=new CatalogPageSheet("Категории рецептов",680);
+        add(sheet.content,catalogPageButton("Все рецепты",categoryFilter.isEmpty(),()->{categoryFilter="";sheet.dialog.dismiss();catalogPageRefresh(false);}),2);
+        int cols=CatalogPageRules.columns(homeWidth(),getResources().getConfiguration().fontScale);cols=Math.min(3,cols);
+        for(int i=0;i<CATEGORY_TILES.length;i+=cols){
+            LinearLayout row=horizontal();row.setGravity(Gravity.TOP);
+            for(int j=0;j<cols;j++){
+                if(i+j>=CATEGORY_TILES.length){row.addView(new View(this),new LinearLayout.LayoutParams(0,0,1));continue;}
+                String[] tile=CATEGORY_TILES[i+j];String category=tile.length==3?tile[2]:tile[0];boolean selected=category.equals(categoryFilter);
+                LinearLayout card=column();card.setGravity(Gravity.CENTER);card.setBackground(recipeGlaze(selected,13));card.setPadding(dp(4),dp(4),dp(4),dp(6));card.setSelected(selected);
+                ImageView img=art.view("categories/"+tile[1],dp(90));img.setScaleType(ImageView.ScaleType.FIT_CENTER);card.addView(img,new LinearLayout.LayoutParams(-1,dp(77)));
+                TextView label=catalogPageText(tile[0],14,Typeface.BOLD,selected?Color.WHITE:RECIPE_INK);label.setMinLines(2);add(card,label,1);
+                click(card,tile[0],()->{categoryFilter=category;sheet.dialog.dismiss();catalogPageRefresh(false);});
+                LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-1,1);if(j>0)slot.leftMargin=dp(6);row.addView(card,slot);
+            }add(sheet.content,row,7);
+        }
+    }
+    private void catalogPageSortSheet(){
+        CatalogPageSheet sheet=new CatalogPageSheet("Сортировка",250);int selected=catalogPageOrder();
+        for(int i=0;i<CATALOG_PAGE_ORDER.length;i++){final int index=i;
+            add(sheet.content,catalogPageButton(CATALOG_PAGE_ORDER[i],i==selected,()->{
+                prefs.edit().putInt("catalog:order",index).apply();sheet.dialog.dismiss();catalogPageRefresh(false);
+            }),5);
+        }
+    }
+    private interface CatalogPageChoice {void select(String value);}
+    private void catalogPageChoices(LinearLayout parent,String title,List<String> values,String current,CatalogPageChoice change){
+        TextView heading=catalogPageText(title,16,Typeface.BOLD,RECIPE_INK);heading.setGravity(Gravity.START);add(parent,heading,9);
+        int cols=homeWidth()<300?1:2;
+        for(int i=0;i<values.size();i+=cols){LinearLayout row=horizontal();row.setGravity(Gravity.TOP);
+            for(int j=0;j<cols;j++){
+                View control;if(i+j>=values.size())control=new View(this);else{String v=values.get(i+j);control=catalogPageButton(v,v.equals(current),()->change.select(v));}
+                LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,1);if(j>0)slot.leftMargin=dp(5);row.addView(control,slot);
+            }add(parent,row,4);
+        }
+    }
+    private void catalogPageFilterSheet(){
+        catalogPageIndex();CatalogPageSheet sheet=new CatalogPageSheet("Фильтры",690);
+        CatalogPageRules.Filters[] draft={catalogPageFilters()};
+        List<String> times=Arrays.asList("Любое время","До 30 мин","До 1 ч","До 1 ч 30 мин","До 2 ч");
+        int[] limits={0,30,60,90,120};
+        List<String> difficulties=new ArrayList<>(),equipments=new ArrayList<>();difficulties.add("Любая сложность");equipments.add("Любое оборудование");
+        TreeSet<String> difficultySet=new TreeSet<>(java.text.Collator.getInstance(new Locale("ru")));
+        TreeSet<String> equipmentSet=new TreeSet<>(java.text.Collator.getInstance(new Locale("ru")));
+        // Equipment names are reconstructed from declared values and existing supported categories.
+        Map<String,String> labels=new HashMap<>();
+        for(String[] tile:CATEGORY_TILES)labels.put(CatalogPageRules.key(tile[0]),tile[0]);
+        for(CatalogPageRules.Entry<JSONObject> e:catalogPageEntries){
+            if(CatalogPageRules.known(e.difficulty))difficultySet.add(e.difficulty);
+            Set<String> original=new LinkedHashSet<>();catalogPageCollectEquipment(e.value,original);if(!hasMethodGroups(e.value))original.add(equipment(e.value));
+            for(String v:original)if(CatalogPageRules.known(v))labels.put(CatalogPageRules.key(v),v);
+        }
+        for(CatalogPageRules.Entry<JSONObject> e:catalogPageEntries)for(String v:e.equipment)equipmentSet.add(labels.containsKey(v)?labels.get(v):v);
+        if(!draft[0].difficulty.isEmpty())difficultySet.add(draft[0].difficulty);if(!draft[0].equipment.isEmpty())equipmentSet.add(draft[0].equipment);
+        difficulties.addAll(difficultySet);equipments.addAll(equipmentSet);
+        Runnable draw=new Runnable(){public void run(){
+            sheet.content.removeAllViews();sheet.footer.removeAllViews();CatalogPageRules.Filters f=draft[0];
+            int pos=0;for(int i=0;i<limits.length;i++)if(limits[i]==f.maxMinutes)pos=i;
+            catalogPageChoices(sheet.content,"Время приготовления",times,times.get(pos),v->{draft[0]=draft[0].time(limits[times.indexOf(v)]);run();});
+            catalogPageChoices(sheet.content,"Сложность",difficulties,f.difficulty.isEmpty()?difficulties.get(0):f.difficulty,v->{draft[0]=draft[0].difficulty(v.equals(difficulties.get(0))?"":v);run();});
+            catalogPageChoices(sheet.content,"Оборудование и способы",equipments,f.equipment.isEmpty()?equipments.get(0):f.equipment,v->{draft[0]=draft[0].equipment(v.equals(equipments.get(0))?"":v);run();});
+            add(sheet.content,catalogPageButton("Только избранные",f.favorites,()->{draft[0]=draft[0].favorite(!draft[0].favorites);run();}),8);
+            add(sheet.content,catalogPageButton("Быстрая подборка",f.quick,()->{draft[0]=draft[0].quick(!draft[0].quick);run();}),6);
+            recipePageDivider(sheet.footer,2);LinearLayout actions=horizontal();
+            actions.addView(catalogPageButton("Сбросить",false,()->{draft[0]=CatalogPageRules.Filters.empty();run();}),new LinearLayout.LayoutParams(0,-2,1));
+            int count=catalogPageResults(f).size();
+            LinearLayout.LayoutParams apply=new LinearLayout.LayoutParams(0,-2,2);apply.leftMargin=dp(7);
+            actions.addView(catalogPageButton("Показать рецепты ("+count+")",true,()->{catalogPageApply(draft[0]);sheet.dialog.dismiss();catalogPageRefresh(false);}),apply);add(sheet.footer,actions,7);
+        }};draw.run();
     }
 
     private void catalogDivider(LinearLayout parent,String path,int width,int height,int bandHeight,int gap) {
@@ -720,32 +1013,6 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams placement=new LinearLayout.LayoutParams(-1,dp(bandHeight));
         placement.topMargin=dp(gap);
         parent.addView(band,placement);
-    }
-
-    private void populate(LinearLayout list,TextView count) {
-        list.removeAllViews();
-        List<JSONObject> matches=new ArrayList<>();
-        String q=pantryKey(query);
-        for (int i=0;i<recipes.length();i++) {
-            JSONObject recipe=recipes.optJSONObject(i);
-            String searchable=recipe.optString("title")+" "+recipe.optString("category")+" "+recipe.optJSONArray("ingredients");
-            if (!pantryKey(searchable).contains(q)) continue;
-            if (!categoryFilter.isEmpty()&&!matchesCategory(recipe,categoryFilter)) continue;
-            if (favoritesOnly&&!prefs.getBoolean("favorite:"+recipe.optInt("id"),false)) continue;
-            if (fastFilter&&!Arrays.asList(5,9).contains(recipe.optInt("id"))) continue;
-            matches.add(recipe);
-        }
-        int order=prefs.getInt("catalog:order",0);
-        if (order==0) matches.sort(Comparator.comparingLong((JSONObject r)->
-                prefs.getLong("recipe:opens:"+r.optInt("id"),0)).reversed());
-        else if (order==1) matches.sort(Comparator.comparing(r->r.optString("title"),
-                java.text.Collator.getInstance(new Locale("ru"))));
-        int size=matches.size(), last=size%10, lastTwo=size%100;
-        String unit=lastTwo>=11&&lastTwo<=14?"рецептов":last==1?"рецепт":last>=2&&last<=4?"рецепта":"рецептов";
-        count.setText("Найдено "+size+" "+unit);
-        if (matches.isEmpty()) add(list,text("Ничего не найдено",17,false),16);
-        else dishGrid(list,matches);
-        if (!matches.isEmpty()) catalogDivider(list,"decor/divider_heart",296,81,38,10);
     }
 
     private GradientDrawable recipePanelBorder() {
@@ -1785,6 +2052,8 @@ public final class MainActivity extends Activity {
         return id==REVIEW_DEMO_ID?reviewDemo():null;
     }
     private void navigate(String page) {
+        if(screen.equals("catalog")&&!page.equals("catalog")){catalogPageRemember();handler.removeCallbacks(catalogPageSearchUpdate);}
+        if(page.equals("catalog")&&(screen.equals("profile")||screen.equals("categories")))catalogPageResetAdvanced();
         if (page.equals("calculator")) substitutionTab=false;
         screen=page;
         render();
