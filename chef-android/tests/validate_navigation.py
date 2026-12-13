@@ -20,8 +20,9 @@ class NavigationIntegrationTest(unittest.TestCase):
         menu = MAIN.split("private View masterNavigation(){", 1)[1].split("private static final", 1)[0]
         self.assertIn('String[] labels={"Главная","Рецепты","Готовим","План","Профиль"};', menu)
         self.assertIn('String[] icons={"home","recipes","cook","plan","profile"};', menu)
-        self.assertIn('NavigationSection.activeIndex(screen,shoppingReturnScreen)', menu)
-        self.assertIn('boolean current=active==i;', menu)
+        self.assertIn('final int activeSection=NavigationSection.activeIndex(screen,shoppingReturnScreen);', menu)
+        self.assertIn('boolean current=activeSection==i;', menu)
+        self.assertNotIn('int active=', menu)
         self.assertIn('new LinearLayout.LayoutParams(dp(30),dp(30))', menu)
         self.assertIn('new LinearLayout.LayoutParams(0,-2,1)', menu)
         self.assertIn('homeText(labels[i],12,true)', menu)

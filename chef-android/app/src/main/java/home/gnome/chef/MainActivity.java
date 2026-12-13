@@ -3389,11 +3389,11 @@ public final class MainActivity extends Activity {
         LinearLayout nav=horizontal();nav.setBackground(bg(0xfffff5df,EDGE));nav.setPadding(dp(3),dp(4),dp(3),dp(4));
         String[] labels={"Главная","Рецепты","Готовим","План","Профиль"};
         String[] icons={"home","recipes","cook","plan","profile"};
-        final int active=NavigationSection.activeIndex(screen,shoppingReturnScreen);
+        final int activeSection=NavigationSection.activeIndex(screen,shoppingReturnScreen);
         for(int i=0;i<5;i++){
             final int index=i;
             LinearLayout item=column();item.setGravity(Gravity.CENTER);item.setPadding(dp(2),dp(4),dp(2),dp(4));
-            boolean current=active==i;
+            boolean current=activeSection==i;
             item.setSelected(current);
             if(current)item.setBackground(bg(OLIVE,0));
             item.addView(art.view("ui_v1/icons/"+icons[i],dp(64)),new LinearLayout.LayoutParams(dp(30),dp(30)));
