@@ -1,0 +1,48 @@
+{
+  "source": "sprites.png",
+  "format": "absolute x,y,width,height pixels",
+  "cells": {
+    "chef": [
+      0,
+      0,
+      512,
+      512
+    ],
+    "lcd": [
+      512,
+      0,
+      512,
+      512
+    ],
+    "ringing": [
+      1024,
+      0,
+      512,
+      512
+    ],
+    "lavender_clock": [
+      0,
+      512,
+      512,
+      512
+    ],
+    "confirm": [
+      512,
+      512,
+      512,
+      512
+    ],
+    "pause": [
+      1024,
+      512,
+      512,
+      512
+    ]
+  },
+  "lcd_text_safe": [
+    601,
+    204,
+    330,
+    94
+  ]
+}
