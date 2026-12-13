@@ -292,7 +292,7 @@ tasks.register('compileRecipeLogicTest', JavaCompile) {
         'src/main/java/home/gnome/chef/RecipeMethodGroups.java',
         'src/main/java/home/gnome/chef/RecipeShoppingRules.java',
         'src/main/java/home/gnome/chef/CookingState.java',
-        'src/main/java/home/gnome/chef/MethodDialogRules.java', 'src/main/java/home/gnome/chef/MethodArtwork.java',
+        'src/main/java/home/gnome/chef/CookingRoute.java', 'src/main/java/home/gnome/chef/MethodDialogRules.java', 'src/main/java/home/gnome/chef/MethodArtwork.java',
         '../tests/RecipeMethodGroupsTest.java', '../tests/CookingStateTest.java', '../tests/MethodDialogRulesTest.java')
     classpath = configurations.recipeLogicTest
     destinationDirectory.set(recipeLogicClasses)

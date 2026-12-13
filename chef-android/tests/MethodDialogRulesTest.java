@@ -40,6 +40,17 @@ public final class MethodDialogRulesTest{
         check("old".equals(result.getJSONObject(2).getString("id"))&&"150 г".equals(result.getJSONObject(2).getString("quantity"))&&purchases.length()==4,"atomic copy");
         for(int w:new int[]{320,360,390,412,600})check(MethodDialogRules.dialogWidth(w)<=w-24&&MethodDialogRules.dialogWidth(w)-20-16-30-MethodDialogRules.imageWidth(w)>100,"width "+w);
         check("methods/breadmaker".equals(MethodArtwork.path(o("{\"id\":\"breadmaker\"}"))),"breadmaker art");check(MethodArtwork.path(o("{\"id\":\"unknown\"}")).isEmpty(),"no unrelated icon");
+        check(MethodDialogRules.sameGroup(legacy.getJSONArray("groups").getJSONObject(0),MethodDialogRules.copy(legacy).getJSONArray("groups").getJSONObject(0)),"frozen group stable identity");
+        JSONObject explicit=o("{\"methods\":[{\"id\":\"m1\",\"title\":\"В духовке\",\"routeStepIds\":[\"s1\"]},{\"id\":\"m2\",\"title\":\"В аэрогриле\",\"routeStepIds\":[\"s2\"]}],\"stepGroups\":[{\"steps\":[{\"id\":\"s1\"}]},{\"steps\":[{\"id\":\"s2\"}]}]}");
+        check(MethodDialogRules.needsChoice(explicit),"methods-only choice");
+        for(JSONObject selection:MethodDialogRules.combinations(explicit).values)check(MethodDialogRules.valid(explicit,explicit,selection),"methods-only route");
+        check(MethodDialogRules.valid(legacy,lm,MethodDialogRules.legacyInitial(lm,1)),"legacy nonempty route");
+        check(!MethodDialogRules.valid(new JSONObject(),new JSONObject(),new JSONObject()),"empty route blocked");
+        check("Духовка с конвекцией".equals(MethodArtwork.label(o("{\"id\":\"oven\",\"title\":\"Духовка с конвекцией\"}"))),"preserve specific option title");
+        JSONObject frozen=MethodDialogRules.copy(demo);
+        demo.remove("methodGroups");
+        JSONObject combo=o("{\"kneading\":\"breadmaker\",\"baking\":\"oven\"}");
+        check(RecipeMethodGroups.activeSteps(frozen,combo).size()==6,"frozen route survives catalog changes");
         System.out.println("PASS MethodDialogRulesTest: "+count+" assertions");
     }
 }

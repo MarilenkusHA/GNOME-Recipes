@@ -9,6 +9,13 @@ final class MethodDialogRules {
     static boolean structured(JSONObject recipe){JSONArray a=recipe.optJSONArray("methodGroups"),b=recipe.optJSONArray("methods");return a!=null&&a.length()>0||b!=null&&b.length()>0;}
     static boolean nativeGroups(JSONObject recipe){JSONArray a=recipe.optJSONArray("methodGroups");return a!=null&&a.length()>0;}
     static String key(String owner,int recipeId){return "methodDialog:v1:"+(owner.isEmpty()?"local":"account:"+owner)+":"+recipeId;}
+    static JSONArray stepGroups(JSONObject recipe){JSONArray g=recipe.optJSONArray("groups");return g==null?recipe.optJSONArray("stepGroups"):g;}
+    static boolean sameGroup(JSONObject a,JSONObject b){
+        if(a==b)return true;if(a==null||b==null)return false;
+        String id=a.optString("id");if(!id.isEmpty())return id.equals(b.optString("id"));
+        JSONArray as=a.optJSONArray("steps"),bs=b.optJSONArray("steps");JSONObject x=as==null?null:as.optJSONObject(0),y=bs==null?null:bs.optJSONObject(0);
+        return x!=null&&y!=null&&!x.optString("id").isEmpty()&&x.optString("id").equals(y.optString("id"));
+    }
     static JSONObject legacyModel(JSONObject recipe,String[] labels,int[] indices){
         JSONObject model=new JSONObject();JSONArray options=new JSONArray(),groups=recipe.optJSONArray("groups");if(groups==null)groups=recipe.optJSONArray("stepGroups");
         try{
@@ -64,7 +71,11 @@ final class MethodDialogRules {
         return best;
     }
     static boolean valid(JSONObject recipe,JSONObject model,JSONObject selection){
-        if(!RecipeMethodGroups.ready(model,selection))return false;if(!structured(recipe))return true;
+        if(!RecipeMethodGroups.ready(model,selection))return false;if(!structured(recipe)){
+            JSONArray groups=stepGroups(recipe);boolean[] flags=new boolean[groups==null?0:groups.length()];
+            for(int i=0;i<flags.length;i++){JSONObject g=groups.optJSONObject(i);flags[i]=g!=null&&g.optBoolean("alternative");}
+            int selected=route(model,selection,0);for(int i=0;i<flags.length;i++){JSONObject g=groups.optJSONObject(i);JSONArray steps=g==null?null:g.optJSONArray("steps");if(CookingRoute.visible(recipe.optInt("id"),flags,selected,i)&&steps!=null&&steps.length()>0)return true;}return false;
+        }
         List<JSONObject> logical=RecipeMethodGroups.logicalSteps(recipe,selection);if(RecipeMethodGroups.activeSteps(recipe,selection).isEmpty())return false;
         if(nativeGroups(recipe))return RecipeMethodGroups.routeErrors(recipe,selection,logical).isEmpty();
         JSONArray methods=recipe.optJSONArray("methods");Set<String> seen=new LinkedHashSet<>();
