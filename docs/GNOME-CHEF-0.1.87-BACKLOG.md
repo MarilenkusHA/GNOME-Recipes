@@ -763,3 +763,7 @@ SHA-256 APK c5a4a175796c22016a65b81c063a2fd859b568c3c66feeabea4972c35b529f79. Б
 
 [CI SUCCESS](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49103061399) • [Тестовая сборка](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49103061399/artifacts/16671652003) • tools/Install-Chef087-Compact.ps1
 SHA-256 APK 3fe54ac888189aad4325a40f167eb7ee510c98470b496843cd8e9f25f58b3351. Без публикации.
+
+## ТЗ №9.1 — электронный таймер поверх фото
+- Ветка feature/chef-087-photo-timer от 1c5bd97. Оригинальные корпуса, Canvas-сегменты, управление и подтверждение, несколько таймеров, прежние ChefTimers/TimerAlarm. [Отчёт](GNOME-CHEF-TZ91-PHOTO-TIMER.md).
+- Обязательны compile-only CI, загрузка пяти WebP по SHA-256 и независимая физическая проверка. Без APK/эмулятора/merge.

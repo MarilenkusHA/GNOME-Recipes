@@ -1,0 +1,71 @@
+name: GNOME CHEF TZ9.1 photo timer compile and JVM (NO APK)
+on:
+  push:
+    branches: [feature/chef-087-photo-timer]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: chef-087-photo-timer-verify
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/feature/chef-087-photo-timer'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Run catalog and existing dependency-free JVM tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/catalog-jvm
+          src=chef-android/app/src/main/java/home/gnome/chef
+          test=chef-android/tests
+          javac -encoding UTF-8 -d /tmp/catalog-jvm "$src/CatalogPageRules.java" "$test/CatalogPageRulesTest.java"
+          java -cp /tmp/catalog-jvm home.gnome.chef.CatalogPageRulesTest
+          for name in NotebookPagination FamilyFailure DeliveryGate Quantity ShoppingSelection CookingRoute PlanMath NavigationSection ChefDifficulty MealPlanRules MealPlanData; do
+            javac -encoding UTF-8 -cp /tmp/catalog-jvm -d /tmp/catalog-jvm "$src/$name.java" "$test/${name}Test.java"
+            java -cp /tmp/catalog-jvm home.gnome.chef.${name}Test
+          done
+          javac -encoding UTF-8 -cp /tmp/catalog-jvm -d /tmp/catalog-jvm "$src/RecipePageRules.java" "$src/RecipePageIcons.java" "$test/RecipePageRulesTest.java"
+          java -cp /tmp/catalog-jvm home.gnome.chef.RecipePageRulesTest
+          python3 chef-android/tests/validate_navigation.py
+      - name: Fetch unchanged canonical artwork for compile prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin b03d963e0ded6b8e675d6cf419588fcb02f8a24e
+          git show FETCH_HEAD:data.json > data.json
+          test "$(git hash-object data.json)" = "$(jq -er .sourceBlob chef-android/app/src/main/assets/recipes.json)"
+          for dir in images ingredients product-icons photos; do
+            if git cat-file -e FETCH_HEAD:recipes/"$dir" 2>/dev/null; then git archive FETCH_HEAD recipes/"$dir" | tar -x; fi
+          done
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+          cache-read-only: true
+      - name: Compile Android and run existing JSON-based JVM tests (no APK, no emulator)
+        working-directory: chef-android
+        env:
+          CI: "false"
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --no-daemon :app:verifyRecipeLogic :app:verifyCookingLogic :app:verifyPhotoTimerLogic :app:compileDebugJavaWithJavac 2>&1 | tee "$RUNNER_TEMP/catalog-gradle.log"
+      - name: Verify five approved timer bitmaps
+        run: python3 chef-android/tests/validate_photo_timer_art.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: GNOME-CHEF-TZ91-COMPILE-LOG
+          path: ${{ runner.temp }}/catalog-gradle.log
+          if-no-files-found: warn
+          retention-days: 7
