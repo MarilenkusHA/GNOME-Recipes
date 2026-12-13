@@ -56,7 +56,8 @@ final class MealPlanData {
             ShoppingKey k=key.apply(row);
             if(k.week.isEmpty()){result.add(row);continue;} // manual and independently selected recipes
             boolean inScope=date.isEmpty()?week.equals(k.week):date.equals(k.date);
-            if(!inScope&&!date.isEmpty()&&week.equals(k.week))inScope=scopedUids.contains(uid(k.source));
+            // A moved preparation owns the same UID even if its week and ingredient set changed.
+            if(!inScope)inScope=scopedUids.contains(uid(k.source));
             if(!inScope&&!sources.contains(k.source))result.add(row);
         }
         HashSet<String> seen=new HashSet<>();

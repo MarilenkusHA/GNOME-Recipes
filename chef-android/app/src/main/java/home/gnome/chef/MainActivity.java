@@ -4540,6 +4540,7 @@ public final class MainActivity extends Activity {
         }
         if(recipe!=null){items.add("Изменить");actions.add(()->planMealSettings(week,date,entry));}
         items.add("Перенести");actions.add(()->assignWeekDish(week,date,entry));
+        if(!linked&&!date.isEmpty()){items.add("Вернуть в идеи на неделю");actions.add(()->planReturnToIdeas(week,date,entry));}
         if(recipe!=null){
             items.add("Скопировать");actions.add(()->planChooseDestination(date,(target,meal)->{
                 JSONObject copy=planClone(entry);planPut(copy,"uid",UUID.randomUUID().toString());planPut(copy,"meal",meal);
@@ -4568,6 +4569,13 @@ public final class MainActivity extends Activity {
             if(!MealPlanRules.chronological(date,target)){planError("Употребление должно быть не раньше приготовления.");return;}
             planEdit(planDate(MealPlanRules.monday(planCalendar(target))),target,null,copy,true);
         });
+    }
+    private void planReturnToIdeas(String week,String date,JSONObject entry){
+        String error=planValidation("",entry);if(!error.isEmpty()){planError(error);return;}
+        String uid=entry.optString("uid"),source="plan:v2:"+date,target="plan:pool:"+week;
+        JSONArray remaining=planWithout(planEntries(date),uid),ideas=planWithout(localArray(target),uid);ideas.put(entry);
+        prefs.edit().putString(source,remaining.toString()).putString(target,ideas.toString()).apply();
+        PlanAlarm.cancel(this,uid);renderAtSameScroll();showPlanIdeas(week);
     }
     private void planRemove(String week,String date,JSONObject entry){
         if(!planLeftover(entry)&&planAllocated(entry.optString("uid"),"")>0){

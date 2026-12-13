@@ -78,6 +78,10 @@ public final class MealPlanDataTest {
         check(!MealPlanData.canResume("planned-2","planned-1"),"different preparation cannot resume old session");
         check(!MealPlanData.canResume("planned-2",""),"independent cooking session is not reused");
         check(MealPlanData.amount("≈ 100 г",2,true).equals("≈ 200 г"),"approximate quantity scaling");
+        Row obsolete=new Row("1:plan:root:8","2026-12-14","2026-12-14","Старая начинка","100 г",true);
+        List<Row> movedChanged=MealPlanData.reconcile(Arrays.asList(manual,previous,obsolete),Collections.singletonList(movedRow),uids,"2026-12-21","2026-12-21",Row::key);
+        check(movedChanged.size()==2&&movedChanged.contains(manual)&&movedChanged.contains(movedRow),"moved UID removes stale ingredient indices across weeks");
+        check(MealPlanData.validate(removed,e("root","","",1,8,4)).isEmpty(),"return unlinked preparation to ideas");
         System.out.println("PASS MealPlanData ("+assertions+" assertions)");
     }
 }
