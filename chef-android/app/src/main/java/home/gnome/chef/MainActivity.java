@@ -1276,7 +1276,8 @@ public final class MainActivity extends Activity {
             header.addView(banner,new FrameLayout.LayoutParams(-1,dp(height)));
         }else header.addView(catalogMasthead(),new FrameLayout.LayoutParams(-1,dp(height)));
         for(boolean right:new boolean[]{false,true}){
-            FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|(right?Gravity.RIGHT:Gravity.LEFT));
+            int touch=screen.equals("categories")?48:44;
+            FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(dp(touch),dp(touch),Gravity.TOP|(right?Gravity.RIGHT:Gravity.LEFT));
             p.topMargin=dp(3);if(right)p.rightMargin=dp(2);else p.leftMargin=dp(2);
             header.addView(right?recipePageRound("bell","Таймеры",false,()->navigate("timers")):
                     recipePageRound("back","Назад",false,this::onBackPressed),p);
@@ -3950,12 +3951,15 @@ public final class MainActivity extends Activity {
             catalogPageResetAdvanced();favoritesOnly=false;fastFilter=false;
             query=match.catalogQuery;categoryFilter=match.tile.category;navigate("catalog");
         }).attach(body);
-        owner.post(()->{
-            if(scroll!=owner||!screen.equals("categories"))return;
-            owner.scrollTo(0,y);
-            owner.setOnScrollChangeListener((v,x,next,oldX,oldY)->{
-                if(scroll==owner&&screen.equals("categories"))categoriesState.scrollY=next;
-            });
+        owner.addOnLayoutChangeListener(new View.OnLayoutChangeListener(){
+            @Override public void onLayoutChange(View v,int left,int top,int right,int bottom,int ol,int ot,int oright,int ob){
+                owner.removeOnLayoutChangeListener(this);
+                if(scroll!=owner||!screen.equals("categories"))return;
+                owner.scrollTo(0,y);categoriesState.scrollY=owner.getScrollY();
+                owner.setOnScrollChangeListener((view,x,next,oldX,oldY)->{
+                    if(scroll==owner&&screen.equals("categories"))categoriesState.scrollY=next;
+                });
+            }
         });
     }
 

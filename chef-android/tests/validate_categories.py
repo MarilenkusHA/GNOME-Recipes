@@ -3,6 +3,7 @@
 from pathlib import Path
 import re
 import sys
+import subprocess
 import zipfile
 
 root = Path(__file__).resolve().parents[1]
@@ -21,6 +22,12 @@ if "--staged" in sys.argv:
     stage = root / "app/build/generated/chefArt/assets"
     for path in paths:
         assert (stage / path).is_file(), path
+base = subprocess.check_output(["git", "show", "ac7056eea33876427376259e876c77915233ec0b:chef-android/app/src/main/java/home/gnome/chef/MainActivity.java"], cwd=root, text=True, encoding="utf-8")
+def between(source, first, last):
+    return source.split(first, 1)[1].split(last, 1)[0]
+assert between(main, "private static final String[][] CATEGORY_TILES=", "private boolean matchesCategory") == between(base, "private static final String[][] CATEGORY_TILES=", "private boolean matchesCategory")
+assert between(main, "private boolean matchesCategory(", "private final CategoriesPageRules.State") .strip() == between(base, "private boolean matchesCategory(", "private void showCategories()").strip()
+assert between(main, "private View masterNavigation()", "private static final String[][] CATEGORY_TILES") == between(base, "private View masterNavigation()", "private static final String[][] CATEGORY_TILES")
 assert main.count("add(shell,masterNavigation(),0);") == 1
 assert 'categoriesState.consumeReturn()' in main
 assert 'categoriesState.snapshot()' in main and 'categoriesState.restore(' in main

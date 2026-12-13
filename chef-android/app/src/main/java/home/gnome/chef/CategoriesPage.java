@@ -60,15 +60,15 @@ final class CategoriesPage {
         LinearLayout row=layout(false);row.setGravity(Gravity.CENTER);
         if(rules)row.addView(line(),new LinearLayout.LayoutParams(0,dp(1),1));
         if(leaves){
-            int size=width<350||scale>1.15f?23:title.equals("Категории")?54:31;
+            int size=width<330||scale>1.15f?23:title.equals("Категории")?54:31;
             ImageView a=art.view("decor/olive",dp(size));row.addView(a,new LinearLayout.LayoutParams(dp(size),dp(size*.65f)));
         }
         TextView t=text(title,sp,Typeface.BOLD_ITALIC,color,Gravity.CENTER);
         t.setPadding(dp(5),dp(1),dp(5),dp(1));
-        if(rules&&!leaves&&scale<=1.15f&&width>=350)row.addView(t,new LinearLayout.LayoutParams(-2,-2));
+        if(rules&&!leaves&&scale<=1.15f&&width>=330)row.addView(t,new LinearLayout.LayoutParams(-2,-2));
         else row.addView(t,new LinearLayout.LayoutParams(0,-2,leaves?4:3));
         if(leaves){
-            int size=width<350||scale>1.15f?23:title.equals("Категории")?54:31;
+            int size=width<330||scale>1.15f?23:title.equals("Категории")?54:31;
             ImageView a=art.view("decor/olive",dp(size));a.setScaleX(-1f);row.addView(a,new LinearLayout.LayoutParams(dp(size),dp(size*.65f)));
         }
         if(rules)row.addView(line(),new LinearLayout.LayoutParams(0,dp(1),1));
@@ -153,13 +153,14 @@ final class CategoriesPage {
     private View tile(CategoriesPageRules.Match match,boolean equipment,int cardWidth){
         LinearLayout card=layout(equipment);card.setGravity(equipment?Gravity.CENTER:Gravity.CENTER_VERTICAL);
         ChefRelief.card(card,14);card.setPadding(dp(5),dp(5),dp(5),dp(5));card.setMinimumHeight(dp(48));
-        int size=equipment?Math.min(106,Math.max(58,cardWidth-18)):Math.min(112,Math.max(52,Math.round(cardWidth*.39f)));
+        int size=equipment?Math.min(106,Math.max(58,cardWidth-18)):Math.min(112,Math.max(52,Math.round(cardWidth*(width<=350?.35f:.39f))));
         ImageView picture=art.view("categories/"+match.tile.key,dp(size));
         picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
         card.addView(picture,new LinearLayout.LayoutParams(dp(size),dp(size)));
-        TextView name=text(match.tile.label,equipment?15:16,Typeface.BOLD,INK,equipment?Gravity.CENTER:Gravity.LEFT|Gravity.CENTER_VERTICAL);
-        name.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);
-        name.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
+        TextView name=text(match.tile.label,equipment||width<=350?15:16,Typeface.BOLD,INK,equipment?Gravity.CENTER:Gravity.LEFT|Gravity.CENTER_VERTICAL);
+        name.setTextLocale(new java.util.Locale("ru"));
+        name.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_HIGH_QUALITY);
+        name.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NORMAL);
         name.setPadding(dp(equipment?1:5),0,dp(1),0);
         card.addView(name,equipment?new LinearLayout.LayoutParams(-1,-2):new LinearLayout.LayoutParams(0,-2,1));
         action(card,match.tile.label,()->{hideKeyboard();open.category(match);});return card;

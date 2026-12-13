@@ -33,8 +33,10 @@ public final class CategoriesPageRulesTest {
         check(CategoriesPageRules.search("    ",book).size()==16,"clear");
         check(CategoriesPageRules.search("несуществующий",book).isEmpty(),"empty");
         check(CategoriesPageRules.slots(3,2)==4&&CategoriesPageRules.slots(1,3)==3,"odd/incomplete row");
-        check(CategoriesPageRules.columns(false,320,1f)==1&&CategoriesPageRules.columns(false,360,1f)==2,"phone fallback");
-        check(CategoriesPageRules.columns(true,411,1f)==3&&CategoriesPageRules.columns(true,411,1.3f)==2,"equipment font fallback");
+        check(CategoriesPageRules.columns(false,300,1f)==1&&CategoriesPageRules.columns(false,340,1f)==2&&CategoriesPageRules.columns(false,391,1f)==2,"phone fallback after 20dp content padding");
+        check(CategoriesPageRules.columns(true,300,1f)==2&&CategoriesPageRules.columns(true,340,1f)==3&&CategoriesPageRules.columns(true,391,1f)==3&&CategoriesPageRules.columns(true,391,1.3f)==2,"equipment font fallback");
+        List<CatalogPageRules.Entry<Integer>> ingredientOnly=Collections.singletonList(new CatalogPageRules.Entry<>(4,4,"Торт","корица",Collections.singletonList("Десерты"),"",Collections.emptyList(),"",false,false,0));
+        check(CategoriesPageRules.search("корица",ingredientOnly).isEmpty(),"preserve title-only category search");
         CategoriesPageRules.State state=new CategoriesPageRules.State();state.open("  пирог",183);
         CategoriesPageRules.State restored=new CategoriesPageRules.State();restored.restore(state.snapshot());
         check(restored.query.equals("  пирог")&&restored.scrollY==183,"return query and scroll");

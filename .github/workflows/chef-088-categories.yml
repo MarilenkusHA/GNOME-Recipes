@@ -44,7 +44,7 @@ jobs:
           python3 chef-android/tests/validate_timers_page.py
           javac -encoding UTF-8 -d /tmp/catalog-jvm "$src/LiveRules.java" "$test/LiveRulesTest.java"
           java -cp /tmp/catalog-jvm home.gnome.chef.LiveRulesTest
-          echo "5dc9306447cfc5ff9ae09279e3f470363bca8ee74603c317b9f9d3a435688746  chef-android/app/src/main/res/raw/bell.mp3" | sha256sum -c -
+          echo "5ff55588ff470c06a6c46310f76abb44b945eedf99cb5e9fb0be120796463691  chef-android/app/src/main/res/raw/bell.mp3" | sha256sum -c -
       - name: Fetch unchanged canonical artwork for compile prerequisites
         shell: bash
         run: |

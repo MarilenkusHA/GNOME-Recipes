@@ -41,8 +41,8 @@ final class CategoriesPageRules {
             }
             String category=CatalogPageRules.key(tile.category);
             for(CatalogPageRules.Entry<?> entry:entries){
-                // The same normalized search and category membership as the catalog.
-                if(entry.categories.contains(category)&&containsTokens(entry.search,q)){
+                // Preserve title-only category search with catalog normalization and membership.
+                if(entry.categories.contains(category)&&containsTokens(CatalogPageRules.key(entry.title),q)){
                     result.add(new Match(tile,q));break;
                 }
             }
@@ -50,8 +50,9 @@ final class CategoriesPageRules {
         return result;
     }
     static int columns(boolean equipment,int width,float scale){
-        if(equipment)return width<350||scale>1.15f?2:3;
-        return width<350||scale>1.15f?1:2;
+        // width is the inner content width, after 10 dp padding on each side.
+        if(equipment)return width<330||scale>1.15f?2:3;
+        return width<330||scale>1.15f?1:2;
     }
     static int slots(int count,int columns){return count<=0?0:((count+columns-1)/columns)*columns;}
     static final class State {
