@@ -20,8 +20,8 @@ def main():
    groups=report_groups.setdefault(rid,{})
    groups.setdefault(key,[]).append(issue.get("message",""))
  report_groups={k:[{"key":code,"title":"Проверка данных по отчёту V1.0","current":"; ".join(dict.fromkeys(msg))} for code,msg in groups.items()] for k,groups in report_groups.items()}
- D={"reportGroups":report_groups,"baseRef":"2f3af88f2823771b86d3a3773e84c68b63a9e339","recipes":recipes,"original":old["recipes"],"editorial":editorial,"products":products,"units":units,"covers":old["coverFiles"],"assets":[p.relative_to(root).as_posix() for p in (root/"assets").rglob("*") if p.is_file()]}
- html=(src/"template.html").read_text(encoding="utf-8").replace("__DATA__",json.dumps(D,ensure_ascii=False).replace("<","\\u003c")).replace("__CORE__",(src/"core.js").read_text(encoding="utf-8")).replace("__UI__",(src/"ui.js").read_text(encoding="utf-8"))
+ D={"methodDemo":load(src/"method-groups-demo.json"),"reportGroups":report_groups,"baseRef":"2f3af88f2823771b86d3a3773e84c68b63a9e339","recipes":recipes,"original":old["recipes"],"editorial":editorial,"products":products,"units":units,"covers":old["coverFiles"],"assets":[p.relative_to(root).as_posix() for p in (root/"assets").rglob("*") if p.is_file()]}
+ html=(src/"template.html").read_text(encoding="utf-8").replace("__DATA__",json.dumps(D,ensure_ascii=False).replace("<","\\u003c")).replace("__CORE__",(src/"core.js").read_text(encoding="utf-8")).replace("__UI__",(src/"ui.js").read_text(encoding="utf-8")+"\n"+(src/"groups-ui.js").read_text(encoding="utf-8"))
  (root/"GNOME-CHEF-EDITOR.html").write_text(html,encoding="utf-8")
  for f in src.glob("*.md"):shutil.copy2(f,root/f.name)
  print("Editor built:",len(html),"characters; local assets:",len(D["assets"]))
