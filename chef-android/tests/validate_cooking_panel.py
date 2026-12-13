@@ -36,7 +36,16 @@ assert 'Продолжить приготовление →' in main
 for first,last in [('private View recipePageMasthead()','private void recipePageDivider('),('private void cookingAdvice(','private ') ]:
     if first in main and first in base:
         assert main.split(first,1)[1].split(last,1)[0]==base.split(first,1)[1].split(last,1)[0],first
-for path in ['ChefTimers.java','TimerAlarm.java','BellService.java','TimerHistory.java','CookingState.java','PhotoTimerState.java']:
+for path in ['TimerAlarm.java','BellService.java','TimerHistory.java','CookingState.java','PhotoTimerState.java']:
     old=subprocess.check_output(["git","show","ac7056eea33876427376259e876c77915233ec0b:chef-android/app/src/main/java/home/gnome/chef/"+path],cwd=root)
     assert (src/path).read_bytes()==old,path
-print("TZ13 scoped integration guards PASS")
+old=subprocess.check_output(["git","show","6eac32ec367606f47ee1b7462fdaaaa008de14a8:chef-android/app/src/main/java/home/gnome/chef/ChefTimers.java"],cwd=root,text=True)
+new=(src/"ChefTimers.java").read_text(encoding="utf-8")
+# Only start/remove may gain the session association. Compare every other method byte-for-byte.
+assert old.split("void start(",1)[0]==new.split("void start(",1)[0]
+assert old.split("void togglePause(",1)[1].split("void remove(",1)[0]==new.split("void togglePause(",1)[1].split("void remove(",1)[0]
+assert 'CookingSessions.canStartTimer' in new and 'putString("timer:session:"+key,session)' in new
+assert 'remove("timer:session:"+key)' in new
+assert 'hasActiveCookingForRecipe(int id)' in main
+assert 'if(resumable)' in main
+print("TZ13 and TZ13.1 scoped integration guards PASS")

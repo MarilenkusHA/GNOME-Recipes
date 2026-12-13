@@ -28,7 +28,9 @@ class NavigationIntegrationTest(unittest.TestCase):
         self.assertIn('homeText(labels[i],12,true)', menu)
         self.assertIn('case 2:openCentralCooking();break;', menu)
         central = MAIN.split("private void openCentralCooking(){", 1)[1].split("private JSONArray localArray", 1)[0]
-        self.assertIn('prefs.getInt("cooking:recipe",-1)', central)
+        self.assertIn('latestCookingRecipe()', central)
+        self.assertIn('List<JSONObject> processes=cookingList()', central)
+        self.assertIn('case CHOOSE:showCookingChooser()', central)
         self.assertIn('resumeCooking(active)', central)
         self.assertIn('default:showQuietKitchen()', central)
         self.assertIn('CookingPanelRules.central(pending.size()', central)

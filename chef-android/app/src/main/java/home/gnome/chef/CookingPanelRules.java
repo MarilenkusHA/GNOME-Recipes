@@ -3,14 +3,14 @@ package home.gnome.chef;
 /** Presentation and routing only. No timer, scheduler, preference writes, or session creation. */
 final class CookingPanelRules {
     private CookingPanelRules(){}
-    enum Destination { COOK, TIMERS, QUIET }
-    static Destination timer(int activeRecipe,int owner,boolean recipeAvailable,boolean routeReady){
-        return owner>0&&owner==activeRecipe&&recipeAvailable&&routeReady?Destination.COOK:Destination.TIMERS;
+    enum Destination { COOK, TIMERS, QUIET, CHOOSE }
+    static Destination timer(String session,String timerSession,int owner,boolean recipeAvailable,boolean routeReady){
+        return owner>0&&session!=null&&!session.isEmpty()&&session.equals(timerSession)&&recipeAvailable&&routeReady?Destination.COOK:Destination.TIMERS;
     }
-    static Destination central(int pending,boolean safeSession,Destination single){
+    static Destination central(int pending,int sessions,Destination single){
         if(pending>1)return Destination.TIMERS;
         if(pending==1)return single==Destination.COOK?Destination.COOK:Destination.TIMERS;
-        return safeSession?Destination.COOK:Destination.QUIET;
+        return sessions>1?Destination.CHOOSE:sessions==1?Destination.COOK:Destination.QUIET;
     }
     static int height(int width,float scale){
         return Math.max(width<340?80:66,Math.round(66*Math.max(1f,Math.min(scale,2f))));

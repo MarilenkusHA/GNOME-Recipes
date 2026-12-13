@@ -51,8 +51,10 @@ final class ChefTimers {
     }
 
     void start(String key, String label, int recipe, long duration) {
+        if(!CookingSessions.canStartTimer(preferences.getAll(),key,recipe))return;
         String title=context instanceof MainActivity?((MainActivity)context).timerDish(recipe,label):label;
-        preferences.edit().putString("timer:title:"+key,title).putString("timer:run:"+key,java.util.UUID.randomUUID().toString()).putLong("timer:end:" + key, System.currentTimeMillis() + duration)
+        String session=recipe>0?CookingSessions.sessionId(preferences.getAll(),recipe):"";
+        preferences.edit().putString("timer:session:"+key,session).putString("timer:title:"+key,title).putString("timer:run:"+key,java.util.UUID.randomUUID().toString()).putLong("timer:end:" + key, System.currentTimeMillis() + duration)
                 .putLong("timer:duration:" + key, duration).remove("timer:paused:" + key).remove("timer:acknowledged:"+key)
                 .putString("timer:label:" + key, label).putInt("timer:recipe:" + key, recipe).apply();
         TimerAlarm.schedule(context, key);
@@ -108,7 +110,7 @@ final class ChefTimers {
     void remove(String key) {
         preferences.edit().remove("timer:title:"+key).remove("timer:run:"+key).remove("timer:end:" + key).remove("timer:duration:" + key)
                 .remove("timer:paused:" + key).remove("timer:label:" + key)
-                .remove("timer:recipe:" + key).remove("timer:acknowledged:"+key).apply();
+                .remove("timer:recipe:" + key).remove("timer:session:"+key).remove("timer:acknowledged:"+key).apply();
         TimerAlarm.cancel(context, key);
     }
 }
