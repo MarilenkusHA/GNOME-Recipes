@@ -59,3 +59,24 @@ class Editorial31(unittest.TestCase):
         for k,x in self.ed["characters"].items():
             self.assertEqual(x["file"],f"gnome_{k}.webp")
             self.assertRegex(x["sha256"],r"^[a-f0-9]{64}$")
+
+    def test_purchase_preview_not_per_step(self):
+        from build_editorial31 import shopping_plan
+        for r,e in zip(self.base,self.ed["recipes"]):
+            p=shopping_plan(r,e)
+            all_ids=[i for k in ("lines","pending","excluded") for row in p[k] for i in row["sourceIds"]]
+            self.assertCountEqual(all_ids,[x["id"] for x in r["ingredientDetails"]])
+            self.assertEqual(len(all_ids),len(set(all_ids)))
+        p=shopping_plan(self.base[5],self.ed["recipes"][5])
+        self.assertEqual(next(x for x in p["lines"] if x["productId"]=="sugar")["quantity"]["value"],170)
+        self.assertEqual(next(x for x in p["lines"] if x["productId"]=="butter")["quantity"]["value"],110)
+        p=shopping_plan(self.base[5],self.ed["recipes"][5],24)
+        self.assertEqual(next(x for x in p["lines"] if x["productId"]=="sugar")["quantity"]["value"],340)
+        self.assertFalse(any(x["productId"]=="pasta_water" for x in shopping_plan(self.base[8],self.ed["recipes"][8])["lines"]))
+        p=shopping_plan(self.base[10],self.ed["recipes"][10])
+        self.assertEqual([x["pendingKind"] for x in p["pending"] if x["productId"]=="crab_or_red_fish"],["one-choice"])
+        self.assertFalse(any(x["productId"] in ("crab_sticks","red_fish") for x in p["lines"]))
+        p=shopping_plan(self.base[11],self.ed["recipes"][11],24)
+        butter=next(x for x in p["lines"] if x["productId"]=="butter")
+        self.assertEqual(butter["raw"],["по необходимости"])
+        self.assertEqual(len(butter["sourceIds"]),1)

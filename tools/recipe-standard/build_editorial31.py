@@ -22,6 +22,41 @@ def project(base,ed):
             assert x["id"]==y["id"] and x["text"]==y["originalText"]
             x.update(title=y["title"],text=y["text"],advice=y["advice"])
     return result
+
+def shopping_plan(recipe, editorial, portions=None):
+    """One line per compatible product position, not per step; unresolved choices stay pending."""
+    if portions is not None and (not recipe["basePortions"] or portions<=0):
+        raise ValueError("Portions cannot be scaled without a positive source base")
+    scale=portions/recipe["basePortions"] if portions is not None else 1
+    lines=[];pending=[];optional=[];merged={}
+    for d,e in zip(recipe["ingredientDetails"],editorial["ingredients"]):
+        assert d["id"]==e["id"]
+        q=copy.deepcopy(d["quantity"]);q["scalable"]=e["scalable"]
+        row={"productId":d["productId"],"name":d["name"],"sourceIds":[d["id"]],"raw":[q["raw"]],"quantity":q,"selection":e["selection"]}
+        if not e["required"] or e["shopping"] is False:
+            optional.append(row);continue
+        if e["shopping"] is None:
+            row["pendingKind"]="one-choice" if d["productId"]=="crab_or_red_fish" else "split" if d["productId"] in ("salt_black_pepper_combo","salt_pepper_combo") else "clarify"
+            pending.append(row);continue
+        if q["scalable"] and q["kind"] in ("exact","range","fraction"):
+            if q["value"] is not None:q["value"]*=scale
+            if q["min"] is not None:q["min"]*=scale
+            if q["max"] is not None:q["max"]*=scale
+            # Fraction source is retained in raw; scaled numbers are not a rewritten source fraction.
+            q.pop("fraction",None)
+            if q["kind"]=="fraction":q["kind"]="exact"
+            if q["unit"]=="piece" and q["value"] is not None and q["value"]%1:
+                row["manualNote"]="Дробное количество: согласовать, не округлять автоматически"
+            key=(d["productId"],q["unit"],q["qualifier"],q["kind"],e["required"])
+            if key in merged and not e["selection"]:
+                prev=merged[key];prev["sourceIds"]+=row["sourceIds"];prev["raw"]+=row["raw"]
+                for k in ("value","min","max"):
+                    if q[k] is not None:prev["quantity"][k]+=q[k]
+                continue
+            if not e["selection"]:merged[key]=row
+        lines.append(row)
+    return {"lines":lines,"pending":pending,"excluded":optional}
+
 def main():
     p=argparse.ArgumentParser();p.add_argument("--review",type=Path,required=True);p.add_argument("--editorial",type=Path,required=True);p.add_argument("--characters",type=Path);p.add_argument("--text-only",action="store_true");a=p.parse_args()
     root=a.review; ed=load(a.editorial/"editorial.json");base=load(root/"catalog.json")
@@ -30,6 +65,7 @@ def main():
     assert match, "Missing TZ3 original review metadata"
     old=json.loads(match.group(1));assert old["recipes"]==base
     dump(root/"editorial-catalog.json",project(base,ed))
+    dump(root/"shopping-preview.json",[{"id":r["id"],**shopping_plan(r,e)} for r,e in zip(base,ed["recipes"])])
     for f in a.editorial.glob("*.md"):shutil.copy2(f,root/f.name)
     shutil.copy2(a.editorial/"editorial.json",root/"editorial.json")
     shutil.copy2(a.editorial/"characters-manifest.json",root/"characters-manifest.json")

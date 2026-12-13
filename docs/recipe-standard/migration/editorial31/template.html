@@ -23,7 +23,7 @@ function visibleAdvice(s,e){if(e.advice?.type==="warning")return e.advice;if(e.a
 function render(){
  let r=recipe(),e=D.editorial.recipes.find(x=>x.id===r.id),rt=route(r);chosen=rt.id;const estimate=e.estimates.find(x=>x.methodId===rt.id),map=new Map(e.steps.map(s=>[s.id,s])),ingMap=new Map(e.ingredients.map(i=>[i.id,i]));view.replaceChildren();
  let intro=add(view,"section",null,"section");add(intro,"h2",r.title);pic(intro,D.catalog.coverFiles[r.id],"cover",r.title);add(intro,"p",e.description);
- let meta=add(intro,"div",null,"meta");for(const v of [r.category,r.difficulty,r.yieldLabel,"Исходное время: "+r.cookingTime,estimateText(estimate)])add(meta,"span",v);
+ let meta=add(intro,"div",null,"meta");for(const v of [r.category,r.difficulty,r.yieldLabel,"По рецепту: "+r.cookingTime,estimateText(estimate)])add(meta,"span",v);
  add(intro,"p","Пассивное ожидание: примерно "+range(...estimate.passiveRange)+" мин. Оценка, не измерение.","muted");
  if(r.methods.length){let label=add(intro,"label","Способ приготовления");label.htmlFor="method";let m=add(intro,"select");m.id="method";for(const option of r.methods){let o=add(m,"option",option.title);o.value=option.id}m.value=chosen;m.onchange=()=>{chosen=m.value;reset();render()}}
  if(editor){add(intro,"p","ID "+r.id+" · статус: черновик. "+estimate.basis,"editor");add(intro,"p","Исходное общее время сохранено. Расчётные диапазоны относятся к выбранному маршруту.","editor")}
@@ -52,7 +52,7 @@ function showDemo(){const node=document.getElementById("demoCard");node.replaceC
 for(const b of document.querySelectorAll("[data-demo]"))b.onclick=()=>{const t=b.dataset.demo;let note=document.getElementById("demoNote");if(t==="waiting"&&demoState==="warning"){note.textContent="Предупреждение сохраняется во время ожидания. Выбери «Совет», чтобы сбросить предупреждение.";return;}demoState=t;note.textContent="";showDemo();};
 document.getElementById("demoToggle").onclick=()=>{let d=document.getElementById("demo");d.hidden=!d.hidden;document.getElementById("demoToggle").setAttribute("aria-expanded",String(!d.hidden));if(!d.hidden){showDemo();d.scrollIntoView({block:"start"});}};
 document.getElementById("mode").onclick=()=>{editor=!editor;let b=document.getElementById("mode");b.textContent=editor?"Обычный просмотр":"Редакторская проверка";b.setAttribute("aria-pressed",String(editor));render();};
-for(const r of D.catalog.recipes){let o=add(select,"option",r.title);o.value=r.id}
+for(const r of D.catalog.recipes){let o=add(select,"option",r.shortTitle||r.title);o.value=r.id}
 select.onchange=()=>{chosen=null;reset();render();};
 render();
 </script></body></html>
