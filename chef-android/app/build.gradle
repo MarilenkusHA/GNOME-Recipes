@@ -292,7 +292,8 @@ tasks.register('compileRecipeLogicTest', JavaCompile) {
         'src/main/java/home/gnome/chef/RecipeMethodGroups.java',
         'src/main/java/home/gnome/chef/RecipeShoppingRules.java',
         'src/main/java/home/gnome/chef/CookingState.java',
-        '../tests/RecipeMethodGroupsTest.java', '../tests/CookingStateTest.java')
+        'src/main/java/home/gnome/chef/MethodDialogRules.java', 'src/main/java/home/gnome/chef/MethodArtwork.java',
+        '../tests/RecipeMethodGroupsTest.java', '../tests/CookingStateTest.java', '../tests/MethodDialogRulesTest.java')
     classpath = configurations.recipeLogicTest
     destinationDirectory.set(recipeLogicClasses)
     options.encoding = 'UTF-8'
@@ -327,4 +328,11 @@ tasks.register('verifyNavigationLogic', JavaExec) {
     dependsOn 'compileNavigationLogicTest'
     classpath = files(navigationLogicClasses)
     mainClass = 'home.gnome.chef.NavigationSectionTest'
+}
+
+tasks.register('verifyMethodDialogLogic', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.MethodDialogRulesTest'
+    args rootProject.file('tests/recipe-method-groups-fixture.json').absolutePath
 }

@@ -7,7 +7,6 @@ final class RecipeMethodGroups {
     private RecipeMethodGroups(){}
     static JSONArray groups(JSONObject recipe){
         JSONArray result=new JSONArray(), actual=recipe.optJSONArray("methodGroups");
-        if(actual==null||actual.length()==0)return result;
         JSONArray methods=recipe.optJSONArray("methods");
         if(methods!=null&&methods.length()>0){
             JSONArray options=new JSONArray();
@@ -17,7 +16,7 @@ final class RecipeMethodGroups {
                     .put("required",true).put("defaultOptionId",options.getJSONObject(0).optString("id")).put("options",options));
             }catch(JSONException e){throw new IllegalArgumentException(e);}
         }
-        for(int i=0;i<actual.length();i++)result.put(actual.opt(i));
+        for(int i=0;actual!=null&&i<actual.length();i++)result.put(actual.opt(i));
         return result;
     }
     static JSONObject option(JSONObject group,String id){
