@@ -34,7 +34,7 @@ public final class MainActivity extends Activity {
         recordRecipeView(r);recipeId=pendingPushRecipe;pendingPushRecipe=-1;screen="recipe";focusStep="";allRecipeSteps=false;return true;
     }
     private void applySyncedBook() throws JSONException {
-        JSONArray next=RecipeSync.book();JSONArray local=localArray("personalRecipes");
+        JSONArray next=RecipeSync.book();JSONArray local=migratePersonalRecipes();
         for(int i=0;i<local.length();i++)next.put(local.getJSONObject(i));
         recipes=next;appliedBookVersion=RecipeSync.version();
     }
@@ -1861,6 +1861,7 @@ public final class MainActivity extends Activity {
         }),new LinearLayout.LayoutParams(dp(44),dp(44)));
         LinearLayout.LayoutParams share=new LinearLayout.LayoutParams(dp(44),dp(44));share.leftMargin=0;
         controls.addView(recipePageRound("share","Поделиться",false,()->shareDish(recipe)),share);
+        if(personalRecipeOwned(recipe))controls.addView(personalRecipeMore(recipe,()->{navigate("profile");showPersonalList();}),new LinearLayout.LayoutParams(dp(48),dp(48)));
         FrameLayout.LayoutParams tools=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);tools.topMargin=dp(2);tools.rightMargin=dp(3);hero.addView(controls,tools);add(body,hero,3);
         TextView title=recipeHeading(recipe.optString("title"),largeLayout()?36:28,Typeface.BOLD);title.setGravity(Gravity.CENTER);
         title.setPadding(dp(2),0,dp(2),0);add(body,title,5);
@@ -5720,6 +5721,66 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(21));lp.topMargin=dp(4);tile.addView(label,lp);
         click(tile,caption,this::profileFamilyChoose);return tile;
     }
+    private JSONArray migratePersonalRecipes() throws JSONException {
+        JSONArray original=new JSONArray(prefs.getString("personalRecipes","[]"));
+        JSONArray migrated=PersonalRecipeDelete.migrate(original);
+        int high=PersonalRecipeDelete.maximum(migrated,prefs.getInt(PersonalRecipeDelete.HIGH_WATER,999));
+        if(!original.toString().equals(migrated.toString())||high!=prefs.getInt(PersonalRecipeDelete.HIGH_WATER,999)){
+            if(!prefs.edit().putString("personalRecipes",migrated.toString()).putInt(PersonalRecipeDelete.HIGH_WATER,high).commit())
+                throw new JSONException("Не удалось сохранить идентификаторы личных рецептов");
+        }
+        return migrated;
+    }
+    private boolean personalRecipeOwned(JSONObject recipe){
+        try{return PersonalRecipeDelete.owns(new JSONArray(prefs.getString("personalRecipes","[]")),recipe);}
+        catch(JSONException invalid){return false;}
+    }
+    private View personalRecipeMore(JSONObject recipe,Runnable afterDelete){
+        TextView more=homeText("⋯",24,true);more.setGravity(Gravity.CENTER);more.setTextColor(DARK_ROSE);
+        click(more,"Действия личного рецепта",()->{
+            if(!personalRecipeOwned(recipe))return;
+            reviewMenu(recipe.optString("title"),"",new String[]{"Удалить рецепт"},new Runnable[]{()->confirmPersonalDelete(recipe,afterDelete)},"Отмена");
+        });
+        return more;
+    }
+    private void confirmPersonalDelete(JSONObject recipe,Runnable afterDelete){
+        if(!personalRecipeOwned(recipe))return;
+        LinearLayout content=column();Dialog dialog=reviewDialog(content,true);
+        add(content,masterTitle("Удалить «"+recipe.optString("title")+"» из личной книги?",22),0);
+        add(content,homeText("Заявки на проверку останутся без изменений.",15,false),8);
+        add(content,reviewCapsule("Отмена","",false,false,dialog::dismiss),8);
+        add(content,reviewCapsule("Удалить","",false,false,()->{
+            if(!dialog.isShowing())return;
+            dialog.dismiss();
+            if(deletePersonalConfirmed(recipe.optString(PersonalRecipeDelete.UUID_KEY)))afterDelete.run();
+        }),4);
+        showReviewDialog(dialog);
+    }
+    private boolean deletePersonalConfirmed(String uuid){
+        try{
+            JSONArray current=new JSONArray(prefs.getString("personalRecipes","[]"));
+            JSONObject row=PersonalRecipeDelete.find(current,uuid);
+            if(row==null)throw new IllegalStateException("Рецепт отсутствует или обнаружен конфликт идентификаторов.");
+            int id=row.getInt("id");
+            JSONArray canonical=RecipeSync.book();
+            for(int i=0;i<canonical.length();i++)if(canonical.getJSONObject(i).optInt("id")==id)
+                throw new IllegalStateException("Конфликт с рецептом общего каталога.");
+            JSONArray remaining=PersonalRecipeDelete.remove(current,uuid,prefs.getAll());
+            int high=PersonalRecipeDelete.maximum(current,prefs.getInt(PersonalRecipeDelete.HIGH_WATER,999));
+            SharedPreferences.Editor edit=prefs.edit().putString("personalRecipes",remaining.toString()).putInt(PersonalRecipeDelete.HIGH_WATER,high);
+            for(String flag:PersonalRecipeDelete.flags(id))edit.remove(flag);
+            if(!edit.commit())throw new IllegalStateException("Не удалось сохранить изменения.");
+            applySyncedBook();
+            Toast.makeText(this,"Рецепт удалён из личной книги",Toast.LENGTH_SHORT).show();
+            return true;
+        }catch(Exception failure){
+            chefAlert().setTitle("Не удалось завершить удаление").setMessage(failure.getMessage()).setPositiveButton("Закрыть",null).show();
+            return false;
+        }
+    }
+    private void showPersonalList(){
+        profileRecipeList("Личные рецепты",profilePersonal(),this::newRecipe);
+    }
     private List<JSONObject> profilePersonal(){
         ArrayList<JSONObject> result=new ArrayList<>();JSONArray local=localArray("personalRecipes");
         for(int i=0;i<local.length();i++){JSONObject recipe=local.optJSONObject(i);if(recipe!=null)result.add(recipe);}
@@ -5743,7 +5804,15 @@ public final class MainActivity extends Activity {
         if(uiV12()){
             LinearLayout content=column();Dialog d=reviewDialog(content,true);add(content,masterTitle(title,22),0);
             if(items.isEmpty())add(content,homeText("Пока нет рецептов в этой подборке.",15,false),8);
-            for(JSONObject item:items){String name=item.optString("title");add(content,reviewCapsule(name,"",false,true,()->{d.dismiss();selectRecipe(item);}),4);}
+            for(JSONObject item:items){
+                String name=item.optString("title");
+                if("Личные рецепты".equals(title)&&personalRecipeOwned(item)){
+                    LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
+                    row.addView(reviewCapsule(name,"",false,true,()->{d.dismiss();selectRecipe(item);}),new LinearLayout.LayoutParams(0,-2,1));
+                    row.addView(personalRecipeMore(item,()->{d.dismiss();renderAtSameScroll();showPersonalList();}),new LinearLayout.LayoutParams(dp(48),dp(48)));
+                    add(content,row,4);
+                }else add(content,reviewCapsule(name,"",false,true,()->{d.dismiss();selectRecipe(item);}),4);
+            }
             add(content,reviewCapsule("Добавить","",true,false,()->{d.dismiss();emptyAction.run();}),8);
             add(content,reviewCapsule("Закрыть","",false,false,d::dismiss),4);showReviewDialog(d);return;
         }
@@ -7149,7 +7218,7 @@ public final class MainActivity extends Activity {
         Runnable save=()->{
             String name=title.getText().toString().trim();if(name.isEmpty()){title.setError("Введите название");return;}
             int minutes=optionalRecipeNumber(duration,10080),servings=optionalRecipeNumber(portions,10000);if(minutes<0||servings<0)return;
-            int next=1000;for(int i=0;i<recipes.length();i++){JSONObject existing=recipes.optJSONObject(i);if(existing!=null)next=Math.max(next,existing.optInt("id")+1);}
+            int next=PersonalRecipeDelete.nextId(recipes,prefs.getInt(PersonalRecipeDelete.HIGH_WATER,999));
             JSONArray ingredients=new JSONArray(),steps=new JSONArray(),notes=new JSONArray();StringBuilder source=new StringBuilder("## Ингредиенты\n");
             try{
                 for(EditText[] f:products){String product=f[0].getText().toString().trim(),qty=f[1].getText().toString().trim();if(product.isEmpty()){if(!qty.isEmpty()){f[0].setError("Введите продукт");return;}continue;}
@@ -7172,8 +7241,10 @@ public final class MainActivity extends Activity {
                 String level=difficulty.getText().toString().trim();if(!level.isEmpty())recipe.put("difficulty",level);
                 if(!cover.encoded.isEmpty())recipe.put("userPhoto",cover.encoded);
                 if(recipe.toString().getBytes(StandardCharsets.UTF_8).length>1500000){Toast.makeText(this,"Рецепт слишком большой. Уменьшите число фотографий.",Toast.LENGTH_LONG).show();return;}
-                JSONArray local=localArray("personalRecipes");local.put(recipe);saveArray("personalRecipes",local);
-                prefs.edit().putBoolean("favorite:"+next,true).apply();recipes.put(recipe);dialog.dismiss();selectRecipe(recipe);
+                recipe.put(PersonalRecipeDelete.UUID_KEY,UUID.randomUUID().toString());
+                JSONArray local=new JSONArray(prefs.getString("personalRecipes","[]"));local.put(recipe);
+                if(!prefs.edit().putString("personalRecipes",local.toString()).putInt(PersonalRecipeDelete.HIGH_WATER,next).putBoolean("favorite:"+next,true).commit())throw new JSONException("Не удалось сохранить рецепт");
+                recipes.put(recipe);dialog.dismiss();selectRecipe(recipe);
             }catch(JSONException e){Toast.makeText(this,"Не удалось сохранить рецепт",Toast.LENGTH_SHORT).show();}
         };
         if(styled){add(form,reviewCapsule("Сохранить","",true,false,save),8);add(form,reviewCapsule("Отмена","",false,false,dialog::dismiss),4);showReviewDialog(dialog);}
