@@ -1,0 +1,311 @@
+name: GNOME CHEF 0.1.87 phone review (NO RELEASE)
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/chef-087-phone-qa]
+    paths: ['chef-android/**', '.github/workflows/chef-087-phone-qa.yml']
+permissions:
+  contents: read
+concurrency:
+  group: chef-087-phone-qa-review
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/feature/chef-087-phone-qa'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify MASTER UI PACK V1.0
+        run: |
+          echo '2db247a24fa5a11bd49a460300c9f6340ce61550e0495d8eadfe238fa3c76815  chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.0.zip' | sha256sum --check
+          python3 - <<'PY'
+          import hashlib, json, zipfile
+          with zipfile.ZipFile('chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.0.zip') as z:
+              assert z.testzip() is None
+              assets=json.loads(z.read('manifest.json'))['assets']
+              assert len(assets)==32
+              for a in assets:
+                  assert hashlib.sha256(z.read(a['path'])).hexdigest()==a['sha256'], a['path']
+          PY
+      - name: Verify MASTER UI PACK V1.1
+        run: |
+          echo '51556d7eac482623247c557495ce3f23d803fb7a9c199b3f56f6d75826cf83f4  chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.1.zip' | sha256sum --check
+          python3 - <<'PY'
+          import hashlib, json, zipfile
+          with zipfile.ZipFile('chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.1.zip') as z:
+              assert z.testzip() is None
+              assets=json.loads(z.read('manifest.json'))['assets']
+              assert len(assets)==13
+              assert len({a['path'] for a in assets})==13
+              for a in assets:
+                  assert hashlib.sha256(z.read(a['path'])).hexdigest()==a['sha256'], a['path']
+          PY
+      - name: Verify MASTER UI PACK V1.2
+        run: |
+          echo '8b3ce83e38f48e5e1c0591a3e2ac141215fef9184201ce264da43c269009d76a  chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.2.zip' | sha256sum --check
+          python3 - <<'PY'
+          import hashlib, json, zipfile
+          with zipfile.ZipFile('chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.2.zip') as z:
+              assert z.testzip() is None
+              assets=json.loads(z.read('manifest.json'))['assets']
+              assert len(assets)==25
+              assert len({a['path'] for a in assets})==25
+              for a in assets:
+                  assert hashlib.sha256(z.read(a['path'])).hexdigest()==a['sha256'], a['path']
+          PY
+      - name: Verify approved My Recipes artwork
+        run: |
+          echo 'd196e64318a1ee9fcc94f43eafa86a14c7ad6de6148225914eaf58e9d059e3a5  chef-android/GNOME-CHEF-MY-RECIPES-ART-V1.0.zip' | sha256sum --check
+          python3 - <<'PY'
+          import hashlib, json, zipfile
+          with zipfile.ZipFile('chef-android/GNOME-CHEF-MY-RECIPES-ART-V1.0.zip') as z:
+              assert z.testzip() is None
+              assets=json.loads(z.read('manifest.json'))['assets']
+              expected={'assets/art/ui_my_recipes/'+n+'.webp' for n in ('my_notes','personal_recipes','gnome_review','count_badge','view_history')}
+              expected.add('res/drawable-xxxhdpi/chef087_my_recipes_add.9.png')
+              assert len(assets)==6 and {a['path'] for a in assets}==expected
+              for a in assets:
+                  assert hashlib.sha256(z.read(a['path'])).hexdigest()==a['sha256'], a['path']
+          print('PASS all six approved My Recipes assets')
+          PY
+      - name: Fetch canonical recipe data and artwork
+        run: |
+          git fetch --depth=1 origin b03d963e0ded6b8e675d6cf419588fcb02f8a24e
+          git show FETCH_HEAD:data.json > data.json
+          test "$(git hash-object data.json)" = "$(jq -er .sourceBlob chef-android/app/src/main/assets/recipes.json)"
+          if git cat-file -e FETCH_HEAD:recipes/images 2>/dev/null; then
+            git archive FETCH_HEAD recipes/images | tar -x
+          fi
+          if git cat-file -e FETCH_HEAD:recipes/ingredients 2>/dev/null; then
+            git archive FETCH_HEAD recipes/ingredients | tar -x
+          fi
+          if git cat-file -e FETCH_HEAD:recipes/product-icons 2>/dev/null; then
+            git archive FETCH_HEAD recipes/product-icons | tar -x
+          fi
+          for icon in mayonnaise roe crab_sticks nori; do test -s "recipes/product-icons/$icon.webp"; done
+          if git cat-file -e FETCH_HEAD:recipes/photos 2>/dev/null; then
+            git archive FETCH_HEAD recipes/photos | tar -x
+          fi
+      - name: Verify approved launcher artwork
+        run: |
+          python3 -m pip install --disable-pip-version-check Pillow
+          python3 chef-android/tests/validate_launcher.py
+      - name: Verify shopping recipe frame
+        run: |
+          python3 - <<'PY'
+          from PIL import Image
+          import hashlib
+          p="chef-android/app/src/main/assets/shopping_recipe_frames.webp"
+          with open(p,"rb") as f:
+              assert hashlib.sha256(f.read()).hexdigest()=="93bc6eca1c9b081574295f625b1a138259b239900a8eec1193cc2aa5abd818be", "Approved artwork differs from original"
+          im=Image.open(p)
+          assert im.format=="WEBP" and im.size==(1774,887) and im.mode=="RGBA"
+          for xy in [(0,0),(330,320),(887,320),(1430,320)]:
+              assert im.getpixel(xy)[3]<10, "Expected transparent frame window"
+          print("Approved shopping frame and all three windows verified")
+          PY
+      - name: Verify artwork archive
+        run: python3 chef-android/tests/validate_art.py
+      - name: Validate source recipe fidelity
+        run: python3 chef-android/tests/validate_recipes.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Run catalog and existing dependency-free JVM tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/catalog-jvm
+          src=chef-android/app/src/main/java/home/gnome/chef
+          test=chef-android/tests
+          javac -encoding UTF-8 -d /tmp/catalog-jvm "$src/CatalogPageRules.java" "$test/CatalogPageRulesTest.java"
+          java -cp /tmp/catalog-jvm home.gnome.chef.CatalogPageRulesTest
+          for name in NotebookPagination FamilyFailure DeliveryGate Quantity ShoppingSelection CookingRoute PlanMath NavigationSection ChefDifficulty MealPlanRules MealPlanData; do
+            javac -encoding UTF-8 -cp /tmp/catalog-jvm -d /tmp/catalog-jvm "$src/$name.java" "$test/${name}Test.java"
+            java -cp /tmp/catalog-jvm home.gnome.chef.${name}Test
+          done
+          javac -encoding UTF-8 -cp /tmp/catalog-jvm -d /tmp/catalog-jvm "$src/RecipePageRules.java" "$src/RecipePageIcons.java" "$test/RecipePageRulesTest.java"
+          java -cp /tmp/catalog-jvm home.gnome.chef.RecipePageRulesTest
+          python3 chef-android/tests/validate_navigation.py
+          python3 chef-android/tests/validate_timers_page.py
+          javac -encoding UTF-8 -d /tmp/catalog-jvm "$src/LiveRules.java" "$test/LiveRulesTest.java"
+          java -cp /tmp/catalog-jvm home.gnome.chef.LiveRulesTest
+          echo "5dc9306447cfc5ff9ae09279e3f470363bca8ee74603c317b9f9d3a435688746  chef-android/app/src/main/res/raw/bell.mp3" | sha256sum -c -
+      - name: Verify notebook handwriting and pagination
+        run: |
+          test "$(git hash-object chef-android/app/src/main/assets/fonts/MarckScript-Regular.ttf)" = "024294bb007f565dab86593181b4a86aeba56338"
+          test -s chef-android/app/src/main/assets/fonts/MarckScript-OFL.txt
+          mkdir -p /tmp/chef-notebook
+          javac -encoding UTF-8 -d /tmp/chef-notebook chef-android/app/src/main/java/home/gnome/chef/NotebookPagination.java chef-android/tests/NotebookPaginationTest.java
+          java -cp /tmp/chef-notebook home.gnome.chef.NotebookPaginationTest
+      - name: Test family error messages
+        run: |
+          mkdir -p /tmp/chef-family
+          javac -encoding UTF-8 -d /tmp/chef-family chef-android/app/src/main/java/home/gnome/chef/FamilyFailure.java chef-android/tests/FamilyFailureTest.java
+          java -cp /tmp/chef-family home.gnome.chef.FamilyFailureTest
+      - name: Test delivery validation
+        run: |
+          mkdir -p /tmp/chef-gate
+          javac -encoding UTF-8 -d /tmp/chef-gate chef-android/app/src/main/java/home/gnome/chef/DeliveryGate.java chef-android/tests/DeliveryGateTest.java
+          java -cp /tmp/chef-gate home.gnome.chef.DeliveryGateTest
+      - name: Test ingredient quantity scaling
+        run: |
+          mkdir -p /tmp/chef-quantity
+          javac -encoding UTF-8 -d /tmp/chef-quantity chef-android/app/src/main/java/home/gnome/chef/Quantity.java chef-android/tests/QuantityTest.java
+          java -cp /tmp/chef-quantity home.gnome.chef.QuantityTest
+      - name: Test shopping recipe selection removal
+        run: |
+          mkdir -p /tmp/chef-shopping
+          javac -encoding UTF-8 -d /tmp/chef-shopping chef-android/app/src/main/java/home/gnome/chef/ShoppingSelection.java chef-android/tests/ShoppingSelectionTest.java
+          java -cp /tmp/chef-shopping home.gnome.chef.ShoppingSelectionTest
+      - name: Test recipe detail compatibility rules
+        run: |
+          mkdir -p /tmp/chef-recipe-ui
+          javac -encoding UTF-8 -d /tmp/chef-recipe-ui chef-android/app/src/main/java/home/gnome/chef/Quantity.java chef-android/app/src/main/java/home/gnome/chef/RecipePageRules.java chef-android/app/src/main/java/home/gnome/chef/RecipePageIcons.java chef-android/tests/RecipePageRulesTest.java
+          java -cp /tmp/chef-recipe-ui home.gnome.chef.RecipePageRulesTest
+      - name: Test exclusive cooking methods
+        run: |
+          mkdir -p /tmp/chef-route
+          javac -encoding UTF-8 -d /tmp/chef-route chef-android/app/src/main/java/home/gnome/chef/CookingRoute.java chef-android/tests/CookingRouteTest.java
+          java -cp /tmp/chef-route home.gnome.chef.CookingRouteTest
+      - name: Test weekly plan duration and schedule
+        run: |
+          mkdir -p /tmp/chef-plan
+          javac -encoding UTF-8 -d /tmp/chef-plan chef-android/app/src/main/java/home/gnome/chef/PlanMath.java chef-android/tests/PlanMathTest.java
+          java -cp /tmp/chef-plan home.gnome.chef.PlanMathTest
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+          cache-read-only: false
+      - name: Restore persistent review signing key
+        env:
+          CHEF_DEBUG_KEYSTORE_B64: ${{ secrets.CHEF_DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$CHEF_DEBUG_KEYSTORE_B64" ]; then
+            umask 077
+            key="$RUNNER_TEMP/gnome-chef-signing.jks"
+            printf '%s' "$CHEF_DEBUG_KEYSTORE_B64" | base64 --decode > "$key"
+            keytool -list -keystore "$key" -storepass android -alias androiddebugkey >/dev/null
+            echo "CHEF_SIGNING_FILE=$key" >> "$GITHUB_ENV"
+            echo "Persistent signing key restored"
+          else
+            echo "::error::Persistent signing key is required"
+            exit 1
+          fi
+      - name: Restore Firebase Android configuration
+        env:
+          CHEF_FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.CHEF_FIREBASE_GOOGLE_SERVICES_JSON }}
+        run: |
+          set -eu
+          if [ -n "$CHEF_FIREBASE_GOOGLE_SERVICES_JSON" ]; then
+            umask 077
+            printf %s "$CHEF_FIREBASE_GOOGLE_SERVICES_JSON" > chef-android/app/google-services.json
+            jq -e '[.client[].client_info.android_client_info.package_name] | (index("home.gnome.chef") != null and index("home.gnome.chef.review.home") != null)' chef-android/app/google-services.json >/dev/null
+          else
+            echo "::error::Firebase Android configuration is required for this release."
+            exit 1
+          fi
+      - name: Validate Firebase sender without delivery
+        env:
+          CHEF_FIREBASE_SERVICE_ACCOUNT: ${{ secrets.CHEF_FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set -eu
+          test -n "$CHEF_FIREBASE_SERVICE_ACCOUNT"
+          python3 -m pip install --disable-pip-version-check google-auth requests
+          python3 chef-android/tests/validate_fcm.py
+      - name: Test six independent method combinations and safe transitions (JVM only)
+        working-directory: chef-android
+        run: gradle --no-daemon :app:verifyRecipeLogic
+      - name: Test cooking state, advice and timer projection (JVM only)
+        working-directory: chef-android
+        run: gradle --no-daemon :app:verifyCookingLogic :app:verifyTimersPageLogic
+      - name: Compile independent debug APK
+        working-directory: chef-android
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            log="$RUNNER_TEMP/chef-gradle-$attempt.log"
+            if gradle --no-daemon :app:assembleReview 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            if ! grep -Eq 'Received status code (429|502|503|504) from server' "$log" || [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            echo "::warning::Temporary dependency repository failure; retry $attempt of 2."
+            sleep "$((attempt * 30))"
+          done
+          exit 1
+      - name: Verify four approved cooking characters in APK
+        run: python3 chef-android/tests/validate_cooking_art.py
+      - name: Verify notebook font packaged
+        run: |
+          python3 - <<'PY'
+          import hashlib,zipfile
+          with zipfile.ZipFile('chef-android/app/build/outputs/apk/review/app-review.apk') as z:
+              for n in ('MarckScript-Regular.ttf','MarckScript-OFL.txt'):
+                  path='assets/fonts/'+n
+                  assert z.read(path)==open('chef-android/app/src/main/'+path,'rb').read()
+          print('PASS notebook handwriting font and license in APK')
+          PY
+      - name: Verify My Recipes artwork inside APK
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('chef-android/app/build/outputs/apk/review/app-review.apk') as z:
+              names=set(z.namelist())
+              for n in ('my_notes','personal_recipes','gnome_review','count_badge','view_history'):
+                  assert 'assets/art/ui_my_recipes/'+n+'.webp' in names, n
+          print('PASS My Recipes artwork packaged in APK')
+          PY
+      - name: Verify actual APK signing certificate
+        run: |
+          set -eu
+          expected=$(keytool -exportcert -keystore "$CHEF_SIGNING_FILE" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
+          tool=$(find "${ANDROID_HOME:?}/build-tools" -type f -name apksigner | sort -V | tail -1)
+          test -n "$tool"
+          "$tool" verify --verbose --print-certs chef-android/app/build/outputs/apk/review/app-review.apk > /tmp/chef-signature.txt
+          cat /tmp/chef-signature.txt
+          actual=$(sed -nE 's/^(Signer #1|V2 Signer):? certificate SHA-256 digest: ([0-9a-fA-F]{64})$/\2/p' /tmp/chef-signature.txt | tr '[:upper:]' '[:lower:]' | sort -u)
+          test "$actual" = '6fe1c1c41732b2776d1f6d2095dcf40d4d3478551804d3321c955d54d12fdba6'
+          test -n "$expected" && test "$actual" = "$expected"
+          echo "Verified persistent certificate SHA-256: $actual"
+      - name: Verify review package and APK SHA-256
+        run: |
+          set -eu
+          tool=$(find "${ANDROID_HOME:?}/build-tools" -type f -name aapt | sort -V | tail -1)
+          test -n "$tool"
+          "$tool" dump badging chef-android/app/build/outputs/apk/review/app-review.apk > /tmp/chef-recipe-package.txt
+          grep -q "^package: name='home.gnome.chef.review.home' versionCode='88' versionName='0.1.87-review'" /tmp/chef-recipe-package.txt
+          python3 - <<'PY'
+          import json,zipfile
+          with zipfile.ZipFile("chef-android/app/build/outputs/apk/review/app-review.apk") as z:
+              original=open("chef-android/tests/recipe-method-groups-fixture.json","rb").read()
+              assert z.read("assets/method-groups-demo.json")==original
+              book=json.loads(z.read("assets/recipes.json"))
+              assert all(not r.get("demoOnly32") for r in book["recipes"])
+          print("PASS exact review demo asset; canonical catalog remains separate")
+          PY
+          python3 chef-android/tests/validate_photo_timer_art.py
+          python3 - <<'PY'
+          import zipfile,pathlib,hashlib
+          with zipfile.ZipFile("chef-android/app/build/outputs/apk/review/app-review.apk") as z:
+              assert z.testzip() is None
+              assert z.read("assets/timer95/sprites.png")==pathlib.Path("docs/timers-9.5/sprites.png").read_bytes()
+              assert hashlib.sha256(z.read("res/raw/bell.mp3")).hexdigest()=="5dc9306447cfc5ff9ae09279e3f470363bca8ee74603c317b9f9d3a435688746"
+              for f in pathlib.Path("chef-android/app/src/main/assets/art/photo_timers").glob("*.webp"):
+                  assert z.read("assets/art/photo_timers/"+f.name)==f.read_bytes()
+              print("PASS original bell, navigation atlas and photo timer graphics in signed APK")
+          PY
+          cd chef-android/app/build/outputs/apk/review
+          sha256sum app-review.apk > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GNOME-CHEF-0.1.87-recipe-ui-review
+          path: |
+            chef-android/app/build/outputs/apk/review/app-review.apk
+            chef-android/app/build/outputs/apk/review/SHA256SUMS.txt
+          if-no-files-found: error
