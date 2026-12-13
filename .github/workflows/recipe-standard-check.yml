@@ -100,3 +100,9 @@ jobs:
           name: GNOME-CHEF-recipe-standard-audit
           path: ${{ runner.temp }}/recipe-report/
           retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: GNOME-CHEF-EDITORIAL-31-TEXT
+          path: docs/recipe-standard/migration/editorial31/
+          retention-days: 30
