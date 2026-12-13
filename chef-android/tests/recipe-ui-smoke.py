@@ -74,6 +74,11 @@ def seed():
     ET.SubElement(root, "boolean", name="notificationPrompted", value="true")
     if fixture:
         ET.SubElement(root, "string", name="personalRecipes").text = json.dumps(fixture, ensure_ascii=False)
+    ET.SubElement(root, "string", name="selectedMethods:901").text = json.dumps({"kneading":"manual","baking":"oven"})
+    ET.SubElement(root, "string", name="shopping").text = json.dumps([
+        {"id":"qa-manual","source":"manual","name":"Крабовые палочки","quantity":"50 г","checked":False},
+        {"id":"qa-other","source":"3:0","name":"Красная рыба","quantity":"77 г","checked":True}
+    ],ensure_ascii=False)
     shell("run-as "+PKG+" sh -c 'cat > shared_prefs/chef.xml'", input=ET.tostring(root, encoding="utf-8"))
 
 def prefs():
@@ -170,7 +175,7 @@ try:
     data = json.loads(prefs().get("shopping") or "[]")
     filling = [r for r in data if r.get("source") == "11:5"]
     assert len(filling) == 1 and filling[0]["name"] == "Красная рыба", filling
-    assert not any("Крабовые палочки" in r.get("name", "") for r in data)
+    assert not any("Крабовые палочки" in r.get("name", "") for r in data if r.get("source","").startswith("11:"))
     click("Продолжить")
     scroll_to("Добавить продукты в покупки")
     click("Добавить продукты в покупки")
@@ -179,9 +184,8 @@ try:
     open_recipe(11)
     scroll_to("Крабовые палочки, не выбрано")
     click("Крабовые палочки, не выбрано")
-    scroll_to("Добавить продукты в покупки")
-    click("Добавить продукты в покупки")
     assert visible("Заменить продукт в покупках?")
+    capture("replacement-dialog")
     click("Оставить как есть")
     assert json.loads(prefs()["shopping"]) == data
     scroll_to("Добавить продукты в покупки")
@@ -192,6 +196,14 @@ try:
     assert [r for r in replaced if r.get("source")!="11:5"]==[r for r in data if r.get("source")!="11:5"]
     assert [r["name"] for r in replaced if r.get("source")=="11:5"]==["Крабовые палочки"]
     click("Продолжить")
+    open_recipe(11)
+    scroll_to("Красная рыба, не выбрано")
+    click("Красная рыба, не выбрано")
+    assert visible("Заменить продукт в покупках?")
+    click("Заменить")
+    final_list=json.loads(prefs()["shopping"])
+    assert [r["name"] for r in final_list if r.get("source")=="11:5"]==["Красная рыба"]
+    assert [r for r in final_list if r.get("source")!="11:5"]==[r for r in data if r.get("source")!="11:5"]
     report("PASS favorite, calculator, choice persistence, shopping and replacement")
     for rid, option in ((2, "Тестомес"), (3, "Аэрогриль"), (4, "Аэрогриль"), (12, "Аэрогриль")):
         open_recipe(rid)
@@ -232,8 +244,21 @@ try:
             open_recipe(901)
             scroll_to("Замес теста: "+klabel+", выбрано")
             capture("methods-"+k+"-"+b)
+            # Verify dependent ingredient, equipment and exact recipe-owned purchases.
+            ingredient="Сливочное масло" if b=="oven" else "Растительное масло"
+            other_ingredient="Растительное масло" if b=="oven" else "Сливочное масло"
+            scroll_to(ingredient)
+            assert not visible(other_ingredient)
+            scroll_to("Добавить продукты в покупки")
+            click("Добавить продукты в покупки")
+            purchases=json.loads(prefs()["shopping"])
+            own=[r for r in purchases if r.get("source","").startswith("901:")]
+            assert {r["name"] for r in own}=={"Мука",ingredient},own
+            assert {r["id"] for r in purchases if r.get("source") in ("manual","3:0")}=={"qa-manual","qa-other"}
+            click("Продолжить")
             expected=["Подготовка",kstep]+([] if k=="breadmaker" else ["Первая расстойка"])+[bstep,"Завершение"]
             summary=f"{len(expected)} шага" if len(expected)==4 else f"{len(expected)} шагов"
+            open_recipe(901)
             scroll_to(summary+f" · ≈ {kmins+bmins} мин")
             for label in expected: scroll_to(label)
             capture("overview-"+k+"-"+b)
@@ -241,12 +266,21 @@ try:
             scroll_to("Начать готовить")
             click("Начать готовить")
             assert json.loads(prefs()["cooking:selectedMethods"])==saved
+            observed_timers=[]
             for index,label in enumerate(expected):
                 scroll_to(label)
+                seconds={kstep:ktimer,"Первая расстойка":1200,bstep:btimer}.get(label,0)
+                if seconds:
+                    scroll_to("QA "+label)
+                    clock=f"{seconds//60:02d}:{seconds%60:02d}"
+                    assert visible(clock), (k,b,label,clock)
+                    observed_timers.append({"label":label,"seconds":seconds})
+                else:
+                    assert not visible("Старт"), (k,b,label,"unexpected timer")
                 capture(f"cook-{k}-{b}-{index+1}")
                 if index+1<len(expected):
-                    scroll_to("Следующий шаг")
-                    click("Следующий шаг")
+                    scroll_to("Следующий\nшаг")
+                    click("Следующий\nшаг")
             # Leave via back and try switching method; snapshot must remain locked.
             shell("input","keyevent","4")
             wait()
@@ -262,7 +296,7 @@ try:
             click("Отменить приготовление")
             click("Отменить")
             assert prefs().get("cooking:recipe") is None
-            results.append({"kneading":k,"baking":b,"steps":expected,"timeMinutes":kmins+bmins})
+            results.append({"kneading":k,"baking":b,"steps":expected,"timers":observed_timers,"timeMinutes":kmins+bmins,"ingredients":[r["name"] for r in own]})
             report("PASS method combination "+k+" + "+b)
     (OUT/"method-combinations.json").write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding="utf-8")
 finally:

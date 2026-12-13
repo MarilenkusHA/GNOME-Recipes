@@ -1097,10 +1097,32 @@ public final class MainActivity extends Activity {
             String key=recipePageChoiceKey(recipe,index,item,detail);
             row.setSelected(checked);click(row,option.optString("name")+(checked?", выбрано":", не выбрано"),()->{
                 if(prefs.getInt("cooking:recipe",-1)==recipe.optInt("id")){Toast.makeText(this,"Начинка уже выбрана для текущего приготовления",Toast.LENGTH_SHORT).show();return;}
-                prefs.edit().putString(key,recipePageChoiceId(option)).apply();renderAtSameScroll();
+                changeRecipeFilling(recipe,index,item,detail,option,key);
             });add(box,row,3);
         }
         add(parent,box,7);
+    }
+    private void changeRecipeFilling(JSONObject recipe,int index,JSONObject item,JSONObject detail,JSONObject option,String key){
+        String source=recipe.optInt("id")+":"+index,name=option.optString("name"),choiceId=recipePageChoiceId(option);
+        JSONArray list=localArray("shopping");JSONObject linked=null;
+        for(int i=0;i<list.length();i++){JSONObject p=list.optJSONObject(i);if(p!=null&&source.equals(p.optString("source"))){linked=p;break;}}
+        Runnable select=()->{prefs.edit().putString(key,choiceId).apply();renderAtSameScroll();};
+        if(linked==null||RecipePageRules.normalized(linked.optString("name")).equals(RecipePageRules.normalized(name))){select.run();return;}
+        String previousId=linked.optString("id"),previousName=linked.optString("name"),amount=recipePageAmount(recipe,item,detail,option);
+        String message=RecipePageRules.normalized(previousName).equals("крабовые палочки")&&RecipePageRules.normalized(name).equals("красная рыба")
+                ?"Вместо крабовых палочек будет добавлена красная рыба.":"Вместо «"+previousName+"» будет добавлено: "+name+".";
+        chefAlert().setTitle("Заменить продукт в покупках?").setMessage(message)
+            .setPositiveButton("Заменить",(d,w)->{
+                JSONArray latest=localArray("shopping");
+                for(int i=0;i<latest.length();i++){
+                    JSONObject p=latest.optJSONObject(i);
+                    if(p!=null&&source.equals(p.optString("source"))&&previousId.equals(p.optString("id"))&&previousName.equals(p.optString("name"))){
+                        try{p.put("name",name).put("quantity",amount).put("checked",false);}catch(JSONException e){return;}
+                        prefs.edit().putString(key,choiceId).putString("shopping",latest.toString()).apply();renderAtSameScroll();return;
+                    }
+                }
+                Toast.makeText(this,"Список покупок изменился. Повтори действие.",Toast.LENGTH_LONG).show();
+            }).setNegativeButton("Оставить как есть",(d,w)->select.run()).show();
     }
     private boolean recipePageResolved(JSONObject recipe){
         if(!methodSelectionReady(recipe)){chefAlert().setTitle("Выбери совместимые способы приготовления").setPositiveButton("Закрыть",null).show();return false;}
@@ -1218,6 +1240,10 @@ public final class MainActivity extends Activity {
     private JSONObject selectedMethods(JSONObject recipe){
         JSONObject saved=readMethodSelection(methodSelectionKey(recipe));
         if(cookingRouteLocked(recipe)&&prefs.contains("cooking:selectedMethods"))saved=readMethodSelection("cooking:selectedMethods");
+        if(!saved.has("legacy-method")&&prefs.contains("variant:"+recipe.optInt("id"))){
+            JSONArray legacy=recipe.optJSONArray("methods");JSONObject old=legacy==null?null:legacy.optJSONObject(selectedRoute(recipe));
+            if(old!=null)try{saved.put("legacy-method",old.optString("id"));}catch(JSONException ignored){}
+        }
         return RecipeMethodGroups.selection(recipe,saved);
     }
     private boolean methodAllows(JSONObject recipe,JSONObject element){
