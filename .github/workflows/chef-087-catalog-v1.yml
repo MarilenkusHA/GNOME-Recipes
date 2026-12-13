@@ -1,0 +1,102 @@
+name: GNOME CHEF TZ10 catalog V1 owner review (isolated)
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/chef-087-catalog-v1]
+    paths:
+      - "docs/recipe-standard/final-review/**"
+      - ".github/workflows/chef-087-catalog-v1.yml"
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/feature/chef-087-catalog-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 5ba51a6a2fefc7072ac063ef32a089cb81bc48db
+          path: canonical-main
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 8d70a00618c3ab7cb1a273d4e4df743fd87e914f
+          path: method-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r tools/recipe-standard/requirements.txt
+      - name: Existing validators and baseline review
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/recipe-report"
+          mkdir -p "$out"
+          export PYTHONPATH=tools/recipe-standard
+          python -m unittest discover -s tools/recipe-standard/tests -v 2>&1 | tee "$out/tests.log"
+          python tools/recipe-standard/validate_ingredients.py --canonical-root canonical-main --json-report "$out/ingredients.json"
+          python tools/recipe-standard/validate_artwork.py --canonical-root canonical-main --output "$out/artwork" --json-report "$out/artwork.json"
+          python tools/recipe-standard/validate_catalog.py --mode legacy --canonical-root canonical-main --artwork-dir "$out/artwork" --json-report "$out/catalog.json" --markdown-report "$out/CATALOG-READINESS.md"
+          for name in 001 005 012 012-gnome; do
+            python tools/recipe-standard/validate_recipe.py "docs/recipe-standard/examples/recipe-$name.json" --mode draft --canonical-root canonical-main --json-report "$out/recipe-$name.json"
+          done
+          python tools/recipe-standard/check_migration.py --canonical-root canonical-main --output "$out"
+          mkdir -p "$RUNNER_TEMP/review-html"
+          unzip -q "$out/GNOME-CHEF-V1-REVIEW.zip" -d "$RUNNER_TEMP/review-html"
+          python tools/recipe-standard/check_editorial31.py --canonical-root canonical-main --output "$RUNNER_TEMP/editorial-reports"
+          cp "$RUNNER_TEMP/editorial-reports/"*.json "$RUNNER_TEMP/review-html/reports/"
+          python tools/recipe-standard/build_editorial31.py --review "$RUNNER_TEMP/review-html" --editorial docs/recipe-standard/migration/editorial31 --text-only
+          python docs/recipe-standard/editor32/build.py --review "$RUNNER_TEMP/review-html" --source docs/recipe-standard/editor32 --registry docs/recipe-standard/registry
+          node docs/recipe-standard/editor32/test_core.cjs "$RUNNER_TEMP/review-html/GNOME-CHEF-EDITOR.html"
+      - name: Offline baseline browser tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/review-browser" --no-audit --no-fund playwright
+          export NODE_PATH="$RUNNER_TEMP/review-browser/node_modules"
+          node tools/recipe-standard/test_review_browser.cjs "$RUNNER_TEMP/review-html/RECIPE-REVIEW.html"
+          node tools/recipe-standard/test_editorial31_browser.cjs "$RUNNER_TEMP/review-html/RECIPE-REVIEW-3.1.html" text-only
+          node docs/recipe-standard/editor32/test_browser.cjs "$RUNNER_TEMP/review-html/GNOME-CHEF-EDITOR.html" "$RUNNER_TEMP/baseline-qa" text-only
+      - name: Build TZ10 and verify actual combinations
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/review-html"
+          final=docs/recipe-standard/final-review
+          python "$final/build.py" --review "$root" --canonical canonical-main --method method-source
+          node "$final/test_core.cjs" "$root"
+          PYTHONPATH=tools/recipe-standard python "$final/validate.py" --review "$root" --canonical canonical-main
+          NODE_PATH="$RUNNER_TEMP/review-browser/node_modules" node "$final/test_browser.cjs" "$root"
+      - name: Create offline archive and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/review-html"
+          mkdir -p "$RUNNER_TEMP/delivery"
+          dest="$RUNNER_TEMP/delivery/GNOME-CHEF-CATALOG-V1-FINAL-REVIEW.zip"
+          (cd "$root" && zip -q -r "$dest" . -x 'reports/TEST-TZ10-*' 'final-core.cjs')
+          unzip -tq "$dest"
+          (cd "$RUNNER_TEMP/delivery" && sha256sum GNOME-CHEF-CATALOG-V1-FINAL-REVIEW.zip | tee SHA256SUMS.txt)
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test -z "$(git -C canonical-main status --porcelain)"
+          test -z "$(git -C method-source status --porcelain)"
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: GNOME-CHEF-CATALOG-V1-FINAL-REVIEW
+          path: ${{ runner.temp }}/delivery/
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: GNOME-CHEF-TZ10-AUDIT
+          path: |
+            ${{ runner.temp }}/review-html/reports/
+            ${{ runner.temp }}/recipe-report/tests.log
+            ${{ runner.temp }}/baseline-qa/
+          retention-days: 30
