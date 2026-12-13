@@ -163,6 +163,7 @@ public final class MainActivity extends Activity {
         if(homeFamilyRefresh!=null&&screen.equals("home"))homeFamilyRefresh.run();
         if(familyCloud!=null&&familyCloud.hasSession()){String display=profileName();new Thread(()->{try{familyCloud.syncDisplayName(display);}catch(Exception ignored){}},"chef-profile-name").start();}
         ChefPush.configure(this);
+        handler.post(this::recoverPersonalDeletion);
         handler.removeCallbacks(tick);handler.post(tick);
         handler.removeCallbacks(refreshHomeDate);handler.post(refreshHomeDate);
     }
@@ -5783,6 +5784,24 @@ public final class MainActivity extends Activity {
             });
         },"chef-personal-workshop").start();
     }
+    // A restart may occur after the server committed but before local deletion.
+    // Only an already persisted, explicitly confirmed intent is eligible.
+    private void recoverPersonalDeletion(){
+        if(!foreground||cloudBusy||recipes==null||!familyCloud.hasSession())return;
+        try{
+            JSONArray local=new JSONArray(prefs.getString("personalRecipes","[]"));
+            for(int i=0;i<local.length();i++){
+                JSONObject recipe=local.getJSONObject(i);
+                JSONObject j=personalWorkshop().read(personalSource(recipe));
+                if(j==null||!j.has("deleteVersion")||!personalAccount(j.getString("owner")))continue;
+                finishPersonalDeletion(recipe,j.getString("owner"),()->{
+                    if(recipeId==recipe.optInt("id")&&screen.equals("recipe"))navigate("profile");
+                    else if(scroll!=null)renderAtSameScroll();
+                });
+                return;
+            }
+        }catch(Exception invalid){familyMessage("Не удалось восстановить журнал удаления. Рецепт сохранён.");}
+    }
     private void confirmPersonalDelete(JSONObject recipe,Runnable afterDelete){
         if(cloudBusy||!personalDeletionAllowed(recipe))return;
         String source=personalSource(recipe);
@@ -6205,6 +6224,10 @@ public final class MainActivity extends Activity {
             try{JSONObject payload=new JSONObject();
                 for(Map.Entry<String,?> entry:prefs.getAll().entrySet()){
                     String k=entry.getKey();
+                    if(k.startsWith(PersonalWorkshop.PREFIX)){
+                        JSONObject record=new JSONObject((String)entry.getValue());
+                        if(!personalOwner().equals(record.getString("owner")))continue;
+                    }
                     if(k.equals("profile:name")||k.equals("personalRecipes")||k.equals(PersonalRecipeDelete.HIGH_WATER)||k.startsWith(PersonalWorkshop.PREFIX)||k.equals("journal")||k.equals("shopping")||k.equals("pantry")||k.startsWith("favorite:")||k.startsWith("plan:v2:")||k.startsWith("plan:pool:")||k.startsWith("profile:family:")||k.startsWith("recipe:cooked:")||k.startsWith("portions:")||k.startsWith("factor:")||k.startsWith("appliedFactor:")){
                         Object value=entry.getValue();payload.put(k,value instanceof Set?new JSONArray((Set<?>)value):value);
                     }

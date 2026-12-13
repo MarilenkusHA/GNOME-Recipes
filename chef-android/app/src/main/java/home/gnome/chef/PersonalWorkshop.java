@@ -100,28 +100,51 @@ final class PersonalWorkshop {
         }
         save(j);return "true".equals(raw);
     }
+    static void validateVersion(JSONArray version)throws JSONException{
+        Set<String> ids=new HashSet<>(),requests=new HashSet<>();
+        for(int i=0;i<version.length();i++){
+            JSONObject row=version.getJSONObject(i);
+            String id=row.getString("id"),request=row.getString("request_id"),status=row.getString("status"),visibility=row.getString("visibility");
+            uuid(id);uuid(request);
+            if(!ids.add(id)||!requests.add(request)||row.getString("updated_at").isEmpty()||
+                !Arrays.asList("received","review","needs_info","rejected","withdrawn","published").contains(status)||
+                !Arrays.asList("family","public").contains(visibility)||
+                !(row.get("ready") instanceof Boolean)||!(row.get("withdraw") instanceof Boolean))
+                throw new IllegalStateException("Неизвестное состояние заявки.");
+            boolean active=Arrays.asList("received","review","needs_info").contains(status);
+            if(row.getBoolean("withdraw")!=(active&&!row.getBoolean("ready")))
+                throw new IllegalStateException("Противоречивое состояние заявки.");
+        }
+    }
     JSONObject preview(String owner,String source)throws Exception{
         journal(owner,source);
         JSONObject r=new JSONObject(transport.call(owner,"chef_workshop_personal_preview","p_source",source));
         if(!source.equals(r.getString("source_uuid")))throw new IllegalStateException("Не подтверждён источник.");
         if("preview".equals(r.getString("result"))){
             if(!same(r.getJSONArray("version"),r.getJSONArray("items")))throw new IllegalStateException("Не подтверждена версия.");
+            validateVersion(r.getJSONArray("version"));
         }else if(!"confirmed".equals(r.getString("result")))throw new IllegalStateException("Неизвестный ответ.");
         return r;
     }
     void intent(String owner,String source,JSONArray version)throws Exception{
         JSONObject j=journal(owner,source);
         if(j.has("pendingLink")||j.has("receipt"))throw new IllegalStateException("Сначала завершите предыдущую операцию.");
+        validateVersion(version);
+        if(j.has("deleteVersion")&&!same(j.getJSONArray("deleteVersion"),version))
+            throw new IllegalStateException("Сначала проверьте предыдущее намерение.");
         j.put("deleteVersion",new JSONArray(version.toString()));save(j);
     }
     static void verifyReceipt(JSONObject receipt,String source,JSONArray version)throws JSONException{
         if(!"confirmed".equals(receipt.getString("result"))||!source.equals(receipt.getString("source_uuid"))||
             !same(version,receipt.getJSONArray("version")))throw new IllegalStateException("Отзыв не подтверждён для этой версии.");
+        validateVersion(version);
         Set<String> expected=new HashSet<>(),actual=new HashSet<>();
+        JSONArray preserved=new JSONArray();
         for(int i=0;i<version.length();i++){
             JSONObject item=version.getJSONObject(i);
-            if(item.getBoolean("withdraw"))expected.add(item.getString("id"));
+            if(item.getBoolean("withdraw"))expected.add(item.getString("id"));else preserved.put(item);
         }
+        if(!same(preserved,receipt.getJSONArray("preserved")))throw new IllegalStateException("Не подтверждено сохранение решений.");
         JSONArray ids=receipt.getJSONArray("withdrawn_ids");
         for(int i=0;i<ids.length();i++)if(!actual.add(ids.getString(i)))throw new IllegalStateException("Повтор ID в подтверждении.");
         if(!expected.equals(actual))throw new IllegalStateException("Отзыв подтверждён не полностью.");
@@ -143,6 +166,7 @@ final class PersonalWorkshop {
             if(!source.equals(r.getString("source_uuid")))throw new IllegalStateException("Не подтверждён источник.");
             if("conflict".equals(r.getString("result"))){
                 if(!same(r.getJSONArray("version"),r.getJSONArray("items")))throw new IllegalStateException("Не подтверждена версия.");
+                validateVersion(r.getJSONArray("version"));
                 j.remove("deleteVersion");save(j);return r;
             }
         }

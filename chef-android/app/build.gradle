@@ -377,3 +377,13 @@ tasks.register('verifyPersonalRecipeDelete', JavaExec) {
     classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
     mainClass = 'home.gnome.chef.PersonalRecipeDeleteTest'
 }
+
+tasks.named('compileRecipeLogicTest') {
+    source files('src/main/java/home/gnome/chef/PersonalWorkshop.java', '../tests/PersonalWorkshopTest.java')
+}
+tasks.register('verifyPersonalWorkshop', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.PersonalWorkshopTest'
+}
+tasks.named('verifyPersonalRecipeDelete') { dependsOn 'verifyPersonalWorkshop' }
