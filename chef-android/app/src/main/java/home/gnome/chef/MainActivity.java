@@ -147,6 +147,7 @@ public final class MainActivity extends Activity {
             planReturnRecipe=state.getInt("planReturnRecipe",-1);
             previousTimerScreen=state.getString("timerReturn");previousTimerY=state.getInt("timerReturnY");previousTimerKey=state.getString("timerReturnKey","");planReturnY=state.getInt("planReturnY",0);pendingExport=state.getString("pendingExport");screen=state.getString("screen","home");shoppingReturnScreen=NavigationSection.shoppingReturn(state.getString("shoppingReturnScreen","home"));recipeId=state.getInt("recipeId",-1);query=state.getString("query","");favoritesOnly=state.getBoolean("favoritesOnly",false);timerKey=state.getString("timerKey","");focusStep=state.getString("focusStep","");}
         catalogPageRestore(state);
+        if(state!=null)categoriesState.restore(state.getStringArray("categoriesPage:state"));
         if(state==null&&getIntent().getBooleanExtra("openPlan",false))openPlanIntent(getIntent());else if(!openTimerIntent(getIntent()))readPushIntent(getIntent());
         planRestoreReminders();
         render();
@@ -173,7 +174,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle state){state.putString("planSelectedDate",planSelectedDate);
         state.putInt("planReturnRecipe",planReturnRecipe);
-        state.putString("timerReturn",previousTimerScreen);state.putInt("timerReturnY",previousTimerY);state.putString("timerReturnKey",previousTimerKey);state.putInt("planReturnY",planReturnY);state.putString("pendingExport",pendingExport);state.putString("screen",screen.equals("memberCatalog")?"profile":screen);state.putString("shoppingReturnScreen",shoppingReturnScreen);state.putInt("recipeId",recipeId);state.putString("query",query);state.putBoolean("favoritesOnly",favoritesOnly);state.putString("timerKey",timerKey);state.putString("focusStep",focusStep);catalogPageSave(state);super.onSaveInstanceState(state);}
+        state.putString("timerReturn",previousTimerScreen);state.putInt("timerReturnY",previousTimerY);state.putString("timerReturnKey",previousTimerKey);state.putInt("planReturnY",planReturnY);state.putString("pendingExport",pendingExport);state.putString("screen",screen.equals("memberCatalog")?"profile":screen);state.putString("shoppingReturnScreen",shoppingReturnScreen);state.putInt("recipeId",recipeId);state.putString("query",query);state.putBoolean("favoritesOnly",favoritesOnly);state.putString("timerKey",timerKey);state.putString("focusStep",focusStep);catalogPageSave(state);if(screen.equals("categories")&&scroll!=null)categoriesState.scrollY=scroll.getScrollY();state.putStringArray("categoriesPage:state",categoriesState.snapshot());super.onSaveInstanceState(state);}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(captureFamilyInvite(intent)){showFamilyInvite();return;}if(intent.getBooleanExtra("openPlan",false)){openPlanIntent(intent);render();}else if(openTimerIntent(intent))render();else if(intent.hasExtra("pushRecipeId")){readPushIntent(intent);render();refreshBook();}}
     private boolean openTimerIntent(Intent intent){
         if(intent==null)return false;
@@ -185,7 +186,7 @@ public final class MainActivity extends Activity {
         if(id>0&&findRecipe(id)!=null&&canOpenCookingTimer(findRecipe(id),stepOf(key))){recipeId=id;focusStep=stepOf(key);screen="cookTimer";}else {homeTimerFocus=key;screen="timers";}
         return true;
     }
-    @Override public void onBackPressed(){if(backFromTimers())return;if(pageZoom!=null&&pageZoom.isZoomed()){pageZoom.reset();return;}if(screen.equals("recipe")&&planReturnRecipe!=-1&&recipeId==planReturnRecipe){returnToPlan();return;}
+    @Override public void onBackPressed(){if(backFromTimers())return;if(pageZoom!=null&&pageZoom.isZoomed()){pageZoom.reset();return;}if(screen.equals("catalog")&&categoriesState.consumeReturn()){navigate("categories");return;}if(screen.equals("categories")){categoriesState.reset();navigate("home");return;}if(screen.equals("recipe")&&planReturnRecipe!=-1&&recipeId==planReturnRecipe){returnToPlan();return;}
         if(screen.equals("memberCatalog")){navigate("profile");return;}if(screen.equals("cookTimer")){returnToCooking();return;}if(screen.equals("shopping")){String target=NavigationSection.shoppingReturn(shoppingReturnScreen);if((target.equals("recipe")||target.equals("recipeSteps")||target.equals("calculator"))&&recipe()==null)target="catalog";navigate(target);return;}if(!screen.equals("home")){screen=(screen.equals("cook")||screen.equals("cookComplete")||screen.equals("calculator")||screen.equals("recipeSteps"))?"recipe":screen.equals("recipe")?"catalog":"home";render();}else super.onBackPressed();}
     private int dp(float v){return (int)(getResources().getDisplayMetrics().density*v+0.5f);}
     private static final int REVIEW_DEMO_ID=2147483000;
@@ -285,6 +286,10 @@ public final class MainActivity extends Activity {
     }
 
     private void render() {
+        if(screen.equals("categories")){
+            if(categoriesPreviousSoftInput<0)categoriesPreviousSoftInput=getWindow().getAttributes().softInputMode;
+            getWindow().setSoftInputMode((categoriesPreviousSoftInput&~WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST)|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }else if(categoriesPreviousSoftInput>=0){getWindow().setSoftInputMode(categoriesPreviousSoftInput);categoriesPreviousSoftInput=-1;}
         if(!screen.equals("timers"))previousTimerScreen=null;
         if(screen.equals("memberCatalog")&&memberCatalogItems==null)screen="profile";
         if(screen.equals("memberCatalog")){getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);memberCatalogWindow=true;}
@@ -302,7 +307,7 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT>=35) {
             shell.setOnApplyWindowInsetsListener((view,insets)->{
                 android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
-                view.setPadding(bars.left,bars.top,bars.right,bars.bottom);
+                view.setPadding(bars.left,bars.top,bars.right,screen.equals("categories")?Math.max(bars.bottom,insets.getInsets(WindowInsets.Type.ime()).bottom):bars.bottom);
                 return insets;
             });
         }
@@ -338,6 +343,10 @@ public final class MainActivity extends Activity {
         }else if(cooking||screen.equals("cookComplete")){
             body.setClipToPadding(false);
             body.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0x40ffcf6a,0x52fff3c6,0x40ffcf6a}));
+            LinearLayout.LayoutParams mast=new LinearLayout.LayoutParams(-1,-2);mast.leftMargin=mast.rightMargin=-body.getPaddingLeft();body.addView(recipePageMasthead(),mast);
+        }else if(screen.equals("categories")){
+            body.setFocusableInTouchMode(true);body.requestFocus();body.setClipToPadding(false);body.setClipChildren(false);
+            body.setPadding(dp(10),0,dp(10),dp(16));
             LinearLayout.LayoutParams mast=new LinearLayout.LayoutParams(-1,-2);mast.leftMargin=mast.rightMargin=-body.getPaddingLeft();body.addView(recipePageMasthead(),mast);
         }else if(screen.equals("catalog")){
             body.setFocusableInTouchMode(true);body.requestFocus();body.setClipToPadding(false);
@@ -585,7 +594,7 @@ public final class MainActivity extends Activity {
 
     private void showCategory(String category,boolean quick) {
         if(screen.equals("recipe")&&catalogPageFromCatalog&&category.isEmpty()&&!quick){navigate("catalog");return;}
-        catalogPageResetAdvanced();favoritesOnly=false;query="";categoryFilter=category;fastFilter=quick;navigate("catalog");
+        categoriesState.reset();catalogPageResetAdvanced();favoritesOnly=false;query="";categoryFilter=category;fastFilter=quick;navigate("catalog");
     }
 
     private String shortTitle(JSONObject recipe) {
@@ -2081,6 +2090,12 @@ public final class MainActivity extends Activity {
         return id==REVIEW_DEMO_ID?reviewDemo():null;
     }
     private void navigate(String page) {
+        if(screen.equals("categories")&&scroll!=null){
+            categoriesState.scrollY=scroll.getScrollY();
+            if(page.equals("timers")){previousTimerScreen=screen;previousTimerY=categoriesState.scrollY;previousTimerKey=timerKey;}
+        }
+        if(page.equals("home")||page.equals("plan")||page.equals("profile")||page.equals("memberCatalog")||
+                (page.equals("categories")&&!screen.equals("catalog")&&!screen.equals("timers")))categoriesState.reset();
         if(page.equals("home")||page.equals("catalog")||page.equals("plan")||page.equals("profile"))planReturnRecipe=-1;
         if(page.equals("shopping")&&!screen.equals("shopping"))shoppingReturnScreen=NavigationSection.shoppingReturn(screen);
         if(screen.equals("catalog")&&!page.equals("catalog")){catalogPageRemember();handler.removeCallbacks(catalogPageSearchUpdate);catalogPageFromCatalog=page.equals("recipe");catalogPageCards.clear();}
@@ -3924,51 +3939,24 @@ public final class MainActivity extends Activity {
         return false;
     }
 
+    private final CategoriesPageRules.State categoriesState=new CategoriesPageRules.State();
+    private int categoriesPreviousSoftInput=-1;
     private void showCategories() {
-        LinearLayout heading=horizontal();heading.setGravity(Gravity.CENTER);
-        image(heading,"decor/olive",48,43);
-        LinearLayout titles=column();titles.setGravity(Gravity.CENTER);
-        add(titles,homeText("Категории",28,true),0);
-        add(titles,subdued("—  Все разделы  —",15),2);
-        heading.addView(titles);image(heading,"decor/olive",48,43);
-        add(body,heading,3);
-        EditText search=searchField("","Найти категорию, рецепт или блюдо…",true,null);
-        LinearLayout grid=column();add(body,grid,6);
-        Runnable populate=()->{
-            grid.removeAllViews();
-            String term=pantryKey(search.getText().toString());
-            LinearLayout row=null;
-            int count=0;
-            for (String[] tile:CATEGORY_TILES) {
-                String category=tile.length==3?tile[2]:tile[0];
-                boolean named=pantryKey(tile[0]+" "+category).contains(term);
-                boolean recipeMatch=false;
-                for (int i=0;!named&&i<recipes.length();i++) {
-                    JSONObject recipe=recipes.optJSONObject(i);
-                    if (pantryKey(recipe.optString("title")).contains(term)&&matchesCategory(recipe,category)) {
-                        recipeMatch=true;break;
-                    }
-                }
-                if (!named&&!recipeMatch) continue;
-                if (count++%2==0) {row=horizontal();row.setGravity(Gravity.TOP);add(grid,row,5);}
-                LinearLayout card=column();card.setGravity(Gravity.CENTER);
-                card.setPadding(dp(4),dp(3),dp(4),dp(6));card.setBackground(bg(PAPER,EDGE));
-                image(card,"categories/"+tile[1],Math.min(210,homeWidth()/2-16),Math.min(100,homeWidth()/4));
-                TextView name=homeText(tile[0],16,true);name.setGravity(Gravity.CENTER);name.setMinLines(2);
-                add(card,name,0);weight(row,card);
-                click(card,tile[0],()->{if (!named) {favoritesOnly=false;query=search.getText().toString();
-                    categoryFilter=category;fastFilter=false;navigate("catalog");} else showCategory(category,false);});
-            }
-            if (count==0) add(grid,subdued("Ничего не найдено",15),6);
-            else if (count%2!=0) weight(row,new View(this));
-        };
-        search.addTextChangedListener(new TextWatcher(){
-            public void beforeTextChanged(CharSequence value,int start,int count,int after){}
-            public void onTextChanged(CharSequence value,int start,int before,int count){populate.run();}
-            public void afterTextChanged(Editable value){}
+        catalogPageIndex();
+        final ScrollView owner=scroll;
+        final int y=categoriesState.scrollY;
+        new CategoriesPage(this,art,homeWidth()-2,categoriesState,catalogPageEntries,match->{
+            categoriesState.open(categoriesState.query,owner.getScrollY());
+            catalogPageResetAdvanced();favoritesOnly=false;fastFilter=false;
+            query=match.catalogQuery;categoryFilter=match.tile.category;navigate("catalog");
+        }).attach(body);
+        owner.post(()->{
+            if(scroll!=owner||!screen.equals("categories"))return;
+            owner.scrollTo(0,y);
+            owner.setOnScrollChangeListener((v,x,next,oldX,oldY)->{
+                if(scroll==owner&&screen.equals("categories"))categoriesState.scrollY=next;
+            });
         });
-        populate.run();
-        homeDivider(body,false);
     }
 
     private void homeDivider(LinearLayout target,boolean lower) {
