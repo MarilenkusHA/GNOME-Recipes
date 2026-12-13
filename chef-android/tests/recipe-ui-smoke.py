@@ -19,6 +19,10 @@ TITLES = {r["id"]: r["title"] for r in BOOK}
 fixture = [] if 12 in TITLES else [CANDIDATE]
 TITLES.setdefault(12, CANDIDATE["title"])
 DEMO=json.loads(Path("chef-android/tests/recipe-method-groups-fixture.json").read_text(encoding="utf-8"))
+assert DEMO["id"]=="recipe-local-method-demo" and DEMO["demoOnly32"]
+DEMO["id"]=901  # Android review fixture adapter only; source JSON remains byte-identical.
+DEMO["groups"]=DEMO["stepGroups"]
+DEMO["sourceMarkdown"]=DEMO["markdown"]
 fixture.append(DEMO)
 TITLES[901]=DEMO["title"]
 
@@ -221,10 +225,8 @@ try:
     seed()
     size(390, 1)
     results=[]
-    for k, klabel, kstep, ktimer, kmins in (("manual","Вручную","Ручной замес",600,30),("mixer","Тестомес","Замес тестомесом",300,25),("breadmaker","Хлебопечка","Цикл хлебопечки",1800,30)):
-        for b, blabel, bstep, btimer, bmins in (("oven","Духовка","Выпекание в духовке",900,15),("airfryer","Аэрогриль","Выпекание в аэрогриле",600,10)):
-            open_recipe(901)
-            # Locate the group, not a bare option label.
+    for k,klabel,kstep,ktimer,kmins in (("manual","Вручную","Ручной замес",300,29),("mixer","Тестомес","Замес тестомесом",240,28),("breadmaker","Хлебопечка","Условная программа с первой расстойкой",900,29)):
+        for b,blabel,bstep,btimer,bmins in (("oven","Духовка","Выпекание в духовке",480,8),("airfryer","Аэрогриль","Выпекание в аэрогриле",360,6)):
             for group,label in (("Замес теста",klabel),("Выпечка",blabel)):
                 open_recipe(901)
                 prefix=group+": "+label
@@ -244,59 +246,72 @@ try:
             open_recipe(901)
             scroll_to("Замес теста: "+klabel+", выбрано")
             capture("methods-"+k+"-"+b)
-            # Verify dependent ingredient, equipment and exact recipe-owned purchases.
-            ingredient="Сливочное масло" if b=="oven" else "Растительное масло"
-            other_ingredient="Растительное масло" if b=="oven" else "Сливочное масло"
-            scroll_to(ingredient)
-            assert not visible(other_ingredient)
+            expected_equipment={"manual":"Миска","mixer":"Тестомес","breadmaker":"Хлебопечка"}[k]+" · "+blabel
+            scroll_to(expected_equipment)
+            flour="Мука (тестовая позиция)"
+            oil="Масло (только тестомес, тест)"
+            scroll_to(flour)
+            expected_flour="200 г" if b=="oven" else "150 г"
+            assert visible(expected_flour),(k,b,expected_flour)
+            if k=="mixer": scroll_to(oil)
             scroll_to("Добавить продукты в покупки")
             click("Добавить продукты в покупки")
             purchases=json.loads(prefs()["shopping"])
             own=[r for r in purchases if r.get("source","").startswith("901:")]
-            assert {r["name"] for r in own}=={"Мука",ingredient},own
+            expected_names={"Вода (тестовая позиция)",flour}|({oil} if k=="mixer" else set())
+            assert {r["name"] for r in own}==expected_names,own
+            assert next(r["quantity"] for r in own if r["name"]==flour)==expected_flour,own
             assert {r["id"] for r in purchases if r.get("source") in ("manual","3:0")}=={"qa-manual","qa-other"}
             click("Продолжить")
-            expected=["Подготовка",kstep]+([] if k=="breadmaker" else ["Первая расстойка"])+[bstep,"Завершение"]
-            summary=f"{len(expected)} шага" if len(expected)==4 else f"{len(expected)} шагов"
+            expected=["Подготовка продуктов",kstep]+([] if k=="breadmaker" else ["Отдельная первая расстойка"])+["Формовка","Вторая расстойка",bstep,"Остывание"]
+            summary=f"{len(expected)} шагов · ≈ {kmins+bmins} мин"
             open_recipe(901)
-            scroll_to(summary+f" · ≈ {kmins+bmins} мин")
+            scroll_to(summary)
             for label in expected: scroll_to(label)
             capture("overview-"+k+"-"+b)
-            # Start and traverse actual cooking UI; every active step is observed.
             scroll_to("Начать готовить")
             click("Начать готовить")
             assert json.loads(prefs()["cooking:selectedMethods"])==saved
             observed_timers=[]
             for index,label in enumerate(expected):
                 scroll_to(label)
-                seconds={kstep:ktimer,"Первая расстойка":1200,bstep:btimer}.get(label,0)
-                if seconds:
-                    scroll_to("QA "+label)
-                    clock=f"{seconds//60:02d}:{seconds%60:02d}"
-                    assert visible(clock), (k,b,label,clock)
-                    observed_timers.append({"label":label,"seconds":seconds})
-                else:
-                    assert not visible("Старт"), (k,b,label,"unexpected timer")
+                seconds={"Подготовка продуктов":120,kstep:ktimer,"Отдельная первая расстойка":600,"Формовка":180,"Вторая расстойка":300,bstep:btimer,"Остывание":240}[label]
+                clock=f"{seconds//60:02d}:{seconds%60:02d}"
+                scroll_to(clock)
+                assert visible("Тестовый таймер"),(k,b,label,"timer not shown")
+                observed_timers.append({"label":label,"seconds":seconds})
                 capture(f"cook-{k}-{b}-{index+1}")
+                if index==0 and k=="manual" and b=="oven":
+                    scroll_to("Старт")
+                    click("Старт")
+                    scroll_to("Пауза")
+                    click("Пауза")
+                    assert int(prefs()["timer:duration:demo-prep:0"])==120000
+                    assert int(prefs()["timer:paused:demo-prep:0"])>0
+                    shell("input","keyevent","4")
+                    wait()
                 if index+1<len(expected):
                     scroll_to("Следующий\nшаг")
                     click("Следующий\nшаг")
-            # Leave via back and try switching method; snapshot must remain locked.
+            before_lock=prefs()
             shell("input","keyevent","4")
             wait()
             other="Тестомес" if k=="manual" else "Вручную"
             scroll_to("Замес теста: "+other+", не выбрано")
             click("Замес теста: "+other+", не выбрано")
-            assert json.loads(prefs()["cooking:selectedMethods"])==saved
-            assert json.loads(prefs()["selectedMethods:901"])==saved
-            # Explicit cancellation via existing UI, never reset data in a live session.
+            after_lock=prefs()
+            assert json.loads(after_lock["cooking:selectedMethods"])==saved
+            assert json.loads(after_lock["selectedMethods:901"])==saved
+            for key,value in before_lock.items():
+                if key.startswith(("step:demo-","timer:paused:demo-","timer:duration:demo-")) or key=="cooking:focus":
+                    assert after_lock.get(key)==value,(key,value,after_lock.get(key))
             scroll_to("Начать готовить")
             click("Начать готовить")
             scroll_to("Отменить приготовление")
             click("Отменить приготовление")
             click("Отменить")
             assert prefs().get("cooking:recipe") is None
-            results.append({"kneading":k,"baking":b,"steps":expected,"timers":observed_timers,"timeMinutes":kmins+bmins,"ingredients":[r["name"] for r in own]})
+            results.append({"kneading":k,"baking":b,"steps":expected,"timers":observed_timers,"timeMinutes":kmins+bmins,"ingredients":own})
             report("PASS method combination "+k+" + "+b)
     (OUT/"method-combinations.json").write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding="utf-8")
 finally:

@@ -30,8 +30,6 @@ final class RecipeMethodGroups {
         for(int i=0;i<groups.length();i++){
             JSONObject g=groups.optJSONObject(i);if(g==null)continue;String id=g.optString("id");
             Object value=saved.has(id)?saved.opt(id):g.opt("defaultOptionId");
-            if(value==null&&g.optBoolean("required")&&g.optJSONArray("options")!=null&&g.optJSONArray("options").length()==1)
-                value=g.optJSONArray("options").optJSONObject(0).optString("id");
             try{result.put(id,value instanceof String&&option(g,(String)value)!=null?value:JSONObject.NULL);}catch(JSONException e){throw new IllegalArgumentException(e);}
         }return result;
     }
@@ -104,6 +102,91 @@ final class RecipeMethodGroups {
     }
     private static void append(Set<String> values,JSONArray source){
         for(int i=0;source!=null&&i<source.length();i++){String v=source.optString(i);if(!v.isEmpty())values.add(v);}
+    }
+
+    static boolean actionable(JSONObject step){
+        JSONObject timing=step.optJSONObject("timing");
+        return timing==null||!"included".equals(timing.optString("mode"));
+    }
+    private static void validateConditions(Object value,Map<String,JSONObject> groups,List<String> errors){
+        if(value instanceof JSONArray){
+            JSONArray a=(JSONArray)value;for(int i=0;i<a.length();i++)validateConditions(a.opt(i),groups,errors);
+        }else if(value instanceof JSONObject){
+            JSONObject node=(JSONObject)value;
+            if(node.has("conditions")&&!node.isNull("conditions")){
+                JSONArray clauses=node.optJSONArray("conditions");
+                if(clauses==null)errors.add("Некорректные условия");
+                else for(int i=0;i<clauses.length();i++){
+                    JSONObject clause=clauses.optJSONObject(i);
+                    if(clause==null||clause.length()==0){errors.add("Пустое условие");continue;}
+                    for(Iterator<String> it=clause.keys();it.hasNext();){
+                        String id=it.next();JSONObject g=groups.get(id);JSONArray opts=clause.optJSONArray(id);
+                        if(g==null||opts==null||opts.length()==0){errors.add("Потерянная ссылка условия: "+id);continue;}
+                        Set<String> seen=new HashSet<>();
+                        for(int j=0;j<opts.length();j++){
+                            Object option=opts.opt(j);
+                            if(option==JSONObject.NULL){if(g.optBoolean("required"))errors.add("Null в обязательной группе: "+id);}
+                            else if(!(option instanceof String)||option(g,String.valueOf(option))==null)errors.add("Неизвестный вариант: "+id);
+                            if(!seen.add(String.valueOf(option)))errors.add("Повтор варианта условия: "+id);
+                        }
+                    }
+                }
+            }
+            for(Iterator<String> it=node.keys();it.hasNext();){String key=it.next();if(!"conditions".equals(key))validateConditions(node.opt(key),groups,errors);}
+        }
+    }
+    private static void checkQuantity(JSONObject item,JSONObject selected,List<String> errors){
+        JSONArray variants=item.optJSONArray("quantityVariants");int count=0;
+        for(int i=0;variants!=null&&i<variants.length();i++){JSONObject v=variants.optJSONObject(i);if(v!=null&&matches(v,selected)){count++;if(v.optJSONObject("quantity")==null)errors.add("Нет количества: "+item.optString("name"));}}
+        if(count>1)errors.add("Конфликт количества: "+item.optString("name"));
+    }
+    static List<String> routeErrors(JSONObject recipe,JSONObject selected,List<JSONObject> logical){
+        LinkedHashSet<String> unique=new LinkedHashSet<>();ArrayList<String> errors=new ArrayList<>();
+        JSONArray groups=groups(recipe);Map<String,JSONObject> known=new HashMap<>();
+        for(int i=0;i<groups.length();i++){
+            JSONObject g=groups.optJSONObject(i);if(g==null||g.optString("id").isEmpty()||known.put(g.optString("id"),g)!=null){errors.add("Некорректная группа способов");continue;}
+            JSONArray opts=g.optJSONArray("options");Set<String> ids=new HashSet<>();
+            if(opts==null||opts.length()==0)errors.add("Нет вариантов группы: "+g.optString("title"));
+            for(int j=0;opts!=null&&j<opts.length();j++){JSONObject o=opts.optJSONObject(j);if(o==null||o.optString("id").isEmpty()||!ids.add(o.optString("id")))errors.add("Повтор или пустой вариант");}
+        }
+        validateConditions(recipe,known,errors);
+        if(!ready(recipe,selected))errors.add("Выбери совместимые способы");
+        if(logical.isEmpty())errors.add("Пустой маршрут");
+        Map<String,JSONObject> steps=new LinkedHashMap<>();Set<String> operations=new HashSet<>(),timers=new HashSet<>(),ingredients=new HashSet<>();
+        JSONArray details=recipe.optJSONArray("ingredientDetails");
+        for(int i=0;details!=null&&i<details.length();i++){
+            JSONObject d=details.optJSONObject(i);if(d==null||!matches(d,selected))continue;
+            ingredients.add(d.optString("id"));checkQuantity(d,selected,errors);
+            JSONArray options=d.optJSONArray("alternatives32");if(options==null)options=d.optJSONArray("alternatives");
+            int count=0;
+            for(int j=0;options!=null&&j<options.length();j++){JSONObject o=options.optJSONObject(j);if(o!=null&&matches(o,selected)){count++;checkQuantity(o,selected,errors);}}
+            if(options!=null&&options.length()>0&&count==0&&d.optBoolean("required",true))errors.add("Нет доступной альтернативы: "+d.optString("name"));
+        }
+        for(JSONObject s:logical){
+            String id=s.optString("id"),op=s.optString("operationKey");
+            if(id.isEmpty()||steps.put(id,s)!=null)errors.add("Повтор или пустой шаг: "+id);
+            if(!op.isEmpty()&&!operations.add(op))errors.add("Повтор операции: "+op);
+            JSONArray refs=s.optJSONArray("ingredientIds");
+            for(int j=0;refs!=null&&j<refs.length();j++)if(!ingredients.contains(refs.optString(j)))errors.add("Шаг ссылается на скрытый ингредиент: "+s.optString("title"));
+            JSONArray ts=s.optJSONArray("timers");
+            for(int j=0;ts!=null&&j<ts.length();j++){JSONObject t=ts.optJSONObject(j);if(t==null||!matches(t,selected))continue;
+                String tid=t.optString("id");if(tid.isEmpty()||!timers.add(tid))errors.add("Повтор или пустой ID таймера: "+tid);
+                if(!actionable(s))errors.add("Включённая операция содержит отдельный таймер");
+            }
+        }
+        for(JSONObject s:logical)if(!actionable(s)){
+            JSONObject timing=s.optJSONObject("timing"),owner=steps.get(timing.optString("includedIn")),t=owner==null?null:owner.optJSONObject("timing");
+            if(t==null||!"sequential".equals(t.optString("mode")))errors.add("Нет видимого основного шага включённой операции");
+        }
+        JSONArray required=recipe.optJSONArray("requiredOperations");
+        for(int i=0;required!=null&&i<required.length();i++){JSONObject r=required.optJSONObject(i);if(r!=null&&matches(r,selected)&&!operations.contains(r.optString("key")))errors.add("Нет обязательной операции: "+r.optString("key"));}
+        JSONArray overview=recipe.optJSONArray("overview");ArrayList<String> covered=new ArrayList<>();
+        for(int i=0;overview!=null&&i<overview.length();i++){
+            JSONObject o=overview.optJSONObject(i);if(o==null||!matches(o,selected)||!o.isNull("methodId")&&!o.optString("methodId").equals(selected.optString("legacy-method")))continue;
+            JSONArray ids=o.optJSONArray("stepIds");for(int j=0;ids!=null&&j<ids.length();j++)if(steps.containsKey(ids.optString(j)))covered.add(ids.optString(j));
+        }
+        if(!covered.equals(new ArrayList<>(steps.keySet())))errors.add("Обзор не покрывает маршрут в правильном порядке");
+        unique.addAll(errors);return new ArrayList<>(unique);
     }
     static String duration(JSONObject recipe,JSONObject selected,List<JSONObject> steps){
         JSONArray estimates=recipe.optJSONArray("routeEstimates32");JSONArray groups=groups(recipe);

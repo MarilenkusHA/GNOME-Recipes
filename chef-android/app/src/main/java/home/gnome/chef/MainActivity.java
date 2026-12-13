@@ -1126,6 +1126,7 @@ public final class MainActivity extends Activity {
     }
     private boolean recipePageResolved(JSONObject recipe){
         if(!methodSelectionReady(recipe)){chefAlert().setTitle("Выбери совместимые способы приготовления").setPositiveButton("Закрыть",null).show();return false;}
+        if(hasMethodGroups(recipe)){List<String> errors=RecipeMethodGroups.routeErrors(recipe,selectedMethods(recipe),logicalSteps(recipe));if(!errors.isEmpty()){chefAlert().setTitle("Маршрут требует уточнения").setMessage(TextUtils.join("\n",errors)).setPositiveButton("Закрыть",null).show();return false;}}
         JSONArray items=recipe.optJSONArray("ingredients");
         for(int i=0;items!=null&&i<items.length();i++){
             JSONObject item=items.optJSONObject(i);if(item==null||!recipeIngredientVisible(recipe,i,item))continue;
@@ -1327,7 +1328,9 @@ public final class MainActivity extends Activity {
                     boolean selected=id==null?selection.isNull(groupId):id.equals(selection.optString(groupId));
                     LinearLayout chip=horizontal();chip.setGravity(Gravity.CENTER);chip.setMinimumHeight(dp(44));chip.setPadding(dp(3),dp(3),dp(3),dp(3));
                     chip.setBackground(bg(selected?RECIPE_GREEN:0x00fff7df,RECIPE_EDGE));
-                    String asset=option==null?"":option.optString("artwork");if(asset.startsWith("categories/")&&art.exists(asset))chip.addView(art.view(asset,dp(42)),new LinearLayout.LayoutParams(dp(22),dp(22)));
+                    String asset=option==null?"":option.optString("artwork");
+                    if(asset.isEmpty()&&id!=null){switch(id){case "mixer":asset="categories/mixer";break;case "breadmaker":asset="categories/bread_maker";break;case "oven":asset="categories/oven";break;case "airfryer":asset="categories/air_fryer";break;}}
+                    if(asset.startsWith("categories/")&&art.exists(asset))chip.addView(art.view(asset,dp(42)),new LinearLayout.LayoutParams(dp(22),dp(22)));
                     TextView text=recipePageText(label,largeLayout()?17:14,Typeface.NORMAL,selected?Color.WHITE:RECIPE_GREEN);
                     text.setGravity(Gravity.CENTER);text.setPadding(dp(2),0,dp(2),0);chip.addView(text,new LinearLayout.LayoutParams(0,-2,1));
                     LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,1);slot.setMargins(dp(2),0,dp(2),0);row.addView(chip,slot);
@@ -1384,8 +1387,9 @@ public final class MainActivity extends Activity {
             if(ids==null||ids.length()==0){valid=false;break;}
             int matched=0;for(int j=0;j<ids.length();j++)if(ordered.contains(ids.optString(j)))matched++;
             if(matched==0)continue;
-            if(matched!=ids.length()){valid=false;break;}
+            if(!hasMethodGroups(recipe)&&matched!=ids.length()){valid=false;break;}
             for(int j=0;j<ids.length();j++){
+                if(hasMethodGroups(recipe)&&!ordered.contains(ids.optString(j)))continue;
                 if(cursor>=ordered.size()||!ordered.get(cursor).equals(ids.optString(j))){valid=false;break;}cursor++;
             }
             String label=stage.optString("text").trim();if(label.isEmpty()){valid=false;break;}
@@ -1603,7 +1607,7 @@ public final class MainActivity extends Activity {
             LinearLayout panel=recipePanel(body);
             recipeSectionHeading(panel,group.optString("title").replace(" (вариант)",""),"catalog",null);
             JSONArray steps=group.optJSONArray("steps");
-            for(int j=0;steps!=null&&j<steps.length();j++){JSONObject step=steps.optJSONObject(j);if(step!=null&&methodStepVisible(recipe,step))add(panel,recipeStepCard(step,++number,false),5);}
+            for(int j=0;steps!=null&&j<steps.length();j++){JSONObject step=steps.optJSONObject(j);if(step!=null&&methodStepVisible(recipe,step)&&(!hasMethodGroups(recipe)||RecipeMethodGroups.actionable(step)))add(panel,recipeStepCard(step,++number,false),5);}
         }
         recipeAdvice(recipe);
         add(body,recipeAction("Начать готовить","arrowRight",true,()->recipePageStart(recipe)),8);
@@ -3469,7 +3473,7 @@ public final class MainActivity extends Activity {
 
     private String knownRecipeTime(JSONObject recipe) {
         int minutes=prefs.getInt("duration:"+recipe.optInt("id"),0);
-        if(hasMethodGroups(recipe)){String duration=RecipeMethodGroups.duration(recipe,selectedMethods(recipe),activeSteps(recipe));return duration.isEmpty()?"—":duration;}
+        if(hasMethodGroups(recipe)){String duration=RecipeMethodGroups.duration(recipe,selectedMethods(recipe),logicalSteps(recipe));return duration.isEmpty()?"—":duration;}
         if (minutes>0) return human(minutes*60L);
         return recipe.optString("cookingTime","—");
     }
@@ -3597,7 +3601,7 @@ public final class MainActivity extends Activity {
             if (!visibleGroup(group,recipe.optInt("id"))) continue;
             JSONArray steps=group.optJSONArray("steps");
             for (int j=0;j<steps.length();j++) {
-                JSONObject step=steps.optJSONObject(j);if(step==null||!methodStepVisible(recipe,step))continue;
+                JSONObject step=steps.optJSONObject(j);if(step==null||!methodStepVisible(recipe,step)||hasMethodGroups(recipe)&&!RecipeMethodGroups.actionable(step))continue;
                 if (step.optString("id").equals(active)) {
                     position=total;
                     stepTitle=stepTitle(step);
@@ -4089,7 +4093,7 @@ public final class MainActivity extends Activity {
             boolean rice=recipe.optInt("id")==10&&group.optString("title").contains("риса");
             JSONArray steps=group.optJSONArray("steps");
             for(int j=0;steps!=null&&j<steps.length();j++){
-                JSONObject step=steps.optJSONObject(j);if(step==null||!methodStepVisible(recipe,step))continue;
+                JSONObject step=steps.optJSONObject(j);if(step==null||!methodStepVisible(recipe,step)||hasMethodGroups(recipe)&&!RecipeMethodGroups.actionable(step))continue;
                 int minimum=Math.max(1,planStepMinutes(step));
                 if(rice)parallel+=minimum;else main+=minimum;
             }
@@ -4465,7 +4469,7 @@ public final class MainActivity extends Activity {
             for(int i=0;groups!=null&&i<groups.length();i++){
                 JSONObject group=groups.optJSONObject(i);if(group==null||!visibleGroup(group,recipe.optInt("id")))continue;
                 JSONArray steps=group.optJSONArray("steps");boolean rice=recipe.optInt("id")==10&&group.optString("title").contains("риса");
-                for(int j=0;steps!=null&&j<steps.length();j++)if(steps.optJSONObject(j)!=null&&methodStepVisible(recipe,steps.optJSONObject(j)))(rice?parallel:main).add(steps.optJSONObject(j));
+                for(int j=0;steps!=null&&j<steps.length();j++)if(steps.optJSONObject(j)!=null&&methodStepVisible(recipe,steps.optJSONObject(j))&&(!hasMethodGroups(recipe)||RecipeMethodGroups.actionable(steps.optJSONObject(j))))(rice?parallel:main).add(steps.optJSONObject(j));
             }
             planSchedule(schedule,main,deadline,minutes);
             if(!parallel.isEmpty()){add(schedule,homeText("Рис · параллельно запеканию",12,true),5);planSchedule(schedule,parallel,deadline,30);}
@@ -6582,6 +6586,11 @@ public final class MainActivity extends Activity {
         add(body,fieldButton("Отменить приготовление",PAPER,DARK_ROSE,EDGE,()->cancelCooking(recipe)),8);
     }
     private ArrayList<JSONObject> activeSteps(JSONObject r){
+        ArrayList<JSONObject> steps=logicalSteps(r);
+        if(hasMethodGroups(r))steps.removeIf(step->!RecipeMethodGroups.actionable(step));
+        return steps;
+    }
+    private ArrayList<JSONObject> logicalSteps(JSONObject r){
         ArrayList<JSONObject> steps=new ArrayList<>();JSONArray groups=r.optJSONArray("groups");
         if(groups==null)return steps;
         if(!methodSelectionReady(r))return steps;
@@ -6767,7 +6776,9 @@ public final class MainActivity extends Activity {
 
     private void cookingAdvice(JSONObject recipe){
         String advice=recipe.optString("recipeTip","").trim();
+        if(hasMethodGroups(recipe)&&recipe.has("advice")){JSONObject a=recipe.optJSONObject("advice");advice=a!=null&&methodAllows(recipe,a)&&!a.optBoolean("disabled")?a.optString("text"):"";}
         for(JSONObject step:activeSteps(recipe)){
+            if(hasMethodGroups(recipe)&&step.optString("id").equals(focusStep)){JSONObject a=step.optJSONObject("advice");if(a!=null&&methodAllows(recipe,a)&&!a.optBoolean("disabled")&&!a.optString("text").trim().isEmpty()){advice=a.optString("text");break;}}
             if(step.optString("id").equals(focusStep)&&!step.optString("tip","").trim().isEmpty()){
                 advice=step.optString("tip").trim();break;
             }
