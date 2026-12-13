@@ -43,7 +43,7 @@ final class ChefTimers {
     boolean acknowledged(String key){return preferences.getBoolean("timer:acknowledged:"+key,false);}
 
     void acknowledge(String key){
-        if(!CookingState.canAcknowledge(exists(key),remaining(key)))return;
+        if(acknowledged(key)||paused(key)||!CookingState.canAcknowledge(exists(key),remaining(key)))return;
         SharedPreferences.Editor edit=preferences.edit().putBoolean("timer:acknowledged:"+key,true);
         TimerHistory.record(preferences,edit,key);
         edit.apply();
@@ -51,7 +51,8 @@ final class ChefTimers {
     }
 
     void start(String key, String label, int recipe, long duration) {
-        preferences.edit().putLong("timer:end:" + key, System.currentTimeMillis() + duration)
+        String title=context instanceof MainActivity?((MainActivity)context).timerDish(recipe,label):label;
+        preferences.edit().putString("timer:title:"+key,title).putString("timer:run:"+key,java.util.UUID.randomUUID().toString()).putLong("timer:end:" + key, System.currentTimeMillis() + duration)
                 .putLong("timer:duration:" + key, duration).remove("timer:paused:" + key).remove("timer:acknowledged:"+key)
                 .putString("timer:label:" + key, label).putInt("timer:recipe:" + key, recipe).apply();
         TimerAlarm.schedule(context, key);
@@ -61,21 +62,27 @@ final class ChefTimers {
         long left = remaining(key);
         if (left <= 0) return;
         if (paused(key)) {
-            preferences.edit().remove("timer:paused:" + key)
+            revision(key).remove("timer:paused:" + key)
                     .putLong("timer:end:" + key, System.currentTimeMillis() + left).apply();
             TimerAlarm.schedule(context, key);
         } else {
-            preferences.edit().putLong("timer:paused:" + key, left).apply();
+            revision(key).putLong("timer:paused:" + key, left).apply();
             TimerAlarm.cancel(context, key);
+            TimerAlarm.schedule(context,key);
         }
+    }
+
+    private SharedPreferences.Editor revision(String key){
+        return preferences.edit().putString("timer:run:"+key,java.util.UUID.randomUUID().toString());
     }
 
     void extend(String key, long milliseconds) {
         long left = remaining(key) + milliseconds;
         long total = preferences.getLong("timer:duration:" + key, left - milliseconds);
-        SharedPreferences.Editor edit = preferences.edit().putLong("timer:duration:" + key, total + milliseconds).remove("timer:acknowledged:"+key);
+        SharedPreferences.Editor edit = revision(key).putLong("timer:duration:" + key, total + milliseconds).remove("timer:acknowledged:"+key);
         if (paused(key)) {
             edit.putLong("timer:paused:" + key, left).apply();
+            TimerAlarm.schedule(context,key);
         } else {
             TimerAlarm.cancel(context, key);
             edit.putLong("timer:end:" + key, System.currentTimeMillis() + left).apply();
@@ -89,17 +96,17 @@ final class ChefTimers {
         long total=preferences.getLong("timer:duration:"+key,left);
         boolean pause=reset||paused(key);
         TimerAlarm.cancel(context,key);
-        SharedPreferences.Editor edit=preferences.edit()
+        SharedPreferences.Editor edit=revision(key)
                 .putLong("timer:end:"+key,System.currentTimeMillis()+left)
                 .putLong("timer:duration:"+key,reset?left:Math.max(total,left))
                 .remove("timer:acknowledged:"+key);
         if(pause)edit.putLong("timer:paused:"+key,left);else edit.remove("timer:paused:"+key);
         edit.apply();
-        if(!pause)TimerAlarm.schedule(context,key);
+        TimerAlarm.schedule(context,key);
     }
 
     void remove(String key) {
-        preferences.edit().remove("timer:end:" + key).remove("timer:duration:" + key)
+        preferences.edit().remove("timer:title:"+key).remove("timer:run:"+key).remove("timer:end:" + key).remove("timer:duration:" + key)
                 .remove("timer:paused:" + key).remove("timer:label:" + key)
                 .remove("timer:recipe:" + key).remove("timer:acknowledged:"+key).apply();
         TimerAlarm.cancel(context, key);

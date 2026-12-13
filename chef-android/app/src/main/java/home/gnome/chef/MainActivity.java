@@ -132,6 +132,7 @@ public final class MainActivity extends Activity {
         art=new Art(this);
         timers=new ChefTimers(this,prefs);
         TimerAlarm.init(this);
+        for(TimerAlarm.Entry live:TimerAlarm.list(this))TimerAlarm.schedule(this,live.key);
         if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED && !prefs.getBoolean("notificationPrompted",false)){
             prefs.edit().putBoolean("notificationPrompted",true).apply();
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},42);
@@ -178,9 +179,10 @@ public final class MainActivity extends Activity {
         if(intent==null)return false;
         String key=intent.getStringExtra("timerKey");
         if(key==null||!prefs.contains("timer:end:"+key))return false;
+        if(intent.hasExtra("run")&&!TimerAlarm.valid(prefs,key,intent.getStringExtra("run")))return false;
         intent.removeExtra("timerKey");timerKey=key;
         int id=prefs.getInt("timer:recipe:"+key,-1);
-        if(id>0&&findRecipe(id)!=null&&canOpenCookingTimer(findRecipe(id),stepOf(key))){recipeId=id;focusStep=stepOf(key);screen="cookTimer";}else screen="timers";
+        if(id>0&&findRecipe(id)!=null&&canOpenCookingTimer(findRecipe(id),stepOf(key))){recipeId=id;focusStep=stepOf(key);screen="cookTimer";}else {homeTimerFocus=key;screen="timers";}
         return true;
     }
     @Override public void onBackPressed(){if(pageZoom!=null&&pageZoom.isZoomed()){pageZoom.reset();return;}if(screen.equals("recipe")&&planReturnRecipe!=-1&&recipeId==planReturnRecipe){returnToPlan();return;}
@@ -7915,6 +7917,7 @@ public final class MainActivity extends Activity {
         int owner=recipe.optInt("id");
         FrameLayout holder=new FrameLayout(this);holder.setClipChildren(false);holder.setClipToPadding(false);
         String[] preferred={definitions.containsKey(timerKey)?timerKey:""};
+        String[] visibleRun={""};
         final boolean notificationTarget=definitions.containsKey(timerKey);
         final Set<String> observedExpired=new LinkedHashSet<>();
         final boolean[] initialized={false};final long[] lastPress={-1000};
@@ -7931,7 +7934,7 @@ public final class MainActivity extends Activity {
             if(definition==null||!photoTimerOwned(owner,key))return;
             long now=SystemClock.uptimeMillis();if(now-lastPress[0]<300)return;
             CookingState.TimerPhase phase=cookingTimerPhase(key);
-            if(phase!=displayed[0]){refresh[0].run();return;}
+            if(!visibleRun[0].equals(TimerAlarm.token(prefs,key))||phase!=displayed[0]){refresh[0].run();return;}
             lastPress[0]=now;
             switch(PhotoTimerState.action(phase)){
                 case START:
@@ -7957,7 +7960,7 @@ public final class MainActivity extends Activity {
             preferred[0]=key;
             if(key.isEmpty()){holder.setVisibility(View.GONE);if(focusedTimer==view)focusedTimer=null;if(definitions.containsKey(timerKey))timerKey="";return;}
             holder.setVisibility(View.VISIBLE);JSONObject definition=definitions.get(key);CookingState.TimerPhase phase=states.get(key);
-            displayed[0]=phase;timerKey=key;
+            visibleRun[0]=TimerAlarm.token(prefs,key);displayed[0]=phase;timerKey=key;
             long configured=definition.optInt("minSeconds")*1000L;
             long left=phase==CookingState.TimerPhase.IDLE?configured:timers.remaining(key);
             long total=prefs.getLong("timer:duration:"+key,0);
@@ -8095,6 +8098,10 @@ public final class MainActivity extends Activity {
         navigate("cook");
     }
 
+    String timerDish(int id,String fallback){
+        JSONObject r=id>0?findRecipe(id):null;
+        return r==null?fallback:r.optString("title",fallback);
+    }
     private List<String> timerKeys() {
         List<String> result=new ArrayList<>();
         for (String key:prefs.getAll().keySet()) if (key.startsWith("timer:end:")) result.add(key.substring(10));
@@ -8168,6 +8175,7 @@ public final class MainActivity extends Activity {
         final PhotoTimerView watch;
         final boolean longer;
         CookingState.TimerPhase phase;
+        String visibleRun;
         PageTimerCard(TimersPageRules.Entry entry,Runnable refresh){
             key=entry.key;longer=entry.longer();
             TimersPageRules.Layout fit=new TimersPageRules.Layout(homeWidth(),getResources().getConfiguration().fontScale,longer);
@@ -8202,6 +8210,7 @@ public final class MainActivity extends Activity {
             row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
             watch=new PhotoTimerView(MainActivity.this,()->timerPageSettings(key,refresh),()->{
                 TimersPageRules.Entry current=timerPageEntry(key);
+                if(!TimerAlarm.valid(prefs,key,visibleRun)||current.phase!=phase)return;
                 switch(PhotoTimerState.action(current.phase)){
                     case PAUSE:case RESUME:timers.togglePause(key);break;
                     case ACKNOWLEDGE:timers.acknowledge(key);break;
@@ -8218,16 +8227,26 @@ public final class MainActivity extends Activity {
             update(entry);
         }
         void update(TimersPageRules.Entry entry){
+            visibleRun=TimerAlarm.token(prefs,key);
             if(phase!=entry.phase){
                 phase=entry.phase;boolean expired=phase==CookingState.TimerPhase.EXPIRED;
                 frame.setBackground(timerPageFrame(expired));frame.setPadding(dp(5),dp(5),dp(5),dp(5));
                 face.setBackground(timerPagePaper(expired));face.setPadding(dp(6),dp(6),dp(6),dp(6));
-                updateLabel(state,expired?"Время вышло!":phase==CookingState.TimerPhase.PAUSED?"На паузе":"");
+                updateLabel(state,expired?"Подтвердить":phase==CookingState.TimerPhase.PAUSED?"На паузе":"");
                 state.setTextColor(expired?0xffa84422:0xff654321);
                 state.setVisibility(phase==CookingState.TimerPhase.RUNNING?View.INVISIBLE:View.VISIBLE);
                 track.setVisibility(expired?View.INVISIBLE:View.VISIBLE);
+                if(expired){
+                    state.setMinimumHeight(dp(48));
+                    click(state,"Подтвердить",()->{if(TimerAlarm.valid(prefs,key,visibleRun))timers.acknowledge(key);});
+                }else{state.setOnClickListener(null);state.setClickable(false);}
+            
             }
             String label=prefs.getString("timer:label:"+key,"Кухонный таймер");
+            if(phase==CookingState.TimerPhase.EXPIRED){
+                String action=LiveRules.state(timers.end(key),System.currentTimeMillis(),false)==0?"Выключить звонок":"Подтвердить";
+                updateLabel(state,action);state.setContentDescription(action);
+            }
             watch.update(label,PhotoTimerState.time(entry.left),entry.phase,longer,1,entry.phase==CookingState.TimerPhase.EXPIRED?1:0);
             int progress=timers.progress(key,entry.left);
             if(track.getProgress()!=progress)track.setProgress(progress);
