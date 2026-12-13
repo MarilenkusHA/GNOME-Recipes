@@ -170,9 +170,6 @@ jobs:
         with:
           gradle-version: "8.9"
           cache-read-only: false
-      - name: Test six independent method combinations and safe transitions (JVM only)
-        working-directory: chef-android
-        run: gradle --no-daemon :app:verifyRecipeLogic
       - name: Restore persistent review signing key
         env:
           CHEF_DEBUG_KEYSTORE_B64: ${{ secrets.CHEF_DEBUG_KEYSTORE_B64 }}
@@ -209,6 +206,9 @@ jobs:
           test -n "$CHEF_FIREBASE_SERVICE_ACCOUNT"
           python3 -m pip install --disable-pip-version-check google-auth requests
           python3 chef-android/tests/validate_fcm.py
+      - name: Test six independent method combinations and safe transitions (JVM only)
+        working-directory: chef-android
+        run: gradle --no-daemon :app:verifyRecipeLogic
       - name: Compile independent debug APK
         working-directory: chef-android
         shell: bash
