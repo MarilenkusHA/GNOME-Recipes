@@ -50,7 +50,7 @@ public final class MainActivity extends Activity {
     }
     private Art art;
     private ChefTimers timers;
-    private boolean showBought, collapseTimers, substitutionTab, fastFilter;
+    private boolean showBought, timerHistoryExpanded, substitutionTab, fastFilter;
     private SharedPreferences prefs;
     private LinearLayout shell, body;
     private PageZoom pageZoom;
@@ -325,7 +325,7 @@ public final class MainActivity extends Activity {
         if(home||profile){
             body.setClipChildren(false);body.setClipToPadding(false);
             add(body,profileMasthead(home),0);
-        }else if(screen.equals("recipe")||screen.equals("plan")){
+        }else if(screen.equals("recipe")||screen.equals("plan")||screen.equals("timers")){
             body.setClipToPadding(false);
             body.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                     new int[]{0x40ffcf6a,0x52fff3c6,0x40ffcf6a}));
@@ -3618,7 +3618,7 @@ public final class MainActivity extends Activity {
         Runnable openCurrent=()->{
             String key=current[0];
             homeTimerFocus=key!=null&&prefs.contains("timer:end:"+key)?key:"";
-            collapseTimers=false;navigate("timers");
+            navigate("timers");
         };
         int pictureSize=Math.round(right*.155f);
         LinearLayout lower=horizontal();lower.setGravity(Gravity.CENTER_VERTICAL);
@@ -3678,7 +3678,7 @@ public final class MainActivity extends Activity {
             preview.setPadding(0,0,0,dp(4));add(list,preview,3);
             click(preview,"Открыть таймер",()->{
                 String key=displayed[index];
-                if(key!=null&&timers.remaining(key)>0){homeTimerFocus=key;collapseTimers=false;navigate("timers");}
+                if(key!=null&&timers.remaining(key)>0){homeTimerFocus=key;navigate("timers");}
             });
         }
         TextView more=homeText("",wide?14:11,false);more.setGravity(Gravity.CENTER);more.setTextColor(MUTED);add(list,more,0);
@@ -8095,43 +8095,6 @@ public final class MainActivity extends Activity {
         navigate("cook");
     }
 
-    private void showTimers() {
-        pageTitle("Таймеры","Кухонные таймеры","kitchen/alarm_clock");
-        ArrayList<String> active=new ArrayList<>(), completed=new ArrayList<>();
-        for (String key:timerKeys()) (timers.remaining(key)>0?active:completed).add(key);
-        section(body,"Активные · "+active.size(),active.isEmpty()?null:collapseTimers?"Развернуть":"Свернуть",
-                ()->{collapseTimers=!collapseTimers;render();});
-        if (active.isEmpty()) add(body,subdued("Нет активных таймеров",15),4);
-        if (!collapseTimers) for (String key:active) timerCard(key,false);
-        ornament(body,"decor/divider_heart");
-        section(body,"Завершённые · "+completed.size(),completed.isEmpty()?null:"Очистить",()->{
-            for (String key:completed) timers.remove(key);
-            render();
-        });
-        for (String key:completed) timerCard(key,true);
-        LinearLayout footer=horizontal();
-        weight(footer,shortcut("Новый таймер","", "kitchen/egg_timer",this::newTimer));
-        add(body,footer,9);
-        if (Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
-            add(body,outline("Разрешить уведомления",()->requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},42)),8);
-        if (Build.VERSION.SDK_INT>=31&&!getSystemService(AlarmManager.class).canScheduleExactAlarms()) {
-            add(body,outline("Разрешить точные таймеры",()->{
-                try {startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                            android.net.Uri.parse("package:"+getPackageName())));}
-                catch(ActivityNotFoundException e) {Toast.makeText(this,"Откройте настройки приложения вручную",Toast.LENGTH_LONG).show();}
-            }),8);
-        }
-        if (!active.isEmpty()) clocks.add(()->{
-            for (String key:active) {
-                if (timers.remaining(key)==0) {
-                    int y=scroll.getScrollY();
-                    render();
-                    ScrollView view=scroll;view.post(()->view.scrollTo(0,y));break;
-                }
-            }
-        });
-    }
-
     private List<String> timerKeys() {
         List<String> result=new ArrayList<>();
         for (String key:prefs.getAll().keySet()) if (key.startsWith("timer:end:")) result.add(key.substring(10));
@@ -8139,66 +8102,323 @@ public final class MainActivity extends Activity {
         return result;
     }
 
-    private void newTimer() {
-        EditText name=new EditText(this);
-        name.setSingleLine(true);name.setHint("Название таймера");
-        chefAlert().setTitle("Новый таймер").setView(name).setNegativeButton("Отмена",null)
-                .setPositiveButton("Далее",(d,w)->{
-                    String label=name.getText().toString().trim();
-                    JSONObject definition=new JSONObject();
-                    try {definition.put("label",label.isEmpty()?"Кухонный таймер":label).put("minSeconds",300);}
-                    catch(JSONException ignored){}
-                    timerDialog("manual-"+UUID.randomUUID(),definition);
-                }).show();
+    private TimersPageRules.Entry timerPageEntry(String key){
+        return new TimersPageRules.Entry(key,timers.end(key),timers.remaining(key),
+                prefs.getLong("timer:duration:"+key,0),timers.paused(key),timers.acknowledged(key));
     }
 
-    private void timerCard(String key,boolean complete) {
-        LinearLayout c=card(body), row=horizontal();
-        if(key.equals(homeTimerFocus))focusedTimer=c;
-        String label=prefs.getString("timer:label:"+key,"Кухонный таймер");
-        JSONObject recipe=findRecipe(prefs.getInt("timer:recipe:"+key,-1));
-        String dish=key.startsWith("10-3-")?"timers/basmati":
-                pantryKey(label).contains("тест")?"timers/dough":
-                pantryKey(label).contains("яиц")?"timers/eggs":"";
-        int width=largeLayout()?123:71, height=complete?53:83;
-        if (!dish.isEmpty() && art.exists(dish)) {
-            ImageView picture=art.view(dish,dp(160));picture.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            picture.setBackground(bg(EDGE,0));picture.setClipToOutline(true);
-            row.addView(picture,new LinearLayout.LayoutParams(dp(width),dp(height)));
-        } else if (recipe!=null && dish.isEmpty()) row.addView(photo(recipe,height),new LinearLayout.LayoutParams(dp(width),dp(height)));
-        else image(row,"kitchen/egg_timer",width,height);
-        LinearLayout copy=column();copy.setPadding(dp(6),0,dp(3),0);
-        add(copy,text(label,18,true),0);
-        if (recipe!=null) add(copy,subdued(shortTitle(recipe),12),1);
-        row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-        if (complete) {
-            String time=java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(new Date(timers.end(key)));
-            add(copy,subdued("Готово в "+time,13),2);
-            row.addView(pill("Завершён",SAGE),new LinearLayout.LayoutParams(-2,-2));
-        } else {
-            TextView clock=text("",29,true);add(copy,clock,2);
-            ProgressBar line=progress(10000,0);add(copy,line,2);
-            TimerRing ring=new TimerRing(this,OLIVE,SAGE);
-            row.addView(ring,new LinearLayout.LayoutParams(dp(61),dp(61)));
-            LinearLayout buttons=horizontal();
-            Button pause=fieldButton("Пауза",SAGE,INK,EDGE,()->timers.togglePause(key));
-            weight(buttons,pause);
-            weight(buttons,fieldButton("Сброс",BLUSH,DARK_ROSE,EDGE,()->{timers.remove(key);render();}));
-            weight(buttons,fieldButton("+1 мин",SAGE,INK,EDGE,()->timers.extend(key,60000)));
-            add(c,row,0);add(c,buttons,4);
-            Runnable tick=()->{
-                long left=timers.remaining(key);
-                updateLabel(clock,fmt((left+999)/1000));
-                updateLabel(pause,timers.paused(key)?"Продолжить":"Пауза");
-                int remaining=timers.progress(key,left);
-                line.setProgress(remaining);ring.setPercent(Math.round(remaining/100f));
-            };
-            clocks.add(tick);tick.run();
+    private TextView timerPageText(String value,int size,int style,int color){
+        return recipePageText(value,size,style,color);
+    }
+
+    private View timerPageAction(String label,boolean green,Runnable action){
+        TextView t=timerPageText(label,largeLayout()?25:21,Typeface.BOLD,green?0xfffff8e6:RECIPE_GREEN);
+        t.setGravity(Gravity.CENTER);t.setPadding(dp(10),dp(10),dp(10),dp(10));
+        t.setMinimumHeight(dp(52));t.setBackground(green?vintageAction(true):recipeGlaze(false,15));
+        t.setElevation(dp(2));click(t,label,action);return t;
+    }
+
+    private android.graphics.drawable.Drawable timerPageFrame(boolean expired){
+        int edge=expired?0xffa64c27:0xffb68628;
+        GradientDrawable outer=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            expired?new int[]{0xffffd6a0,0xffac4829,0xfff9c383}:new int[]{0xfffff0aa,0xffb87d22,0xffffda7a});
+        outer.setCornerRadius(dp(17));outer.setStroke(dp(1),edge);
+        GradientDrawable middle=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{0xfffff8dc,0xffd69a45,0xfffff4d4});
+        middle.setCornerRadius(dp(15));middle.setStroke(dp(1),expired?0xffbc5b37:0xffc39330);
+        GradientDrawable face=new GradientDrawable();face.setColor(expired?0xffffe2b9:0xfffff3d9);
+        face.setCornerRadius(dp(13));face.setStroke(dp(1),0xfffff9e4);
+        android.graphics.drawable.LayerDrawable frame=new android.graphics.drawable.LayerDrawable(
+            new android.graphics.drawable.Drawable[]{outer,middle,face});
+        frame.setLayerInset(1,dp(2),dp(2),dp(2),dp(2));
+        frame.setLayerInset(2,dp(4),dp(4),dp(4),dp(4));return frame;
+    }
+
+    private android.graphics.drawable.Drawable timerPagePaper(boolean expired){
+        android.graphics.drawable.Drawable paper=paperBackground();
+        if(paperBitmap!=null){
+            android.graphics.drawable.BitmapDrawable light=new android.graphics.drawable.BitmapDrawable(getResources(),paperBitmap);
+            light.setTileModeXY(android.graphics.Shader.TileMode.MIRROR,android.graphics.Shader.TileMode.MIRROR);
+            light.setFilterBitmap(true);paper=light;
+        }else paper=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xfffff8e7,0xffffe8be});
+        if(expired)paper.setColorFilter(new android.graphics.PorterDuffColorFilter(0x35eda645,android.graphics.PorterDuff.Mode.SRC_ATOP));
+        return paper;
+    }
+
+    private ImageView timerPageImage(JSONObject recipe,int size){
+        ImageView v=recipe==null?art.view("kitchen/alarm_clock",dp(size*2)):photo(recipe,size*2);
+        v.setScaleType(recipe==null?ImageView.ScaleType.FIT_CENTER:ImageView.ScaleType.CENTER_CROP);
+        v.setBackground(bg(0xfff6e2b8,0xffdfbd80));v.setClipToOutline(true);return v;
+    }
+
+    private void openPageTimerRecipe(String key,JSONObject recipe){
+        if(recipe==null)return;
+        if(!canOpenCookingTimer(recipe,stepOf(key))){
+            Toast.makeText(this,"Этот шаг не относится к текущему приготовлению",Toast.LENGTH_SHORT).show();return;
         }
-        if (complete) add(c,row,0);
-        if(recipe!=null) click(row,"Открыть в приготовлении "+label,()->{
-            if(!canOpenCookingTimer(recipe,stepOf(key))){Toast.makeText(this,"Таймер доступен на этой странице",Toast.LENGTH_SHORT).show();return;}
-            recipeId=recipe.optInt("id");timerKey=key;focusStep=stepOf(key);navigate("cookTimer");
-        });
+        recipeId=recipe.optInt("id");timerKey=key;focusStep=stepOf(key);navigate("cookTimer");
+    }
+
+    private final class PageTimerCard {
+        final String key;
+        final FrameLayout frame=new FrameLayout(MainActivity.this);
+        final LinearLayout face=column();
+        final TextView state;
+        final ProgressBar track;
+        final PhotoTimerView watch;
+        final boolean longer;
+        CookingState.TimerPhase phase;
+        PageTimerCard(TimersPageRules.Entry entry,Runnable refresh){
+            key=entry.key;longer=entry.longer();
+            TimersPageRules.Layout fit=new TimersPageRules.Layout(homeWidth(),getResources().getConfiguration().fontScale,longer);
+            frame.setElevation(dp(2));frame.setPadding(dp(5),dp(5),dp(5),dp(5));
+            face.setPadding(dp(6),dp(6),dp(6),dp(6));
+            face.setOutlineProvider(new ViewOutlineProvider(){
+                @Override public void getOutline(View view,android.graphics.Outline outline){
+                    outline.setRoundRect(0,0,view.getWidth(),view.getHeight(),dp(12));
+                }
+            });face.setClipToOutline(true);
+            frame.addView(face,new FrameLayout.LayoutParams(-1,-2));
+            LinearLayout row=horizontal();
+            JSONObject recipe=findRecipe(prefs.getInt("timer:recipe:"+key,-1));
+            String label=prefs.getString("timer:label:"+key,"Кухонный таймер");
+            ImageView image=timerPageImage(recipe,fit.image);
+            row.addView(image,new LinearLayout.LayoutParams(dp(fit.image),dp(fit.image)));
+            LinearLayout copy=column();copy.setPadding(dp(7),0,dp(5),0);
+            TextView title=timerPageText(label,largeLayout()?23:18,Typeface.BOLD,0xff553019);
+            add(copy,title,0);
+            if(recipe!=null){
+                TextView dish=timerPageText(recipe.optString("title",shortTitle(recipe)),largeLayout()?18:14,Typeface.NORMAL,0xff604020);
+                add(copy,dish,1);
+                click(image,"Открыть шаг: "+label,()->openPageTimerRecipe(key,recipe));
+                click(title,"Открыть шаг: "+label,()->openPageTimerRecipe(key,recipe));
+                click(dish,"Открыть шаг: "+label,()->openPageTimerRecipe(key,recipe));
+            }
+            ImageView divider=art.view("decor/olive",dp(56));divider.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            copy.addView(divider,new LinearLayout.LayoutParams(-1,dp(13)));
+            state=timerPageText("",largeLayout()?17:14,Typeface.BOLD_ITALIC,0xff553019);
+            state.setMinimumHeight(dp(20));add(copy,state,0);
+            track=homeTimerTrack();track.setMax(10000);copy.addView(track,new LinearLayout.LayoutParams(-1,dp(8)));
+            row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+            watch=new PhotoTimerView(MainActivity.this,()->timerPageSettings(key,refresh),()->{
+                TimersPageRules.Entry current=timerPageEntry(key);
+                switch(PhotoTimerState.action(current.phase)){
+                    case PAUSE:case RESUME:timers.togglePause(key);break;
+                    case ACKNOWLEDGE:timers.acknowledge(key);break;
+                    default:return;
+                }
+                refresh.run();
+            });
+            LinearLayout.LayoutParams watchLayout=new LinearLayout.LayoutParams(dp(fit.clockWidth),dp(fit.clockHeight));
+            if(fit.stacked){
+                add(face,row,0);watchLayout.gravity=Gravity.END;watchLayout.topMargin=dp(3);face.addView(watch,watchLayout);
+            }else{
+                row.addView(watch,watchLayout);add(face,row,0);
+            }
+            update(entry);
+        }
+        void update(TimersPageRules.Entry entry){
+            if(phase!=entry.phase){
+                phase=entry.phase;boolean expired=phase==CookingState.TimerPhase.EXPIRED;
+                frame.setBackground(timerPageFrame(expired));frame.setPadding(dp(5),dp(5),dp(5),dp(5));
+                face.setBackground(timerPagePaper(expired));face.setPadding(dp(6),dp(6),dp(6),dp(6));
+                updateLabel(state,expired?"Время вышло!":phase==CookingState.TimerPhase.PAUSED?"На паузе":"");
+                state.setTextColor(expired?0xffa84422:0xff654321);
+                state.setVisibility(phase==CookingState.TimerPhase.RUNNING?View.INVISIBLE:View.VISIBLE);
+                track.setVisibility(expired?View.INVISIBLE:View.VISIBLE);
+            }
+            String label=prefs.getString("timer:label:"+key,"Кухонный таймер");
+            watch.update(label,PhotoTimerState.time(entry.left),entry.phase,longer,1,entry.phase==CookingState.TimerPhase.EXPIRED?1:0);
+            int progress=timers.progress(key,entry.left);
+            if(track.getProgress()!=progress)track.setProgress(progress);
+        }
+    }
+
+    private View timerPageEmpty(){
+        LinearLayout empty=column();empty.setGravity(Gravity.CENTER_HORIZONTAL);
+        ImageView gnome=art.view("cooking_characters/waiting",dp(280));
+        gnome.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        empty.addView(gnome,new LinearLayout.LayoutParams(-1,dp(largeLayout()?200:145)));
+        TextView title=timerPageText("Пока всё спокойно!",24,Typeface.BOLD_ITALIC,0xff553019);
+        title.setGravity(Gravity.CENTER);add(empty,title,2);
+        TextView message=timerPageText("У вас нет запущенных таймеров.",16,Typeface.ITALIC,0xff654321);
+        message.setGravity(Gravity.CENTER);add(empty,message,3);return empty;
+    }
+
+    private String timerPageEndTime(long ended){
+        Calendar current=Calendar.getInstance(),old=Calendar.getInstance();old.setTimeInMillis(ended);
+        boolean today=current.get(Calendar.YEAR)==old.get(Calendar.YEAR)&&current.get(Calendar.DAY_OF_YEAR)==old.get(Calendar.DAY_OF_YEAR);
+        return new java.text.SimpleDateFormat(today?"HH:mm":"dd.MM.yy HH:mm",Locale.getDefault()).format(new Date(ended));
+    }
+
+    private void timerPageHistory(LinearLayout target,List<TimerHistory.Record> records,Runnable refresh){
+        target.removeAllViews();
+        LinearLayout heading=horizontal();
+        heading.addView(recipePageSprig(false,30),new LinearLayout.LayoutParams(dp(30),dp(28)));
+        TextView title=timerPageText("Завершённые · "+records.size(),largeLayout()?29:22,Typeface.BOLD,0xff553019);
+        heading.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        if(!records.isEmpty()){
+            TextView clear=timerPageText("Очистить",15,Typeface.BOLD,RECIPE_GREEN);
+            clear.setPaintFlags(clear.getPaintFlags()|android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+            clear.setPadding(dp(6),dp(10),dp(4),dp(10));click(clear,"Очистить историю",()->reviewMenu(
+                "Очистить историю завершённых таймеров?","",new String[]{"Очистить"},
+                new Runnable[]{()->{TimerHistory.clear(prefs);timerHistoryExpanded=false;refresh.run();}},"Отмена"));
+            heading.addView(clear,new LinearLayout.LayoutParams(-2,-2));
+        }
+        add(target,heading,6);
+        if(records.isEmpty())return;
+        recipePageDivider(target,4);
+        for(int i=0;i<TimersPageRules.visibleHistory(records.size(),timerHistoryExpanded);i++){
+            TimerHistory.Record record=records.get(i);
+            JSONObject recipe=findRecipe(record.recipe);
+            LinearLayout row=horizontal();row.setPadding(dp(4),dp(4),dp(4),dp(4));
+            ImageView picture=timerPageImage(recipe,58);
+            row.addView(picture,new LinearLayout.LayoutParams(dp(58),dp(48)));
+            LinearLayout copy=column();copy.setPadding(dp(7),0,dp(5),0);
+            add(copy,timerPageText(record.label,largeLayout()?21:17,Typeface.BOLD,0xff553019),0);
+            if(recipe!=null){
+                TextView dish=timerPageText(recipe.optString("title",shortTitle(recipe)),14,Typeface.NORMAL,0xff654321);
+                add(copy,dish,0);click(dish,"Открыть шаг: "+record.label,()->openPageTimerRecipe(record.key,recipe));
+                click(picture,"Открыть шаг: "+record.label,()->openPageTimerRecipe(record.key,recipe));
+            }
+            row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+            TextView time=timerPageText(timerPageEndTime(record.end),largeLayout()?20:16,Typeface.BOLD,0xff553019);
+            time.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+            time.setMaxWidth(dp(homeWidth()<350?74:112));row.addView(time,new LinearLayout.LayoutParams(-2,-2));
+            add(target,row,1);recipePageDivider(target,1);
+        }
+        if(records.size()>TimersPageRules.HISTORY_PREVIEW){
+            TextView more=timerPageText(timerHistoryExpanded?"Свернуть историю ⌃":"Показать ещё "+(records.size()-TimersPageRules.HISTORY_PREVIEW)+" ⌄",18,Typeface.BOLD,RECIPE_GREEN);
+            more.setGravity(Gravity.CENTER);more.setPadding(0,dp(8),0,dp(6));
+            more.setPaintFlags(more.getPaintFlags()|android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+            click(more,""+more.getText(),()->{timerHistoryExpanded=!timerHistoryExpanded;refresh.run();});add(target,more,2);
+        }
+    }
+
+    private void showTimers(){
+        LinearLayout heading=horizontal();heading.setGravity(Gravity.CENTER_VERTICAL);
+        int leaf=largeLayout()?80:52;
+        heading.addView(recipePageSprig(false,leaf),new LinearLayout.LayoutParams(dp(leaf),dp(42)));
+        TextView title=recipeHeading("Таймеры",largeLayout()?42:34,Typeface.BOLD_ITALIC);
+        title.setGravity(Gravity.CENTER);heading.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        heading.addView(recipePageSprig(true,leaf),new LinearLayout.LayoutParams(dp(leaf),dp(42)));add(body,heading,4);
+
+        LinearLayout active=column();active.setClipChildren(false);active.setClipToPadding(false);add(body,active,4);
+        View empty=timerPageEmpty();add(body,empty,3);
+        final Runnable[] refresh=new Runnable[1];
+        add(body,timerPageAction("＋ Новый таймер",true,()->timerPageDuration("",false,refresh[0])),12);
+        LinearLayout history=column();add(body,history,12);
+        Map<String,PageTimerCard> cards=new LinkedHashMap<>();
+        List<String> lastHistory=new ArrayList<>();
+        final boolean[] lastExpanded={false},initialized={false};
+        refresh[0]=()->{
+            if(!screen.equals("timers"))return;
+            int y=scroll.getScrollY();boolean changed=false;
+            List<TimersPageRules.Entry> entries=new ArrayList<>();
+            for(String key:timerKeys())entries.add(timerPageEntry(key));
+            List<TimersPageRules.Entry> ordered=TimersPageRules.pending(entries);
+            Set<String> wanted=new HashSet<>();for(TimersPageRules.Entry entry:ordered)wanted.add(entry.key);
+            Iterator<Map.Entry<String,PageTimerCard>> old=cards.entrySet().iterator();
+            while(old.hasNext()){
+                Map.Entry<String,PageTimerCard> e=old.next();
+                if(!wanted.contains(e.getKey())){active.removeView(e.getValue().frame);old.remove();changed=true;}
+            }
+            for(int i=0;i<ordered.size();i++){
+                TimersPageRules.Entry entry=ordered.get(i);PageTimerCard card=cards.get(entry.key);
+                if(card==null||card.longer!=entry.longer()){
+                    if(card!=null)active.removeView(card.frame);
+                    card=new PageTimerCard(entry,refresh[0]);cards.put(entry.key,card);changed=true;
+                }else card.update(entry);
+                if(active.indexOfChild(card.frame)!=i){
+                    if(card.frame.getParent()==active)active.removeView(card.frame);
+                    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(8);
+                    active.addView(card.frame,i,lp);changed=true;
+                }
+                if(entry.key.equals(homeTimerFocus))focusedTimer=card.frame;
+            }
+            int visibility=ordered.isEmpty()?View.VISIBLE:View.GONE;
+            if(empty.getVisibility()!=visibility){empty.setVisibility(visibility);changed=true;}
+            List<TimerHistory.Record> records=TimerHistory.read(prefs);List<String> ids=new ArrayList<>();
+            for(TimerHistory.Record record:records)ids.add(record.id);
+            if(!initialized[0]||!lastHistory.equals(ids)||lastExpanded[0]!=timerHistoryExpanded){
+                timerPageHistory(history,records,refresh[0]);lastHistory.clear();lastHistory.addAll(ids);
+                lastExpanded[0]=timerHistoryExpanded;initialized[0]=true;changed=true;
+            }
+            if(changed&&y>0){ScrollView target=scroll;target.post(()->{if(scroll==target)target.scrollTo(0,y);});}
+        };
+        refresh[0].run();clocks.add(refresh[0]);
+        if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
+            add(body,outline("Разрешить уведомления",()->requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},42)),8);
+        if(Build.VERSION.SDK_INT>=31&&!getSystemService(AlarmManager.class).canScheduleExactAlarms()){
+            add(body,outline("Разрешить точные таймеры",()->{
+                try{startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                            android.net.Uri.parse("package:"+getPackageName())));}
+                catch(ActivityNotFoundException e){Toast.makeText(this,"Откройте настройки приложения вручную",Toast.LENGTH_LONG).show();}
+            }),8);
+        }
+    }
+
+    private boolean timerPageEditable(String key){
+        return timers.exists(key)&&!timers.acknowledged(key);
+    }
+
+    private void timerPageSettings(String key,Runnable refresh){
+        if(!timerPageEditable(key))return;
+        String label=prefs.getString("timer:label:"+key,"Кухонный таймер");
+        reviewMenu(label,"Настройки таймера",new String[]{"Изменить оставшееся время","Продлить","Сбросить","Удалить"},
+            new Runnable[]{()->timerPageDuration(key,false,refresh),()->timerPageDuration(key,true,refresh),
+                ()->reviewMenu("Сбросить таймер?","Отсчёт вернётся к исходной длительности и будет на паузе.",
+                    new String[]{"Сбросить"},new Runnable[]{()->{
+                        if(timerPageEditable(key)){
+                            long initial=prefs.getLong("timer:duration:"+key,0);
+                            if(initial<=0)initial=Math.max(1000,timers.remaining(key));
+                            timers.changeRemaining(key,Math.min(initial,TimersPageRules.MAX_MILLIS),true);refresh.run();
+                        }
+                    }},"Отмена"),
+                ()->reviewMenu("Удалить таймер?","",new String[]{"Удалить"},new Runnable[]{()->{
+                    if(timerPageEditable(key)){timers.remove(key);refresh.run();}
+                }},"Отмена")},"Закрыть");
+    }
+
+    private void timerPageDuration(String key,boolean extend,Runnable refresh){
+        boolean create=key.isEmpty();
+        if(!create&&!timerPageEditable(key))return;
+        LinearLayout form=column();Dialog dialog=reviewDialog(form,true);
+        form.setPadding(dp(14),dp(12),dp(14),dp(12));
+        LinearLayout head=horizontal();
+        TextView title=masterTitle(create?"Новый таймер":extend?"Продлить таймер":"Оставшееся время",22);
+        head.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        head.addView(recipePageRound("planClose","Закрыть",false,dialog::dismiss),new LinearLayout.LayoutParams(dp(44),dp(44)));
+        add(form,head,0);
+        EditText name=new EditText(this);
+        if(create){name.setHint("Название таймера");name.setSingleLine(true);name.setTextColor(0xff553019);add(form,name,8);}
+        long initial=create?300:extend?60:Math.max(1,PhotoTimerState.seconds(timers.remaining(key)));
+        LinearLayout fields=horizontal();EditText[] values=new EditText[3];
+        String[] units={"Часы","Минуты","Секунды"};long[] defaults={initial/3600,initial/60%60,initial%60};
+        for(int i=0;i<3;i++){
+            LinearLayout item=column();item.setPadding(dp(3),0,dp(3),0);
+            TextView label=timerPageText(units[i],15,Typeface.NORMAL,0xff553019);add(item,label,0);
+            EditText field=new EditText(this);field.setSingleLine(true);field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+            field.setTextColor(0xff553019);field.setText(String.valueOf(defaults[i]));field.setContentDescription(units[i]);
+            values[i]=field;add(item,field,2);fields.addView(item,new LinearLayout.LayoutParams(0,-2,1));
+        }
+        add(form,fields,8);TextView error=timerPageText("",14,Typeface.NORMAL,0xffa34425);add(form,error,4);
+        add(form,timerPageAction(create?"Запустить":extend?"Продлить":"Сохранить",true,()->{
+            try{
+                long millis=TimersPageRules.duration(Long.parseLong(values[0].getText().toString()),
+                    Long.parseLong(values[1].getText().toString()),Long.parseLong(values[2].getText().toString()));
+                if(create){
+                    String label=name.getText().toString().trim();timers.start("manual-"+UUID.randomUUID(),
+                        label.isEmpty()?"Кухонный таймер":label,-1,millis);
+                }else{
+                    if(!timerPageEditable(key)){dialog.dismiss();refresh.run();return;}
+                    if(extend){
+                        if(timers.remaining(key)>TimersPageRules.MAX_MILLIS-millis)throw new IllegalArgumentException();
+                        timers.extend(key,millis);
+                    }else timers.changeRemaining(key,millis,false);
+                }
+                dialog.dismiss();refresh.run();
+            }catch(IllegalArgumentException ex){error.setText("Укажите время от 1 секунды до 168 часов. Минуты и секунды — от 0 до 59.");}
+        }),10);showReviewDialog(dialog);
     }
 }

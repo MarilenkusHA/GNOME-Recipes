@@ -294,6 +294,7 @@ tasks.register('compileRecipeLogicTest', JavaCompile) {
         'src/main/java/home/gnome/chef/CookingState.java',
         'src/main/java/home/gnome/chef/PhotoTimerState.java',
         '../tests/PhotoTimerStateTest.java',
+        'src/main/java/home/gnome/chef/TimersPageRules.java', '../tests/TimersPageRulesTest.java',
         'src/main/java/home/gnome/chef/CookingRoute.java', 'src/main/java/home/gnome/chef/MethodDialogRules.java', 'src/main/java/home/gnome/chef/MethodArtwork.java',
         '../tests/RecipeMethodGroupsTest.java', '../tests/CookingStateTest.java', '../tests/MethodDialogRulesTest.java')
     classpath = configurations.recipeLogicTest
@@ -345,3 +346,9 @@ tasks.register('verifyMethodDialogLogic', JavaExec) {
 }
 
 tasks.named('verifyCookingLogic') { dependsOn 'verifyPhotoTimerLogic', 'verifyMethodDialogLogic' }
+
+tasks.register('verifyTimersPageLogic', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.TimersPageRulesTest'
+}

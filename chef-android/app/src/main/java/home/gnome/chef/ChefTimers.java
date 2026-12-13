@@ -44,7 +44,9 @@ final class ChefTimers {
 
     void acknowledge(String key){
         if(!CookingState.canAcknowledge(exists(key),remaining(key)))return;
-        preferences.edit().putBoolean("timer:acknowledged:"+key,true).apply();
+        SharedPreferences.Editor edit=preferences.edit().putBoolean("timer:acknowledged:"+key,true);
+        TimerHistory.record(preferences,edit,key);
+        edit.apply();
         TimerAlarm.cancel(context,key);
     }
 
@@ -79,6 +81,21 @@ final class ChefTimers {
             edit.putLong("timer:end:" + key, System.currentTimeMillis() + left).apply();
             TimerAlarm.schedule(context, key);
         }
+    }
+
+    // Explicit edits use the same persistent timer and scheduler; pause stays paused.
+    void changeRemaining(String key,long left,boolean reset){
+        if(!exists(key)||acknowledged(key)||left<1000||left>TimersPageRules.MAX_MILLIS)return;
+        long total=preferences.getLong("timer:duration:"+key,left);
+        boolean pause=reset||paused(key);
+        TimerAlarm.cancel(context,key);
+        SharedPreferences.Editor edit=preferences.edit()
+                .putLong("timer:end:"+key,System.currentTimeMillis()+left)
+                .putLong("timer:duration:"+key,reset?left:Math.max(total,left))
+                .remove("timer:acknowledged:"+key);
+        if(pause)edit.putLong("timer:paused:"+key,left);else edit.remove("timer:paused:"+key);
+        edit.apply();
+        if(!pause)TimerAlarm.schedule(context,key);
     }
 
     void remove(String key) {

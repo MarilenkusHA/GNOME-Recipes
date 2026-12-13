@@ -779,3 +779,6 @@ SHA-256 APK 3fe54ac888189aad4325a40f167eb7ee510c98470b496843cd8e9f25f58b3351. Б
 
 [Общий CI SUCCESS](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49106698099) • [Тестовая сборка](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49106698099/artifacts/16673286124) • tools/Install-Chef087-Photo.ps1
 SHA-256 APK 5fd3fe96342ef765f8fcd3c5fc9aa5c80495a0e28af5b394e584d618893977a9. Без публикации.
+
+## ТЗ №9.3 — самостоятельная страница «Таймеры»
+- [ ] Реализация в отдельной ветке feature/chef-087-timers-page от 36698cd. [Технический отчёт](GNOME-CHEF-TZ93-TIMERS-PAGE.md). Compile-only CI и независимая проверка обязательны; совместимость со звуком подтверждается после фактической интеграции ТЗ 9.2. Без APK, эмулятора, релиза и merge.
