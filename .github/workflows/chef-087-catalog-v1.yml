@@ -1,4 +1,4 @@
-name: GNOME CHEF TZ10.1 owner review (isolated)
+name: GNOME CHEF TZ10.2 unified review (isolated)
 on:
   workflow_dispatch:
   push:
@@ -118,29 +118,39 @@ jobs:
           print("TZ101_STRICT_PYTHON_PASS synthetic ready, unknown fields rejected; real blockers",dict(kinds))
           PY
           node "$src/test_browser101.cjs" "$root"
+      - name: Build TZ10.2 and audit unified owner review
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/review-html"
+          src=docs/recipe-standard/final-review/v102
+          export NODE_PATH="$RUNNER_TEMP/review-browser/node_modules"
+          python "$src/build102.py" --review "$root"
+          node "$src/test_core102.cjs" "$root"
+          node "$src/test_browser102.cjs" "$root"
       - name: Create offline archive and checksum
         shell: bash
         run: |
           set -euo pipefail
           root="$RUNNER_TEMP/review-html"
           mkdir -p "$RUNNER_TEMP/delivery"
-          dest="$RUNNER_TEMP/delivery/GNOME-CHEF-EDITOR-10.1.zip"
-          (cd "$root" && zip -q -r "$dest" . -x 'reports/TEST-TZ10-*' 'reports/synthetic-media.json' 'GNOME-CHEF-EDITOR-TZ10.html' 'final-core.cjs' 'core101.cjs')
+          dest="$RUNNER_TEMP/delivery/GNOME-CHEF-EDITOR-10.2.zip"
+          (cd "$root" && zip -q -r "$dest" . -x 'reports/TEST-TZ10-*' 'reports/synthetic-media.json' 'GNOME-CHEF-EDITOR-TZ10.html' 'GNOME-CHEF-EDITOR-TZ101.html' 'final-core.cjs' 'core101.cjs' 'core102.cjs' 'reports/TEST-TZ101-*' 'reports/TEST-TZ102-*')
           unzip -tq "$dest"
-          (cd "$RUNNER_TEMP/delivery" && sha256sum GNOME-CHEF-EDITOR-10.1.zip | tee SHA256SUMS.txt)
+          (cd "$RUNNER_TEMP/delivery" && sha256sum GNOME-CHEF-EDITOR-10.2.zip | tee SHA256SUMS.txt)
           test -z "$(git status --porcelain --untracked-files=no)"
           test -z "$(git -C canonical-main status --porcelain)"
           test -z "$(git -C method-source status --porcelain)"
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: GNOME-CHEF-EDITOR-10.1
+          name: GNOME-CHEF-EDITOR-10.2
           path: ${{ runner.temp }}/delivery/
           retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: GNOME-CHEF-TZ101-AUDIT
+          name: GNOME-CHEF-TZ102-AUDIT
           path: |
             ${{ runner.temp }}/review-html/reports/
             ${{ runner.temp }}/recipe-report/tests.log

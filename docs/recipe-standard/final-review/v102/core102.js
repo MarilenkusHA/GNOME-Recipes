@@ -91,7 +91,7 @@ function tech(r,key,title,detail,target=null,kind="technical"){return {id:id(r,"
 function specific(r,t,n){
  let d=r.ingredientDetails.find(x=>/соль.*перец/i.test(x.name)&&/соль|соли/i.test(t))||r.ingredientDetails.find(x=>/масло/i.test(x.name)&&/вид масла/i.test(t))||r.ingredientDetails.find(x=>/кефир/i.test(x.name)&&/кефир/i.test(t))||r.ingredientDetails.find(x=>/паприк/i.test(x.name)&&/паприк/i.test(t))||r.ingredientDetails.find(x=>/сыр/i.test(x.name)&&/вид сыра/i.test(t));
  let isYield=/выход указан|выход 10|выход 3|800 г|примерно 4 порции/i.test(t);
- let target=isYield?"yield":d?.id||null;
+ let target=isYield?"yield":d?.id||(/таймеры креветок/i.test(t)?"9-1-4":/температура режима аэрогриля/i.test(t)?"12-3-1":/вид паприки/i.test(t)?"7-i6":null);
  let title=isYield?"Какой выход готового блюда указать?":d?"Уточнить продукт «"+d.name+"»":/таймеры креветок/i.test(t)?"Таймеры приготовления креветок":/температура режима аэрогриля/i.test(t)?"Температура приготовления в аэрогриле":/стакан/i.test(t)?"Уточнить меру ингредиентов":/формы пасты/i.test(t)?"Какая форма пасты используется?":"Уточнить содержание: "+t;
  return {id:id(r,"source",t),recipeId:r.id,kind:"source102",objectId:target||t,title,where:isYield?"Выход блюда на странице рецепта":d?"Ингредиенты и покупки":"Инструкция и описание рецепта",detail:t,original:isYield?cp(r.yield):d?cp(d):t,proposed:null,category:"owner",canAccept:false,sourceText:t,legacyId:r.id+":source-"+n,legacyText:t};
 }
@@ -100,6 +100,7 @@ function coveredSource(r,t){
  if((r.review32?.proposals||[]).some(x=>x.text===t)||(r.review32?.exclusions||[]).some(x=>x.text===t))return true;
  if(/отдельн.*иконк|3-rest:|Общее время зависит|Крабовые палочки или красная рыба/i.test(t))return true;
  if(r.id===1&&/750 г|альтернативу с 300 мл/i.test(t))return true;
+ if(r.id===8&&/750 г/.test(t)||r.id===9&&/Варианты формы пасты|Вода от варки/.test(t)||r.id===10&&/Стаканы и приблизительная/.test(t)||r.id===11&&/Примерно 4 порции/.test(t))return true;
  return false;
 }
 function tasks(D,s,r,withTechnical=true){
@@ -136,7 +137,10 @@ function tasks(D,s,r,withTechnical=true){
   for(let b of p.blocks){
    // The owner question is already represented by its stable object or route.
    if(b.kind==="approval"||b.kind==="time"&&/^Уточнить время:|^Время:/.test(b.message))continue;
-   if(b.kind==="provenance"&&(r.provenance?.missing||[]).includes(b.message)&&!/^Подтвердить автора/.test(b.message))continue;
+   if(b.kind==="provenance"&&(r.provenance?.missing||[]).includes(b.message)&&!/^Подтвердить автора/.test(b.message)){
+    let t=b.message,related=out.filter(i=>i.kind==="source102"&&i.sourceText===t||/Активное время|Общее время зависит/.test(t)&&i.kind==="time102"||/Утвердить перенос/.test(t)&&i.artKind==="cover"||/иконк/i.test(t)&&i.kind==="icon"||/3-rest:/.test(t)&&i.target==="3-rest"||/Утвердить редакционную формулировку/.test(t)&&i.objectId==="advice"||/Редакторская проверка|Согласовать редакционный проект/.test(t)&&i.native||(r.review32?.proposals||[]).some(x=>x.text===t&&(i.aggregate===x.key||i.objectId===x.key))||(r.review32?.exclusions||[]).some(x=>x.text===t&&i.kind==="exclusion")||r.id===1&&/300 мл/.test(t)&&i.kind==="composition");
+    if(related.some(i=>!isClosed(decision(s,i,D))))continue;
+   }
    if(b.kind==="provenance"&&/^Обязательное поле/.test(b.message)&&/provenance/.test(b.message))continue;
    let key=b.kind+":"+(b.target||b.message),label=b.message;
    if(b.kind==="art"&&b.target){let s1=C.flat(res.recipe).find(x=>x.id===b.target),d1=res.recipe.ingredientDetails.flatMap(d=>[d,...(d.alternatives32||[])]).find(x=>x.id===b.target);label=b.target==="cover"?"Техническая проверка обложки":b.target==="ingredientImage"?"Техническая проверка фотографии ингредиентов":s1?"Файл шага «"+s1.title+"»":d1?"Файл иконки «"+d1.name+"»":b.message;
@@ -147,13 +151,16 @@ function tasks(D,s,r,withTechnical=true){
    if(seen.has(key)){let prev=out.find(x=>x.id===id(r,"technical",key));if(prev&&!prev.detail.includes(b.message))prev.detail+="\n"+b.message;continue}
    seen.add(key);let card=tech(r,key,label,b.message,b.target,b.kind);if(key.startsWith("icon-file:"))card.id="product:v102:technical:"+key;out.push(card);
   }
-  for(let w of r.validatorReview32||[]){
-   // Preserve otherwise unaddressed validator evidence, but do not offer meaningless approval.
-   let t=w.current||w.title;if(/иконк|ресурс/i.test(t)&&p.blocks.some(x=>x.kind==="art"||x.kind==="icon"))continue;
-   if(/соответствие продукта/i.test(t)&&out.some(x=>["ingredient","source102"].includes(x.kind)))continue;
-   const targets=r.ingredientDetails.filter(d=>s.products[d.productId]?.verification==="manual-review"||!s.products[d.productId]);
+  for(let w of D.reportDetails102?.[r.id]||r.validatorReview32||[]){
+   // Preserve otherwise unaddressed validator evidence, with original object address.
+   let t=w.message||w.current||w.title,objectId=w.objectId||null;
+   if(/иконк|ресурс/i.test(t)&&objectId&&p.blocks.some(x=>x.target===objectId&&(x.kind==="art"||x.kind==="icon")))continue;
+   if(/соответствие продукта/i.test(t)&&objectId&&out.some(x=>x.objectId===objectId&&["ingredient","source102"].includes(x.kind)))continue;
+   const targets=objectId?r.ingredientDetails.filter(d=>d.id===objectId):r.ingredientDetails.filter(d=>s.products[d.productId]?.verification==="manual-review"||!s.products[d.productId]);
+   const step=objectId&&C.flat(r).find(x=>x.id===objectId);
+   if(w.code==="PRODUCT_REVIEW"&&targets.length===1){const d=targets[0],item={id:id(r,"product",d.id),recipeId:r.id,kind:"source102",objectId:d.id,title:"Какой продукт используется: "+d.name+"?",where:"Ингредиенты и покупки",detail:t,original:cp(d),proposed:null,category:"owner",canAccept:false};if(!out.some(x=>x.objectId===d.id&&x.kind==="source102"))out.push(item);continue}
    let detail=t+(targets.length?"\nПозиции для проверки: "+targets.map(d=>d.name).join(", "):"\nПроверить исходный отчёт и конкретную позицию; данных для автоматического решения недостаточно.");
-   out.push(tech(r,"validator:"+w.key,targets.length?"Проверка продукта: "+targets.map(d=>d.name).join(", "):"Проверка исходных данных: "+t,detail,targets.length===1?targets[0].id:null,"validator"));
+   out.push(tech(r,"validator:"+(w.code||w.key)+":"+(objectId||w.path||t),step?"Проверка шага «"+step.title+"»":targets.length?"Проверка продукта: "+targets.map(d=>d.name).join(", "):"Проверка исходных данных: "+t,detail+(w.recommendation?"\n"+w.recommendation:""),objectId||(targets.length===1?targets[0].id:null),"validator"));
   }
  }
  return [...new Map(out.map(x=>[x.id,x])).values()];
@@ -185,6 +192,7 @@ function effective(old,r,s,ref,D){
  // Existing projection remains the single executor for standard field/step/option decisions.
  const working={...s,decisions:{...s.decisions}};
  const native=originalItems(old,r);
+ for(let i of native){let d=decision(s,nativeCard(r,i),D);if(d.conflict)V.record(working,i,"open",d.comment||"",null,"",ref)}
  for(let i of native.filter(x=>x.kind==="field")){
   let picItem=null;if(["cover32","dishImage"].includes(i.objectId))picItem=imageCard(D,s,r,"cover",cover(D,r),"","cover","cover");
   if(i.objectId==="ingredientImage")picItem=imageCard(D,s,r,"still",r.ingredientImage,"","still","ingredientImage");
@@ -220,7 +228,11 @@ function effective(old,r,s,ref,D){
  rr.provenance.missing=source.filter(t=>{
   if(/^Подтвердить автора/.test(t))return !(p.author&&p.source&&p.createdAt&&p.updatedAt&&p.contentVersion&&book.textRights&&book.imageRights&&book.recipeIds.includes(String(r.id)));
   if(/^Утвердить перенос/.test(t))return !isClosed(cd)||!ci.canAccept;
-  if(r.id===1&&/750 г/.test(t))return false;
+  if([1,8].includes(r.id)&&/750 г/.test(t)&&rr.yield?.amount===1)return false;
+  if(r.id===9&&/Варианты формы пасты/.test(t)&&rr.ingredientDetails.some(d=>/фетучини.*тальятелле.*спагетти/i.test(d.name)))return false;
+  if(r.id===9&&/Вода от варки/.test(t)&&rr.ingredientDetails.some(d=>d.productId==="pasta_water"&&d.shopping===false))return false;
+  if(r.id===10&&/Стаканы и приблизительная/.test(t)&&rr.ingredientDetails.some(d=>/стакан.*180–200 г/.test(d.quantity.raw)))return false;
+  if(r.id===11&&/Примерно 4 порции/.test(t)&&rr.yield?.amount===4)return false;
   if(r.id===1&&/альтернативу с 300 мл/.test(t))return !rr.compositionGroups&&!isClosed(decision(s,liquidItem(r),D));
   if([1,8].includes(r.id)&&(r.review32?.exclusions||[]).some(x=>x.text===t))return false;
   if(/Активное время|Общее время зависит/.test(t))return res.pending.some(x=>/^Уточнить время|^Время:/.test(x));
@@ -237,9 +249,9 @@ function effective(old,r,s,ref,D){
  if(rr.compositionGroups?.length)res.blocks.push("Варианты состава: требуется поддержка независимого выбора состава в Android; схема 1.0.1 не содержит такую группу.");
  return res;
 }
-function install(D){V.effective=(o,r,s,ref)=>effective(o,r,s,ref,D)}
+function install(D){V.effective=(o,r,s,ref)=>effective(o,r,s,ref,D);G.G102.exportIssues=s=>queue(D,s,true).filter(i=>!isClosed(decision(s,i,D))).map(i=>({id:i.id,recipeIds:i.recipeIds,category:i.category,title:i.title,detail:i.detail||"",status:decision(s,i,D).status,objectId:i.objectId}))}
 function audit(D,s){
- const all=queue(D,s,true);return s.recipes.map(r=>{let legacy=C.issuesFor(r,s.products),rows=all.filter(i=>i.recipeIds.includes(r.id)),counts1=counts(rows,s,D);return {id:r.id,title:r.title,before:legacy.length,after:rows.length,...counts1,legacy:legacy.map(x=>({id:x.id,title:x.title,current:x.current})),issues:rows.map(i=>({id:i.id,kind:i.kind,category:i.category,title:i.title,status:decision(s,i,D).status,detail:i.detail||""})),automatic:r.id===1?["Настройка веса 750 г; исходный Markdown сохранён","Ограничение полного цикла хлебопечки","Подтверждённая владельцем альтернатива жидкости"]:r.id===8?["Ограничение полного цикла хлебопечки"]:[]}});
+ const all=queue(D,s,true);return s.recipes.map(r=>{let legacy=C.issuesFor(r,s.products),v101=originalItems(oldFor(D,r),r),rows=all.filter(i=>i.recipeIds.includes(r.id)),counts1=counts(rows,s,D);return {id:r.id,title:r.title,before:legacy.length,beforeNewQueue:v101.length,after:rows.length,globalShared:rows.filter(i=>i.recipeIds.length>1).length,...counts1,legacy:legacy.map(x=>({id:x.id,title:x.title,current:x.current})),issues:rows.map(i=>({id:i.id,kind:i.kind,category:i.category,title:i.title,status:decision(s,i,D).status,detail:i.detail||""})),automatic:r.id===1?["Настройка веса 750 г; исходный Markdown сохранён","Ограничение полного цикла хлебопечки","Подтверждённая владельцем альтернатива жидкости"]:r.id===8?["Ограничение полного цикла хлебопечки"]:[]}});
 }
 G.G102={OLD,REF,compositionKey,selectionKey,originalEffective,oldFor,id,meta,cover,pathFor,liquidProposal,liquidItem,composition,applyLiquid,selectedComposition,settings,decision,record,queue,tasks,recipeTasks,counts,install,effective,audit,isClosed,fieldNames,iconCard,imageCard};
 })(globalThis);

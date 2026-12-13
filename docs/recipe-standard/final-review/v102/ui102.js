@@ -15,11 +15,11 @@ function acceptEdited102(i,oldValue){
  const r=find(i.recipeId);if(!r)return;
  let fresh=U102.tasks(D,state,r,false).find(x=>x.id===i.id);
  if(!fresh)return;
- if(fresh.native&&eq(fresh.proposed,oldValue))throw Error("Значение не изменено. Используй «Принять», если оно подходит.");
+ if(fresh.native&&eq(fresh.proposed,oldValue)){notice102="Поле не изменилось. Вопрос остаётся открытым.";return}
  let val=fresh.proposed;
  if(fresh.kind==="source102"){
   if(fresh.objectId==="yield"){if(!r.yield?.amount||!r.yield.unit)throw Error("Выход ещё не указан");val=copy(r.yield)}
-  else{let d=r.ingredientDetails.find(x=>x.id===fresh.objectId);if(!d||eq(d,oldValue)||d.shopping===null)throw Error("Уточни продукт, количество и правило покупки");val=copy(d)}
+  else{let d=r.ingredientDetails.find(x=>x.id===fresh.objectId),step=C.flat(r).find(x=>x.id===fresh.objectId);if(d&&(!eq(d,oldValue)&&d.shopping!==null))val=copy(d);else if(step&&step.temperatureC!=null&&/температура/.test(fresh.detail))val=copy(step);else {notice102="Значение сохранено, но вопрос требует дополнительных данных.";return}}
  }
  commit("Применено исправление владельца: "+fresh.title,()=>U102.record(state,fresh,"modified",decision102(i).comment||"",val,D),r.id,{invalidate:false});
  notice102="Изменение сохранено и проверено.";
@@ -110,7 +110,7 @@ function editSource102(i,r){
  let d=r.ingredientDetails.find(x=>x.id===i.objectId);
  if(d){withEdit102(i,()=>editIngredient(r,d));return}
  if(i.objectId==="yield"){editSimple102(i,r);return}
- let t=i.sourceText||i.detail||"",step=/таймеры креветок/i.test(t)?C.flat(r).find(x=>x.id==="9-1-4"):/температура режима аэрогриля/i.test(t)?C.flat(r).find(x=>x.id==="12-3-1"):null;
+ let t=i.sourceText||i.detail||"",step=C.flat(r).find(x=>x.id===i.objectId)||(/таймеры креветок/i.test(t)?C.flat(r).find(x=>x.id==="9-1-4"):/температура режима аэрогриля/i.test(t)?C.flat(r).find(x=>x.id==="12-3-1"):null);
  if(step){withEdit102(i,()=>editStep(r,r.stepGroups.find(g=>g.steps.includes(step)),step));return}
  // This question cannot be resolved by a free-text approval; show the source and leave it open.
  modal(i.title,p=>{add(p,"p",i.detail);add(p,"p","Для этого вопроса недостаточно однозначного значения. Сохрани сведения для разработчика; вопрос останется открытым.");let f=field(p,"Уточнение владельца",decision102(i).comment||"","textarea");btn(p,"Сохранить уточнение",()=>{commit("Уточнение владельца",()=>U102.record(state,i,"open",f.value,null,D),r.id,{invalidate:false});dialog.close();renderKeep102("Уточнение сохранено. Нужна проверка данных.",i.id)})},null);

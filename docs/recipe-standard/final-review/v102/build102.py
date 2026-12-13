@@ -51,6 +51,12 @@ def main():
     assert D["baseRef"]=="tz10.1-667524f-application-1.0.1"
     D["baseRef"]="tz10.2-5f44a41-unified-review"
     normalize(root,D)
+    D["reportDetails102"]={}
+    for f in (root/"reports").glob("editorial-*.json"):
+        for issue in json.loads(f.read_text(encoding="utf-8")).get("issues",[]):
+            if issue.get("recipeId") is None or issue.get("code") in ("DRAFT_GAP","ARTWORK_MISSING","ARTWORK_INVALID","TIMER_TEXT"):continue
+            entries=D["reportDetails102"].setdefault(str(issue["recipeId"]),[])
+            if issue not in entries:entries.append(issue)
     core=rep(core,'f["unresolved.json"]=JSON.stringify(s.recipes.flatMap(r=>issuesFor(r,s.products)).filter(i=>s.decisions[i.id]?.status!=="resolved"),null,2)','f["unresolved.json"]=JSON.stringify(G.G102?.exportIssues?G.G102.exportIssues(state):s.recipes.flatMap(r=>issuesFor(r,s.products)).filter(i=>s.decisions[i.id]?.status!=="resolved"),null,2)')
     core+="\n"+(HERE/"core102.js").read_text(encoding="utf-8")
     ui,count=re.subn(r"allIssues=\(\)=>\{[^\n]*?isClosed=i=>issueStatus\(i\)===\"resolved\";",'allIssues=()=>queue102(),issueStatus=i=>decision102(i).status,isClosed=i=>U102.isClosed(decision102(i));',ui)
