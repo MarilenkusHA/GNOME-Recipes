@@ -1,0 +1,51 @@
+name: GNOME CHEF timer chime — compile and JVM (NO RELEASE)
+on:
+  push:
+    branches: [feature/chef-087-timer-sound]
+    paths:
+      - "chef-android/app/src/main/java/home/gnome/chef/TimerAlarm.java"
+      - "chef-android/app/src/main/res/raw/gnome_timer_chime.wav"
+      - "chef-android/tests/validate_timer_chime.py"
+      - ".github/workflows/chef-087-timer-sound.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/feature/chef-087-timer-sound'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate the original offline WAV
+        run: python3 chef-android/tests/validate_timer_chime.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Fetch unchanged canonical artwork for compile prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin b03d963e0ded6b8e675d6cf419588fcb02f8a24e
+          git show FETCH_HEAD:data.json > data.json
+          test "$(git hash-object data.json)" = "$(jq -er .sourceBlob chef-android/app/src/main/assets/recipes.json)"
+          for dir in images ingredients product-icons photos; do
+            if git cat-file -e FETCH_HEAD:recipes/"$dir" 2>/dev/null; then git archive FETCH_HEAD recipes/"$dir" | tar -x; fi
+          done
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+          cache-read-only: true
+      - name: Compile Android and run timer and cooking tests (no APK, no emulator)
+        working-directory: chef-android
+        env:
+          CI: "false"
+        run: gradle --no-daemon :app:verifyRecipeLogic :app:verifyCookingLogic :app:compileDebugJavaWithJavac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GNOME-CHEF-timer-chime
+          path: chef-android/app/src/main/res/raw/gnome_timer_chime.wav
+          if-no-files-found: error
