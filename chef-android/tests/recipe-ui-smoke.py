@@ -217,8 +217,13 @@ try:
         capture(f"route-{rid:03d}")
         scroll_to("Начать готовить")
         capture(f"route-{rid:03d}-overview")
+    selected_route=prefs()["variant:12"]
     click("Начать готовить")
-    assert visible("Способ: Аэрогриль"), "selected route was not passed to cooking"
+    started=prefs()
+    assert started.get("cooking:recipe")=="12" and started.get("variant:12")==selected_route
+    screen=dump()[0]
+    assert any(n.get("text","").startswith("Шаг 1 из ") for n in screen.iter())
+    assert not any(n.get("text","").startswith("Способ:") for n in screen.iter())
     capture("route-012-cooking")
     report("PASS route selection and start")
     # Seed separately: legacy recipe 012 has an active session. Do not mix it with the synthetic fixture.

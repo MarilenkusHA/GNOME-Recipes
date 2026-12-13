@@ -7416,13 +7416,7 @@ public final class MainActivity extends Activity {
                 add(body,fieldButton("Назад к рецепту",PAPER,INK,EDGE,()->navigate("recipe")),8);
                 return;
             }
-            LinearLayout method=horizontal();
-            addIcon(method,"oven",OLIVE,19);
-            TextView label=homeText("Способ: "+options[selectedRoute(recipe)],largeLayout()?16:14,true);
-            label.setPadding(dp(6),0,0,0);method.addView(label,new LinearLayout.LayoutParams(0,-2,1));
-            add(body,method,2);
         }
-        if(hasMethodGroups(recipe))add(body,homeText("Способ: "+selectedMethodLabels(recipe),largeLayout()?16:14,true),2);
         showActiveStep(recipe);
         add(body,recipePageLink("Отменить приготовление","",()->cancelCooking(recipe)),5);
     }
@@ -7482,20 +7476,35 @@ public final class MainActivity extends Activity {
         if(!screen.equals("cookTimer")&&prefs.getString("cooking:focus","").isEmpty())
             prefs.edit().putString("cooking:focus",id).apply();
         String instruction=clean(step.optString("text")),title=stepTitle(step);
-        add(body,cookStepProgress(steps.size(),index,instruction,step.optBoolean("voice",true)),0);
+        View progress=cookStepProgress(steps.size(),index,instruction,step.optBoolean("voice",true));
+        View stepVisual=progress;
         android.graphics.Bitmap own=recipeBitmap(step.optString("userPhoto"));
         if(own!=null||art.exists(stepArt(step))){
             ImageView image=own==null?art.view(stepArt(step),dp(homeWidth())):new ImageView(this);
             if(own!=null)image.setImageBitmap(own);
             if(image.getDrawable()!=null){
                 image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setAdjustViewBounds(true);
-                image.setBackground(bg(0x00ffffff,RECIPE_EDGE));image.setClipToOutline(true);image.setContentDescription(title);
+                image.setContentDescription(title);
                 int maxHeight=dp(largeLayout()?420:Math.max(170,homeWidth()));
                 image.setMaxHeight(maxHeight);
                 GradientDrawable outline=new GradientDrawable();outline.setCornerRadius(dp(18));
-                outline.setStroke(dp(.85f),0xffcf913b);image.setForeground(outline);add(body,image,0);
+                outline.setStroke(dp(.85f),0xffcf913b);
+                FrameLayout photo=new FrameLayout(this);
+                GradientDrawable paper=new GradientDrawable();
+                paper.setColor(0xfffff2d5);paper.setCornerRadius(dp(18));
+                photo.setBackground(paper);photo.setClipToOutline(true);photo.setForeground(outline);
+                photo.addView(image,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
+                // Fade the parchment only. The count, segments and speaker remain opaque.
+                GradientDrawable veil=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                        new int[]{0x00fff5dd,0xdffff2d5,0xf5ffedc8});
+                progress.setBackground(veil);
+                progress.setPadding(dp(13),dp(15),dp(7),dp(2));
+                progress.setMinimumHeight(dp(61));
+                photo.addView(progress,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
+                stepVisual=photo;
             }
         }
+        add(body,stepVisual,0);
         TextView heading=recipeHeading(title,largeLayout()?32:26,Typeface.BOLD);heading.setGravity(Gravity.CENTER);add(body,heading,6);
         if(!instruction.isEmpty()&&!title.equals(instruction)){
             TextView detail=cookText(instruction,largeLayout()?22:18,Typeface.NORMAL,RECIPE_INK);detail.setGravity(Gravity.CENTER);add(body,detail,3);
@@ -7550,7 +7559,7 @@ public final class MainActivity extends Activity {
         if(voice&&!instruction.isEmpty()){
             View separator=new View(this);separator.setBackgroundColor(RECIPE_EDGE);LinearLayout.LayoutParams line=new LinearLayout.LayoutParams(dp(1),dp(22));line.leftMargin=dp(7);line.rightMargin=dp(3);row.addView(separator,line);
             LinearLayout speak=horizontal();speak.setGravity(Gravity.CENTER);addIcon(speak,"volume",RECIPE_GREEN,25);click(speak,"Озвучить шаг",()->readStep(instruction));
-            row.addView(speak,new LinearLayout.LayoutParams(dp(44),dp(44)));
+            row.addView(speak,new LinearLayout.LayoutParams(dp(48),dp(48)));
         }
         return row;
     }
