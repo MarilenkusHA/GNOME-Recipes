@@ -23,6 +23,12 @@ android {
         }
     }
     buildTypes {
+        release {
+            debuggable false
+            // Keep the installed identity of the signed 0.1.86 APK.
+            applicationIdSuffix '.review.home'
+            if (System.getenv('CHEF_SIGNING_FILE')) signingConfig signingConfigs.persistentReview
+        }
         review {
             initWith debug
             if (System.getenv('CHEF_SIGNING_FILE')) signingConfig signingConfigs.persistentReview
