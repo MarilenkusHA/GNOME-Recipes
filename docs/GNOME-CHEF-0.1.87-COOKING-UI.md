@@ -14,3 +14,9 @@
 Первый запуск [5800ae5](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49077950831) остановлен проверкой отсутствующих оригиналов. [356bb83](https://github.com/MarilenkusHA/GNOME-Recipes/commit/356bb83687f66bed46b8e15510459a6cc4dd9661) добавляет четыре оригинала из GNOME-CHEF-TZ5-originals.zip. [CI SUCCESS](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49078528233) · [review APK](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49078528233/artifacts/16661301988). SHA-256 APK 847b5968dadfd804b3a664696386146059c3b1c24126a0d6cd2ca8ba132b7393. Установщик tools/Install-Chef087-Cooking.ps1.
 
 Проверены байты четырёх персонажей в APK, подпись относительно принятой сборки, JVM-тесты состояний таймера и шести маршрутов. В 11 встроенных рецептах общий recipeTip повторяется на шагах. Нет отдельных advice для предупреждений и ожидания. Реальные рецепты не менялись. Без эмулятора и релиза. Физическая проверка таймеров, уведомлений, возврата и визуальная приёмка впереди.
+
+### 13.12.2026 • ТЗ 5.1. Визуальная доработка после четырёх серий снимков
+
+[Изменения a72c6aa](https://github.com/MarilenkusHA/GNOME-Recipes/commit/a72c6aa9b0e2181c78f41cf893458191ab2d713b) затрагивают оформление готовки и завершения. Адаптивные заголовки, контур фото, крупный отсчёт, переключение паузы и продолжения, скрытие пустой шкалы, оливковые веточки, разделители совета и текстурные кнопки. Подтверждение завершения таймера сохранено. Рецепты и механизм отсчёта прежние.
+
+[CI SUCCESS](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49081063050) · [Review APK](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49081063050/artifacts/16662880015). SHA-256 APK 89c2ddeb8f8e4ffa2311f006153c432387e68e75a01dc429b0e6f596f3ec4096. Установщик tools/Install-Chef087-Cooking.ps1. Проверены JVM, четыре оригинала и сертификат. Ожидается визуальная проверка на телефоне.
