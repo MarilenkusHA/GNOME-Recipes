@@ -33,6 +33,7 @@ public final class CatalogPageRulesTest {
         check(CatalogPageRules.minutes("40–45 мин")==45,"minutes interval");
         check(CatalogPageRules.minutes("1 ч – 1 ч 30 мин")==90,"explicit endpoints");
         check(CatalogPageRules.minutes("1–1,5 ч")==90,"decimal interval");
+        check(CatalogPageRules.minutes("1 ч 30–40 мин")==100,"mixed units with minute interval");
         check(CatalogPageRules.minutes("45–20 мин")==null,"inverted range");
         check(CatalogPageRules.minutes("по готовности")==null,"no invented value");
         check(CatalogPageRules.minutes("20 мин + охлаждение")==null,"incomplete total");
@@ -47,6 +48,14 @@ public final class CatalogPageRulesTest {
         for(int cols=1;cols<=4;cols++)for(int n=0;n<40;n++){int slots=CatalogPageRules.slots(n,cols);check(slots%cols==0&&slots>=n&&slots-n<cols,"odd rows");}
         check(CatalogPageRules.initialLimit(500,2,0)==16&&CatalogPageRules.nextLimit(500,2,16)==32,"bounded incremental loading");
         check(CatalogPageRules.initialLimit(500,2,80)==80&&CatalogPageRules.initialLimit(3,2,80)==3,"restore loaded rows");
+        var view=new CatalogPageRules.ViewState("МУКА","Выпечка",saved,2,450,24,3,28,true);
+        var viewRestored=CatalogPageRules.ViewState.restore(view.snapshot());
+        check(viewRestored!=null&&Arrays.equals(view.snapshot(),viewRestored.snapshot()),"entire catalog view state roundtrip");
+        check(viewRestored.scrollY==450&&viewRestored.loaded==24&&viewRestored.anchor==3&&viewRestored.offset==28&&viewRestored.fromCatalog,"scroll anchor and recipe return");
+        check(CatalogPageRules.ViewState.restore(new String[]{"broken"})==null,"invalid full state");
+        check(CatalogPageRules.anchorIndex(CatalogPageRules.select(all,"","",f,0),3)==3,"anchor after popularity sort");
+        check(CatalogPageRules.anchorIndex(CatalogPageRules.select(all,"","",f,1),3)==0,"anchor after alphabet sort");
+        check(CatalogPageRules.anchorIndex(CatalogPageRules.select(all,"","",f.time(30),2),3)==-1,"removed anchor falls back");
         System.out.println("CATALOG PAGE RULES PASS: "+checks+" checks");
     }
 }

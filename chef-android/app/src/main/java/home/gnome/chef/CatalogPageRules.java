@@ -25,7 +25,7 @@ final class CatalogPageRules {
         // Handle explicit endpoints (1 ч – 1 ч 30 мин), otherwise ranges of a single unit.
         String[] ends=s.split("\\s*[-–—]\\s*",-1);
         if(ends.length==2&&PART.matcher(ends[0]).find()&&PART.matcher(ends[1]).find()){
-            Integer lo=minutes(ends[0]),hi=minutes(ends[1]);return lo!=null&&hi!=null&&lo<=hi?hi:null;
+            Integer lo=minutes(ends[0]),hi=minutes(ends[1]);if(lo!=null&&hi!=null)return lo<=hi?hi:null;
         }
         Matcher m=PART.matcher(s);double total=0;int end=0;boolean seen=false;Set<Character> units=new HashSet<>();
         while(m.find()){
@@ -52,6 +52,21 @@ final class CatalogPageRules {
         String[] snapshot(){return new String[]{String.valueOf(maxMinutes),difficulty,equipment,String.valueOf(favorites),String.valueOf(quick)};}
         static Filters restore(String[] s){try{return s!=null&&s.length==5?new Filters(Integer.parseInt(s[0]),s[1],s[2],Boolean.parseBoolean(s[3]),Boolean.parseBoolean(s[4])):empty();}catch(RuntimeException e){return empty();}}
     }
+    static final class ViewState {
+        final String query,category;final Filters filters;final int order,scrollY,loaded,anchor,offset;final boolean fromCatalog;
+        ViewState(String query,String category,Filters filters,int order,int scrollY,int loaded,int anchor,int offset,boolean fromCatalog){
+            this.query=query==null?"":query;this.category=category==null?"":category;this.filters=filters;this.order=CatalogPageRules.order(order);
+            this.scrollY=Math.max(0,scrollY);this.loaded=Math.max(0,loaded);this.anchor=anchor;this.offset=offset;this.fromCatalog=fromCatalog;
+        }
+        String[] snapshot(){
+            String[] v=filters.snapshot();return new String[]{query,category,String.valueOf(order),String.valueOf(scrollY),String.valueOf(loaded),String.valueOf(anchor),String.valueOf(offset),String.valueOf(fromCatalog),v[0],v[1],v[2],v[3],v[4]};
+        }
+        static ViewState restore(String[] s){
+            try{if(s!=null&&s.length==13)return new ViewState(s[0],s[1],Filters.restore(Arrays.copyOfRange(s,8,13)),Integer.parseInt(s[2]),Integer.parseInt(s[3]),Integer.parseInt(s[4]),Integer.parseInt(s[5]),Integer.parseInt(s[6]),Boolean.parseBoolean(s[7]));}catch(RuntimeException ignored){}
+            return null;
+        }
+    }
+    static <T> int anchorIndex(List<Entry<T>> entries,int id){for(int i=0;i<entries.size();i++)if(entries.get(i).id==id)return i;return -1;}
     static final class Entry<T>{
         final T value;final int id;final String title,search,difficulty,timeLabel;final Set<String> categories,equipment;final Integer minutes;final boolean favorite,quick;final long opens;
         Entry(T value,int id,String title,String searchable,Collection<String> categories,String difficulty,Collection<String> equipment,String timeLabel,boolean favorite,boolean quick,long opens){
