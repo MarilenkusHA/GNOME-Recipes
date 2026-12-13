@@ -949,8 +949,15 @@ public final class MainActivity extends Activity {
         row.addView(t,new LinearLayout.LayoutParams(0,-2,1));
         if(ingredients){
             View separator=new View(this);separator.setBackgroundColor(RECIPE_EDGE);
+            View recalc=recipePageLink("Пересчёт","calculator",()->navigate("calculator"));
+            recalc.measure(View.MeasureSpec.UNSPECIFIED,View.MeasureSpec.UNSPECIFIED);
+            int needed=(int)Math.ceil(android.text.Layout.getDesiredWidth(t.getText(),t.getPaint()))+t.getPaddingLeft()+t.getPaddingRight()+dp(leaf+2)+recalc.getMeasuredWidth();
+            if(needed>dp(homeWidth())){
+                add(body,row,7);LinearLayout actionRow=horizontal();actionRow.setGravity(Gravity.END);
+                actionRow.addView(recalc,new LinearLayout.LayoutParams(-2,-2));add(body,actionRow,0);return;
+            }
             row.addView(separator,new LinearLayout.LayoutParams(dp(1),dp(27)));
-            row.addView(recipePageLink("Пересчёт","calculator",()->navigate("calculator")),new LinearLayout.LayoutParams(-2,-2));
+            row.addView(recalc,new LinearLayout.LayoutParams(-2,-2));
         }else{
             ImageView right=art.view("decor/olive",dp(leaf*2));right.setScaleX(-1);
             row.addView(right,new LinearLayout.LayoutParams(dp(leaf),dp(29)));
@@ -1099,7 +1106,7 @@ public final class MainActivity extends Activity {
         JSONArray ingredients=recipe.optJSONArray("ingredients"),list=localArray("shopping");
         Map<String,JSONObject> existing=new HashMap<>();
         for(int i=0;i<list.length();i++){JSONObject a=list.optJSONObject(i);if(a!=null)existing.put(a.optString("source"),a);}
-        ArrayList<JSONObject> additions=new ArrayList<>();
+        ArrayList<JSONObject> additions=new ArrayList<>();ArrayList<String> unresolved=new ArrayList<>();
         for(int i=0;ingredients!=null&&i<ingredients.length();i++){
             JSONObject item=ingredients.optJSONObject(i);if(item==null)continue;
             JSONObject detail=recipePageDetail(recipe,i);ArrayList<JSONObject> options=recipePageChoices(item,detail);
@@ -1108,6 +1115,8 @@ public final class MainActivity extends Activity {
             if(choice!=null&&!choice.isNull("shopping")&&!choice.optBoolean("shopping",true))continue;
             String name=choice==null?item.optString("name"):choice.optString("name");
             if(RecipePageRules.normalized(name).equals("вода от варки пасты"))continue;
+            if(detail!=null&&detail.has("shopping")&&detail.isNull("shopping")&&choice==null){unresolved.add(name);continue;}
+            if(detail==null&&(RecipePageRules.normalized(name).contains("(по желанию)")||RecipePageRules.normalized(item.optString("quantity")).equals("по желанию")))continue;
             String source=recipe.optInt("id")+":"+i;
             JSONObject previous=existing.get(source);
             if(previous!=null){
@@ -1123,8 +1132,9 @@ public final class MainActivity extends Activity {
         }
         for(JSONObject addition:additions)list.put(addition);
         if(!additions.isEmpty())saveArray("shopping",list);
-        chefAlert().setTitle(additions.isEmpty()?"Продукты уже в покупках":"Продукты добавлены")
-                .setPositiveButton("Перейти в покупки",(d,w)->navigate("shopping")).setNegativeButton("Продолжить",null).show();
+        AlertDialog.Builder confirmation=chefAlert().setTitle(additions.isEmpty()?"Список покупок не изменён":"Продукты добавлены");
+        if(!unresolved.isEmpty())confirmation.setMessage("Требуют уточнения и не добавлены: "+TextUtils.join(", ",unresolved));
+        confirmation.setPositiveButton("Перейти в покупки",(d,w)->navigate("shopping")).setNegativeButton("Продолжить",null).show();
     }
     private View recipePageButton(String label,String icon,boolean primary,Runnable action){
         LinearLayout button=horizontal();button.setGravity(Gravity.CENTER);button.setMinimumHeight(dp(primary?50:44));button.setPadding(dp(9),dp(8),dp(9),dp(8));
