@@ -7539,7 +7539,7 @@ public final class MainActivity extends Activity {
         TextView label=(TextView)next.getChildAt(0);
         Runnable footerUpdate=()->{
             boolean expired=false;for(String key:keys)if(cookingTimerPhase(key)==CookingState.TimerPhase.EXPIRED)expired=true;
-            String value=last?"Завершить":expired?"Продолжить приготовление":"Следующий шаг";
+            String value=last?"Завершить":expired?"Продолжить":"Следующий шаг";
             updateLabel(label,value);next.setContentDescription(value);
         };
         clocks.add(footerUpdate);footerUpdate.run();
@@ -7873,16 +7873,28 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams pslot=new LinearLayout.LayoutParams(dp(46),dp(44));pslot.leftMargin=dp(8);controls.addView(pause,pslot);
         face.addView(controls,new LinearLayout.LayoutParams(0,-2,1));add(panel,face,0);
         LinearLayout finished=horizontal();
-        if(art.exists("kitchen/alarm_clock"))finished.addView(art.view("kitchen/alarm_clock",dp(140)),new LinearLayout.LayoutParams(dp(74),dp(80)));
-        TextView ended=cookText("Время вышло!",largeLayout()?36:27,Typeface.BOLD,0xff9d391c);ended.setGravity(Gravity.CENTER);
+        View smallClock=header.getChildAt(0);
+        View alarm=art.exists("kitchen/alarm_clock")?art.view("kitchen/alarm_clock",dp(96)):null;
+        if(alarm!=null)header.addView(alarm,0,new LinearLayout.LayoutParams(dp(40),dp(40)));
+        TextView ended=cookText("Время вышло!",largeLayout()?26:20,Typeface.BOLD,0xff9d391c);
+        ended.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        ended.setPadding(0,0,dp(4),0);
         finished.addView(ended,new LinearLayout.LayoutParams(0,-2,1));
         LinearLayout extend=cookButton("+1 мин","",false,()->{
             CookingState.TimerPhase phase=cookingTimerPhase(key);
             if(phase==CookingState.TimerPhase.EXPIRED||phase==CookingState.TimerPhase.ACKNOWLEDGED)timers.extend(key,60000);
         });
-        finished.addView(extend,new LinearLayout.LayoutParams(dp(78),-2));add(panel,finished,0);
-        View acknowledge=recipePageLink("Подтвердить завершение","",()->{if(cookingTimerPhase(key)==CookingState.TimerPhase.EXPIRED)timers.acknowledge(key);});
-        add(panel,acknowledge,4);
+        finished.addView(extend,new LinearLayout.LayoutParams(dp(78),-2));
+        LinearLayout acknowledge=horizontal();
+        acknowledge.setGravity(Gravity.CENTER);ChefRelief.disc(acknowledge,true);
+        acknowledge.setDuplicateParentStateEnabled(false);
+        addIcon(acknowledge,"check",Color.WHITE,23);
+        click(acknowledge,"Подтвердить завершение",()->{
+            if(cookingTimerPhase(key)==CookingState.TimerPhase.EXPIRED)timers.acknowledge(key);
+        });
+        LinearLayout.LayoutParams confirmSlot=new LinearLayout.LayoutParams(dp(44),dp(44));
+        confirmSlot.leftMargin=dp(6);finished.addView(acknowledge,confirmSlot);
+        add(panel,finished,0);
         final int[] fraction={0};
         View bar=new View(this){
             final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -7898,6 +7910,10 @@ public final class MainActivity extends Activity {
             long left=idle?minimum*1000L:timers.remaining(key);
             face.setVisibility(idle||active?View.VISIBLE:View.GONE);start.setVisibility(idle?View.VISIBLE:View.GONE);controls.setVisibility(active?View.VISIBLE:View.GONE);
             finished.setVisibility(expired||ack?View.VISIBLE:View.GONE);acknowledge.setVisibility(expired?View.VISIBLE:View.GONE);
+            if(alarm!=null){
+                alarm.setVisibility(expired?View.VISIBLE:View.GONE);
+                smallClock.setVisibility(expired?View.GONE:View.VISIBLE);
+            }
             updateLabel(ended,ack?"Завершён":"Время вышло!");ended.setTextColor(ack?RECIPE_GREEN:0xff9d391c);
             updateLabel(clock,fmt((left+999)/1000));
             updateLabel(label,definition.optString("label")+(idle&&minimum!=maximum?" · "+human(minimum)+" – "+human(maximum):""));
