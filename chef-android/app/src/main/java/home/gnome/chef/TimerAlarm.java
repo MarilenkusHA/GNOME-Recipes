@@ -41,7 +41,7 @@ public final class TimerAlarm extends BroadcastReceiver {
         String key=i.getStringExtra("key");if(key==null)return;
         long end=i.getLongExtra("end",0);
         SharedPreferences p=c.getSharedPreferences("chef",Context.MODE_PRIVATE);
-        if(end<=0||p.contains("timer:paused:"+key)||p.getLong("timer:end:"+key,0)!=end)return;
+        if(end<=0||p.contains("timer:paused:"+key)||p.getBoolean("timer:acknowledged:"+key,false)||p.getLong("timer:end:"+key,0)!=end)return;
         if(end>System.currentTimeMillis()){schedule(c,key);return;}
         if(Build.VERSION.SDK_INT>=33&&c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
         init(c);

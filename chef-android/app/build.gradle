@@ -291,7 +291,8 @@ tasks.register('compileRecipeLogicTest', JavaCompile) {
     source = files('src/main/java/home/gnome/chef/Quantity.java',
         'src/main/java/home/gnome/chef/RecipeMethodGroups.java',
         'src/main/java/home/gnome/chef/RecipeShoppingRules.java',
-        '../tests/RecipeMethodGroupsTest.java')
+        'src/main/java/home/gnome/chef/CookingState.java',
+        '../tests/RecipeMethodGroupsTest.java', '../tests/CookingStateTest.java')
     classpath = configurations.recipeLogicTest
     destinationDirectory.set(recipeLogicClasses)
     options.encoding = 'UTF-8'
@@ -302,5 +303,12 @@ tasks.register('verifyRecipeLogic', JavaExec) {
     dependsOn 'compileRecipeLogicTest'
     classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
     mainClass = 'home.gnome.chef.RecipeMethodGroupsTest'
+    args rootProject.file('tests/recipe-method-groups-fixture.json').absolutePath
+}
+
+tasks.register('verifyCookingLogic', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.CookingStateTest'
     args rootProject.file('tests/recipe-method-groups-fixture.json').absolutePath
 }

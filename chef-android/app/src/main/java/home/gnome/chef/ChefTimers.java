@@ -25,8 +25,7 @@ final class ChefTimers {
     }
 
     long remaining(String key) {
-        return paused(key) ? preferences.getLong("timer:paused:" + key, 0)
-                : Math.max(0, end(key) - System.currentTimeMillis());
+        return CookingState.remaining(end(key),paused(key)?preferences.getLong("timer:paused:"+key,0):null,System.currentTimeMillis());
     }
 
     int progress(String key, long left) {
@@ -38,12 +37,20 @@ final class ChefTimers {
             total = left;
             preferences.edit().putLong(durationKey, total).apply();
         }
-        return (int) Math.min(10000, Math.round(10000.0 * left / total));
+        return CookingState.progress(left,total);
+    }
+
+    boolean acknowledged(String key){return preferences.getBoolean("timer:acknowledged:"+key,false);}
+
+    void acknowledge(String key){
+        if(!CookingState.canAcknowledge(exists(key),remaining(key)))return;
+        preferences.edit().putBoolean("timer:acknowledged:"+key,true).apply();
+        TimerAlarm.cancel(context,key);
     }
 
     void start(String key, String label, int recipe, long duration) {
         preferences.edit().putLong("timer:end:" + key, System.currentTimeMillis() + duration)
-                .putLong("timer:duration:" + key, duration).remove("timer:paused:" + key)
+                .putLong("timer:duration:" + key, duration).remove("timer:paused:" + key).remove("timer:acknowledged:"+key)
                 .putString("timer:label:" + key, label).putInt("timer:recipe:" + key, recipe).apply();
         TimerAlarm.schedule(context, key);
     }
@@ -64,7 +71,7 @@ final class ChefTimers {
     void extend(String key, long milliseconds) {
         long left = remaining(key) + milliseconds;
         long total = preferences.getLong("timer:duration:" + key, left - milliseconds);
-        SharedPreferences.Editor edit = preferences.edit().putLong("timer:duration:" + key, total + milliseconds);
+        SharedPreferences.Editor edit = preferences.edit().putLong("timer:duration:" + key, total + milliseconds).remove("timer:acknowledged:"+key);
         if (paused(key)) {
             edit.putLong("timer:paused:" + key, left).apply();
         } else {
@@ -77,7 +84,7 @@ final class ChefTimers {
     void remove(String key) {
         preferences.edit().remove("timer:end:" + key).remove("timer:duration:" + key)
                 .remove("timer:paused:" + key).remove("timer:label:" + key)
-                .remove("timer:recipe:" + key).apply();
+                .remove("timer:recipe:" + key).remove("timer:acknowledged:"+key).apply();
         TimerAlarm.cancel(context, key);
     }
 }

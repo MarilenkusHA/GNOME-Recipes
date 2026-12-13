@@ -51,3 +51,6 @@
 Заголовок подстраивается под доступную ширину с ограничением сжатия. При увеличенном шрифте или узком экране разрешена отдельная строка для пересчёта. Локально пройдены компиляция Java, RecipePageRulesTest и RecipeMethodGroupsTest (6 сочетаний). На телефоне проверить верх страницы и низ, смену начинки, крупный шрифт и длинный рецепт. Визуальная приёмка остаётся за Еленой.
 
 [Код 7418414](https://github.com/MarilenkusHA/GNOME-Recipes/commit/7418414c83c6cd5e6e1eb7bab57c5cc997f87eda) · [CI 49076341111](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49076341111) SUCCESS · [Подписанная review-сборка](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49076341111/artifacts/16660187779). APK SHA-256 `e84657118594e3207a7b68d72c3cf3bff679d2dc1ba71d083dcdd4dccefa4196`. Установщик `tools/Install-Chef087-RecipeUI.ps1`. Эмулятор не запускался. Ожидается проверка на устройстве.
+
+## ТЗ №5
+Принятый экран рецепта сохранён. Разработка режима приготовления описана в [GNOME-CHEF-0.1.87-COOKING-UI.md](GNOME-CHEF-0.1.87-COOKING-UI.md).

@@ -1,0 +1,18 @@
+{
+  "tip": {
+    "file": "tip.webp",
+    "sha256": "6b2a335c6893adc1b1f1ee8b3c6cb616f0d3e2f41234490a18e7ed460d4cf0b4"
+  },
+  "warning": {
+    "file": "warning.png",
+    "sha256": "4cd3bc5fc34a7c40dd8987dd2b4b050f96119acdf4e0338e7920aca80e183b6a"
+  },
+  "waiting": {
+    "file": "waiting.webp",
+    "sha256": "c60ba99a4a9b2992fd7c655c27861b07cebd49fd00cbb1e8265313636c9854e0"
+  },
+  "success": {
+    "file": "success.webp",
+    "sha256": "a2080e99be44afec9b28c5c1871726a2a7a513dff4b6b157d97ec9a828a5e1ca"
+  }
+}
