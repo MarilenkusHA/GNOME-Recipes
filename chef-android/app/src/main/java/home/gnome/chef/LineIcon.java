@@ -259,6 +259,24 @@ final class LineIcon extends View {
                 canvas.drawRoundRect(10,9,14,21,1,1,paint);
                 canvas.drawRoundRect(17,4,21,21,1,1,paint);
                 break;
+            case "recipePencil":
+                line(canvas,3,21,4,16,16,4,20,8,8,20,3,21);
+                line(canvas,13,7,17,11);
+                break;
+            case "recipeClock":
+                canvas.drawCircle(12,12,10,paint);
+                line(canvas,12,5,12,12,16,12);
+                break;
+            case "recipeLoaf":
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(0xffb77131);canvas.drawOval(0,6,24,20,paint);
+                paint.setColor(0xffffd78c);canvas.drawOval(0,4,24,18,paint);
+                paint.setColor(0xff754018);paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(1.2f);canvas.drawOval(0,4,24,18,paint);
+                paint.setStyle(Paint.Style.FILL);
+                for(int x=6;x<=18;x+=6)canvas.drawCircle(x,11,.95f,paint);
+                for(int x=9;x<=15;x+=6){canvas.drawCircle(x,8,.95f,paint);canvas.drawCircle(x,14,.95f,paint);}
+                break;
             case "note":
                 canvas.drawRoundRect(4,3,20,21,2,2,paint);
                 line(canvas,8,8,16,8);
