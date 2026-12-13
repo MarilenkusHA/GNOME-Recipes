@@ -1,16 +1,16 @@
-name: GNOME CHEF TZ9.4 timers page compile and JVM (NO APK)
+name: GNOME CHEF TZ9.5 timers page compile and JVM (NO APK)
 on:
   push:
-    branches: [feature/chef-087-timers-integration]
+    branches: [feature/chef-087-live-timer-nav]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: chef-087-timers-integration-verify
+  group: chef-087-live-timer-nav-verify
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.ref == 'refs/heads/feature/chef-087-timers-integration'
+    if: github.ref == 'refs/heads/feature/chef-087-live-timer-nav'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -63,13 +63,13 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          gradle --no-daemon :app:verifyRecipeLogic :app:verifyCookingLogic :app:verifyPhotoTimerLogic :app:verifyTimersPageLogic :app:compileDebugJavaWithJavac 2>&1 | tee "$RUNNER_TEMP/timers-page-gradle.log"
+          gradle --no-daemon :app:verifyRecipeLogic :app:verifyCookingLogic :app:verifyPhotoTimerLogic :app:verifyTimersPageLogic :app:stageLiveTimerAtlas :app:compileDebugJavaWithJavac 2>&1 | tee "$RUNNER_TEMP/timers-page-gradle.log"
       - name: Verify five approved timer bitmaps
         run: python3 chef-android/tests/validate_photo_timer_art.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: GNOME-CHEF-TZ94-COMPILE-LOG
+          name: GNOME-CHEF-TZ95-COMPILE-LOG
           path: ${{ runner.temp }}/timers-page-gradle.log
           if-no-files-found: warn
           retention-days: 7

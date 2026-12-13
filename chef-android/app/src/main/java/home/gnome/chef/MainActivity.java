@@ -145,7 +145,7 @@ public final class MainActivity extends Activity {
         }
         if(state!=null){planSelectedDate=state.getString("planSelectedDate","");
             planReturnRecipe=state.getInt("planReturnRecipe",-1);
-            planReturnY=state.getInt("planReturnY",0);pendingExport=state.getString("pendingExport");screen=state.getString("screen","home");shoppingReturnScreen=NavigationSection.shoppingReturn(state.getString("shoppingReturnScreen","home"));recipeId=state.getInt("recipeId",-1);query=state.getString("query","");favoritesOnly=state.getBoolean("favoritesOnly",false);timerKey=state.getString("timerKey","");focusStep=state.getString("focusStep","");}
+            previousTimerScreen=state.getString("timerReturn");previousTimerY=state.getInt("timerReturnY");previousTimerKey=state.getString("timerReturnKey","");planReturnY=state.getInt("planReturnY",0);pendingExport=state.getString("pendingExport");screen=state.getString("screen","home");shoppingReturnScreen=NavigationSection.shoppingReturn(state.getString("shoppingReturnScreen","home"));recipeId=state.getInt("recipeId",-1);query=state.getString("query","");favoritesOnly=state.getBoolean("favoritesOnly",false);timerKey=state.getString("timerKey","");focusStep=state.getString("focusStep","");}
         catalogPageRestore(state);
         if(state==null&&getIntent().getBooleanExtra("openPlan",false))openPlanIntent(getIntent());else if(!openTimerIntent(getIntent()))readPushIntent(getIntent());
         planRestoreReminders();
@@ -173,7 +173,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle state){state.putString("planSelectedDate",planSelectedDate);
         state.putInt("planReturnRecipe",planReturnRecipe);
-        state.putInt("planReturnY",planReturnY);state.putString("pendingExport",pendingExport);state.putString("screen",screen.equals("memberCatalog")?"profile":screen);state.putString("shoppingReturnScreen",shoppingReturnScreen);state.putInt("recipeId",recipeId);state.putString("query",query);state.putBoolean("favoritesOnly",favoritesOnly);state.putString("timerKey",timerKey);state.putString("focusStep",focusStep);catalogPageSave(state);super.onSaveInstanceState(state);}
+        state.putString("timerReturn",previousTimerScreen);state.putInt("timerReturnY",previousTimerY);state.putString("timerReturnKey",previousTimerKey);state.putInt("planReturnY",planReturnY);state.putString("pendingExport",pendingExport);state.putString("screen",screen.equals("memberCatalog")?"profile":screen);state.putString("shoppingReturnScreen",shoppingReturnScreen);state.putInt("recipeId",recipeId);state.putString("query",query);state.putBoolean("favoritesOnly",favoritesOnly);state.putString("timerKey",timerKey);state.putString("focusStep",focusStep);catalogPageSave(state);super.onSaveInstanceState(state);}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(captureFamilyInvite(intent)){showFamilyInvite();return;}if(intent.getBooleanExtra("openPlan",false)){openPlanIntent(intent);render();}else if(openTimerIntent(intent))render();else if(intent.hasExtra("pushRecipeId")){readPushIntent(intent);render();refreshBook();}}
     private boolean openTimerIntent(Intent intent){
         if(intent==null)return false;
@@ -185,7 +185,7 @@ public final class MainActivity extends Activity {
         if(id>0&&findRecipe(id)!=null&&canOpenCookingTimer(findRecipe(id),stepOf(key))){recipeId=id;focusStep=stepOf(key);screen="cookTimer";}else {homeTimerFocus=key;screen="timers";}
         return true;
     }
-    @Override public void onBackPressed(){if(pageZoom!=null&&pageZoom.isZoomed()){pageZoom.reset();return;}if(screen.equals("recipe")&&planReturnRecipe!=-1&&recipeId==planReturnRecipe){returnToPlan();return;}
+    @Override public void onBackPressed(){if(backFromTimers())return;if(pageZoom!=null&&pageZoom.isZoomed()){pageZoom.reset();return;}if(screen.equals("recipe")&&planReturnRecipe!=-1&&recipeId==planReturnRecipe){returnToPlan();return;}
         if(screen.equals("memberCatalog")){navigate("profile");return;}if(screen.equals("cookTimer")){returnToCooking();return;}if(screen.equals("shopping")){String target=NavigationSection.shoppingReturn(shoppingReturnScreen);if((target.equals("recipe")||target.equals("recipeSteps")||target.equals("calculator"))&&recipe()==null)target="catalog";navigate(target);return;}if(!screen.equals("home")){screen=(screen.equals("cook")||screen.equals("cookComplete")||screen.equals("calculator")||screen.equals("recipeSteps"))?"recipe":screen.equals("recipe")?"catalog":"home";render();}else super.onBackPressed();}
     private int dp(float v){return (int)(getResources().getDisplayMetrics().density*v+0.5f);}
     private static final int REVIEW_DEMO_ID=2147483000;
@@ -285,6 +285,7 @@ public final class MainActivity extends Activity {
     }
 
     private void render() {
+        if(!screen.equals("timers"))previousTimerScreen=null;
         if(screen.equals("memberCatalog")&&memberCatalogItems==null)screen="profile";
         if(screen.equals("memberCatalog")){getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);memberCatalogWindow=true;}
         else if(memberCatalogWindow)clearMemberCatalog();
@@ -3745,6 +3746,102 @@ public final class MainActivity extends Activity {
         add(content,recipePageLink("Закрыть","",dialog::dismiss),1);
         showReviewDialog(dialog);
     }
+    private final Set<String> dismissedBells=new HashSet<>();
+    private String previousTimerScreen,previousTimerKey;
+    private int previousTimerY;
+    private long lastBellTap=-1000;
+    private void openLivePage(TimerAlarm.Entry e){
+        if(!TimerAlarm.valid(prefs,e.key,e.id))return;
+        if(!screen.equals("timers")){
+            previousTimerScreen=screen;previousTimerY=scroll.getScrollY();previousTimerKey=timerKey;
+        }
+        homeTimerFocus=e.key;navigate("timers");
+    }
+    private boolean backFromTimers(){
+        if(!screen.equals("timers")||previousTimerScreen==null)return false;
+        String old=previousTimerScreen;previousTimerScreen=null;timerKey=previousTimerKey;
+        screen=old;render();ScrollView target=scroll;int y=previousTimerY;
+        target.post(()->{if(scroll==target)target.scrollTo(0,y);});
+        return true;
+    }
+    private void silence(TimerAlarm.Entry e){
+        long now=SystemClock.uptimeMillis();
+        if(now-lastBellTap<350||!TimerAlarm.valid(prefs,e.key,e.id))return;
+        lastBellTap=now;timers.acknowledge(e.key);
+    }
+    private View liveBanner(TimerAlarm.Entry e,int count){
+        FrameLayout rim=new FrameLayout(this);rim.setBackground(timerPageFrame(false));
+        rim.setElevation(dp(6));rim.setPadding(dp(5),dp(5),dp(5),dp(5));
+        LinearLayout row=horizontal();row.setBackground(timerPagePaper(false));row.setPadding(dp(4),dp(4),dp(4),dp(4));
+        rim.addView(row,new FrameLayout.LayoutParams(-1,-2));
+        ImageView gold=new ImageView(this);gold.setImageBitmap(LiveClock.cell(this,3));
+        int side=dp(homeWidth()<360?56:72);
+        row.addView(gold,new LinearLayout.LayoutParams(side,side));
+        LinearLayout copy=column();copy.setGravity(Gravity.CENTER);
+        TextView title=timerPageText("Время вышло!"+(count>1?" ("+count+")":""),homeWidth()<360?17:20,Typeface.BOLD,0xff96361a);
+        title.setGravity(Gravity.CENTER);add(copy,title,0);
+        ImageView leaf=art.view("decor/olive",dp(60));copy.addView(leaf,new LinearLayout.LayoutParams(-1,dp(12)));
+        TextView dish=timerPageText(e.title,15,Typeface.BOLD,0xff553019);
+        dish.setGravity(Gravity.CENTER);dish.setMaxLines(2);dish.setEllipsize(TextUtils.TruncateAt.END);add(copy,dish,0);
+        row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+        click(copy,"Открыть таймер "+e.title+" "+e.label,()->{dismissedBells.add(e.id);openLivePage(e);});
+        float[] down={0};
+        copy.setOnTouchListener((v,event)->{
+            if(event.getActionMasked()==MotionEvent.ACTION_DOWN)down[0]=event.getRawX();
+            if(event.getActionMasked()==MotionEvent.ACTION_UP&&Math.abs(event.getRawX()-down[0])>dp(40)){
+                v.setPressed(false);dismissedBells.add(e.id);rim.setVisibility(View.GONE);return true;
+            }
+            return false;
+        });
+        ImageView confirm=new ImageView(this);confirm.setImageBitmap(LiveClock.cell(this,4));
+        click(confirm,"Выключить звонок "+e.title,()->{silence(e);rim.setVisibility(View.GONE);});
+        row.addView(confirm,new LinearLayout.LayoutParams(dp(62),dp(62)));
+        return rim;
+    }
+    private void bindLive(final LinearLayout item,TextView label){
+        View hat=item.getChildAt(0);
+        LiveClock lcd=new LiveClock(this);lcd.setVisibility(View.GONE);
+        item.addView(lcd,0,new LinearLayout.LayoutParams(-1,dp(30)));item.setMinimumHeight(dp(48));
+        label.setSingleLine(true);label.setEllipsize(TextUtils.TruncateAt.END);
+        FrameLayout host=findViewById(android.R.id.content);
+        final TimerAlarm.Entry[] displayed={null};
+        final View[] banner={null};final String[] last={""};final long[] next={0};
+        item.setOnClickListener(v->{
+            if(SystemClock.uptimeMillis()-lastBellTap<350)return;
+            TimerAlarm.Entry e=displayed[0];
+            if(e==null){JSONObject r=findRecipe(prefs.getInt("cooking:recipe",-1));if(r!=null)resumeCooking(r);else showQuietKitchen();}
+            else if(e.state<=1)silence(e);else openLivePage(e);
+        });
+        Runnable update=()->{
+            long now=SystemClock.elapsedRealtime();
+            if(now<next[0])return;
+            next[0]=now+450;
+            List<TimerAlarm.Entry> all=TimerAlarm.list(this);
+            TimerAlarm.Entry e=all.isEmpty()?null:all.get(0);
+            displayed[0]=e;
+            if(e!=null)lcd.bind(e,all.size());
+            int ringing=0;for(TimerAlarm.Entry t:all)if(t.state==0)ringing++;
+            boolean show=ringing>0&&!dismissedBells.contains(e.id);
+            String signature=e==null?"none":e.id+"/"+e.state+"/"+show+"/"+ringing+"/"+all.size();
+            if(signature.equals(last[0]))return;
+            last[0]=signature;
+            hat.setVisibility(e==null?View.VISIBLE:View.GONE);lcd.setVisibility(e==null?View.GONE:View.VISIBLE);
+            String action=e==null||e.state>1?"Готовим":e.state==0?"Выключить":"Готово";
+            int width=dp(homeWidth()/5f-7);
+            label.setText(e!=null&&e.state<=1&&label.getPaint().measureText(action)>width?"✓":action);
+            item.setContentDescription(e==null?"Готовим":(e.state<=1?action:"Открыть таймеры")+", "+e.title+", "+e.label+", "+all.size());
+            if(banner[0]!=null){host.removeView(banner[0]);banner[0]=null;}
+            if(ringing>0)TimerAlarm.sync(this);
+            if(show){
+                View v=liveBanner(e,ringing);banner[0]=v;
+                FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);
+                lp.setMargins(dp(8),dp(6)+shell.getPaddingTop(),dp(8),0);
+                host.addView(v,lp);
+                v.post(()->{if(v.getParent()==host){lp.topMargin=dp(6)+shell.getPaddingTop();v.setLayoutParams(lp);}});
+            }
+        };
+        clocks.add(update);update.run();
+    }
     private View masterNavigation(){
         LinearLayout nav=horizontal();nav.setBackground(bg(0xfffff5df,EDGE));nav.setPadding(dp(3),dp(4),dp(3),dp(4));
         String[] labels={"Главная","Рецепты","Готовим","План","Профиль"};
@@ -3767,6 +3864,7 @@ public final class MainActivity extends Activity {
                     default:navigate("profile");
                 }
             });
+            if(index==2)bindLive(item,label);
             nav.addView(item,new LinearLayout.LayoutParams(0,-2,1));
         }return nav;
     }
@@ -8315,6 +8413,11 @@ public final class MainActivity extends Activity {
     }
 
     private void showTimers(){
+        if(!planNotificationsAllowed()){
+            TextView help=homeText("Уведомления отключены. Разрешить управление таймером в фоне",15,true);
+            click(help,help.getText().toString(),()->startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+getPackageName()))));
+            add(body,help,4);
+        }
         LinearLayout heading=horizontal();heading.setGravity(Gravity.CENTER_VERTICAL);
         int leaf=largeLayout()?80:52;
         heading.addView(recipePageSprig(false,leaf),new LinearLayout.LayoutParams(dp(leaf),dp(42)));

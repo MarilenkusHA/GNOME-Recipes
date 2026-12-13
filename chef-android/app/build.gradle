@@ -352,3 +352,13 @@ tasks.register('verifyTimersPageLogic', JavaExec) {
     classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
     mainClass = 'home.gnome.chef.TimersPageRulesTest'
 }
+
+// Keep the reference mockup and documentation out of the application.
+def liveTimerAssets = layout.buildDirectory.dir("generated/chefLiveAssets")
+tasks.register("stageLiveTimerAtlas", Sync) {
+    from(rootProject.file("../docs/timers-9.5/sprites.png")) { into "timer95" }
+    into liveTimerAssets
+    doLast { assert liveTimerAssets.get().file("timer95/sprites.png").asFile.isFile() }
+}
+android.sourceSets.main.assets.srcDir(liveTimerAssets)
+tasks.named("preBuild") { dependsOn "stageLiveTimerAtlas" }
