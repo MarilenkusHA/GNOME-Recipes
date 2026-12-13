@@ -285,12 +285,14 @@ jobs:
           test "$actual" = '6fe1c1c41732b2776d1f6d2095dcf40d4d3478551804d3321c955d54d12fdba6'
           test -n "$expected" && test "$actual" = "$expected"
           echo "Verified persistent certificate SHA-256: $actual"
-      - name: Verify review package and APK SHA-256
+      - name: Verify stable package and APK SHA-256
         run: |
           set -eu
           tool=$(find "${ANDROID_HOME:?}/build-tools" -type f -name aapt | sort -V | tail -1)
           test -n "$tool"
           "$tool" dump badging chef-android/app/build/outputs/apk/release/app-release.apk > /tmp/chef-recipe-package.txt
+          "$tool" dump resources chef-android/app/build/outputs/apk/release/app-release.apk > /tmp/chef-raw.txt
+          grep -F 'raw/bell' /tmp/chef-raw.txt
           if grep -q application-debuggable /tmp/chef-recipe-package.txt; then exit 1; fi
           grep -q "^package: name='home.gnome.chef.review.home' versionCode='88' versionName='0.1.87'" /tmp/chef-recipe-package.txt
           python3 - <<'PY'
@@ -307,7 +309,12 @@ jobs:
           with zipfile.ZipFile("chef-android/app/build/outputs/apk/release/app-release.apk") as z:
               assert z.testzip() is None
               assert z.read("assets/timer95/sprites.png")==pathlib.Path("docs/timers-9.5/sprites.png").read_bytes()
-              assert hashlib.sha256(z.read("res/raw/bell.mp3")).hexdigest()=="5ff55588ff470c06a6c46310f76abb44b945eedf99cb5e9fb0be120796463691"
+              # AAPT2 can shorten the release resource filename. Verify exact bytes.
+              sound=pathlib.Path("chef-android/app/src/main/res/raw/bell.mp3").read_bytes()
+              matches=[f.filename for f in z.infolist() if f.filename.startswith("res/") and f.file_size==len(sound) and z.read(f)==sound]
+              assert len(matches)==1, matches
+              print("Verified packaged chime",matches[0])
+              assert hashlib.sha256(z.read(matches[0])).hexdigest()=="5ff55588ff470c06a6c46310f76abb44b945eedf99cb5e9fb0be120796463691"
               for f in pathlib.Path("chef-android/app/src/main/assets/art/photo_timers").glob("*.webp"):
                   assert z.read("assets/art/photo_timers/"+f.name)==f.read_bytes()
               print("PASS melodic bell, navigation atlas and photo timer graphics in signed APK")
