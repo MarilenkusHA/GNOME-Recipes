@@ -106,7 +106,7 @@ jobs:
           set -euo pipefail
           PYTHONPATH=tools/recipe-standard python tools/recipe-standard/check_editorial31.py --canonical-root canonical-main --output "$RUNNER_TEMP/editorial-reports"
           mkdir -p "$RUNNER_TEMP/editorial-source"
-          find docs/recipe-standard/migration/editorial31 -maxdepth 1 -type f -exec cp {} "$RUNNER_TEMP/editorial-source/" \\;
+          for f in docs/recipe-standard/migration/editorial31/*; do if test -f "$f"; then cp "$f" "$RUNNER_TEMP/editorial-source/"; fi; done
           cp tools/recipe-standard/build_editorial31.py "$RUNNER_TEMP/editorial-source/"
           cp "$RUNNER_TEMP/editorial-reports/"*.json "$RUNNER_TEMP/editorial-source/"
           if test -d docs/recipe-standard/migration/editorial31/characters; then
