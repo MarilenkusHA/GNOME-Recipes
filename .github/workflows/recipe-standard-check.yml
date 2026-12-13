@@ -10,6 +10,7 @@ on:
       - "docs/recipe-standard/registry/**"
       - "docs/recipe-standard/examples/**"
       - "docs/recipe-standard/migration/**"
+      - "docs/recipe-standard/editor32/**"
 permissions:
   contents: read
 jobs:
@@ -122,4 +123,22 @@ jobs:
         with:
           name: GNOME-CHEF-EDITORIAL-31-TEXT
           path: ${{ runner.temp }}/editorial-source/
+          retention-days: 30
+      - name: Build and verify owner editor 3.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          python docs/recipe-standard/editor32/build.py --review "$RUNNER_TEMP/review-html" --source docs/recipe-standard/editor32 --registry docs/recipe-standard/registry
+          node docs/recipe-standard/editor32/test_core.cjs "$RUNNER_TEMP/review-html/GNOME-CHEF-EDITOR.html"
+          mkdir -p "$RUNNER_TEMP/editor32-qa"
+          if test -d docs/recipe-standard/migration/editorial31/characters; then mode=full; else mode=text-only; fi
+          NODE_PATH="$RUNNER_TEMP/review-browser/node_modules" node docs/recipe-standard/editor32/test_browser.cjs "$RUNNER_TEMP/review-html/GNOME-CHEF-EDITOR.html" "$RUNNER_TEMP/editor32-qa" "$mode"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: GNOME-CHEF-EDITOR32-SOURCE
+          path: |
+            docs/recipe-standard/editor32/
+            docs/recipe-standard/registry/
+            ${{ runner.temp }}/editor32-qa/
           retention-days: 30

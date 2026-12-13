@@ -8,7 +8,19 @@ def main():
  load=lambda f:json.loads(f.read_text(encoding="utf-8"))
  recipes=load(root/"editorial-catalog.json");editorial=load(root/"editorial.json");products=load(a.registry/"ingredients.json");units=load(a.registry/"units.json")
  assert len(recipes)==12 and sum(len(g["steps"]) for r in recipes for g in r["stepGroups"])==91
- D={"baseRef":"2f3af88f2823771b86d3a3773e84c68b63a9e339","recipes":recipes,"original":old["recipes"],"editorial":editorial,"products":products,"units":units,"covers":old["coverFiles"],"assets":[p.relative_to(root).as_posix() for p in (root/"assets").rglob("*") if p.is_file()]}
+ report_groups={}
+ for f in (root/"reports").glob("editorial-*.json"):
+  report=load(f)
+  for issue in report.get("issues",[]):
+   if issue.get("code")=="DRAFT_GAP":continue
+   rid=issue.get("recipeId")
+   if rid is None:continue
+   key=issue.get("code","review")
+   if key in ("ARTWORK_MISSING","ARTWORK_INVALID","TIMER_TEXT"):continue
+   groups=report_groups.setdefault(rid,{})
+   groups.setdefault(key,[]).append(issue.get("message",""))
+ report_groups={k:[{"key":code,"title":"Проверка данных по отчёту V1.0","current":"; ".join(dict.fromkeys(msg))} for code,msg in groups.items()] for k,groups in report_groups.items()}
+ D={"reportGroups":report_groups,"baseRef":"2f3af88f2823771b86d3a3773e84c68b63a9e339","recipes":recipes,"original":old["recipes"],"editorial":editorial,"products":products,"units":units,"covers":old["coverFiles"],"assets":[p.relative_to(root).as_posix() for p in (root/"assets").rglob("*") if p.is_file()]}
  html=(src/"template.html").read_text(encoding="utf-8").replace("__DATA__",json.dumps(D,ensure_ascii=False).replace("<","\\u003c")).replace("__CORE__",(src/"core.js").read_text(encoding="utf-8")).replace("__UI__",(src/"ui.js").read_text(encoding="utf-8"))
  (root/"GNOME-CHEF-EDITOR.html").write_text(html,encoding="utf-8")
  for f in src.glob("*.md"):shutil.copy2(f,root/f.name)
