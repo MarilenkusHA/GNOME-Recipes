@@ -27,6 +27,11 @@ assert 'String target=timerDestination(key,run)' in main
 assert 'openTimerDestination(key,TimerAlarm.token(prefs,key))' in main
 assert 'private void openPageTimerRecipe(String key,String run){openTimerDestination(key,run);}' in main
 assert 'CookingPanelRules.repeatAllowed' in main
+assert 'if(run==null||run.isEmpty())return false;' in main
+assert 'boolean fullAlarm=e!=null&&e.state<=1;' in main
+assert 'copy.setMinimumHeight(dp(48))' in main
+assert 'resume.setMinimumHeight' not in main
+assert 'if(count>1)' in view.split('private void drawPanel(',1)[1]
 assert 'Продолжить приготовление →' in main
 for first,last in [('private View recipePageMasthead()','private void recipePageDivider('),('private void cookingAdvice(','private ') ]:
     if first in main and first in base:

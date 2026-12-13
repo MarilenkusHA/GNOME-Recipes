@@ -164,6 +164,13 @@ final class PhotoTimerView extends FrameLayout {
             ink.setAlpha(255);c.drawBitmap(body,source,frame,ink);
             RectF lcd=new RectF(frame.left+fw*.045f,frame.top+fh*.19f,frame.right-fw*.045f,frame.bottom-fh*.18f);
             digits(c,lcd,ended?0xffffca65:phase==CookingState.TimerPhase.PAUSED?0xffc8c0a3:0xfffff5d9);
+            // Retain the multi-timer count; the display remains the settings target.
+            if(count>1){
+                float radius=Math.min(8*den,Math.max(4*den,fh*.14f));
+                float cx=frame.left+radius*.85f,cy=frame.top+radius*.65f;
+                ink.setColor(expired>0?0xffa34020:0xfff7e6bd);c.drawCircle(cx,cy,radius,ink);
+                panelText(c,count>99?"99+":String.valueOf(count),cx,cy,radius*(count>9?.95f:1.35f),expired>0?Color.WHITE:0xff493720);
+            }
         }
         if(action<=0||h<=0)return;
         float center=split+action/2,cy=h/2,base=Math.min(48*den,Math.min(action-4*den,h-4*den));
@@ -184,9 +191,10 @@ final class PhotoTimerView extends FrameLayout {
         if(kind==PhotoTimerState.Action.ACKNOWLEDGE){
             float radius;
             if(stacked){
-                float text=Math.min(13*den*fontScale(),h*.17f);
-                panelText(c,"Время вышло!",center,h*.18f,Math.min(text,(action-3*den)/7.6f),0xffa03722);
-                radius=Math.min(base*.45f,h*.29f);cy=h*.66f;
+                float text=Math.min(Math.min(14*den*fontScale(),h*.17f),(action-4*den)/4f);
+                panelText(c,"Время",center,h*.13f,text,0xffa03722);
+                panelText(c,"вышло!",center,h*.13f+text*1.04f,text,0xffa03722);
+                radius=Math.min(base*.45f,h*.26f);cy=h*.71f;
             }else{
                 radius=Math.min(base*.45f,h*.33f);float tx=split+(action-2*radius-5*den)/2;
                 float size=Math.min(14*den*fontScale(),(action-2*radius-8*den)/3.7f);
@@ -206,7 +214,7 @@ final class PhotoTimerView extends FrameLayout {
         }
     }
     private void panelText(Canvas c,String value,float x,float y,float size,int color){
-        ink.setTypeface(Typeface.create("serif",Typeface.BOLD));ink.setTextSize(Math.max(1,size));ink.setColor(color);
+        ink.setTypeface(Typeface.create("serif",color==0xffa03722?Typeface.BOLD_ITALIC:Typeface.BOLD));ink.setTextSize(Math.max(1,size));ink.setColor(color);
         ink.setTextAlign(Paint.Align.CENTER);c.drawText(value,x,y-(ink.ascent()+ink.descent())/2,ink);ink.setTextAlign(Paint.Align.LEFT);
     }
     private void panelButton(Canvas c,RectF target){

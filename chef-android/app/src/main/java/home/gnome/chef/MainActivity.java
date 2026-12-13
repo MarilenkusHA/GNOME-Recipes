@@ -179,8 +179,9 @@ public final class MainActivity extends Activity {
         if(intent==null)return false;
         String key=intent.getStringExtra("timerKey");
         if(key==null)return false;
-        String run=intent.hasExtra("run")?intent.getStringExtra("run"):TimerAlarm.token(prefs,key);
+        String run=intent.getStringExtra("run");
         intent.removeExtra("timerKey");
+        if(run==null||run.isEmpty())return false;
         String target=timerDestination(key,run);
         if(target==null)return false;
         screen=target;return true;
@@ -3817,10 +3818,10 @@ public final class MainActivity extends Activity {
             if(signature.equals(last[0]))return;
             last[0]=signature;
             hat.setVisibility(e==null?View.VISIBLE:View.GONE);lcd.setVisibility(e==null?View.GONE:View.VISIBLE);
-            String action=e==null||e.state>1?"Готовим":e.state==0?"Выключить":"Готово";
-            int width=dp(homeWidth()/5f-7);
-            boolean fullAlarm=e!=null&&e.state<=1&&label.getPaint().measureText(action)>width;
-            label.setText(fullAlarm?"":action);
+            String action=e==null||e.state>1?"Готовим":"Готово";
+            boolean fullAlarm=e!=null&&e.state<=1;
+            // Expired timers still use the full-height bell; tapping navigates, never silences it.
+            label.setText(action);
             // Give the alarm the exact space of the ordinary icon and caption.
             label.measure(View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED),
                     View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
@@ -7732,14 +7733,7 @@ public final class MainActivity extends Activity {
             else confirmCookingComplete(recipe,steps);
         });
         LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,1.65f);slot.leftMargin=dp(7);cookingFooter.addView(next,slot);
-        // Footer text changes with expired timer but the step never advances on its own.
-        TextView label=(TextView)next.getChildAt(0);
-        Runnable footerUpdate=()->{
-            boolean expired=false;for(String key:keys)if(cookingTimerPhase(key)==CookingState.TimerPhase.EXPIRED)expired=true;
-            String value=last?"Завершить":"Следующий шаг";
-            updateLabel(label,value);next.setContentDescription(value);
-        };
-        clocks.add(footerUpdate);footerUpdate.run();
+        // The footer label and geometry are stable even when a timer expires.
     }
     private View cookStepProgress(int n,int index){
         LinearLayout stack=column();stack.setGravity(Gravity.CENTER_VERTICAL);stack.setPadding(dp(6),0,dp(5),0);
@@ -8110,6 +8104,16 @@ public final class MainActivity extends Activity {
             refresh[0].run();
         },true);
         holder.addView(view,new FrameLayout.LayoutParams(-1,-1));
+        // Accessible, explicit repeat action after the last timer has been acknowledged.
+        progress.setContentDescription(progress.getContentDescription()+". Таймеры шага: повторный запуск");
+        progress.setFocusable(true);
+        progress.setOnClickListener(v->{
+            ArrayList<String> labels=new ArrayList<>();ArrayList<Runnable> actions=new ArrayList<>();
+            for(Map.Entry<String,JSONObject> e:definitions.entrySet())if(cookingTimerPhase(e.getKey())==CookingState.TimerPhase.ACKNOWLEDGED){
+                labels.add("Повторить: "+e.getValue().optString("label"));actions.add(()->repeatStepTimer(owner,e.getKey(),e.getValue()));
+            }
+            if(!labels.isEmpty())reviewMenu("Таймеры шага","Повторный запуск",labels.toArray(new String[0]),actions.toArray(new Runnable[0]),"Закрыть");
+        });
         refresh[0]=()->{
             Map<String,CookingState.TimerPhase> states=new LinkedHashMap<>();
             for(String key:definitions.keySet())states.put(key,cookingTimerPhase(key));
@@ -8120,14 +8124,7 @@ public final class MainActivity extends Activity {
                 boolean changed=progress.getVisibility()!=View.VISIBLE;
                 holder.setVisibility(View.GONE);progress.setVisibility(View.VISIBLE);
                 if(definitions.containsKey(timerKey))timerKey="";
-                progress.setOnClickListener(v->{
-                    ArrayList<String> labels=new ArrayList<>();ArrayList<Runnable> actions=new ArrayList<>();
-                    for(Map.Entry<String,JSONObject> e:definitions.entrySet())if(cookingTimerPhase(e.getKey())==CookingState.TimerPhase.ACKNOWLEDGED){
-                        labels.add("Повторить: "+e.getValue().optString("label"));actions.add(()->repeatStepTimer(owner,e.getKey(),e.getValue()));
-                    }
-                    if(!labels.isEmpty())reviewMenu("Таймеры шага","Повторный запуск",labels.toArray(new String[0]),actions.toArray(new Runnable[0]),"Закрыть");
-                });
-                progress.setFocusable(true);if(changed)fadeCookingPanel(progress);return;
+                if(changed)fadeCookingPanel(progress);return;
             }
             boolean changed=holder.getVisibility()!=View.VISIBLE||progress.getVisibility()==View.VISIBLE||displayed[0]!=states.get(key);
             progress.setVisibility(View.GONE);holder.setVisibility(View.VISIBLE);JSONObject definition=definitions.get(key);CookingState.TimerPhase phase=states.get(key);
@@ -8361,10 +8358,11 @@ public final class MainActivity extends Activity {
                 add(copy,dish,1);
                 TextView resume=timerPageText("Продолжить приготовление →",largeLayout()?15:12,Typeface.ITALIC,RECIPE_GREEN);
                 resume.setPaintFlags(resume.getPaintFlags()|android.graphics.Paint.UNDERLINE_TEXT_FLAG);
-                resume.setMinimumHeight(dp(48));resume.setGravity(Gravity.CENTER_VERTICAL);add(copy,resume,0);
+                // The entire copy column (including the compact link) is a 48dp+ target.
+                copy.setMinimumHeight(dp(48));resume.setGravity(Gravity.CENTER_VERTICAL);add(copy,resume,0);
                 Runnable open=()->openPageTimerRecipe(key,visibleRun);
                 click(image,"Продолжить приготовление",open);click(title,"Продолжить приготовление",open);
-                click(dish,"Продолжить приготовление",open);click(resume,"Продолжить приготовление",open);click(copy,"Продолжить приготовление",open);
+                click(dish,"Продолжить приготовление",open);click(copy,"Продолжить приготовление",open);
                 click(frame,"Продолжить приготовление",open);
             }
             state=timerPageText("",largeLayout()?16:14,Typeface.BOLD_ITALIC,0xff553019);
