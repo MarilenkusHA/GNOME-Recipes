@@ -34,9 +34,9 @@ function shopping(r,portions,choices={},optional={},home={},selectedMethods={}){
  if(home[p.productId])continue;let q=clone(p.quantity),v=q.scalable?scale:1;
  if(q.unit&&["exact","fraction","range"].includes(q.kind)){
  if(q.value!=null)q.value*=v;if(q.min!=null)q.min*=v;if(q.max!=null)q.max*=v;let normalized=q.unit==="kg"?"g":q.unit==="l"?"ml":q.unit;if(normalized!==q.unit){for(let k of ["value","min","max"])if(q[k]!=null)q[k]*=1000;q.unit=normalized}q.kind=q.kind==="fraction"?"exact":q.kind;
- let key=JSON.stringify([p.productId,q.unit,q.qualifier,q.kind,d.required===false?"optional":"required",d.alternatives32?d.id:"ordinary"]),old=merged.get(key);
+ let mergeable=!q.qualifier||/^(без горки|с горкой)$/i.test(q.qualifier.trim());let key=JSON.stringify([p.productId,q.unit,q.qualifier,q.kind,d.required===false?"optional":"required",d.alternatives32?d.id:"ordinary"]),old=mergeable?merged.get(key):null;
  if(old){for(let k of ["value","min","max"])if(q[k]!=null)old.quantity[k]+=q[k];old.sourceIds.push(d.id);old.text=(q.kind==="range"?fmtN(old.quantity.min)+"–"+fmtN(old.quantity.max):fmtN(old.quantity.value))+" "+U[q.unit]+(q.qualifier?" "+q.qualifier:"");continue}
- let row={productId:p.productId,name:p.name,quantity:q,sourceIds:[d.id],text:v===1?p.quantity.raw:(q.kind==="range"?fmtN(q.min)+"–"+fmtN(q.max):fmtN(q.value))+" "+U[q.unit]+(q.qualifier?" "+q.qualifier:"")};merged.set(key,row);lines.push(row);
+ let row={productId:p.productId,name:p.name,quantity:q,sourceIds:[d.id],text:v===1?p.quantity.raw:(q.kind==="range"?fmtN(q.min)+"–"+fmtN(q.max):fmtN(q.value))+" "+U[q.unit]+(q.qualifier?" "+q.qualifier:"")};if(mergeable)merged.set(key,row);lines.push(row);
  }else lines.push({productId:p.productId,name:p.name,quantity:q,sourceIds:[d.id],text:displayQ(q,scale)});
  }return {lines,pending};
 }
@@ -80,9 +80,10 @@ function compose(r,stored={}){
  for(let op of r.requiredOperations||[])if(matches(op.conditions,selected)&&!ops.has(op.key))errors.push("Нет обязательной операции: "+op.key);
  let covered=overview.flatMap(o=>o.stepIds);if(!eq(covered,routeStepIds))errors.push("Краткий обзор не покрывает маршрут в правильном порядке");
  let equipment=[...new Set([...(r.commonEquipment32||[]),...groups.flatMap(g=>g.options.find(o=>o.id===selected[g.id])?.equipment||[]),...steps.flatMap(s=>s.equipment||[])])];
+ for(let s of steps)if(s.timing?.mode==="included"&&!steps.some(x=>x.id===s.timing.includedIn&&x.timing?.mode==="sequential"))errors.push("Включённая операция не имеет видимого основного этапа: "+s.title);
  let time=null,explicit=(r.routeEstimates32||[]).find(t=>groups.every(g=>(t.selectedMethods[g.id]??null)===(selected[g.id]??null)));
  if(explicit)time=clone(explicit.time);
- else if(steps.length){let eMin=0,eMax=0,aMin=0,aMax=0,known=true;for(let s of steps){let t=s.timing;if(!t){known=false;continue}if(t.mode==="included"){let owner=steps.find(x=>x.id===t.includedIn);if(!owner||owner.timing?.mode!=="sequential"){errors.push("Включённая операция не имеет видимого основного этапа: "+s.title);known=false}continue}if(!t.elapsedSeconds||!t.activeSeconds){known=false;continue}eMin+=t.elapsedSeconds.min;eMax+=t.elapsedSeconds.max;aMin+=t.activeSeconds.min;aMax+=t.activeSeconds.max}if(known)time={minMinutes:eMin/60,maxMinutes:eMax/60,totalMinutes:eMin===eMax?eMin/60:null,activeMinutes:aMin===aMax?aMin/60:null,activeRange:[aMin/60,aMax/60],estimated:true}}
+ else if(steps.length){let eMin=0,eMax=0,aMin=0,aMax=0,known=true;for(let s of steps){let t=s.timing;if(!t){known=false;continue}if(t.mode==="included"){let owner=steps.find(x=>x.id===t.includedIn);if(!owner||owner.timing?.mode!=="sequential"){known=false}continue}if(!t.elapsedSeconds||!t.activeSeconds){known=false;continue}eMin+=t.elapsedSeconds.min;eMax+=t.elapsedSeconds.max;aMin+=t.activeSeconds.min;aMax+=t.activeSeconds.max}if(known)time={minMinutes:eMin/60,maxMinutes:eMax/60,totalMinutes:eMin===eMax?eMin/60:null,activeMinutes:aMin===aMax?aMin/60:null,activeRange:[aMin/60,aMax/60],estimated:true}}
  if(!time)warnings.push("Время сочетания не подтверждено; не суммируем таймеры автоматически");
  if(!steps.some(s=>s.advice&&!s.advice.disabled))warnings.push("На маршруте нет советов Гнома");
  return {selected,ready,steps,routeStepIds,overview,ingredients,equipment,time,errors,warnings,advice:matches(r.advice?.conditions,selected)?r.advice:null,successAdvice:matches(r.successAdvice?.conditions,selected)?r.successAdvice:null}
@@ -103,12 +104,14 @@ function mainChanges(r,values,original){
  if(changed("yield"))r.yield.amount=n("yield");
  if(changed("unit"))r.yield.unit=v("unit").trim()||null;
  if(changed("yieldLabel"))r.yieldLabel=v("yieldLabel");
- else if(changed("yield")||changed("unit"))r.yieldLabel=r.yield.amount!=null?[r.yield.amount,r.yield.unit].filter(Boolean).join(" "):"";
- if(changed("total")){r.time.totalMinutes=n("total",true);if(r.time.totalMinutes!=null){r.time.minMinutes=null;r.time.maxMinutes=null}}
+ 
+ if(changed("total"))r.time.totalMinutes=n("total",true);
+ if(changed("timeMin"))r.time.minMinutes=n("timeMin",true);
+ if(changed("timeMax"))r.time.maxMinutes=n("timeMax",true);
  if(changed("active"))r.time.activeMinutes=n("active",true);
  if(changed("estimated"))r.time.estimated=v("estimated");
  if(changed("cookingTime"))r.cookingTime=v("cookingTime");
- else if(changed("total")&&r.time.totalMinutes!=null)r.cookingTime=r.time.totalMinutes+" мин";
+ 
  if(changed("eq"))r.equipment=v("eq").split(/\n|;/).map(z=>z.trim()).filter(Boolean);
 }
 
@@ -130,6 +133,7 @@ function validateState(state){let errors=[],warnings=[],ids=new Set(),add=(id,ms
  const unique=(id,rid)=>{if(typeof id!=="string"||!id||ids.has(id))add(rid,"Повтор или отсутствие ID: "+id);ids.add(id)};
  const validMediaPath=p=>typeof p!=="string"||!p.startsWith("local-media:")||Object.hasOwn(state.media,p.slice(12));for(const p of Object.values(state.products))if(!validMediaPath(p.icon32))add(null,"Потерянная иконка продукта");for(const r of state.recipes){unique(String(r.id),r.id);if(!Array.isArray(r.stepGroups)||!Array.isArray(r.ingredientDetails)||!Array.isArray(r.methods)||!Array.isArray(r.overview)){add(r.id,"Неверная структура рецепта");continue}if(r.status!=="draft")add(r.id,"Разрешён только черновик");if(!r.title?.trim())warn(r.id,"Не заполнено название");if(r.yield?.amount!=null&&(!Number.isFinite(r.yield.amount)||r.yield.amount<=0))add(r.id,"Выход должен быть положительным");if(r.basePortions!=null&&(!Number.isSafeInteger(r.basePortions)||r.basePortions<=0))add(r.id,"Некорректное число порций");if(!flat(r).length)warn(r.id,"Нет шагов");
  if(!validMediaPath(r.cover32)||!validMediaPath(r.dishImage)||!validMediaPath(r.ingredientImage))add(r.id,"Потерянное изображение рецепта");const ii=new Set(r.ingredientDetails.map(d=>d.id)),ss=new Set(flat(r).map(s=>s.id)),mm=new Set(r.methods.map(m=>m.id));
+ if(r.time?.minMinutes!=null&&r.time?.maxMinutes!=null&&r.time.minMinutes>r.time.maxMinutes)add(r.id,"Обратный диапазон времени");if(r.time?.totalMinutes!=null&&(r.time.minMinutes!=null&&r.time.totalMinutes<r.time.minMinutes||r.time.maxMinutes!=null&&r.time.totalMinutes>r.time.maxMinutes))warn(r.id,"Общее время вне ранее указанного диапазона: уточни оба значения");
  if(r.time?.activeMinutes!=null&&((r.time.totalMinutes!=null&&r.time.activeMinutes>r.time.totalMinutes)||(r.time.maxMinutes!=null&&r.time.activeMinutes>r.time.maxMinutes)))add(r.id,"Активное время превышает общее");
  const qcheck=q=>{if(!q||!q.raw?.trim()||!["exact","range","fraction","text","unknown"].includes(q.kind))return false;if(["exact","fraction"].includes(q.kind))return Number.isFinite(q.value)&&q.value>0&&!!U[q.unit];if(q.kind==="range")return Number.isFinite(q.min)&&Number.isFinite(q.max)&&q.min>0&&q.max>=q.min&&!!U[q.unit];return !q.scalable};
  for(const d of r.ingredientDetails){unique(d.id,r.id);if(!state.products[d.productId])add(r.id,"Неизвестный продукт: "+d.name);if(d.alternatives32&&!d.alternatives32.some(a=>a.id===state.choices[d.id])&&state.choices[d.id])add(r.id,"Выбранный вариант не существует");if(!validMediaPath(d.icon32))add(r.id,"Потерянная иконка ингредиента");if(!qcheck(d.quantity))add(r.id,"Некорректное количество: "+d.name);if(d.alternatives32){if(d.alternatives32.length<2)warn(r.id,"Добавь не менее двух вариантов: "+d.name);for(const a of d.alternatives32){unique(a.id,r.id);if(!validMediaPath(a.icon32))add(r.id,"Потерянная иконка альтернативы");if(a.stepText&&Object.keys(a.stepText).some(x=>!ss.has(x)))add(r.id,"Потерянный шаг варианта");if(!state.products[a.productId]||!qcheck(a.quantity))add(r.id,"Некорректная альтернатива: "+a.name)}}}
@@ -138,7 +142,8 @@ function validateState(state){let errors=[],warnings=[],ids=new Set(),add=(id,ms
  for(const m of r.methods){unique(m.id,r.id);if(m.routeStepIds.some(x=>!ss.has(x))||new Set(m.routeStepIds).size!==m.routeStepIds.length)add(r.id,"Потерянный или повторный шаг маршрута");let expected=r.stepGroups.filter(g=>g.methodId==null||g.methodId===m.id).flatMap(g=>g.steps.map(s=>s.id));if(!eq(expected,m.routeStepIds))add(r.id,"Несогласованный маршрут: "+m.title);}
  for(const o of r.overview){unique(o.id,r.id);if(o.stepIds.some(x=>!ss.has(x))||new Set(o.stepIds).size!==o.stepIds.length||o.methodId!=null&&!mm.has(o.methodId))add(r.id,"Потерянная ссылка обзора");}
  for(let e of conditionErrors(r))add(r.id,e);if(methodGroups(r).length){if(!conditionErrors(r).length){let audit=auditMethods(r);for(let e of audit.errors)warn(r.id,e);for(let e of new Set(audit.rows.flatMap(x=>[...x.errors,...x.warnings])))warn(r.id,e)}}else for(const m of routes(r)){let covered=r.overview.filter(o=>o.methodId==null||o.methodId===m.id).flatMap(o=>o.stepIds);if(!eq(covered,m.routeStepIds))warn(r.id,"Обзор не совпадает с маршрутом: "+m.title)}
- }return {errors,warnings}}
+ }for(let [rid,sel] of Object.entries(state.selectedMethods||{})){let r=state.recipes.find(x=>String(x.id)===rid);if(!r||!sel||typeof sel!=="object"||Array.isArray(sel)){add(rid,"Некорректный пользовательский выбор");continue}let gs=methodGroups(r);for(let [gid,oid] of Object.entries(sel)){let g=gs.find(x=>x.id===gid);if(!g||oid!==null&&!g.options.some(o=>o.id===oid))add(rid,"Потерянная ссылка пользовательского выбора")}}
+ return {errors,warnings}}
 function initial(D){let products=Object.fromEntries(D.products.map(p=>[p.id,clone(p)])),recipes=clone(D.recipes);for(const r of recipes){if(r.basePortions===0)r.basePortions=null;let e=D.editorial.recipes.find(x=>x.id===r.id);r.estimates32=clone(e.estimates);r.validatorReview32=clone(D.reportGroups?.[r.id]||[]);for(const d of r.ingredientDetails){if(d.alternatives?.length){d.alternatives32=d.alternatives.map((a,i)=>({id:d.id+"-alternative-"+(i+1),productId:a.productId,name:a.name,quantity:clone(d.quantity),shopping:true,note:"",stepText:{}}));}d.note32=e.ingredients.find(x=>x.id===d.id)?.note||""}
  if(r.id===1){const ss=flat(r);ss[1].advice={type:"tip",text:"Дрожжи легче равномерно распределятся, если углубление в муке останется сухим до начала замеса.",proposed:true};ss[3].advice={type:"tip",text:"Не спеши подсыпать муку! В первые минуты тесто может казаться липким. Дай муке немного времени, чтобы впитать жидкость.",proposed:true}}
  for(const m of routes(r)){if(!flat(r).some(s=>m.routeStepIds.includes(s.id)&&s.advice)){let s=flat(r).find(s=>m.routeStepIds.includes(s.id));if(s)s.advice={type:"tip",text:"Перед началом этого способа проверь, что всё указанное оборудование и продукты уже под рукой.",proposed:true}}}
