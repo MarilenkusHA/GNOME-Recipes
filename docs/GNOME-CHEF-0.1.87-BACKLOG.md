@@ -749,3 +749,10 @@ Review CI 48948724914 SUCCESS, artifact 16606061053, код 9fe1af3cd574e203bc37
 
 Локальные тесты JVM и навигации пройдены. [CI SUCCESS](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49099540061) • [Тестовая сборка](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49099540061/artifacts/16670252172) • tools/Install-Chef087-Details.ps1
 SHA-256 APK c72a3eea9222643fc6d0b9a78af49c55d0ce881064fd31c0a0178c272973d1c8. Архив и APK проверены, иллюстрация с книгой совпадает с оригиналом побайтно. Публикации нет. На устройстве проверить четыре имени, кнопку добавления, объём, запуск часов и оба сценария «Готовим».
+
+### 13.12.2026 • Экран шага приготовления
+
+[Коммит](https://github.com/MarilenkusHA/GNOME-Recipes/commit/df0c013010853523aa371f292c807077f594af7b) убирает подпись способа. Счётчик, шкала и озвучка перенесены на нижний край фото с полупрозрачным градиентом. Без фото сохранена отдельная строка. Размеры шрифтов прежние. Локальные тесты JVM и навигации пройдены. На телефоне проверить читаемость и видимость гнома при активном таймере. UI-тест обновлён, на эмуляторе не запускался.
+
+[CI SUCCESS](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49102575955) • [Тестовая сборка](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49102575955/artifacts/16670887917) • tools/Install-Chef087-Step.ps1
+SHA-256 APK c5a4a175796c22016a65b81c063a2fd859b568c3c66feeabea4972c35b529f79. Без публикации.
