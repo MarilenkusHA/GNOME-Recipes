@@ -30,6 +30,8 @@ final class RecipeMethodGroups {
         for(int i=0;i<groups.length();i++){
             JSONObject g=groups.optJSONObject(i);if(g==null)continue;String id=g.optString("id");
             Object value=saved.has(id)?saved.opt(id):g.opt("defaultOptionId");
+            JSONArray options=g.optJSONArray("options");
+            if(g.optBoolean("required")&&options!=null&&options.length()==1&&option(g,String.valueOf(value))==null){JSONObject sole=options.optJSONObject(0);if(sole!=null)value=sole.optString("id");}
             try{result.put(id,value instanceof String&&option(g,(String)value)!=null?value:JSONObject.NULL);}catch(JSONException e){throw new IllegalArgumentException(e);}
         }return result;
     }
@@ -50,6 +52,84 @@ final class RecipeMethodGroups {
         JSONArray groups=groups(recipe);
         for(int i=0;i<groups.length();i++){JSONObject g=groups.optJSONObject(i);if(g==null||g.optBoolean("required")&&selected.isNull(g.optString("id")))return false;}
         return compatible(recipe,selected);
+    }
+
+    static final class Transitions {
+        final List<JSONObject> choices=new ArrayList<>();
+        boolean truncated;
+        int visited,minimum=Integer.MAX_VALUE;
+    }
+    static Transitions alternatives(JSONObject recipe,JSONObject before,String groupId,String optionId){
+        Transitions result=new Transitions();
+        JSONArray groups=groups(recipe);
+        boolean found=false;
+        for(int i=0;i<groups.length();i++){
+            JSONObject g=groups.optJSONObject(i);
+            if(g!=null&&groupId.equals(g.optString("id"))&&(optionId==null?!g.optBoolean("required"):option(g,optionId)!=null))found=true;
+        }
+        if(found)walk(recipe,groups,0,new JSONObject(),before,groupId,optionId,result);
+        return result;
+    }
+    private static void walk(JSONObject recipe,JSONArray groups,int index,JSONObject partial,JSONObject before,String fixed,String target,Transitions result){
+        if(result.truncated)return;
+        if(++result.visited>10000){result.truncated=true;result.choices.clear();return;}
+        if(index==groups.length()){
+            if(!ready(recipe,partial))return;
+            int changes=0;
+            for(int i=0;i<groups.length();i++){
+                String key=groups.optJSONObject(i).optString("id");
+                if(!Objects.equals(before.opt(key),partial.opt(key)))changes++;
+            }
+            if(changes>result.minimum)return;
+            if(changes<result.minimum){result.minimum=changes;result.choices.clear();}
+            try{result.choices.add(new JSONObject(partial.toString()));}catch(JSONException e){throw new IllegalArgumentException(e);}
+            return;
+        }
+        JSONObject g=groups.optJSONObject(index);if(g==null)return;
+        String id=g.optString("id");
+        ArrayList<Object> candidates=new ArrayList<>();
+        if(id.equals(fixed))candidates.add(target==null?JSONObject.NULL:target);
+        else{
+            if(!g.optBoolean("required"))candidates.add(JSONObject.NULL);
+            JSONArray opts=g.optJSONArray("options");
+            for(int j=0;opts!=null&&j<opts.length();j++){JSONObject o=opts.optJSONObject(j);if(o!=null)candidates.add(o.optString("id"));}
+        }
+        for(Object value:candidates){
+            try{partial.put(id,value);}catch(JSONException e){throw new IllegalArgumentException(e);}
+            // Compatible handles not-yet-set keys as null. Final selection is checked again.
+            if(compatible(recipe,partial))walk(recipe,groups,index+1,partial,before,fixed,target,result);
+            partial.remove(id);
+            if(result.truncated)return;
+        }
+    }
+    static ArrayList<JSONObject> logicalSteps(JSONObject recipe,JSONObject selected){
+        ArrayList<JSONObject> steps=new ArrayList<>();
+        if(!ready(recipe,selected))return steps;
+        JSONArray groups=recipe.optJSONArray("groups");if(groups==null)groups=recipe.optJSONArray("stepGroups");
+        for(int i=0;groups!=null&&i<groups.length();i++){
+            JSONObject g=groups.optJSONObject(i);
+            if(g==null||!matches(g,selected)||!g.isNull("methodId")&&!g.optString("methodId").equals(selected.optString("legacy-method")))continue;
+            JSONArray ss=g.optJSONArray("steps");
+            for(int j=0;ss!=null&&j<ss.length();j++){
+                JSONObject step=ss.optJSONObject(j);
+                if(step!=null&&matches(step,selected)&&legacyStep(recipe,selected,step))steps.add(step);
+            }
+        }
+        return steps;
+    }
+    static ArrayList<JSONObject> activeSteps(JSONObject recipe,JSONObject selected){
+        ArrayList<JSONObject> steps=logicalSteps(recipe,selected);steps.removeIf(s->!actionable(s));return steps;
+    }
+    static boolean sessionAllowsChange(int cookingRecipe,int recipeId){return cookingRecipe!=recipeId;}
+    static boolean sessionAllowsStart(int cookingRecipe,int recipeId){return cookingRecipe==-1||cookingRecipe==recipeId;}
+    static JSONObject legacySelection(JSONObject recipe,JSONObject saved,int oldVariant){
+        if(saved.has("legacy-method"))return saved;
+        JSONArray old=recipe.optJSONArray("methods");
+        if(old!=null&&old.length()>0){
+            JSONObject m=old.optJSONObject(Math.max(0,Math.min(old.length()-1,oldVariant)));
+            if(m!=null)try{saved.put("legacy-method",m.optString("id"));}catch(JSONException e){throw new IllegalArgumentException(e);}
+        }
+        return saved;
     }
     static boolean matches(JSONObject element,JSONObject selected){
         if(element==null)return false;

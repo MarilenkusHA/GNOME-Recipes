@@ -281,3 +281,26 @@ tasks.named('preBuild').configure { dependsOn prepareMyRecipesAssets, prepareMyR
 tasks.configureEach {
     if (name.startsWith('merge') && name.endsWith('Resources')) dependsOn prepareMyRecipesRes
 }
+
+
+// JVM-only review business logic. org.json is test-only; never packaged in APK.
+configurations { recipeLogicTest }
+dependencies { recipeLogicTest 'org.json:json:20240303' }
+def recipeLogicClasses = layout.buildDirectory.dir('recipeLogicClasses')
+tasks.register('compileRecipeLogicTest', JavaCompile) {
+    source = files('src/main/java/home/gnome/chef/Quantity.java',
+        'src/main/java/home/gnome/chef/RecipeMethodGroups.java',
+        'src/main/java/home/gnome/chef/RecipeShoppingRules.java',
+        '../tests/RecipeMethodGroupsTest.java')
+    classpath = configurations.recipeLogicTest
+    destinationDirectory.set(recipeLogicClasses)
+    options.encoding = 'UTF-8'
+    sourceCompatibility = '17'
+    targetCompatibility = '17'
+}
+tasks.register('verifyRecipeLogic', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.RecipeMethodGroupsTest'
+    args rootProject.file('tests/recipe-method-groups-fixture.json').absolutePath
+}

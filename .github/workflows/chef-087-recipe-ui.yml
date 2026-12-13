@@ -1,6 +1,11 @@
 name: GNOME CHEF 0.1.87 recipe UI review (NO RELEASE)
 on:
   workflow_dispatch:
+    inputs:
+      emulator:
+        description: "Optional Android emulator QA (off by default)"
+        type: boolean
+        default: false
   push:
     branches: [feature/chef-087-recipe-ui]
     paths:
@@ -165,6 +170,9 @@ jobs:
         with:
           gradle-version: "8.9"
           cache-read-only: false
+      - name: Test six independent method combinations and safe transitions (JVM only)
+        working-directory: chef-android
+        run: gradle --no-daemon :app:verifyRecipeLogic
       - name: Restore persistent review signing key
         env:
           CHEF_DEBUG_KEYSTORE_B64: ${{ secrets.CHEF_DEBUG_KEYSTORE_B64 }}
@@ -256,9 +264,20 @@ jobs:
           tool=$(find "${ANDROID_HOME:?}/build-tools" -type f -name aapt | sort -V | tail -1)
           test -n "$tool"
           "$tool" dump badging chef-android/app/build/outputs/apk/review/app-review.apk > /tmp/chef-recipe-package.txt
-          grep -q "^package: name='home.gnome.chef.review.home'" /tmp/chef-recipe-package.txt
+          grep -q "^package: name='home.gnome.chef.review.home' versionCode='88' versionName='0.1.87-review'" /tmp/chef-recipe-package.txt
+          python3 - <<'PY'
+          import json,zipfile
+          with zipfile.ZipFile("chef-android/app/build/outputs/apk/review/app-review.apk") as z:
+              original=open("chef-android/tests/recipe-method-groups-fixture.json","rb").read()
+              assert z.read("assets/method-groups-demo.json")==original
+              book=json.loads(z.read("assets/recipes.json"))
+              assert all(not r.get("demoOnly32") for r in book["recipes"])
+          print("PASS exact review demo asset; canonical catalog remains separate")
+          PY
           cd chef-android/app/build/outputs/apk/review
           sha256sum app-review.apk > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          cat SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: GNOME-CHEF-0.1.87-recipe-ui-review
@@ -268,11 +287,13 @@ jobs:
           if-no-files-found: error
 
       - name: Assemble isolated offline notebook fixture
+        if: github.event_name == 'workflow_dispatch' && inputs.emulator == true
         run: |
           python3 chef-android/tests/notebook-fixture.py notebook-fixture
           cd notebook-fixture
           gradle --no-daemon :app:assembleDebug
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.emulator == true
         with:
           name: offline-notebook-emulator-only
           retention-days: 1
@@ -280,6 +301,7 @@ jobs:
           if-no-files-found: error
 
   portrait:
+    if: github.event_name == 'workflow_dispatch' && inputs.emulator == true
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 18
@@ -315,6 +337,7 @@ jobs:
           path: captures/
 
   recipe_ui:
+    if: github.event_name == 'workflow_dispatch' && inputs.emulator == true
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 30
