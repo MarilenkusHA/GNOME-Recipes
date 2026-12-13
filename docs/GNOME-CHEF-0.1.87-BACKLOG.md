@@ -756,3 +756,10 @@ SHA-256 APK c72a3eea9222643fc6d0b9a78af49c55d0ce881064fd31c0a0178c272973d1c8. А
 
 [CI SUCCESS](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49102575955) • [Тестовая сборка](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49102575955/artifacts/16670887917) • tools/Install-Chef087-Step.ps1
 SHA-256 APK c5a4a175796c22016a65b81c063a2fd859b568c3c66feeabea4972c35b529f79. Без публикации.
+
+### 13.12.2026 • Компактное завершение таймера
+
+[Изменения](https://github.com/MarilenkusHA/GNOME-Recipes/commit/3bdb4ed055b96189f77d7a8680a91f9cb05f1336) после фото маньтоу. Будильник рядом с названием, зелёная галочка подтверждает без перехода, +1 мин продлевает, «Продолжить» ведёт дальше. Включено предыдущее наложение прогресса на фото. Локальные тесты JVM и навигации пройдены. На телефоне проверить переносы и видимость совета.
+
+[CI SUCCESS](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49103061399) • [Тестовая сборка](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49103061399/artifacts/16671652003) • tools/Install-Chef087-Compact.ps1
+SHA-256 APK 3fe54ac888189aad4325a40f167eb7ee510c98470b496843cd8e9f25f58b3351. Без публикации.
