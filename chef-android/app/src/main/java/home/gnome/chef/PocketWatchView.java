@@ -20,8 +20,12 @@ final class PocketWatchView extends View {
         if(!launch&&running==active)return;
         active=running;
         // A resume, redraw or rotation must not replay the launch gesture.
-        began=launch&&running?android.os.SystemClock.uptimeMillis():-1;
+        began=PhotoTimerState.animateWatch(launch,running,animationsEnabled())?android.os.SystemClock.uptimeMillis():-1;
         invalidate();
+    }
+    private boolean animationsEnabled(){
+        if(android.os.Build.VERSION.SDK_INT>=26)return android.animation.ValueAnimator.areAnimatorsEnabled();
+        return android.provider.Settings.Global.getFloat(getContext().getContentResolver(),android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,1f)>0f;
     }
     private void pose(Canvas c,Drawable d,int alpha){
         if(d==null||alpha==0)return;
@@ -32,7 +36,7 @@ final class PocketWatchView extends View {
         float s=Math.min(getWidth()/1024f,getHeight()/1536f);
         c.save();c.translate((getWidth()-1024*s)/2,(getHeight()-1536*s)/2);c.scale(s,s);
         long now=android.os.SystemClock.uptimeMillis();
-        float t=began<0?1:unit((now-began)/1050f);
+        float t=began<0||!animationsEnabled()?1:unit((now-began)/1050f);
         if(t>=1){
             pose(c,active&&waiting!=null?waiting:still,255);c.restore();return;
         }

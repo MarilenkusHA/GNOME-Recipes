@@ -23,3 +23,6 @@ python tools/recipe-standard/validate_recipe.py recipe-NNN.json --mode ready --c
 python tools/recipe-standard/validate_package.py package.zip --canonical-root ../GNOME-Recipes-main --json-report package-report.json
 ```
 Статус ready выставлять только после заполнения и подтверждения обязательных данных. Ошибки ERROR блокируют, WARNING требуют решения, MISSING в draft — незавершённость. --allow-draft допустим лишь для передачи неполного ZIP на проверку. Не подменять отсутствие ошибок подтверждением публикации. До внедрения интерфейса использовать существующий legacy workflow по согласованию владельца; не загружать V1.0 ZIP в старую приёмную без адаптера.
+
+## Обязательный аудит способов для GPT
+Перед выдачей кандидата выполнить [METHOD-COVERAGE-POLICY.md](METHOD-COVERAGE-POLICY.md): отдельные группы, матрица сочетаний, технологические исключения, собственные проверяемые этапы и арт. Не отмечать неподтверждённый кандидат ready.

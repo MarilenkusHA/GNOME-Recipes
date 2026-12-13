@@ -209,18 +209,33 @@ try:
     assert [r["name"] for r in final_list if r.get("source")=="11:5"]==["Красная рыба"]
     assert [r for r in final_list if r.get("source")!="11:5"]==[r for r in data if r.get("source")!="11:5"]
     report("PASS favorite, calculator, choice persistence, shopping and replacement")
-    for rid, option in ((2, "Тестомес"), (3, "Аэрогриль"), (4, "Аэрогриль"), (12, "Аэрогриль")):
+    def choose_method(label):
+        for _ in range(10):
+            if visible(label+", выбрано"): return
+            if visible(label+", не выбрано"):
+                click(label+", не выбрано")
+                return
+            root,_=dump()
+            scroll=next(n for n in root.iter("node") if n.get("scrollable")=="true" and n.get("class")=="android.widget.ScrollView")
+            l,t,r,bot=map(int,re.findall(r"\d+",scroll.get("bounds","")))
+            shell("input","swipe",str((l+r)//2),str(t+int((bot-t)*.8)),str((l+r)//2),str(t+int((bot-t)*.3)),"400")
+            wait()
+        raise AssertionError(label)
+    for rid in (2,3,4,12):
         open_recipe(rid)
-        scroll_to(option)
-        click(option)
-        assert f"variant:{rid}" in prefs(), "route selection not persisted"
-        capture(f"route-{rid:03d}")
         scroll_to("Начать готовить")
         capture(f"route-{rid:03d}-overview")
-    selected_route=prefs()["variant:12"]
-    click("Начать готовить")
-    started=prefs()
-    assert started.get("cooking:recipe")=="12" and started.get("variant:12")==selected_route
+        click("Начать готовить")
+        choose_method("В тестомесе" if rid==2 else "В аэрогриле")
+        capture(f"route-{rid:03d}")
+        click("К первому шагу")
+        started=prefs()
+        assert started.get("cooking:recipe")==str(rid) and f"variant:{rid}" in started
+        assert json.loads(started[f"methodDialog:v1:local:{rid}"])["legacy-route"]
+        if rid!=12:
+            scroll_to("Отменить приготовление")
+            click("Отменить приготовление")
+            click("Отменить")
     screen=dump()[0]
     assert any(n.get("text","").startswith("Шаг 1 из ") for n in screen.iter())
     assert not any(n.get("text","").startswith("Способ:") for n in screen.iter())
@@ -232,25 +247,18 @@ try:
     results=[]
     for k,klabel,kstep,ktimer,kmins in (("manual","Вручную","Ручной замес",300,29),("mixer","Тестомес","Замес тестомесом",240,28),("breadmaker","Хлебопечка","Условная программа с первой расстойкой",900,29)):
         for b,blabel,bstep,btimer,bmins in (("oven","Духовка","Выпекание в духовке",480,8),("airfryer","Аэрогриль","Выпекание в аэрогриле",360,6)):
-            for group,label in (("Замес теста",klabel),("Выпечка",blabel)):
-                open_recipe(901)
-                prefix=group+": "+label
-                for _ in range(12):
-                    if visible(prefix+", выбрано"): break
-                    if visible(prefix+", не выбрано"):
-                        click(prefix+", не выбрано")
-                        break
-                    root,_=dump()
-                    scroll=next(n for n in root.iter("node") if n.get("scrollable")=="true" and n.get("class")=="android.widget.ScrollView")
-                    l,t,r,bot=map(int,re.findall(r"\d+",scroll.get("bounds","")))
-                    shell("input","swipe",str((l+r)//2),str(t+int((bot-t)*.8)),str((l+r)//2),str(t+int((bot-t)*.3)),"400")
-                    wait()
-                else: raise AssertionError(prefix)
-            saved=json.loads(prefs()["selectedMethods:901"])
+            open_recipe(901)
+            scroll_to("Добавить продукты в покупки")
+            click("Добавить продукты в покупки")
+            choose_method({"manual":"Вручную","mixer":"В тестомесе","breadmaker":"В хлебопечке"}[k])
+            choose_method("В духовке" if b=="oven" else "В аэрогриле")
+            capture("methods-"+k+"-"+b)
+            click("Добавить в покупки")
+            if visible("Обновить только этот рецепт"): click("Обновить только этот рецепт")
+            click("Продолжить")
+            saved=json.loads(prefs()["methodDialog:v1:local:901"])
             assert saved=={"kneading":k,"baking":b},saved
             open_recipe(901)
-            scroll_to("Замес теста: "+klabel+", выбрано")
-            capture("methods-"+k+"-"+b)
             expected_equipment={"manual":"Миска","mixer":"Тестомес","breadmaker":"Хлебопечка"}[k]+" · "+blabel
             scroll_to(expected_equipment)
             flour="Мука (тестовая позиция)"
@@ -259,15 +267,12 @@ try:
             expected_flour="200 г" if b=="oven" else "150 г"
             assert visible(expected_flour),(k,b,expected_flour)
             if k=="mixer": scroll_to(oil)
-            scroll_to("Добавить продукты в покупки")
-            click("Добавить продукты в покупки")
             purchases=json.loads(prefs()["shopping"])
             own=[r for r in purchases if r.get("source","").startswith("901:")]
             expected_names={"Вода (тестовая позиция)",flour}|({oil} if k=="mixer" else set())
             assert {r["name"] for r in own}==expected_names,own
             assert next(r["quantity"] for r in own if r["name"]==flour)==expected_flour,own
             assert {r["id"] for r in purchases if r.get("source") in ("manual","3:0")}=={"qa-manual","qa-other"}
-            click("Продолжить")
             expected=["Подготовка продуктов",kstep]+([] if k=="breadmaker" else ["Отдельная первая расстойка"])+["Формовка","Вторая расстойка",bstep,"Остывание"]
             summary=f"{len(expected)} шагов · ≈ {kmins+bmins} мин"
             open_recipe(901)
@@ -276,42 +281,36 @@ try:
             capture("overview-"+k+"-"+b)
             scroll_to("Начать готовить")
             click("Начать готовить")
+            click("К первому шагу")
             assert json.loads(prefs()["cooking:selectedMethods"])==saved
             observed_timers=[]
             for index,label in enumerate(expected):
                 scroll_to(label)
                 seconds={"Подготовка продуктов":120,kstep:ktimer,"Отдельная первая расстойка":600,"Формовка":180,"Вторая расстойка":300,bstep:btimer,"Остывание":240}[label]
                 clock=f"{seconds//60:02d}:{seconds%60:02d}"
-                scroll_to(clock)
-                assert visible("Тестовый таймер"),(k,b,label,"timer not shown")
+                scroll_to("Тестовый таймер, "+clock+", настройки таймера")
                 observed_timers.append({"label":label,"seconds":seconds})
                 capture(f"cook-{k}-{b}-{index+1}")
                 if index==0 and k=="manual" and b=="oven":
-                    scroll_to("Старт")
-                    click("Старт")
-                    scroll_to("Пауза")
-                    click("Пауза")
+                    click("Запустить — Тестовый таймер")
+                    click("Пауза — Тестовый таймер")
                     assert int(prefs()["timer:duration:demo-prep:0"])==120000
                     assert int(prefs()["timer:paused:demo-prep:0"])>0
-                    shell("input","keyevent","4")
-                    wait()
                 if index+1<len(expected):
-                    scroll_to("Следующий\nшаг")
-                    click("Следующий\nшаг")
+                    scroll_to("Следующий шаг")
+                    click("Следующий шаг")
             before_lock=prefs()
             shell("input","keyevent","4")
             wait()
-            other="Тестомес" if k=="manual" else "Вручную"
-            scroll_to("Замес теста: "+other+", не выбрано")
-            click("Замес теста: "+other+", не выбрано")
+            scroll_to("Начать готовить")
+            click("Начать готовить")
+            assert not visible("Как будем готовить?")
             after_lock=prefs()
             assert json.loads(after_lock["cooking:selectedMethods"])==saved
-            assert json.loads(after_lock["selectedMethods:901"])==saved
+            assert json.loads(after_lock["methodDialog:v1:local:901"])==saved
             for key,value in before_lock.items():
                 if key.startswith(("step:demo-","timer:paused:demo-","timer:duration:demo-")) or key=="cooking:focus":
                     assert after_lock.get(key)==value,(key,value,after_lock.get(key))
-            scroll_to("Начать готовить")
-            click("Начать готовить")
             scroll_to("Отменить приготовление")
             click("Отменить приготовление")
             click("Отменить")
