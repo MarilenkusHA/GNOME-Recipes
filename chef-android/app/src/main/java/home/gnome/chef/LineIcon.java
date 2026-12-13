@@ -8,6 +8,11 @@ import android.view.View;
 
 final class LineIcon extends View {
     private final String name;
+    private int level;
+    static LineIcon difficulty(Context context,String label){
+        LineIcon icon=new LineIcon(context,"difficulty",0xff52690d);
+        icon.level=ChefDifficulty.level(label);return icon;
+    }
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     LineIcon(Context context, String name, int color) {
@@ -255,9 +260,11 @@ final class LineIcon extends View {
                 line(canvas,21,12,14,19);
                 break;
             case "difficulty":
-                canvas.drawRoundRect(3,14,7,21,1,1,paint);
-                canvas.drawRoundRect(10,9,14,21,1,1,paint);
-                canvas.drawRoundRect(17,4,21,21,1,1,paint);
+                paint.setStyle(Paint.Style.FILL);
+                for(int i=0;i<3;i++){
+                    paint.setColor(i<level?0xff506a0d:0xffbfd18b);
+                    canvas.drawRoundRect(1+8*i,14-6*i,7+8*i,22,1.4f,1.4f,paint);
+                }
                 break;
             case "planMore":
                 paint.setStyle(Paint.Style.FILL);

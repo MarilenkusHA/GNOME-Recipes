@@ -28,7 +28,10 @@ class NavigationIntegrationTest(unittest.TestCase):
         self.assertIn('homeText(labels[i],12,true)', menu)
         self.assertIn('prefs.getInt("cooking:recipe",-1)', menu)
         self.assertIn('resumeCooking(active)', menu)
-        self.assertIn('chooseRecipe("Что приготовим?",this::selectRecipe)', menu)
+        self.assertIn("else showQuietKitchen()", menu)
+        self.assertNotIn("chooseRecipe(", menu)
+        self.assertIn('art.view("chef_guide/book"', MAIN)
+        self.assertIn('catalogPageFromCatalog=false;showCategory("",false)', MAIN)
         self.assertNotIn("prefs.edit()", menu)
         self.assertNotIn("timers.", menu)
 
