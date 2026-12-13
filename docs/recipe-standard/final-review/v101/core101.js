@@ -25,7 +25,7 @@ function ingredients(old,r){
 }
 const optionMap={2:{manual:["kneading/manual"]},3:{pan:["cooking/pan"]},4:{pan:["cooking/pan"]},5:{"oven-air":["cooking/oven","cooking/airfryer"]},6:{"manual-mixer":["kneading/manual","kneading/mixer"],air:["baking/airfryer"]},7:{"oven-pan":["cooking/oven","cooking/pan"]},10:{"air-pan":["cooking/airfryer","cooking/pan"]},11:{oven:["cooking/oven"]},12:{"mixer-bm":["kneading/mixer","kneading/breadmaker"]}};
 const fields=["title","shortTitle","description","category","additionalCategories","tags","cookingTime","catalogLabel","catalogIcon","yieldLabel","basePortions","yield","difficulty","equipment","dishImage","ingredientImage","cover32","recipeTip","advice","successAdvice","storage"];
-const stepFields=["title","text","image","timers","ingredientIds","equipment","temperatureC","mode","durationSeconds","readiness","advice","voice","timing"];
+const stepFields=["title","text","image","timers","ingredientIds","equipment","temperatureC","mode","durationSeconds","readiness","advice","voice","timing","stageAmounts"];
 function selectFields(o,keys){return Object.fromEntries(keys.filter(k=>own(o||{},k)).map(k=>[k,cp(o[k])]))}
 function items(old,r){
  let out=[],add=(kind,id,title,original,proposed,extra={})=>out.push({id:key(r,kind,id),recipeId:r.id,objectId:id,kind,title,original:clone(original)??null,proposed:clone(proposed)??null,...extra});
@@ -69,7 +69,7 @@ function record(state,i,status,comment,finalValue,date,baseRef){
 function putIngredient(r,i,v,rejected){
  let index=r.ingredientDetails.findIndex(d=>d.id===i.objectId);
  if(index>=0)r.ingredientDetails.splice(index,1);
- if(v!==null){if(v.id!==i.objectId)throw Error("Нельзя менять постоянный ID ингредиента");let at=rejected&&i.oldIndex>=0?i.oldIndex:i.newIndex;r.ingredientDetails.splice(Math.min(Math.max(0,at),r.ingredientDetails.length),0,cp(v))}
+ if(v===null){for(let s of C.flat(r)){s.ingredientIds=s.ingredientIds.filter(id=>id!==i.objectId);if(s.stageAmounts)delete s.stageAmounts[i.objectId]}}else{if(v.id!==i.objectId)throw Error("Нельзя менять постоянный ID ингредиента");let at=rejected&&i.oldIndex>=0?i.oldIndex:i.newIndex;r.ingredientDetails.splice(Math.min(Math.max(0,at),r.ingredientDetails.length),0,cp(v))}
 }
 function applyStep(r,old,i,value){
  let group=r.stepGroups.find(g=>g.steps.some(s=>s.id===i.objectId)),s=group?.steps.find(s=>s.id===i.objectId);
@@ -124,10 +124,10 @@ function effective(old,candidate,state,baseRef){
    let v=d.finalValue;
    try{
     if(i.kind==="option"){if(d.status==="rejected")removed.push(i.objectId);else {let g=r.methodGroups.find(g=>g.id===i.groupId),o=g.options.find(o=>o.id===i.optionId);if(!v||v.id!==o.id)throw Error("Нельзя менять ID варианта");Object.assign(o,cp(v))}}
-    else if(i.kind==="ingredient")putIngredient(r,i,v,d.status==="rejected");
+    else if(i.kind==="ingredient"){putIngredient(r,i,v,d.status==="rejected");if(d.status==="rejected"&&v!==null&&old){for(let s of C.flat(r)){let os=C.flat(old).find(x=>x.id===s.id);if(os?.ingredientIds.includes(i.objectId)&&!s.ingredientIds.includes(i.objectId))s.ingredientIds.push(i.objectId)}}}
     else if(i.kind==="field")r[i.objectId]=clone(v);
     else if(i.kind==="step")applyStep(r,old,i,v);
-    else if(i.kind==="proposal"&&i.objectId==="filling"&&d.status==="rejected"){let x=old?.ingredientDetails.find(x=>x.id==="11-i6");if(x)putIngredient(r,{objectId:x.id,oldIndex:old.ingredientDetails.indexOf(x)},x,true);blocks.push("Уточни альтернативы начинки: исходная общая позиция восстановлена, отдельные количества требуют решения.")}else if(i.kind==="proposal"&&i.objectId==="fish-safety"&&d.status==="rejected"){blocks.push("Уточни безопасный критерий температуры для нового способа ролл-торта либо исключи его. Исходный режим сохранён.")}else if(i.kind==="structure"||i.kind==="proposal")blocks.push("Нужно явно исправить зависимые данные: "+i.title+" (автоматическая замена небезопасна)");
+    else if(i.kind==="proposal"&&i.objectId==="filling"&&d.status==="rejected"){let x=old?.ingredientDetails.find(x=>x.id==="11-i6");if(x)putIngredient(r,{objectId:x.id,oldIndex:old.ingredientDetails.indexOf(x)},x,true);blocks.push("Уточни альтернативы начинки: исходная общая позиция восстановлена, отдельные количества требуют решения.")}else if(i.kind==="proposal"&&i.objectId==="fish-safety"&&d.status==="rejected"){blocks.push("Уточни безопасный критерий температуры для нового способа ролл-торта либо исключи его. Исходный режим сохранён.")}else if((i.kind==="structure"||i.kind==="proposal")&&d.status==="rejected")blocks.push("Нужно явно исправить зависимые данные: "+i.title+" (автоматическая замена небезопасна)");
    }catch(e){blocks.push(i.title+": "+e.message)}
  }
  prune(r,removed,blocks);
