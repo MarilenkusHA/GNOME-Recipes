@@ -44,6 +44,7 @@ def main():
         product=re.match(r".* — ([A-Za-z0-9_]+)\s*\n",section)
         prompt=re.search(r"(?m)^- Промпт: «(.*?)»\.",section)
         if prompt and (step or product):D["prompts101"][(step or product)[1]]=prompt[1]
+    core=rep(core,'["recipes","products","media","decisions","choices","selectedMethods","retired"].includes(p.key)&&(p.key==="retired"?p.id===null','["recipes","products","media","decisions","choices","selectedMethods","retired","migration101"].includes(p.key)&&(["retired","migration101"].includes(p.key)?p.id===null')
     core+="\n"+(HERE/"core101.js").read_text(encoding="utf-8")+"\n"+(HERE/"publication101.js").read_text(encoding="utf-8")+"\n"+a.validator.read_text(encoding="utf-8")
     # Keep baseline editing forms; new projection is read-only and the old comparison uses stable IDs.
     ui=rep(ui,'finalSourcePanel(r);methodControls(r);','comparison101(main,r);methodControls(r);')
@@ -57,6 +58,12 @@ def main():
     ui=rep(ui,'GNOME-CHEF-CHANGES-3.2.zip','GNOME-CHEF-CHANGES-10.1.zip')
     ui=rep(ui,'function renderExport(){heading("Сохранение и экспорт","Переносимая резервная копия и отдельный пакет исправлений.");','function renderExport(){heading("Сохранение и экспорт","Переносимая резервная копия и отдельный пакет исправлений.");exportPanel101();')
     ui=rep(ui,'function renderIssues(id=null){if(id==null)heading','function renderIssues(id=null){let n=panel(main,"Согласование 10.1");for(let r of state.recipes.filter(r=>id===null||String(r.id)===String(id)))btn(n,r.title,()=>{reviewTab101=true;openRecipe(r.id,false)});if(id==null)heading')
+    ui=rep(ui,'["recipes","products","media","decisions","choices","selectedMethods","retired"]){','["recipes","products","media","decisions","choices","selectedMethods","retired","migration101"]){')
+    ui=rep(ui,'else if(k==="retired"){if(!eq(before[k],after[k]))patches.push({key:k,id:null,before:before[k],after:after[k]})}','else if(k==="retired"||k==="migration101"){if(!eq(before[k]??null,after[k]??null))patches.push({key:k,id:null,before:before[k]??null,after:after[k]??null})}')
+    ui=rep(ui,'else if(p.key==="retired")state.retired=copy(v);','else if(p.key==="retired"||p.key==="migration101"){if(v==null)delete state[p.key];else state[p.key]=copy(v)}')
+    ui=rep(ui,'x.key==="retired"?state.retired:state[x.key][x.id]','["retired","migration101"].includes(x.key)?state[x.key]:state[x.key][x.id]')
+    ui=rep(ui,'let fields=[field(g,"Общее время от, минут"','let parallel=field(box,"Группа параллельных операций (одинаковое имя для одновременно выполняемых этапов)",t.parallelGroup||""),automatic=field(box,"Автоматическая программа",t.automatic===true,"checkbox");let fields=[field(g,"Общее время от, минут"')
+    ui=rep(ui,'activeSeconds:{min:v[2],max:v[3]}}}','activeSeconds:{min:v[2],max:v[3]},...(parallel.value.trim()?{parallelGroup:parallel.value.trim()}:{}),...(automatic.checked?{automatic:true}:{})}}')
     ui=rep(ui,'boot();',(HERE/"ui101.js").read_text(encoding="utf-8")+"\nboot();")
     html=html[:m.start()]+'<script id="data" type="application/json">'+dump(D)+'</script><script>'+core+'</script><script>'+ui+'</script>'+html[m.end():]
     htmlpath.write_text(html,encoding="utf-8")
