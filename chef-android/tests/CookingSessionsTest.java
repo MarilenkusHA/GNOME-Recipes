@@ -43,6 +43,17 @@ public final class CookingSessionsTest {
         timer(p,"3-4:0",3,65000,"run-c");
         check(CookingSessions.ids(p).equals(Arrays.asList(3,2,1)),"three independent processes");
         check(CookingSessions.owns(p,"1-3:0",1),"inactive timer owner");
+        check(CookingSessions.route(p,"1-3:0",true,true)==CookingPanelRules.Destination.COOK,"real route to inactive owner");
+        check(CookingSessions.route(p,"2-2:0",true,true)==CookingPanelRules.Destination.COOK,"paused inactive owner");
+        check(CookingSessions.route(p,"1-3:0",false,true)==CookingPanelRules.Destination.TIMERS,"missing recipe fallback");
+        check(CookingSessions.route(p,"9-1:0",true,true)==CookingPanelRules.Destination.TIMERS,"unbound old timer");
+        check(CookingSessions.route(p,"manual",true,true)==CookingPanelRules.Destination.TIMERS,"manual fallback");
+        check(CookingPanelRules.central(0,3,CookingPanelRules.Destination.TIMERS)==CookingPanelRules.Destination.CHOOSE,"three processes without timers");
+        check(CookingPanelRules.central(1,3,CookingSessions.route(p,"1-3:0",true,true))==CookingPanelRules.Destination.COOK,"single timer selects its owner");
+        check(CookingPanelRules.central(2,3,CookingPanelRules.Destination.COOK)==CookingPanelRules.Destination.TIMERS,"several timers");
+        String oldLink=(String)p.get("timer:session:1-3:0");p.put("timer:session:1-3:0","obsolete-session");
+        check(CookingSessions.route(p,"1-3:0",true,true)==CookingPanelRules.Destination.TIMERS,"wrong UUID");
+        p.put("timer:session:1-3:0",oldLink);
         check(CookingSessions.activate(p,1,null,6000,"ignored"),"return from inactive timer");
         check(p.get("cooking:focus").equals("1-3"),"first focus");
         check(p.get("cooking:position").equals(2),"first position");
@@ -87,6 +98,13 @@ public final class CookingSessionsTest {
         check(CookingSessions.has(restored,2),"deletion guard");
         check(LiveRules.accepts("run-b","stale",false)==false,"stale notification");
         check(!LiveRules.accepts("run-b","run-b",true),"acknowledged notification");
+        check(CookingSessions.route(restored,"3-4:0",true,true)==CookingPanelRules.Destination.TIMERS,"finished session no fake route");
+        Map<String,Object> malformed=new HashMap<>();malformed.put("cooking:recipe",7);malformed.put("cooking:focus","old");
+        check(!CookingSessions.checkpoint(malformed,null,1,"new",false,true),"invalid legacy migration fails safely");
+        check(malformed.get("cooking:focus").equals("old")&&!malformed.containsKey(CookingSessions.key(7)),"legacy not cleared");
+        Map<String,Object> corrupt=new HashMap<>();corrupt.put(CookingSessions.key(7),"invalid json");
+        check(CookingSessions.has(corrupt,7)&&CookingSessions.record(corrupt,7)==null,"damaged record still blocks deletion");
+        check(!CookingSessions.prepareNew(corrupt,7,null,1,"new"),"damaged record not silently overwritten");
         System.out.println("TZ13.1 CookingSessions: "+checks+" checks PASS");
     }
 }

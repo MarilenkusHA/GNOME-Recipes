@@ -50,6 +50,11 @@ final class CookingSessions {
         String id=sessionId(p,recipe);
         return recipe>0&&!id.isEmpty()&&integer(p.get("timer:recipe:"+timer),-1)==recipe&&id.equals(p.get("timer:session:"+timer));
     }
+    static CookingPanelRules.Destination route(Map<String,?> p,String timer,boolean available,boolean ready){
+        int owner=integer(p.get("timer:recipe:"+timer),-1);
+        boolean saved=record(p,owner)!=null;
+        return CookingPanelRules.timer(sessionId(p,owner),string(p.get("timer:session:"+timer),""),owner,available,saved&&ready);
+    }
     static boolean canStartTimer(Map<String,?> p,String key,int owner){
         if(owner<=0)return !p.containsKey("timer:end:"+key);
         if(current(p)!=owner||record(p,owner)==null||sessionId(p,owner).isEmpty())return false;
