@@ -1,0 +1,75 @@
+name: GNOME CHEF TZ8 isolated meal plan verification (NO RELEASE)
+on:
+  push:
+    branches: [feature/chef-087-meal-plan]
+    paths:
+      - "chef-android/app/src/main/java/home/gnome/chef/**"
+      - "chef-android/tests/**"
+      - ".github/workflows/chef-087-meal-plan.yml"
+permissions:
+  contents: read
+concurrency:
+  group: chef-087-meal-plan-verification
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/feature/chef-087-meal-plan'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Run existing pure JVM tests and new plan regressions
+        shell: bash
+        run: |
+          set -eu
+          src=chef-android/app/src/main/java/home/gnome/chef
+          tests=chef-android/tests
+          mkdir -p /tmp/chef-tz8
+          javac -encoding UTF-8 -d /tmp/chef-tz8 \
+            "$src/NotebookPagination.java" "$tests/NotebookPaginationTest.java" \
+            "$src/FamilyFailure.java" "$tests/FamilyFailureTest.java" \
+            "$src/DeliveryGate.java" "$tests/DeliveryGateTest.java" \
+            "$src/Quantity.java" "$tests/QuantityTest.java" \
+            "$src/ShoppingSelection.java" "$tests/ShoppingSelectionTest.java" \
+            "$src/RecipePageRules.java" "$src/RecipePageIcons.java" "$tests/RecipePageRulesTest.java" \
+            "$src/CookingRoute.java" "$tests/CookingRouteTest.java" \
+            "$src/PlanMath.java" "$tests/PlanMathTest.java" \
+            "$src/MealPlanRules.java" "$tests/MealPlanRulesTest.java" \
+            "$src/MealPlanData.java" "$tests/MealPlanDataTest.java"
+          for test in NotebookPagination FamilyFailure DeliveryGate Quantity ShoppingSelection RecipePageRules CookingRoute PlanMath MealPlanRules MealPlanData; do
+            java -cp /tmp/chef-tz8 "home.gnome.chef.${test}Test"
+          done
+      - name: Restore canonical input in the CI workspace only
+        run: |
+          git fetch --depth=1 origin b03d963e0ded6b8e675d6cf419588fcb02f8a24e
+          git show FETCH_HEAD:data.json > data.json
+          test "$(git hash-object data.json)" = "$(jq -er .sourceBlob chef-android/app/src/main/assets/recipes.json)"
+          for dir in recipes/images recipes/ingredients recipes/product-icons recipes/photos; do
+            if git cat-file -e "FETCH_HEAD:$dir" 2>/dev/null; then
+              git archive FETCH_HEAD "$dir" | tar -x
+            fi
+          done
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+          cache-read-only: true
+      - name: Restore existing review signing configuration
+        env:
+          CHEF_DEBUG_KEYSTORE_B64: ${{ secrets.CHEF_DEBUG_KEYSTORE_B64 }}
+        run: |
+          set -eu
+          test -n "$CHEF_DEBUG_KEYSTORE_B64"
+          umask 077
+          key="$RUNNER_TEMP/gnome-chef-signing.jks"
+          printf %s "$CHEF_DEBUG_KEYSTORE_B64" | base64 --decode > "$key"
+          keytool -list -keystore "$key" -storepass android -alias androiddebugkey >/dev/null
+          echo "CHEF_SIGNING_FILE=$key" >> "$GITHUB_ENV"
+      - name: Run existing method group and cooking logic regressions
+        working-directory: chef-android
+        run: gradle --no-daemon :app:verifyRecipeLogic :app:verifyCookingLogic
+      - name: Compile Android Java only (no APK, emulator, publication or delivery)
+        working-directory: chef-android
+        run: gradle --no-daemon :app:compileReviewJavaWithJavac

@@ -259,6 +259,19 @@ final class LineIcon extends View {
                 canvas.drawRoundRect(10,9,14,21,1,1,paint);
                 canvas.drawRoundRect(17,4,21,21,1,1,paint);
                 break;
+            case "planMore":
+                paint.setStyle(Paint.Style.FILL);
+                for(int x=5;x<=19;x+=7)canvas.drawCircle(x,12,2,paint);
+                break;
+            case "planAdd":
+            case "planClose":
+            case "planPlusCircle":
+                if(name.equals("planPlusCircle"))canvas.drawCircle(12,12,10,paint);
+                if(name.equals("planClose"))canvas.rotate(45,12,12);
+                paint.setStrokeWidth(2.2f);
+                float inset=name.equals("planPlusCircle")?7:5;
+                line(canvas,12,inset,12,24-inset);line(canvas,inset,12,24-inset,12);
+                break;
             case "recipePencil":
                 line(canvas,3,21,4,16,16,4,20,8,8,20,3,21);
                 line(canvas,13,7,17,11);
