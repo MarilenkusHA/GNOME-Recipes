@@ -1,4 +1,4 @@
-name: GNOME CHEF TZ10 catalog V1 owner review (isolated)
+name: GNOME CHEF TZ10.1 owner review (isolated)
 on:
   workflow_dispatch:
   push:
@@ -6,13 +6,16 @@ on:
     paths:
       - "docs/recipe-standard/final-review/**"
       - ".github/workflows/chef-087-catalog-v1.yml"
+concurrency:
+  group: chef-087-catalog-v1
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   audit:
     if: github.ref == 'refs/heads/feature/chef-087-catalog-v1'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,29 +75,72 @@ jobs:
           node "$final/test_core.cjs" "$root"
           PYTHONPATH=tools/recipe-standard python "$final/validate.py" --review "$root" --canonical canonical-main
           NODE_PATH="$RUNNER_TEMP/review-browser/node_modules" node "$final/test_browser.cjs" "$root"
+      - name: Build TZ10.1 offline editor and run new regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/review-html"
+          src=docs/recipe-standard/final-review/v101
+          export NODE_PATH="$RUNNER_TEMP/review-browser/node_modules"
+          npm install --prefix "$RUNNER_TEMP/review-browser" --no-audit --no-fund ajv@8 ajv-formats@3 esbuild@0.25
+          node "$src/compile-validator.cjs" "$src/APP-SCHEMA-1.0.1.json" "$RUNNER_TEMP/validate101.js"
+          python "$src/build101.py" --review "$root" --validator "$RUNNER_TEMP/validate101.js"
+          python - "$root/reports/synthetic-media.json" <<'PY'
+          import base64, hashlib, io, json, sys
+          from PIL import Image
+          out={}
+          for key,size,alpha in [("cover",(1600,900),False),("still",(600,600),True),("step",(1200,600),False),("icon",(600,600),True)]:
+              im=Image.new("RGBA" if alpha else "RGB",size,(120,80,40,255) if alpha else (120,80,40))
+              if alpha: im.putpixel((0,0),(0,0,0,0))
+              f=io.BytesIO();im.save(f,"WEBP",lossless=True);b=f.getvalue()
+              out[key]={"data":base64.b64encode(b).decode(),"ext":"webp","mime":"image/webp","width":size[0],"height":size[1],"alpha":alpha,"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}
+          open(sys.argv[1],"w",encoding="utf-8").write(json.dumps(out))
+          PY
+          node "$src/test_core101.cjs" "$root"
+          python - "$root/reports" "$src/APP-SCHEMA-1.0.1.json" <<'PY'
+          import json, pathlib, sys
+          from jsonschema import Draft202012Validator, FormatChecker
+          from collections import Counter
+          p=pathlib.Path(sys.argv[1]);s=json.loads(pathlib.Path(sys.argv[2]).read_text())
+          Draft202012Validator.check_schema(s)
+          v=Draft202012Validator(s,format_checker=FormatChecker())
+          r=json.loads((p/"TZ101-SYNTHETIC-READY.json").read_text())
+          v.validate(r)
+          r["unknown"]="test";assert not v.is_valid(r);del r["unknown"]
+          r["stepGroups"][0]["steps"][0]["unknown"]=True;assert not v.is_valid(r)
+          rows=json.loads((p/"TZ101-BLOCKERS.json").read_text())
+          kinds=Counter(x["kind"] for row in rows for x in row["blocks"])
+          lines=["# Нерешённые вопросы 10.1","","Синтетическая запись 999: строгая схема PASS (AJV и независимый Python jsonschema); не входит в каталог.","","| ID | Рецепт | Блокирующие замечания |","|---|---|---:|"]
+          for row in rows:lines.append(f"| {row['id']} | {row['title']} | {len(row['blocks'])} |")
+          lines+=["","## Категории блокеров"]+[f"- {k}: {v}" for k,v in sorted(kinds.items())]
+          lines+=["","Подробности: TZ101-BLOCKERS.json. Ни одно согласование владельца не подставлено."]
+          (p/"TZ101-UNRESOLVED.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
+          print("TZ101_STRICT_PYTHON_PASS synthetic ready, unknown fields rejected; real blockers",dict(kinds))
+          PY
+          node "$src/test_browser101.cjs" "$root"
       - name: Create offline archive and checksum
         shell: bash
         run: |
           set -euo pipefail
           root="$RUNNER_TEMP/review-html"
           mkdir -p "$RUNNER_TEMP/delivery"
-          dest="$RUNNER_TEMP/delivery/GNOME-CHEF-CATALOG-V1-FINAL-REVIEW.zip"
-          (cd "$root" && zip -q -r "$dest" . -x 'reports/TEST-TZ10-*' 'final-core.cjs')
+          dest="$RUNNER_TEMP/delivery/GNOME-CHEF-EDITOR-10.1.zip"
+          (cd "$root" && zip -q -r "$dest" . -x 'reports/TEST-TZ10-*' 'reports/synthetic-media.json' 'GNOME-CHEF-EDITOR-TZ10.html' 'final-core.cjs' 'core101.cjs')
           unzip -tq "$dest"
-          (cd "$RUNNER_TEMP/delivery" && sha256sum GNOME-CHEF-CATALOG-V1-FINAL-REVIEW.zip | tee SHA256SUMS.txt)
+          (cd "$RUNNER_TEMP/delivery" && sha256sum GNOME-CHEF-EDITOR-10.1.zip | tee SHA256SUMS.txt)
           test -z "$(git status --porcelain --untracked-files=no)"
           test -z "$(git -C canonical-main status --porcelain)"
           test -z "$(git -C method-source status --porcelain)"
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: GNOME-CHEF-CATALOG-V1-FINAL-REVIEW
+          name: GNOME-CHEF-EDITOR-10.1
           path: ${{ runner.temp }}/delivery/
           retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: GNOME-CHEF-TZ10-AUDIT
+          name: GNOME-CHEF-TZ101-AUDIT
           path: |
             ${{ runner.temp }}/review-html/reports/
             ${{ runner.temp }}/recipe-report/tests.log
