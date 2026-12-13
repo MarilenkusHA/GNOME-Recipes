@@ -19,7 +19,7 @@ public final class BellService extends Service {
     }
     public IBinder onBind(Intent intent){return null;}
     public int onStartCommand(Intent intent,int flags,int startId){
-        current=this;update();return START_NOT_STICKY;
+        current=this;try{update();}finally{TimerAlarm.releaseHandoff();}return START_NOT_STICKY;
     }
     private void update(){
         h.removeCallbacks(refresh);
@@ -40,9 +40,10 @@ public final class BellService extends Service {
                 if(player==null)throw new IllegalStateException();
                 player.setWakeMode(this,PowerManager.PARTIAL_WAKE_LOCK);
                 player.setLooping(true);player.start();
+                android.util.Log.i("ChefTimer","Playback started, alarm volume="+getSystemService(AudioManager.class).getStreamVolume(AudioManager.STREAM_ALARM)+", interruptionFilter="+getSystemService(NotificationManager.class).getCurrentInterruptionFilter());
             }
             h.postDelayed(refresh,Math.max(1,first.end+LiveRules.LIMIT-System.currentTimeMillis()));
-        }catch(RuntimeException error){TimerAlarm.publish(this,first);finish();}
+        }catch(RuntimeException error){android.util.Log.w("ChefTimer","Playback failed: "+error.getClass().getSimpleName());TimerAlarm.publish(this,first);finish();}
     }
     private void finish(){
         if(current==this)current=null;

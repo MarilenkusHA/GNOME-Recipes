@@ -2498,7 +2498,10 @@ public final class MainActivity extends Activity {
         ImageView icon=home11Art("icons/"+asset,48);
         if(reverse)icon.setScaleX(-1);
         int size=framed?24:32;
-        touch.addView(icon,new FrameLayout.LayoutParams(dp(size),dp(size),Gravity.CENTER));
+        if(framed){
+            // The embossed face has elevation. Keep the glyph inside its drawing layer.
+            ((FrameLayout)touch.getChildAt(0)).addView(icon,new FrameLayout.LayoutParams(dp(size),dp(size),Gravity.CENTER));
+        }else touch.addView(icon,new FrameLayout.LayoutParams(dp(size),dp(size),Gravity.CENTER));
         click(touch,label,action);return touch;
     }
     private void home11Settings(){
@@ -2529,7 +2532,7 @@ public final class MainActivity extends Activity {
         pos.topMargin=dp(3);pos.rightMargin=dp(3);header.addView(controls,pos);
         // Notification indicator reflects actual active timers, not raster artwork.
         View dot=new View(this);GradientDrawable red=new GradientDrawable();red.setShape(GradientDrawable.OVAL);red.setColor(0xffdf402e);red.setStroke(dp(1),Color.WHITE);dot.setBackground(red);
-        FrameLayout.LayoutParams indicator=new FrameLayout.LayoutParams(dp(9),dp(9),Gravity.TOP|Gravity.RIGHT);indicator.topMargin=dp(6);indicator.rightMargin=dp(6);bell.addView(dot,indicator);
+        FrameLayout.LayoutParams indicator=new FrameLayout.LayoutParams(dp(9),dp(9),Gravity.TOP|Gravity.RIGHT);indicator.topMargin=dp(6);indicator.rightMargin=dp(6);dot.setTranslationZ(dp(6));bell.addView(dot,indicator);
         List<String> keys=timerKeys();
         Runnable refresh=()->{
             int count=0;for(String key:keys)if(timers.remaining(key)>0)count++;
@@ -3775,7 +3778,7 @@ public final class MainActivity extends Activity {
         LinearLayout row=horizontal();row.setBackground(timerPagePaper(false));row.setPadding(dp(4),dp(4),dp(4),dp(4));
         rim.addView(row,new FrameLayout.LayoutParams(-1,-2));
         ImageView gold=new ImageView(this);gold.setImageBitmap(LiveClock.cell(this,3));
-        int side=dp(homeWidth()<360?56:72);
+        int side=dp(homeWidth()<360?48:58);
         row.addView(gold,new LinearLayout.LayoutParams(side,side));
         LinearLayout copy=column();copy.setGravity(Gravity.CENTER);
         TextView title=timerPageText("Время вышло!"+(count>1?" ("+count+")":""),homeWidth()<360?17:20,Typeface.BOLD,0xff96361a);
@@ -3795,7 +3798,7 @@ public final class MainActivity extends Activity {
         });
         ImageView confirm=new ImageView(this);confirm.setImageBitmap(LiveClock.cell(this,4));
         click(confirm,"Выключить звонок "+e.title,()->{silence(e);rim.setVisibility(View.GONE);});
-        row.addView(confirm,new LinearLayout.LayoutParams(dp(62),dp(62)));
+        row.addView(confirm,new LinearLayout.LayoutParams(dp(56),dp(56)));
         return rim;
     }
     private void bindLive(final LinearLayout item,TextView label){
@@ -3821,7 +3824,7 @@ public final class MainActivity extends Activity {
             displayed[0]=e;
             if(e!=null)lcd.bind(e,all.size());
             int ringing=0;for(TimerAlarm.Entry t:all)if(t.state==0)ringing++;
-            boolean show=ringing>0&&!dismissedBells.contains(e.id);
+            boolean show=ringing>0&&LiveRules.banner(screen)&&!dismissedBells.contains(e.id);
             String signature=e==null?"none":e.id+"/"+e.state+"/"+show+"/"+ringing+"/"+all.size();
             if(signature.equals(last[0]))return;
             last[0]=signature;
@@ -3834,7 +3837,7 @@ public final class MainActivity extends Activity {
             if(ringing>0)TimerAlarm.sync(this);
             if(show){
                 View v=liveBanner(e,ringing);banner[0]=v;
-                FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);
+                FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(Math.min(dp(480),dp(homeWidth())), -2, Gravity.TOP|Gravity.CENTER_HORIZONTAL);
                 lp.setMargins(dp(8),dp(6)+shell.getPaddingTop(),dp(8),0);
                 host.addView(v,lp);
                 v.post(()->{if(v.getParent()==host){lp.topMargin=dp(6)+shell.getPaddingTop();v.setLayoutParams(lp);}});
@@ -6115,7 +6118,7 @@ public final class MainActivity extends Activity {
         tools.addView(bell,new LinearLayout.LayoutParams(dp(44),dp(44)));
         FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);pos.topMargin=dp(3);pos.rightMargin=dp(3);header.addView(tools,pos);
         View dot=new View(this);GradientDrawable red=new GradientDrawable();red.setShape(GradientDrawable.OVAL);red.setColor(0xffdf402e);red.setStroke(dp(1),Color.WHITE);dot.setBackground(red);
-        FrameLayout.LayoutParams indicator=new FrameLayout.LayoutParams(dp(9),dp(9),Gravity.TOP|Gravity.RIGHT);indicator.topMargin=dp(6);indicator.rightMargin=dp(6);bell.addView(dot,indicator);
+        FrameLayout.LayoutParams indicator=new FrameLayout.LayoutParams(dp(9),dp(9),Gravity.TOP|Gravity.RIGHT);indicator.topMargin=dp(6);indicator.rightMargin=dp(6);dot.setTranslationZ(dp(6));bell.addView(dot,indicator);
         List<String> keys=timerKeys();
         Runnable refresh=()->{int n=0;for(String key:keys)if(timers.remaining(key)>0)n++;dot.setVisibility(n>0?View.VISIBLE:View.GONE);bell.setContentDescription(n>0?"Таймеры, активных: "+n:"Таймеры");};
         clocks.add(refresh);refresh.run();return header;
@@ -8242,7 +8245,10 @@ public final class MainActivity extends Activity {
     private android.graphics.drawable.Drawable timerPagePaper(boolean expired){
         android.graphics.drawable.Drawable paper=paperBackground();
         if(paperBitmap!=null){
-            android.graphics.drawable.BitmapDrawable light=new android.graphics.drawable.BitmapDrawable(getResources(),paperBitmap);
+            android.graphics.drawable.BitmapDrawable light=new android.graphics.drawable.BitmapDrawable(getResources(),paperBitmap){
+                @Override public int getMinimumHeight(){return 0;}
+                @Override public int getMinimumWidth(){return 0;}
+            };
             light.setTileModeXY(android.graphics.Shader.TileMode.MIRROR,android.graphics.Shader.TileMode.MIRROR);
             light.setFilterBitmap(true);paper=light;
         }else paper=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xfffff8e7,0xffffe8be});
@@ -8291,20 +8297,17 @@ public final class MainActivity extends Activity {
             ImageView image=timerPageImage(recipe,fit.image);
             row.addView(image,new LinearLayout.LayoutParams(dp(fit.image),dp(fit.image)));
             LinearLayout copy=column();copy.setPadding(dp(7),0,dp(5),0);
-            TextView title=timerPageText(label,largeLayout()?23:18,Typeface.BOLD,0xff553019);
+            TextView title=timerPageText(label,largeLayout()?20:16,Typeface.BOLD,0xff553019);
             add(copy,title,0);
             if(recipe!=null){
-                TextView dish=timerPageText(recipe.optString("title",shortTitle(recipe)),largeLayout()?18:14,Typeface.NORMAL,0xff604020);
+                TextView dish=timerPageText(recipe.optString("title",shortTitle(recipe)),largeLayout()?16:13,Typeface.NORMAL,0xff604020);
                 add(copy,dish,1);
                 click(image,"Открыть шаг: "+label,()->openPageTimerRecipe(key,recipe));
                 click(title,"Открыть шаг: "+label,()->openPageTimerRecipe(key,recipe));
                 click(dish,"Открыть шаг: "+label,()->openPageTimerRecipe(key,recipe));
             }
-            ImageView divider=art.view("decor/olive",dp(56));divider.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            copy.addView(divider,new LinearLayout.LayoutParams(-1,dp(13)));
-            state=timerPageText("",largeLayout()?17:14,Typeface.BOLD_ITALIC,0xff553019);
-            state.setMinimumHeight(dp(20));add(copy,state,0);
-            track=homeTimerTrack();track.setMax(10000);copy.addView(track,new LinearLayout.LayoutParams(-1,dp(8)));
+            state=timerPageText("",largeLayout()?16:14,Typeface.BOLD_ITALIC,0xff553019);
+            track=homeTimerTrack();track.setMax(10000);
             row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
             watch=new PhotoTimerView(MainActivity.this,()->timerPageSettings(key,refresh),()->{
                 TimersPageRules.Entry current=timerPageEntry(key);
@@ -8318,8 +8321,21 @@ public final class MainActivity extends Activity {
             });
             LinearLayout.LayoutParams watchLayout=new LinearLayout.LayoutParams(dp(fit.clockWidth),dp(fit.clockHeight));
             if(fit.stacked){
-                add(face,row,0);watchLayout.gravity=Gravity.END;watchLayout.topMargin=dp(3);face.addView(watch,watchLayout);
+                add(face,row,0);
+                LinearLayout controls=horizontal();
+                LinearLayout summary=column();summary.setGravity(Gravity.CENTER_VERTICAL);
+                add(summary,state,0);
+                summary.addView(track,new LinearLayout.LayoutParams(-1,dp(7)));
+                summary.setPadding(dp(4),0,dp(10),0);
+                boolean narrow=homeWidth()-22-fit.clockWidth<105;
+                if(narrow){
+                    add(face,summary,2);watchLayout.gravity=Gravity.END;face.addView(watch,watchLayout);
+                }else{
+                    controls.addView(summary,new LinearLayout.LayoutParams(0,-2,1));
+                    controls.addView(watch,watchLayout);add(face,controls,2);
+                }
             }else{
+                add(copy,state,1);copy.addView(track,new LinearLayout.LayoutParams(-1,dp(7)));
                 row.addView(watch,watchLayout);add(face,row,0);
             }
             update(entry);
@@ -8330,21 +8346,16 @@ public final class MainActivity extends Activity {
                 phase=entry.phase;boolean expired=phase==CookingState.TimerPhase.EXPIRED;
                 frame.setBackground(timerPageFrame(expired));frame.setPadding(dp(5),dp(5),dp(5),dp(5));
                 face.setBackground(timerPagePaper(expired));face.setPadding(dp(6),dp(6),dp(6),dp(6));
-                updateLabel(state,expired?"Подтвердить":phase==CookingState.TimerPhase.PAUSED?"На паузе":"");
-                state.setTextColor(expired?0xffa84422:0xff654321);
-                state.setVisibility(phase==CookingState.TimerPhase.RUNNING?View.INVISIBLE:View.VISIBLE);
-                track.setVisibility(expired?View.INVISIBLE:View.VISIBLE);
+                updateLabel(state,expired?"Время вышло!":phase==CookingState.TimerPhase.PAUSED?"На паузе":"");
+                state.setTextColor(expired?0xffa84422:0xff657019);
+                state.setVisibility(phase==CookingState.TimerPhase.RUNNING?View.GONE:View.VISIBLE);
+                track.setVisibility(expired?View.GONE:View.VISIBLE);
                 if(expired){
                     state.setMinimumHeight(dp(48));
-                    click(state,"Подтвердить",()->{if(TimerAlarm.valid(prefs,key,visibleRun))timers.acknowledge(key);});
-                }else{state.setOnClickListener(null);state.setClickable(false);}
-            
+                    click(state,"Подтвердить завершение",()->{if(TimerAlarm.valid(prefs,key,visibleRun))timers.acknowledge(key);});
+                }else{state.setMinimumHeight(0);state.setContentDescription(null);state.setOnClickListener(null);state.setClickable(false);}
             }
             String label=prefs.getString("timer:label:"+key,"Кухонный таймер");
-            if(phase==CookingState.TimerPhase.EXPIRED){
-                String action=LiveRules.state(timers.end(key),System.currentTimeMillis(),false)==0?"Выключить звонок":"Подтвердить";
-                updateLabel(state,action);state.setContentDescription(action);
-            }
             watch.update(label,PhotoTimerState.time(entry.left),entry.phase,longer,1,entry.phase==CookingState.TimerPhase.EXPIRED?1:0);
             int progress=timers.progress(key,entry.left);
             if(track.getProgress()!=progress)track.setProgress(progress);
@@ -8419,9 +8430,9 @@ public final class MainActivity extends Activity {
             add(body,help,4);
         }
         LinearLayout heading=horizontal();heading.setGravity(Gravity.CENTER_VERTICAL);
-        int leaf=largeLayout()?80:52;
+        int leaf=largeLayout()?72:46;
         heading.addView(recipePageSprig(false,leaf),new LinearLayout.LayoutParams(dp(leaf),dp(42)));
-        TextView title=recipeHeading("Таймеры",largeLayout()?42:34,Typeface.BOLD_ITALIC);
+        TextView title=recipeHeading("Таймеры",largeLayout()?36:28,Typeface.BOLD_ITALIC);
         title.setGravity(Gravity.CENTER);heading.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         heading.addView(recipePageSprig(true,leaf),new LinearLayout.LayoutParams(dp(leaf),dp(42)));add(body,heading,4);
 

@@ -9,8 +9,22 @@ import java.util.*;
 public final class TimerAlarm extends BroadcastReceiver {
     static final String CHANNEL="chef_timer_controls_v2";
     static SharedPreferences prefs(Context c){return c.getSharedPreferences("chef",0);}
+    private static PowerManager.WakeLock handoff;
+    static void releaseHandoff(){
+        if(handoff!=null&&handoff.isHeld())handoff.release();
+        handoff=null;
+    }
+    private static void acquireHandoff(Context c){
+        if(handoff==null){
+            handoff=c.getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"GnomeChef:timerStart");
+            handoff.setReferenceCounted(false);
+        }
+        handoff.acquire(10000L);
+    }
     static void init(Context c){
         if(Build.VERSION.SDK_INT>=26){
+            NotificationManager manager=c.getSystemService(NotificationManager.class);
+            if(manager.getNotificationChannel("chef_timers")!=null)manager.deleteNotificationChannel("chef_timers");
             NotificationChannel ch=new NotificationChannel(CHANNEL,"Кухонные таймеры",NotificationManager.IMPORTANCE_LOW);
             ch.setSound(null,null);ch.enableVibration(false);
             c.getSystemService(NotificationManager.class).createNotificationChannel(ch);
@@ -68,7 +82,7 @@ public final class TimerAlarm extends BroadcastReceiver {
         AlarmManager a=c.getSystemService(AlarmManager.class);
         PendingIntent pi=alarm(c,k,e.id);
         try{
-            if(Build.VERSION.SDK_INT<31||a.canScheduleExactAlarms())a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,e.end,pi);
+            if(Build.VERSION.SDK_INT<31||a.canScheduleExactAlarms())a.setAlarmClock(new AlarmManager.AlarmClockInfo(e.end,action(c,e,"open")),pi);
             else a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,e.end,pi);
         }catch(SecurityException ex){a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,e.end,pi);}
         BellService.changed();
@@ -88,6 +102,14 @@ public final class TimerAlarm extends BroadcastReceiver {
           .setContentText(done?text:paused?"Пауза · "+LiveRules.time(e.left):e.label)
           .setVisibility(Notification.VISIBILITY_PRIVATE).setOnlyAlertOnce(true).setOngoing(true)
           .setContentIntent(action(c,e,"open")).setShowWhen(e.state==LiveRules.RUN);
+        n.setCategory(done?Notification.CATEGORY_ALARM:Notification.CATEGORY_PROGRESS);
+        if(done){
+            Notification.Builder redacted=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,CHANNEL):new Notification.Builder(c);
+            n.setPublicVersion(redacted.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setContentTitle("Время вышло!").setCategory(Notification.CATEGORY_ALARM)
+                .addAction(0,e.state==0?"Выключить звонок":"Подтвердить",action(c,e,"ack")).build());
+            if(Build.VERSION.SDK_INT>=31)n.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+        }
         if(e.state==LiveRules.RUN)n.setWhen(e.end).setUsesChronometer(true).setChronometerCountDown(true);
         n.addAction(0,done?(e.state==0?"Выключить звонок":"Подтвердить"):paused?"Продолжить":"Пауза",
             action(c,e,done?"ack":paused?"resume":"pause"));
@@ -101,8 +123,12 @@ public final class TimerAlarm extends BroadcastReceiver {
         if(BellService.changed())return;
         for(Entry e:list(c))if(e.state==0){
             Intent s=new Intent(c,BellService.class);
-            try{if(Build.VERSION.SDK_INT>=26)c.startForegroundService(s);else c.startService(s);}
-            catch(IllegalStateException|SecurityException denied){publish(c,e);}
+            try{acquireHandoff(c);if(Build.VERSION.SDK_INT>=26)c.startForegroundService(s);else c.startService(s);}
+            catch(IllegalStateException|SecurityException denied){
+                releaseHandoff();
+                android.util.Log.w("ChefTimer","Service start denied: "+denied.getClass().getSimpleName());
+                publish(c,e);
+            }
             break;
         }
     }
@@ -112,7 +138,10 @@ public final class TimerAlarm extends BroadcastReceiver {
         if(!valid(p,k,i.getStringExtra("run")))return;
         ChefTimers t=new ChefTimers(c,p);
         if("ack".equals(op))t.acknowledge(k);
-        else if("fire".equals(op))schedule(c,k);
+        else if("fire".equals(op)){
+            android.util.Log.i("ChefTimer","Alarm received, interactive="+c.getSystemService(PowerManager.class).isInteractive());
+            schedule(c,k);
+        }
         else if(("pause".equals(op)&&!t.paused(k))||("resume".equals(op)&&t.paused(k)))t.togglePause(k);
     }
 }

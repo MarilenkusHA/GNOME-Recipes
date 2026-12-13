@@ -4,6 +4,9 @@ import java.util.Locale;
 final class LiveRules {
     static final long LIMIT=300000;
     static final int RING=0, QUIET=1, RUN=2, PAUSE=3;
+    static boolean banner(String page){
+        return !("home".equals(page)||"timers".equals(page)||"cook".equals(page)||"cookTimer".equals(page));
+    }
     static int state(long end,long now,boolean paused){
         return paused?PAUSE:end>now?RUN:now-end<LIMIT?RING:QUIET;
     }
