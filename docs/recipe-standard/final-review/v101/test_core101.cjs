@@ -15,7 +15,7 @@ const date="2026-12-13T12:00:00Z",decide=(st,i,status,v=i.proposed)=>V.record(st
  r.ingredientDetails=r.ingredientDetails.filter(d=>d.id!==second.id);rows=V.ingredients(o,r);assert.equal(rows.find(x=>x.id===second.id).changes[0],"Исключён");assert.equal(rows.find(x=>x.id===first.id).original.name,first.name);
  r.ingredientDetails.push(cp(second));assert.ok(V.ingredients(o,r).find(x=>x.id===second.id).changes.includes("Перемещение"));
  r.ingredientDetails.push(cp(first));assert.throws(()=>V.ingredients(o,r),/ID/);r.ingredientDetails.pop();
- let changed=r.ingredientDetails.find(x=>x.id===first.id);changed.name+=" (тест)";changed.productId="milk";changed.quantity=C.quantity("100","ml");changed.conditions=[{cooking:["oven"]}];let diff=V.ingredients(o,r).find(x=>x.id===first.id);for(let k of ["Название","Продукт","Единица","Количество","Условия"])assert.ok(diff.changes.includes(k),k);
+ let changed=r.ingredientDetails.find(x=>x.id===first.id);changed.name+=" (тест)";changed.productId=changed.productId==="milk"?"water":"milk";changed.quantity=C.quantity("999",changed.quantity.unit==="ml"?"g":"ml");changed.conditions=[{cooking:["oven"]}];let diff=V.ingredients(o,r).find(x=>x.id===first.id);for(let k of ["Название","Продукт","Единица","Количество","Условия"])assert.ok(diff.changes.includes(k),k);
  let st=cp(base),kh=get(st,5),orig=old(5),initial=cp(kh),item=V.items(orig,kh).find(x=>x.objectId==="cooking/airfryer");
  decide(st,item,"resolved");assert.equal(V.decision(st,item,D.baseRef).status,"resolved");decide(st,item,"rejected");let result=V.effective(orig,kh,st,D.baseRef);
  assert.deepEqual(result.recipe.methodGroups[0].options.map(x=>x.id),["pan","oven"]);
