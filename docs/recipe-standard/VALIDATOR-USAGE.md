@@ -37,3 +37,6 @@ $env:PYTHONPATH="tools/recipe-standard"; python -m unittest discover -s tools/re
 ```
 
 ERROR — exit 1; WARNING — ручная проверка; MISSING — пробел draft/legacy (в ready/published обязательные ресурсы ERROR); INFO — сведения. JSON: mode/ok/counts/issues/details, в issue level/code/recipeId/path/objectId/message/recommendation. PASS черновика не означает готовность. Никаких APK или публикаций. CI: recipe-standard-check.yml, Ubuntu runner публичного репозитория, contents: read, отдельный checkout main, отчёт как artifact.
+
+## Защита от некорректного каталога (13.12.2026)
+В режиме catalog требуется непустой JSON-массив объектов рецептов. [] → CAT_EMPTY; не-массив → CAT_STRUCTURE; [null] и другие не-объекты → CAT_ENTRY с индексом; ошибки чтения/синтаксиса → CAT_INPUT. Вложенные структурные ошибки включают индекс рецепта (например /0/stepGroups/0). При этих ошибках exit 1 и --json-report сохраняет mode, ok=false, counts, issues, details. Проверка продолжает обрабатывать следующие записи, когда это возможно. count=null при невозможности определить длину массива. Заявленные статусы рецептов проверяются по прежним правилам: PASS draft не разрешает публикацию.

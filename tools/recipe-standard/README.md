@@ -13,3 +13,6 @@ python tools/recipe-standard/validate_package.py package.zip --canonical-root ..
 
 PowerShell: `$env:PYTHONPATH="tools/recipe-standard"; python -m unittest discover -s tools/recipe-standard/tests -v`.
 Modes draft/ready/published require matching status; legacy audits historical gaps without changing data; catalog checks a V1.0 array with --catalog; package validates bytes without extraction. --allow-draft permits incomplete draft package, not ready. --history optional JSON mapping packageId→SHA-256 for replay detection; no persistent import ledger exists. Codes ERROR/WARNING/INFO/MISSING; nonzero exit on ERROR. See [usage](../../docs/recipe-standard/VALIDATOR-USAGE.md).
+
+
+Регрессии 13.12.2026: режим catalog отклоняет пустой массив, не-массив и некорректные элементы, формируя JSON-отчёт с индексированным путём и exit 1; activeMinutes<=maxMinutes проверяется независимо от totalMinutes. Все 71 тест пройдены. PASS draft не является разрешением на публикацию.

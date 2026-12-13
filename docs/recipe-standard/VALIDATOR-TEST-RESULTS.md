@@ -82,3 +82,30 @@
 
 ## Проверка границ изменений
 133 защищённых Git blob SHA совпали до и после программного этапа. main остался на 5ba51a6a2fefc7072ac063ef32a089cb81bc48db. Только docs/recipe-standard, два задачника, tools/recipe-standard и автономный workflow. В CI git status проверен: отслеживаемые рабочие файлы feature и canonical main не изменены. Дополнительная физическая проверка Android и фактическая миграция не выполнялись.
+
+## 13.12.2026 — завершение ТЗ №2, независимые регрессии
+[CI SUCCESS](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49063126285), [артефакт](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49063126285/artifacts/16654841184). Проверенный код cb647e62541e1abe6526b94d3242801fe3e9a34c, main 5ba51a6a2fefc7072ac063ef32a089cb81bc48db. SHA-256 артефакта по GitHub: 8eef7a8e2cabdb6607e12ec99a26fb4af11d3c3d30379b6862570175a520e828. 71/71 unittest PASS (10.630 с): исходные 60/60 без изменения файла test_standard.py, новые 11/11. Все семь отчётов полного read-only аудита совпали с предыдущим прогоном, включая 12 рецептов, 99 позиций, 91 шаг, 90 иллюстраций, 45 таймеров, 287 файлов изображений и 6 архивов; legacy 0 ERROR, 158 MISSING. Прежние пробелы не устранялись.
+
+| Регрессия | Код | Проверка |
+|---|---|---|
+| Пустой массив | CAT_EMPTY | exit 1, JSON, count=0 |
+| null/не-объект в массиве | CAT_ENTRY | exit 1, JSON, путь /0 и далее |
+| Не-массив | CAT_STRUCTURE | exit 1, JSON, count=null |
+| Некорректный JSON | CAT_INPUT | exit 1, JSON |
+| Некорректные вложенные поля | SCHEMA | exit 1, индексированный путь, без traceback |
+| activeMinutes > maxMinutes, включая totalMinutes=null | TIME_ACTIVE_MAX | ERROR; равенство и неизвестные значения допустимы в draft |
+
+Новые тесты:
+- test_continues_after_bad_entry_and_checks_duplicates (test_regressions.CatalogRegression.test_continues_after_bad_entry_and_checks_duplicates) ... ok
+- test_empty_catalog (test_regressions.CatalogRegression.test_empty_catalog) ... ok
+- test_invalid_json_report (test_regressions.CatalogRegression.test_invalid_json_report) ... ok
+- test_malformed_nested_structures (test_regressions.CatalogRegression.test_malformed_nested_structures) ... ok
+- test_nonempty_valid_draft_catalog (test_regressions.CatalogRegression.test_nonempty_valid_draft_catalog) ... ok
+- test_null_catalog_entry (test_regressions.CatalogRegression.test_null_catalog_entry) ... ok
+- test_wrong_entry_types (test_regressions.CatalogRegression.test_wrong_entry_types) ... ok
+- test_wrong_root_type (test_regressions.CatalogRegression.test_wrong_root_type) ... ok
+- test_active_max_boundary (test_regressions.TimeRegression.test_active_max_boundary) ... ok
+- test_active_over_max_with_total (test_regressions.TimeRegression.test_active_over_max_with_total) ... ok
+- test_active_over_max_without_total (test_regressions.TimeRegression.test_active_over_max_without_total) ... ok
+
+Режим catalog по-прежнему проверяет заявленный статус каждого объекта, PASS черновика не является разрешением на публикацию. Проверка не выполняет фактическую публикацию. Код legacy-аудита не менялся, добавлена обработка ожидаемых ошибок входных данных в CLI. APK не собирали.
