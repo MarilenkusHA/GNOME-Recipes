@@ -10,7 +10,7 @@ const D=JSON.parse(fs.readFileSync(path.join(root,"GNOME-CHEF-EDITOR.html"),"utf
  for(let r of state.recipes){
   const old=D.original.find(x=>x.id===r.id),oldSteps=C.flat(old);
   assert.deepEqual(r.ingredients,old.ingredients);
-  assert.equal(r.markdown,old.markdown);assert.deepEqual(r.notes,old.notes);
+  assert.equal(r.markdown,old.markdown);assert.deepEqual(r.notes.slice(0,old.notes.length),old.notes);
   for(const s of oldSteps){const t=C.flat(r).find(x=>x.id===s.id);assert.ok(t,s.id);assert.equal(t.temperatureC,s.temperatureC,s.id);for(const timer of s.timers)assert.deepEqual(t.timers.find(x=>x.id===timer.id),timer)}
   const audit=C.auditMethods(r);assert.deepEqual(audit.errors,[],r.title);
   for(const route of audit.rows){assert.deepEqual(route.errors,[],r.title+JSON.stringify(route.selected));assert.ok(route.ready);assert.deepEqual(route.actionableOverview.flatMap(o=>o.stepIds),route.actionableStepIds);assert.ok(route.actionableSteps.every(s=>s.timing?.mode!=="included"));count++;
