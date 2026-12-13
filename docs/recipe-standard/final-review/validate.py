@@ -39,7 +39,8 @@ def main():
     out=[];direct=[]
     for r in rs:
         d=validate(r,"ready",canonical_root=args.canonical)
-        direct.append(dict(id=r["id"],ok=d.ok,issues=d.as_dict() if hasattr(d,"as_dict") else None))
+        d.finish(root/"reports"/f'{r["id"]}-extended-direct-strict.json')
+        direct.append(dict(id=r["id"],ok=d.ok,report=f'{r["id"]}-extended-direct-strict.json'))
     for row in rows:
         r=next(r for r in rs if r["id"]==row["id"]);p=project(r,row,schema)
         label=str(r["id"])+"-"+"-".join(row["selected"].values())
