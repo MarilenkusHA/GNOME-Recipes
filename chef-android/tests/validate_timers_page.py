@@ -47,8 +47,15 @@ class TimersPageIntegration(unittest.TestCase):
         self.assertNotIn("private void timerCard(",MAIN)
 
     def test_route_safety_and_independent_timer(self):
-        self.assertIn("canOpenCookingTimer(recipe,stepOf(key))",PAGE)
-        self.assertIn('focusStep=stepOf(key);navigate("cookTimer")',PAGE)
+        self.assertIn('openTimerDestination(key,run)',PAGE)
+        route=MAIN.split("private CookingPanelRules.Destination timerRoute(",1)[1].split("private JSONArray localArray",1)[0]
+        self.assertIn('savedCookingAvailable(recipe)',route)
+        self.assertIn('isStepVisible(recipe,stepOf(key))',route)
+        self.assertIn('TimerAlarm.valid(prefs,key,run)',route)
+        self.assertIn('focusStep=prefs.getString("cooking:focus","")',route)
+        self.assertNotIn('focusStep=stepOf(key)',route)
+        self.assertNotIn('acknowledge(',route)
+        self.assertNotIn('timers.start(',route)
         self.assertIn('timers.start("manual-"+UUID.randomUUID()',PAGE)
         self.assertIn('label.isEmpty()?"Кухонный таймер":label,-1,millis',PAGE)
         self.assertNotIn('putInt("cooking:recipe"',PAGE)

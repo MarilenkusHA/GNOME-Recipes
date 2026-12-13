@@ -17,9 +17,11 @@ final class PhotoTimerView extends FrameLayout {
     private String time="00:00";
     private CookingState.TimerPhase phase=CookingState.TimerPhase.IDLE;
     private boolean longBody;
+    private final boolean panel;
     private int count=1,expired;
-    PhotoTimerView(Context context,Runnable settings,Runnable control){
-        super(context);setWillNotDraw(false);setClipChildren(false);
+    PhotoTimerView(Context context,Runnable settings,Runnable control){this(context,settings,control,false);}
+    PhotoTimerView(Context context,Runnable settings,Runnable control,boolean panel){
+        super(context);this.panel=panel;setWillNotDraw(false);setClipChildren(false);
         // Software layer is confined to this small view, for its soft drop shadow.
         setLayerType(View.LAYER_TYPE_SOFTWARE,null);
         shortActive=load("timer_short_active.webp");shortExpired=load("timer_short_expired.webp");
@@ -58,7 +60,9 @@ final class PhotoTimerView extends FrameLayout {
         button.setEnabled(PhotoTimerState.action(next)!=PhotoTimerState.Action.NONE);
         if(geometryChanged)requestLayout();if(changed)invalidate();
     }
-    private int touchWidth(int w){return PhotoTimerState.buttonTouchWidth(w,getResources().getDisplayMetrics().density,longBody);}
+    private float density(){return getResources().getDisplayMetrics().density;}
+    private float fontScale(){return getResources().getConfiguration().fontScale;}
+    private int touchWidth(int w){return panel?Math.min(w,Math.round(CookingPanelRules.controls(Math.round(w/density()),fontScale())*density())):PhotoTimerState.buttonTouchWidth(w,density(),longBody);}
     @Override protected void onMeasure(int ws,int hs){
         super.onMeasure(ws,hs);
         int w=getMeasuredWidth(),h=getMeasuredHeight(),touch=touchWidth(w);
@@ -104,6 +108,7 @@ final class PhotoTimerView extends FrameLayout {
     }
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);
+        if(panel){drawPanel(c);return;}
         boolean ended=phase==CookingState.TimerPhase.EXPIRED;
         Bitmap body=longBody?(ended?longExpired:longActive):(ended?shortExpired:shortActive);
         float ratio=longBody?907f/233:584f/230;
@@ -140,6 +145,93 @@ final class PhotoTimerView extends FrameLayout {
             ink.setColor(expired>0?0xffa34020:0xfff7e6bd);c.drawCircle(bx,by,radius,ink);
             ink.setColor(expired>0?Color.WHITE:0xff493720);ink.setTypeface(Typeface.DEFAULT_BOLD);ink.setTextSize(radius*1.35f);ink.setTextAlign(Paint.Align.CENTER);
             c.drawText(count>99?"99+":String.valueOf(count),bx,by-(ink.ascent()+ink.descent())/2,ink);ink.setTextAlign(Paint.Align.LEFT);
+        }
+    }
+
+    // The approved short/long artwork contains a separate golden LCD bezel.
+    // Crop only that complete bezel (not digits or the outer control recess), and scale uniformly.
+    private void drawPanel(Canvas c){
+        float den=density(),w=getWidth(),h=getHeight(),action=touchWidth(getWidth()),split=w-action;
+        boolean ended=phase==CookingState.TimerPhase.EXPIRED;
+        Bitmap body=longBody?(ended?longExpired:longActive):(ended?shortExpired:shortActive);
+        if(body!=null&&split>0&&h>0){
+            Rect source=longBody?new Rect(50,43,702,192):new Rect(45,42,395,190);
+            float scale=Math.min(Math.max(1,split-5*den)/source.width(),Math.max(1,h-8*den)/source.height());
+            float fw=source.width()*scale,fh=source.height()*scale;
+            RectF frame=new RectF((split-fw)/2,(h-fh)/2,(split+fw)/2,(h+fh)/2);
+            ink.setColor(0x25000000);ink.setShadowLayer(2*den,0,1.5f*den,0x70000000);
+            c.drawRoundRect(frame,fh*.14f,fh*.14f,ink);ink.clearShadowLayer();
+            ink.setAlpha(255);c.drawBitmap(body,source,frame,ink);
+            RectF lcd=new RectF(frame.left+fw*.045f,frame.top+fh*.19f,frame.right-fw*.045f,frame.bottom-fh*.18f);
+            digits(c,lcd,ended?0xffffca65:phase==CookingState.TimerPhase.PAUSED?0xffc8c0a3:0xfffff5d9);
+        }
+        if(action<=0||h<=0)return;
+        float center=split+action/2,cy=h/2,base=Math.min(48*den,Math.min(action-4*den,h-4*den));
+        PhotoTimerState.Action kind=PhotoTimerState.action(phase);
+        boolean stacked=CookingPanelRules.stackedControl(Math.round(action/den),fontScale());
+        if(kind==PhotoTimerState.Action.START){
+            float bh=Math.min(43*den,h-8*den),bw=action-5*den;
+            RectF dest=new RectF(center-bw/2,cy-bh/2,center+bw/2,cy+bh/2);
+            panelButton(c,dest);
+            String label="Запустить";float textSize=Math.min(14*den*fontScale(),bh*.38f);
+            ink.setTypeface(Typeface.create("serif",Typeface.BOLD));ink.setTextSize(textSize);
+            float max=bw-22*den;if(ink.measureText(label)>max)ink.setTextSize(textSize*Math.max(0.1f,max)/ink.measureText(label));
+            float tw=ink.measureText(label),gx=center-(tw+13*den)/2+4*den;
+            panelGlyph(c,kind,gx,cy,Math.min(7*den,bh*.17f));
+            panelText(c,label,gx+8*den+tw/2,cy,ink.getTextSize(),Color.WHITE);
+            return;
+        }
+        if(kind==PhotoTimerState.Action.ACKNOWLEDGE){
+            float radius;
+            if(stacked){
+                float text=Math.min(13*den*fontScale(),h*.17f);
+                panelText(c,"Время вышло!",center,h*.18f,Math.min(text,(action-3*den)/7.6f),0xffa03722);
+                radius=Math.min(base*.45f,h*.29f);cy=h*.66f;
+            }else{
+                radius=Math.min(base*.45f,h*.33f);float tx=split+(action-2*radius-5*den)/2;
+                float size=Math.min(14*den*fontScale(),(action-2*radius-8*den)/3.7f);
+                panelText(c,"Время",tx,cy-size*.56f,size,0xffa03722);
+                panelText(c,"вышло!",tx,cy+size*.56f,size,0xffa03722);
+                center=split+action-radius-3*den;
+            }
+            ink.setColor(0xffad762a);c.drawCircle(center,cy,radius,ink);
+            ink.setShader(new LinearGradient(center,cy-radius,center,cy+radius,new int[]{0xffa9b94e,0xff78931c,0xff4a630c},null,Shader.TileMode.CLAMP));
+            c.drawCircle(center,cy,Math.max(1,radius-1.6f*den),ink);ink.setShader(null);
+            panelGlyph(c,kind,center,cy,radius*.46f);return;
+        }
+        if(kind==PhotoTimerState.Action.PAUSE||kind==PhotoTimerState.Action.RESUME){
+            float side=Math.min(base,46*den);
+            panelButton(c,new RectF(center-side/2,cy-side/2,center+side/2,cy+side/2));
+            panelGlyph(c,kind,center,cy,side*.19f);
+        }
+    }
+    private void panelText(Canvas c,String value,float x,float y,float size,int color){
+        ink.setTypeface(Typeface.create("serif",Typeface.BOLD));ink.setTextSize(Math.max(1,size));ink.setColor(color);
+        ink.setTextAlign(Paint.Align.CENTER);c.drawText(value,x,y-(ink.ascent()+ink.descent())/2,ink);ink.setTextAlign(Paint.Align.LEFT);
+    }
+    private void panelButton(Canvas c,RectF target){
+        if(buttonArt==null||target.width()<=0||target.height()<=0)return;
+        // Three-slice horizontal rendering preserves the original corner relief.
+        float inset=button.isPressed()?1.5f*density():0;target.inset(inset,inset);
+        int bw=buttonArt.getWidth(),bh=buttonArt.getHeight(),edge=bw/3;
+        float corner=Math.min(target.width()/2,target.height()*edge/bh);
+        ink.setAlpha(255);
+        c.drawBitmap(buttonArt,new Rect(0,0,edge,bh),new RectF(target.left,target.top,target.left+corner,target.bottom),ink);
+        c.drawBitmap(buttonArt,new Rect(edge,0,bw-edge,bh),new RectF(target.left+corner,target.top,target.right-corner,target.bottom),ink);
+        c.drawBitmap(buttonArt,new Rect(bw-edge,0,bw,bh),new RectF(target.right-corner,target.top,target.right,target.bottom),ink);
+    }
+    private void panelGlyph(Canvas c,PhotoTimerState.Action action,float cx,float cy,float glyph){
+        ink.setColor(Color.WHITE);
+        switch(action){
+            case PAUSE:
+                c.drawRoundRect(cx-glyph*.84f,cy-glyph,cx-glyph*.23f,cy+glyph,glyph*.12f,glyph*.12f,ink);
+                c.drawRoundRect(cx+glyph*.23f,cy-glyph,cx+glyph*.84f,cy+glyph,glyph*.12f,glyph*.12f,ink);break;
+            case ACKNOWLEDGE:
+                ink.setStyle(Paint.Style.STROKE);ink.setStrokeWidth(glyph*.43f);ink.setStrokeCap(Paint.Cap.ROUND);ink.setStrokeJoin(Paint.Join.ROUND);
+                path.reset();path.moveTo(cx-glyph,cy);path.lineTo(cx-glyph*.30f,cy+glyph*.68f);path.lineTo(cx+glyph,cy-glyph*.68f);
+                c.drawPath(path,ink);ink.setStyle(Paint.Style.FILL);break;
+            case START:case RESUME:polygon(c,cx-glyph*.65f,cy-glyph,cx+glyph,cy,cx-glyph*.65f,cy+glyph);break;
+            default:break;
         }
     }
 }
