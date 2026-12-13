@@ -5739,22 +5739,171 @@ public final class MainActivity extends Activity {
         TextView more=homeText("⋯",24,true);more.setGravity(Gravity.CENTER);more.setTextColor(DARK_ROSE);
         click(more,"Действия личного рецепта",()->{
             if(!personalRecipeOwned(recipe))return;
-            reviewMenu(recipe.optString("title"),"",new String[]{"Удалить рецепт"},new Runnable[]{()->confirmPersonalDelete(recipe,afterDelete)},"Отмена");
+            reviewMenu(recipe.optString("title"),"",new String[]{"Отправить на проверку","Удалить рецепт"},new Runnable[]{()->profileWorkshopSubmit(recipe),()->confirmPersonalDelete(recipe,afterDelete)},"Отмена");
         });
         return more;
     }
+    private PersonalWorkshop personalWorkshop(){
+        return new PersonalWorkshop(new PersonalWorkshop.Store(){
+            public String read(String source){return prefs.getString(PersonalWorkshop.PREFIX+source,"");}
+            public void write(String source,String value)throws Exception{
+                if(!prefs.edit().putString(PersonalWorkshop.PREFIX+source,value).commit())throw new java.io.IOException("Не удалось сохранить журнал.");
+            }
+        },(owner,name,args)->familyCloud.callAs(owner,name,args));
+    }
+    private String personalSource(JSONObject recipe){return recipe.optString(PersonalRecipeDelete.UUID_KEY);}
+    private String personalOwner(){return prefs.getString("cloud:owner","");}
+    private boolean personalAccount(String owner){return !owner.isEmpty()&&owner.equals(personalOwner())&&familyCloud.hasSession();}
+    private boolean personalDeletionAllowed(JSONObject recipe){
+        if(!personalRecipeOwned(recipe)){familyMessage("Рецепт отсутствует или обнаружен конфликт идентификаторов.");return false;}
+        String block=PersonalRecipeDelete.blocked(prefs.getAll(),recipe.optInt("id"));
+        if(!block.isEmpty()){familyMessage(block);return false;}
+        try{
+            JSONArray canonical=RecipeSync.book();
+            for(int i=0;i<canonical.length();i++)if(canonical.getJSONObject(i).optInt("id")==recipe.optInt("id")){
+                familyMessage("Конфликт с рецептом общего каталога.");return false;
+            }
+            return true;
+        }catch(Exception invalid){familyMessage("Не удалось проверить источник рецепта.");return false;}
+    }
+    private void personalTask(String owner,CloudWork work,CloudResult done,String errorMessage){
+        if(cloudBusy)return;
+        if(!personalAccount(owner)){familyMessage("Войдите в аккаунт, которому принадлежат заявки.");return;}
+        cloudBusy=true;
+        ProgressDialog wait=new ProgressDialog(this);wait.setMessage("Связь с мастерской Гнома…");wait.setCancelable(false);wait.show();
+        new Thread(()->{
+            Object result=null;Exception error=null;
+            try{result=work.run();}catch(Exception failure){error=failure;}
+            final Object value=result;final Exception failure=error;
+            handler.post(()->{
+                cloudBusy=false;if(isFinishing()||isDestroyed())return;wait.dismiss();
+                if(!personalAccount(owner)||!foreground)return;
+                if(failure!=null){familyMessage(errorMessage);return;}
+                done.run(value);
+            });
+        },"chef-personal-workshop").start();
+    }
     private void confirmPersonalDelete(JSONObject recipe,Runnable afterDelete){
-        if(!personalRecipeOwned(recipe))return;
+        if(cloudBusy||!personalDeletionAllowed(recipe))return;
+        String source=personalSource(recipe);
+        try{
+            JSONObject j=personalWorkshop().read(source);
+            if(PersonalWorkshop.hasWork(j)){
+                String owner=j.getString("owner");
+                if(!personalAccount(owner)){familyMessage("Войдите в аккаунт, которому принадлежат заявки этого рецепта.");return;}
+                if(j.has("pendingLink")){
+                    reviewMenu("Незавершённая привязка","Сначала проверьте результат привязки заявки.",new String[]{"Повторить"},new Runnable[]{()->completePersonalLink(recipe,owner,afterDelete)},"Отмена");return;
+                }
+                if(j.has("deleteVersion")){
+                    reviewMenu("Незавершённое удаление","Проверим ранее подтверждённый отзыв. Рецепт сохранён до получения результата.",new String[]{"Продолжить"},new Runnable[]{()->finishPersonalDeletion(recipe,owner,afterDelete)},"Отмена");return;
+                }
+                loadPersonalPreview(recipe,owner,afterDelete);return;
+            }
+            LinearLayout content=column();Dialog dialog=reviewDialog(content,true);
+            add(content,masterTitle("Удалить «"+recipe.optString("title")+"» из личной книги?",22),0);
+            add(content,homeText("Если вы отправляли этот рецепт отдельно, можно явно выбрать свою заявку. При удалении только местной копии заявки останутся без изменений.",15,false),8);
+            if(familyCloud.hasSession())add(content,reviewCapsule("Выбрать свою заявку","",false,true,()->{dialog.dismiss();choosePersonalLegacy(recipe,personalOwner(),0,afterDelete);}),6);
+            add(content,reviewCapsule("Отмена","",false,false,dialog::dismiss),8);
+            add(content,reviewCapsule("Удалить только местную копию","",false,false,()->{
+                if(!dialog.isShowing()||cloudBusy)return;
+                dialog.dismiss();
+                try{if(PersonalWorkshop.hasWork(personalWorkshop().read(source))){confirmPersonalDelete(recipe,afterDelete);return;}}
+                catch(Exception invalid){familyMessage("Не удалось проверить журнал. Рецепт сохранён.");return;}
+                if(personalDeletionAllowed(recipe)&&deletePersonalConfirmed(source))afterDelete.run();
+            }),4);
+            showReviewDialog(dialog);
+        }catch(Exception invalid){familyMessage("Не удалось проверить журнал. Рецепт сохранён.");}
+    }
+    private void loadPersonalPreview(JSONObject recipe,String owner,Runnable afterDelete){
+        personalTask(owner,()->personalWorkshop().preview(owner,personalSource(recipe)),value->showPersonalPreview(recipe,owner,(JSONObject)value,afterDelete),
+            "Не удалось отозвать заявку. Рецепт сохранён. Повторите удаление при доступной сети.");
+    }
+    private void showPersonalPreview(JSONObject recipe,String owner,JSONObject response,Runnable afterDelete){
+        if(!personalDeletionAllowed(recipe))return;
+        JSONArray version=response.optJSONArray("version");
+        if(version==null||"confirmed".equals(response.optString("result"))){familyMessage("Источник уже закрыт. Проверьте прежнее подтверждение; рецепт сохранён.");return;}
+        int withdraw=0,preserve=0;
+        for(int i=0;i<version.length();i++){JSONObject item=version.optJSONObject(i);if(item!=null&&item.optBoolean("withdraw"))withdraw++;else preserve++;}
         LinearLayout content=column();Dialog dialog=reviewDialog(content,true);
-        add(content,masterTitle("Удалить «"+recipe.optString("title")+"» из личной книги?",22),0);
-        add(content,homeText("Заявки на проверку останутся без изменений.",15,false),8);
+        add(content,masterTitle("Удалить «"+recipe.optString("title")+"»?",22),0);
+        add(content,photo(recipe,100),4);
+        String message="Рецепт исчезнет из личной книги.";
+        if(withdraw==1)message+=" Заявка на проверку будет отозвана автоматически.";
+        else if(withdraw>1)message+=" Все "+withdraw+" незавершённых заявок будут отозваны автоматически.";
+        if(preserve>0)message+=" Готовые решения, опубликованные рецепты и история сохранятся.";
+        if("conflict".equals(response.optString("result")))message="Статус заявок изменился. Проверьте новое решение. "+message;
+        add(content,homeText(message,15,false),8);
+        for(int i=0;i<version.length();i++){JSONObject item=version.optJSONObject(i);if(item==null)continue;
+            String state=item.optBoolean("ready")&&"review".equals(item.optString("status"))?"Проверено":workshopStatus(item.optString("status"));
+            add(content,homeText(state+" · "+("family".equals(item.optString("visibility"))?"Для семьи":"Для всех")+(item.optBoolean("withdraw")?" · будет отозвана":" · сохранится"),13,false),3);
+        }
         add(content,reviewCapsule("Отмена","",false,false,dialog::dismiss),8);
-        add(content,reviewCapsule("Удалить","",false,false,()->{
-            if(!dialog.isShowing())return;
-            dialog.dismiss();
-            if(deletePersonalConfirmed(recipe.optString(PersonalRecipeDelete.UUID_KEY)))afterDelete.run();
+        add(content,reviewCapsule(withdraw>0?"Удалить и отозвать":"Удалить","",false,false,()->{
+            if(!dialog.isShowing()||cloudBusy)return;dialog.dismiss();
+            if(!personalAccount(owner)||!personalDeletionAllowed(recipe))return;
+            try{personalWorkshop().intent(owner,personalSource(recipe),version);}
+            catch(Exception invalid){familyMessage("Не удалось сохранить намерение. Рецепт сохранён.");return;}
+            finishPersonalDeletion(recipe,owner,afterDelete);
         }),4);
         showReviewDialog(dialog);
+    }
+    private void finishPersonalDeletion(JSONObject recipe,String owner,Runnable afterDelete){
+        if(cloudBusy||!personalDeletionAllowed(recipe))return;
+        String source=personalSource(recipe);
+        personalTask(owner,()->personalWorkshop().finish(owner,source),value->{
+            JSONObject result=(JSONObject)value;
+            if("conflict".equals(result.optString("result"))){showPersonalPreview(recipe,owner,result,afterDelete);return;}
+            if(!personalAccount(owner)||!personalDeletionAllowed(recipe))return;
+            if(deletePersonalConfirmed(source)){
+                afterDelete.run();refreshProfileWorkshopCount();
+                JSONArray withdrawn=result.optJSONArray("withdrawn_ids");
+                if(withdrawn!=null&&withdrawn.length()>0)Toast.makeText(this,"Рецепт удалён. "+(withdrawn.length()==1?"Заявка отозвана":"Заявки отозваны"),Toast.LENGTH_LONG).show();
+            }
+        },"Не удалось отозвать заявку. Рецепт сохранён. При повторе проверим исходный запрос.");
+    }
+    private void choosePersonalLegacy(JSONObject recipe,String owner,int offset,Runnable afterDelete){
+        if(!personalDeletionAllowed(recipe))return;
+        personalTask(owner,()->new JSONObject(familyCloud.callAs(owner,"chef_workshop_mine","p_offset",offset)),value->{
+            JSONArray items=((JSONObject)value).optJSONArray("items");
+            LinearLayout content=column();Dialog dialog=reviewDialog(content,true);
+            add(content,masterTitle("Выберите свою заявку",22),0);
+            add(content,homeText("Связь устанавливается только по вашему выбору. Проверьте состав и дату.",14,false),5);
+            if(items!=null)for(int i=0;i<items.length();i++){
+                JSONObject item=items.optJSONObject(i);if(item==null)continue;
+                add(content,reviewCapsule(item.optString("title")+" · "+item.optString("created_at")+" · "+workshopStatus(item.optString("status")),"",false,true,()->{
+                    dialog.dismiss();inspectPersonalLegacy(recipe,owner,item.optString("id"),afterDelete);
+                }),4);
+            }
+            if(offset>0)add(content,reviewCapsule("Предыдущие","",false,true,()->{dialog.dismiss();choosePersonalLegacy(recipe,owner,Math.max(0,offset-50),afterDelete);}),4);
+            if(items!=null&&items.length()==50)add(content,reviewCapsule("Ещё заявки","",false,true,()->{dialog.dismiss();choosePersonalLegacy(recipe,owner,offset+50,afterDelete);}),4);
+            add(content,reviewCapsule("Отмена","",false,false,dialog::dismiss),8);showReviewDialog(dialog);
+        },"Не удалось загрузить заявки. Рецепт сохранён.");
+    }
+    private void inspectPersonalLegacy(JSONObject recipe,String owner,String id,Runnable afterDelete){
+        personalTask(owner,()->new JSONObject(familyCloud.callAs(owner,"chef_workshop_mine","p_id",id)),value->{
+            JSONArray items=((JSONObject)value).optJSONArray("items");JSONObject item=items==null?null:items.optJSONObject(0);
+            if(item==null||!id.equals(item.optString("id"))){familyMessage("Заявка недоступна.");return;}
+            reviewMenu(item.optString("title"),item.optString("created_at")+" · "+workshopStatus(item.optString("status"))+"\n\n"+item.optString("ingredients")+"\n\n"+item.optString("preparation"),
+                new String[]{"Связать эту заявку"},new Runnable[]{()->{
+                    if(!personalAccount(owner)||!personalDeletionAllowed(recipe))return;
+                    try{personalWorkshop().stageLink(owner,personalSource(recipe),id);}
+                    catch(Exception invalid){familyMessage("Не удалось сохранить привязку.");return;}
+                    completePersonalLink(recipe,owner,afterDelete);
+                }},"Отмена");
+        },"Не удалось проверить заявку. Рецепт сохранён.");
+    }
+    private void completePersonalLink(JSONObject recipe,String owner,Runnable afterDelete){
+        personalTask(owner,()->personalWorkshop().link(owner,personalSource(recipe)),value->{
+            if(!Boolean.TRUE.equals(value)){familyMessage("Заявка недоступна или уже связана с другим рецептом.");return;}
+            loadPersonalPreview(recipe,owner,afterDelete);
+        },"Не удалось подтвердить привязку. Рецепт сохранён. Повторите операцию.");
+    }
+    private void resumePersonalSubmission(JSONObject recipe,String owner){
+        if(!personalRecipeOwned(recipe))return;
+        personalTask(owner,()->personalWorkshop().submit(owner,personalSource(recipe)),value->{
+            refreshProfileWorkshopCount();
+            familyMessage("Гном получил вашу заявку. Статус можно посмотреть в разделе «На проверке у Гнома».");
+        },"Не удалось подтвердить отправку. Запрос сохранён; повторите отправку из меню рецепта.");
     }
     private boolean deletePersonalConfirmed(String uuid){
         try{
@@ -6056,7 +6205,7 @@ public final class MainActivity extends Activity {
             try{JSONObject payload=new JSONObject();
                 for(Map.Entry<String,?> entry:prefs.getAll().entrySet()){
                     String k=entry.getKey();
-                    if(k.equals("profile:name")||k.equals("personalRecipes")||k.equals("journal")||k.equals("shopping")||k.equals("pantry")||k.startsWith("favorite:")||k.startsWith("plan:v2:")||k.startsWith("plan:pool:")||k.startsWith("profile:family:")||k.startsWith("recipe:cooked:")||k.startsWith("portions:")||k.startsWith("factor:")||k.startsWith("appliedFactor:")){
+                    if(k.equals("profile:name")||k.equals("personalRecipes")||k.equals(PersonalRecipeDelete.HIGH_WATER)||k.startsWith(PersonalWorkshop.PREFIX)||k.equals("journal")||k.equals("shopping")||k.equals("pantry")||k.startsWith("favorite:")||k.startsWith("plan:v2:")||k.startsWith("plan:pool:")||k.startsWith("profile:family:")||k.startsWith("recipe:cooked:")||k.startsWith("portions:")||k.startsWith("factor:")||k.startsWith("appliedFactor:")){
                         Object value=entry.getValue();payload.put(k,value instanceof Set?new JSONArray((Set<?>)value):value);
                     }
                 }
@@ -6778,8 +6927,21 @@ public final class MainActivity extends Activity {
     private EditText workshopField(LinearLayout panel,String label,String hint,int lines,int limit){
         EditText field=labeledRecipeField(panel,label,hint,lines);field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(limit)});field.setSaveEnabled(false);return field;
     }
-    private void profileWorkshopSubmit(){
-        if(!workshopAccount())return;
+    private void profileWorkshopSubmit(){profileWorkshopSubmit(null);}
+    private void profileWorkshopSubmit(JSONObject sourceRecipe){
+        if(cloudBusy||!workshopAccount())return;
+        final String sourceOwner=personalOwner();
+        final String source=sourceRecipe==null?"":personalSource(sourceRecipe);
+        if(sourceRecipe!=null){
+            if(!personalRecipeOwned(sourceRecipe))return;
+            try{
+                JSONObject j=personalWorkshop().journal(sourceOwner,source);
+                if(PersonalWorkshop.locked(j)){familyMessage("Сначала завершите предыдущую операцию с рецептом.");return;}
+                if(PersonalWorkshop.pending(j)!=null){
+                    reviewMenu("Незавершённая отправка","Повторим исходный запрос с теми же данными и согласием.",new String[]{"Повторить"},new Runnable[]{()->resumePersonalSubmission(sourceRecipe,sourceOwner)},"Отмена");return;
+                }
+            }catch(Exception invalid){familyMessage("Не удалось проверить принадлежность заявки.");return;}
+        }
         final String requestId=java.util.UUID.randomUUID().toString();
         LinearLayout form=column();Dialog d=reviewDialog(form,false);add(form,masterTitle("Расскажите о своём рецепте",22),0);
         add(form,homeText("Не беспокойтесь об оформлении — Гном позаботится об этом!",14,false),5);
@@ -6789,6 +6951,20 @@ public final class MainActivity extends Activity {
         EditText preparation=workshopField(recipeEditorPanel(form,"Приготовление"),"Как вы готовите *","Расскажите своими словами, по порядку",6,60000);
         EditText details=workshopField(recipeEditorPanel(form,"Дополнительные сведения"),"По желанию","Время, порции, техника, температура, режимы, замены, советы и история рецепта",4,20000);
         RecipePhotoField photo=new RecipePhotoField(recipeEditorPanel(form,"Домашняя фотография"),"Необязательно");
+        if(sourceRecipe!=null){
+            title.setText(sourceRecipe.optString("title"));
+            StringBuilder ingText=new StringBuilder(),prepText=new StringBuilder();
+            JSONArray products=sourceRecipe.optJSONArray("ingredients");
+            if(products!=null)for(int i=0;i<products.length();i++){JSONObject item=products.optJSONObject(i);if(item!=null)ingText.append(item.optString("name")).append(" — ").append(item.optString("quantity")).append('\n');}
+            JSONArray groups=sourceRecipe.optJSONArray("groups");
+            if(groups!=null)for(int i=0;i<groups.length();i++){
+                JSONObject groupRow=groups.optJSONObject(i);JSONArray steps=groupRow==null?null:groupRow.optJSONArray("steps");
+                if(steps!=null)for(int k=0;k<steps.length();k++){JSONObject step=steps.optJSONObject(k);if(step!=null)prepText.append(step.optString("title")).append(" ").append(step.optString("text")).append('\n');}
+            }
+            ingredients.setText(ingText.toString().trim());preparation.setText(prepText.toString().trim());
+            details.setText(sourceRecipe.optString("cookingTime")+" "+sourceRecipe.optString("yieldLabel"));
+            photo.set(sourceRecipe.optString("userPhoto"));
+        }
         LinearLayout visibility=recipeEditorPanel(form,"Кому будет доступен готовый рецепт");
         android.widget.RadioGroup group=new android.widget.RadioGroup(this);group.setOrientation(LinearLayout.VERTICAL);
         android.widget.RadioButton family=new android.widget.RadioButton(this),pub=new android.widget.RadioButton(this);
@@ -6815,6 +6991,12 @@ public final class MainActivity extends Activity {
                 JSONObject payload=FamilyCloud.object("title",t,"ingredients",ing,"preparation",prep,"details",details.getText().toString().trim(),"photo",photo.encoded,"credit",author,
                     "visibility",shared?"public":"family","editorial_consent",true,"public_consent",shared);
                 if(payload.toString().getBytes(StandardCharsets.UTF_8).length>480000){familyMessage("Заявка слишком большая. Сократите текст или удалите фотографию.");return;}
+                if(sourceRecipe!=null){
+                    if(cloudBusy||!d.isShowing()||!personalAccount(sourceOwner)||!personalRecipeOwned(sourceRecipe))return;
+                    try{personalWorkshop().stage(sourceOwner,source,requestId,payload);}
+                    catch(Exception invalid){familyMessage("Не удалось сохранить запрос. Повторите исходную отправку из меню рецепта.");return;}
+                    d.dismiss();resumePersonalSubmission(sourceRecipe,sourceOwner);return;
+                }
                 familyTask(()->new JSONObject(familyCloud.call("chef_workshop_submit","p_request",requestId,"p_data",payload)),value->{
                     JSONObject receipt=(JSONObject)value;if(receipt.optString("id").isEmpty()){familyMessage("Не удалось подтвердить получение заявки.");return;}
                     d.dismiss();refreshProfileWorkshopCount();
