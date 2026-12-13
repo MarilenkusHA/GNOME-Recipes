@@ -3831,7 +3831,7 @@ public final class MainActivity extends Activity {
             hat.setVisibility(e==null?View.VISIBLE:View.GONE);lcd.setVisibility(e==null?View.GONE:View.VISIBLE);
             String action=e==null||e.state>1?"Готовим":e.state==0?"Выключить":"Готово";
             int width=dp(homeWidth()/5f-7);
-            label.setText(e!=null&&e.state<=1&&label.getPaint().measureText(action)>width?"✓":action);
+            label.setText(e!=null&&e.state<=1&&label.getPaint().measureText(action)>width?"":action);
             item.setContentDescription(e==null?"Готовим":(e.state<=1?action:"Открыть таймеры")+", "+e.title+", "+e.label+", "+all.size());
             if(banner[0]!=null){host.removeView(banner[0]);banner[0]=null;}
             if(ringing>0)TimerAlarm.sync(this);
