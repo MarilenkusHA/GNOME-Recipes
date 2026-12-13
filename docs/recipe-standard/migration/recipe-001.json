@@ -1,0 +1,398 @@
+{
+  "schemaVersion": "1.0",
+  "id": 1,
+  "title": "Белый хлеб на молоке в Kenwood BM450",
+  "shortTitle": "Белый хлеб на молоке",
+  "description": "Мягкий домашний белый хлеб с молоком и сливочным маслом, приготовленный в хлебопечке.",
+  "category": "Хлебопечка",
+  "additionalCategories": [],
+  "tags": [],
+  "markdown": "# Белый хлеб на молоке в Kenwood BM450\n\nРецепт из чата от 28–29 ноября 2026 года. Буханка 750 г.\n\n## Ингредиенты\n\n| Ингредиент | Количество |\n|---|---:|\n| Вода комнатной температуры | 200 мл |\n| Молоко комнатной температуры | 100 мл |\n| Сливочное масло | 30 г |\n| Соль | 1,5 ч. л. без горки |\n| Сахар | 1,5 ст. л. |\n| Мука Molino Grassi | 450 г |\n| Сухие дрожжи | 1 ч. л. без горки |\n\n## Приготовление\n\n1. Загрузить воду, молоко, масло, соль, сахар и просеянную муку в указанном порядке.\n2. В углубление в муке добавить дрожжи.\n3. Выбрать **программу № 1 («Белый хлеб»)**, вес 750 г, среднюю корочку.\n4. Через 5–10 минут замеса проверить колобок. Если слишком жидкий — добавить столовую ложку муки, если слишком сухой — чайную ложку воды.\n5. Дождаться завершения программы.\n\n## Заметки после приготовления\n\n**6 декабря 2026 года:** по отзыву Лены, хлеб получился идеальным. По её рекомендации основной вариант изменён: 200 мл воды + 100 мл молока вместо 300 мл молока. Исходный вариант с 300 мл молока также можно использовать. Остальные пропорции и режим без изменений.\n",
+  "cookingTime": "≈ 3 ч 20 мин",
+  "time": {
+    "totalMinutes": 200,
+    "activeMinutes": null,
+    "minMinutes": null,
+    "maxMinutes": null,
+    "estimated": true
+  },
+  "catalogLabel": "Классический",
+  "catalogIcon": "bread",
+  "yieldLabel": "1 буханка",
+  "basePortions": 0,
+  "yield": {
+    "amount": 1,
+    "unit": "буханка"
+  },
+  "difficulty": "Легко",
+  "equipment": [
+    "Хлебопечка Kenwood BM450"
+  ],
+  "dishImage": null,
+  "ingredientImage": "recipes/ingredients/001.webp",
+  "recipeTip": "Проверьте колобок после начала замеса: он должен собираться в мягкий шар.",
+  "advice": {
+    "type": "tip",
+    "text": "Проверьте колобок после начала замеса: он должен собираться в мягкий шар."
+  },
+  "successAdvice": {
+    "type": "success",
+    "text": "Белый хлеб готов! Дай буханке немного остыть перед нарезкой."
+  },
+  "provenance": {
+    "source": "main@5ba51a6a2fefc7072ac063ef32a089cb81bc48db:data.json, ID 1; legacy Markdown и проверенный registry/source-positions.json",
+    "author": null,
+    "createdAt": null,
+    "updatedAt": null,
+    "contentVersion": null,
+    "visibility": "public",
+    "missing": [
+      "Подтвердить автора, права, точные даты и версию содержимого.",
+      "Активное время не зафиксировано; подтвердить без подстановки оценки.",
+      "Редакторская проверка новых связей ингредиентов, краткого обзора и советов Гнома.",
+      "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
+      "750 г — настройка программы, не измеренная масса буханки.",
+      "Подтвердить альтернативу с 300 мл молока как отдельный вариант количества без изменения основного состава.",
+      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+    ]
+  },
+  "status": "draft",
+  "ingredients": [
+    {
+      "group": "Ингредиенты",
+      "name": "Вода комнатной температуры",
+      "quantity": "200 мл"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Молоко комнатной температуры",
+      "quantity": "100 мл"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Сливочное масло",
+      "quantity": "30 г"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Соль",
+      "quantity": "1,5 ч. л. без горки"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Сахар",
+      "quantity": "1,5 ст. л."
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Мука Molino Grassi",
+      "quantity": "450 г"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Сухие дрожжи",
+      "quantity": "1 ч. л. без горки"
+    }
+  ],
+  "ingredientDetails": [
+    {
+      "id": "1-i1",
+      "productId": "water",
+      "group": "Ингредиенты",
+      "name": "Вода комнатной температуры",
+      "quantity": {
+        "kind": "exact",
+        "raw": "200 мл",
+        "unit": "ml",
+        "value": 200,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "1-i2",
+      "productId": "milk",
+      "group": "Ингредиенты",
+      "name": "Молоко комнатной температуры",
+      "quantity": {
+        "kind": "exact",
+        "raw": "100 мл",
+        "unit": "ml",
+        "value": 100,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "1-i3",
+      "productId": "butter",
+      "group": "Ингредиенты",
+      "name": "Сливочное масло",
+      "quantity": {
+        "kind": "exact",
+        "raw": "30 г",
+        "unit": "g",
+        "value": 30,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "1-i4",
+      "productId": "salt",
+      "group": "Ингредиенты",
+      "name": "Соль",
+      "quantity": {
+        "kind": "exact",
+        "raw": "1,5 ч. л. без горки",
+        "unit": "tsp",
+        "value": 1.5,
+        "min": null,
+        "max": null,
+        "qualifier": "без горки",
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "1-i5",
+      "productId": "sugar",
+      "group": "Ингредиенты",
+      "name": "Сахар",
+      "quantity": {
+        "kind": "exact",
+        "raw": "1,5 ст. л.",
+        "unit": "tbsp",
+        "value": 1.5,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "1-i6",
+      "productId": "flour_molino_grassi",
+      "group": "Ингредиенты",
+      "name": "Мука Molino Grassi",
+      "quantity": {
+        "kind": "exact",
+        "raw": "450 г",
+        "unit": "g",
+        "value": 450,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "1-i7",
+      "productId": "dry_yeast",
+      "group": "Ингредиенты",
+      "name": "Сухие дрожжи",
+      "quantity": {
+        "kind": "exact",
+        "raw": "1 ч. л. без горки",
+        "unit": "tsp",
+        "value": 1,
+        "min": null,
+        "max": null,
+        "qualifier": "без горки",
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    }
+  ],
+  "overview": [
+    {
+      "id": "1-o1",
+      "text": "Загрузим продукты в ведёрко, дрожжи добавим в углубление в муке.",
+      "stepIds": [
+        "1-1-1",
+        "1-1-2"
+      ],
+      "methodId": null
+    },
+    {
+      "id": "1-o2",
+      "text": "Выберем программу «Белый хлеб», 750 г и среднюю корочку.",
+      "stepIds": [
+        "1-1-3"
+      ],
+      "methodId": null
+    },
+    {
+      "id": "1-o3",
+      "text": "Через 5–10 минут замеса проверим мягкость колобка.",
+      "stepIds": [
+        "1-1-4"
+      ],
+      "methodId": null
+    },
+    {
+      "id": "1-o4",
+      "text": "Дождёмся окончания программы.",
+      "stepIds": [
+        "1-1-5"
+      ],
+      "methodId": null
+    }
+  ],
+  "stepGroups": [
+    {
+      "title": "Приготовление",
+      "steps": [
+        {
+          "id": "1-1-1",
+          "text": "Загрузить воду, молоко, масло, соль, сахар и просеянную муку в указанном порядке.",
+          "timers": [],
+          "title": "Загрузите продукты",
+          "image": "recipes/images/001/1-1-1.webp",
+          "order": 1,
+          "groupId": "1-g1",
+          "ingredientIds": [
+            "1-i1",
+            "1-i2",
+            "1-i3",
+            "1-i4",
+            "1-i5",
+            "1-i6"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "1-1-2",
+          "text": "В углубление в муке добавить дрожжи.",
+          "timers": [],
+          "title": "Добавьте дрожжи",
+          "image": "recipes/images/001/1-1-2.webp",
+          "order": 2,
+          "groupId": "1-g1",
+          "ingredientIds": [
+            "1-i7"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": {
+            "type": "tip",
+            "text": "Сделай небольшую лунку в муке: так дрожжи не соприкоснутся с жидкостью раньше времени."
+          },
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "1-1-3",
+          "text": "Выбрать программу № 1 («Белый хлеб»), вес 750 г, среднюю корочку.",
+          "timers": [],
+          "title": "Выберите программу",
+          "image": "recipes/images/001/1-1-3.webp",
+          "order": 3,
+          "groupId": "1-g1",
+          "ingredientIds": [],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": "Программа № 1 «Белый хлеб»",
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "1-1-4",
+          "text": "Через 5–10 минут замеса проверить колобок. Если слишком жидкий — добавить столовую ложку муки, если слишком сухой — чайную ложку воды.",
+          "timers": [
+            {
+              "minSeconds": 300,
+              "maxSeconds": 600,
+              "label": "Проверить колобок после начала замеса",
+              "id": "1-1-4-timer-1"
+            }
+          ],
+          "title": "Проверьте колобок",
+          "image": "recipes/images/001/1-1-4.webp",
+          "order": 4,
+          "groupId": "1-g1",
+          "ingredientIds": [],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": "Мягкий колобок",
+          "advice": {
+            "type": "warning",
+            "text": "Не подсыпай муку автоматически: сначала посмотри, как тесто собирается после нескольких минут замеса."
+          },
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "1-1-5",
+          "text": "Дождаться завершения программы.",
+          "timers": [],
+          "title": "Дождитесь готовности",
+          "image": "recipes/images/001/1-1-5.webp",
+          "order": 5,
+          "groupId": "1-g1",
+          "ingredientIds": [],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        }
+      ],
+      "alternative": false,
+      "id": "1-g1",
+      "order": 1,
+      "methodId": null
+    }
+  ],
+  "methods": [],
+  "notes": [
+    {
+      "title": "Заметки после приготовления",
+      "text": "**6 декабря 2026 года:** по отзыву Лены, хлеб получился идеальным. По её рекомендации основной вариант изменён: 200 мл воды + 100 мл молока вместо 300 мл молока. Исходный вариант с 300 мл молока также можно использовать. Остальные пропорции и режим без изменений."
+    }
+  ],
+  "storage": null
+}

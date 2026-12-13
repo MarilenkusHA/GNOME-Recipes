@@ -1,0 +1,520 @@
+{
+  "schemaVersion": "1.0",
+  "id": 9,
+  "title": "Паста с креветками в сливочно-пармезановом соусе",
+  "shortTitle": "Паста с креветками",
+  "description": "Паста аль денте с креветками в нежном сливочном соусе с чесноком и пармезаном.",
+  "category": "Паста и лапша",
+  "additionalCategories": [],
+  "tags": [],
+  "markdown": "# Паста с креветками в сливочно-пармезановом соусе\n\nПо мотивам видеорецепта Анастасии Барабаш. Выход — 3 порции. Количество продуктов рассчитано для домашнего приготовления: в видео точные граммовки не указаны.\n\n## Ингредиенты\n\n| Ингредиент | Количество |\n|---|---:|\n| Паста (фетучини, тальятелле или спагетти) | 250 г |\n| Креветки очищенные | 350–400 г |\n| Сливочное масло | 30 г |\n| Чеснок | 3 зубчика |\n| Сливки 20% | 200 мл |\n| Пармезан, мелко натёртый | 50 г |\n| Соль | по вкусу |\n| Чёрный молотый перец | по вкусу |\n| Вода от варки пасты | 50–100 мл, при необходимости |\n\n## Приготовление\n\n1. Если креветки заморожены, разморозить, очистить и обсушить бумажным полотенцем.\n2. Отварить пасту в подсоленной воде до состояния аль денте согласно упаковке. Перед сливом воды оставить примерно 100 мл отвара.\n3. Растопить сливочное масло на сковороде, добавить измельчённый чеснок и прогреть около 30 секунд, не давая ему подгореть.\n4. Добавить очищенные креветки и обжаривать 3–4 минуты, помешивая, пока они не станут розовыми и непрозрачными. Если креветки уже варёно-мороженые, лишь прогреть их 1–2 минуты.\n5. Влить сливки 20%, прогреть на небольшом огне без сильного кипения и всыпать тёртый пармезан. Размешать до однородного соуса.\n6. Переложить пасту в соус и хорошо перемешать. При необходимости добавить немного отвара пасты, чтобы соус равномерно обволакивал лапшу.\n7. Приправить солью и перцем по вкусу и сразу подавать.\n\n## Заметки после приготовления\n\nПропорции рассчитаны по описанию видео; после первой готовки уточним количество сливок, сыра и креветок.\n",
+  "cookingTime": "≈ 30 мин",
+  "time": {
+    "totalMinutes": 30,
+    "activeMinutes": null,
+    "minMinutes": null,
+    "maxMinutes": null,
+    "estimated": true
+  },
+  "catalogLabel": "Быстрый ужин",
+  "catalogIcon": "bolt",
+  "yieldLabel": "3 порции",
+  "basePortions": 3,
+  "yield": {
+    "amount": 3,
+    "unit": "порции"
+  },
+  "difficulty": "Легко",
+  "equipment": [
+    "Кастрюля",
+    "Сковорода",
+    "Дуршлаг",
+    "Тёрка"
+  ],
+  "dishImage": null,
+  "ingredientImage": "recipes/ingredients/009.webp",
+  "recipeTip": "Оставьте немного воды от варки пасты, чтобы при необходимости довести соус до нужной консистенции.",
+  "advice": {
+    "type": "tip",
+    "text": "Оставьте немного воды от варки пасты, чтобы при необходимости довести соус до нужной консистенции."
+  },
+  "successAdvice": {
+    "type": "success",
+    "text": "Паста готова! Подавай сразу, пока сливочный соус не успел загустеть."
+  },
+  "provenance": {
+    "source": "main@5ba51a6a2fefc7072ac063ef32a089cb81bc48db:data.json, ID 9; legacy Markdown и проверенный registry/source-positions.json",
+    "author": null,
+    "createdAt": null,
+    "updatedAt": null,
+    "contentVersion": null,
+    "visibility": "public",
+    "missing": [
+      "Подтвердить автора, права, точные даты и версию содержимого.",
+      "Активное время не зафиксировано; подтвердить без подстановки оценки.",
+      "Редакторская проверка новых связей ингредиентов, краткого обзора и советов Гнома.",
+      "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
+      "Варианты формы пасты не имеют отдельных productId; сохранить выбор в исходном названии.",
+      "Вода от варки не добавляется в покупки.",
+      "Таймеры креветок альтернативны, а не последовательны; требуется отдельная проверка клиентского поведения.",
+      "Нет отдельной иконки пармезана.",
+      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+    ]
+  },
+  "status": "draft",
+  "ingredients": [
+    {
+      "group": "Ингредиенты",
+      "name": "Паста (фетучини, тальятелле или спагетти)",
+      "quantity": "250 г"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Креветки очищенные",
+      "quantity": "350–400 г"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Сливочное масло",
+      "quantity": "30 г"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Чеснок",
+      "quantity": "3 зубчика"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Сливки 20%",
+      "quantity": "200 мл"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Пармезан, мелко натёртый",
+      "quantity": "50 г"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Соль",
+      "quantity": "по вкусу"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Чёрный молотый перец",
+      "quantity": "по вкусу"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Вода от варки пасты",
+      "quantity": "50–100 мл, при необходимости"
+    }
+  ],
+  "ingredientDetails": [
+    {
+      "id": "9-i1",
+      "productId": "pasta_choice",
+      "group": "Ингредиенты",
+      "name": "Паста (фетучини, тальятелле или спагетти)",
+      "quantity": {
+        "kind": "exact",
+        "raw": "250 г",
+        "unit": "g",
+        "value": 250,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "9-i2",
+      "productId": "shrimp_peeled",
+      "group": "Ингредиенты",
+      "name": "Креветки очищенные",
+      "quantity": {
+        "kind": "range",
+        "raw": "350–400 г",
+        "unit": "g",
+        "value": null,
+        "min": 350,
+        "max": 400,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "9-i3",
+      "productId": "butter",
+      "group": "Ингредиенты",
+      "name": "Сливочное масло",
+      "quantity": {
+        "kind": "exact",
+        "raw": "30 г",
+        "unit": "g",
+        "value": 30,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "9-i4",
+      "productId": "garlic",
+      "group": "Ингредиенты",
+      "name": "Чеснок",
+      "quantity": {
+        "kind": "exact",
+        "raw": "3 зубчика",
+        "unit": "clove",
+        "value": 3,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "9-i5",
+      "productId": "cream_20",
+      "group": "Ингредиенты",
+      "name": "Сливки 20%",
+      "quantity": {
+        "kind": "exact",
+        "raw": "200 мл",
+        "unit": "ml",
+        "value": 200,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "9-i6",
+      "productId": "parmesan",
+      "group": "Ингредиенты",
+      "name": "Пармезан, мелко натёртый",
+      "quantity": {
+        "kind": "exact",
+        "raw": "50 г",
+        "unit": "g",
+        "value": 50,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "9-i7",
+      "productId": "salt",
+      "group": "Ингредиенты",
+      "name": "Соль",
+      "quantity": {
+        "kind": "text",
+        "raw": "по вкусу",
+        "unit": null,
+        "value": null,
+        "min": null,
+        "max": null,
+        "qualifier": "по вкусу",
+        "scalable": false
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "9-i8",
+      "productId": "black_pepper_ground",
+      "group": "Ингредиенты",
+      "name": "Чёрный молотый перец",
+      "quantity": {
+        "kind": "text",
+        "raw": "по вкусу",
+        "unit": null,
+        "value": null,
+        "min": null,
+        "max": null,
+        "qualifier": "по вкусу",
+        "scalable": false
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "9-i9",
+      "productId": "pasta_water",
+      "group": "Ингредиенты",
+      "name": "Вода от варки пасты",
+      "quantity": {
+        "kind": "range",
+        "raw": "50–100 мл, при необходимости",
+        "unit": "ml",
+        "value": null,
+        "min": 50,
+        "max": 100,
+        "qualifier": ", при необходимости",
+        "scalable": false
+      },
+      "required": false,
+      "shopping": false,
+      "alternatives": []
+    }
+  ],
+  "overview": [
+    {
+      "id": "9-o1",
+      "text": "Подготовим креветки и отварим пасту аль денте.",
+      "stepIds": [
+        "9-1-1",
+        "9-1-2"
+      ],
+      "methodId": null
+    },
+    {
+      "id": "9-o2",
+      "text": "Прогреем чеснок в масле и обжарим или прогреем креветки.",
+      "stepIds": [
+        "9-1-3",
+        "9-1-4"
+      ],
+      "methodId": null
+    },
+    {
+      "id": "9-o3",
+      "text": "Сделаем сливочно-пармезановый соус и соединём с пастой.",
+      "stepIds": [
+        "9-1-5",
+        "9-1-6"
+      ],
+      "methodId": null
+    },
+    {
+      "id": "9-o4",
+      "text": "Приправим и сразу подадим.",
+      "stepIds": [
+        "9-1-7"
+      ],
+      "methodId": null
+    }
+  ],
+  "stepGroups": [
+    {
+      "title": "Приготовление",
+      "steps": [
+        {
+          "id": "9-1-1",
+          "text": "Если креветки заморожены, разморозить, очистить и обсушить бумажным полотенцем.",
+          "timers": [],
+          "title": "Подготовьте креветки",
+          "image": "recipes/images/009/9-1-1.webp",
+          "order": 1,
+          "groupId": "9-g1",
+          "ingredientIds": [
+            "9-i2"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "9-1-2",
+          "text": "Отварить пасту в подсоленной воде до состояния аль денте согласно упаковке. Перед сливом воды оставить примерно 100 мл отвара.",
+          "timers": [],
+          "title": "Отварите пасту",
+          "image": "recipes/images/009/9-1-2.webp",
+          "order": 2,
+          "groupId": "9-g1",
+          "ingredientIds": [
+            "9-i1",
+            "9-i7",
+            "9-i9"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": "Варка по упаковке",
+          "durationSeconds": null,
+          "readiness": "Аль денте",
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "9-1-3",
+          "text": "Растопить сливочное масло на сковороде, добавить измельчённый чеснок и прогреть около 30 секунд, не давая ему подгореть.",
+          "timers": [
+            {
+              "minSeconds": 30,
+              "maxSeconds": 30,
+              "label": "Прогреть чеснок",
+              "id": "9-1-3-timer-1"
+            }
+          ],
+          "title": "Прогрейте чеснок",
+          "image": "recipes/images/009/9-1-3.webp",
+          "order": 3,
+          "groupId": "9-g1",
+          "ingredientIds": [
+            "9-i3",
+            "9-i4"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": {
+            "min": 30,
+            "max": 30
+          },
+          "readiness": null,
+          "advice": {
+            "type": "warning",
+            "text": "Чеснок быстро горит в горячем масле. Как только появится аромат, переходи к следующему действию."
+          },
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "9-1-4",
+          "text": "Добавить очищенные креветки и обжаривать 3–4 минуты, помешивая, пока они не станут розовыми и непрозрачными. Если креветки уже варёно-мороженые, лишь прогреть их 1–2 минуты.",
+          "timers": [
+            {
+              "minSeconds": 180,
+              "maxSeconds": 240,
+              "label": "Сырые креветки",
+              "id": "9-1-4-timer-1"
+            },
+            {
+              "minSeconds": 60,
+              "maxSeconds": 120,
+              "label": "ИЛИ варёно-мороженые креветки",
+              "id": "9-1-4-timer-2"
+            }
+          ],
+          "title": "Обжарьте креветки",
+          "image": "recipes/images/009/9-1-4.webp",
+          "order": 4,
+          "groupId": "9-g1",
+          "ingredientIds": [
+            "9-i2"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": "Сырые 3–4 мин или варёно-мороженые 1–2 мин",
+          "durationSeconds": null,
+          "readiness": "Сырые становятся розовыми и непрозрачными",
+          "advice": {
+            "type": "warning",
+            "text": "Сырые и варёно-мороженые креветки требуют разного времени; не запускай оба таймера подряд."
+          },
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "9-1-5",
+          "text": "Влить сливки 20%, прогреть на небольшом огне без сильного кипения и всыпать тёртый пармезан. Размешать до однородного соуса.",
+          "timers": [],
+          "title": "Приготовьте сливочный соус",
+          "image": "recipes/images/009/9-1-5.webp",
+          "order": 5,
+          "groupId": "9-g1",
+          "ingredientIds": [
+            "9-i5",
+            "9-i6"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": "Небольшой огонь, без сильного кипения",
+          "durationSeconds": null,
+          "readiness": "Однородный соус",
+          "advice": {
+            "type": "tip",
+            "text": "Не давай сливкам бурно кипеть — так соус легче сохранить однородным."
+          },
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "9-1-6",
+          "text": "Переложить пасту в соус и хорошо перемешать. При необходимости добавить немного отвара пасты, чтобы соус равномерно обволакивал лапшу.",
+          "timers": [],
+          "title": "Соедините пасту с соусом",
+          "image": "recipes/images/009/9-1-6.webp",
+          "order": 6,
+          "groupId": "9-g1",
+          "ingredientIds": [
+            "9-i1",
+            "9-i9"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "9-1-7",
+          "text": "Приправить солью и перцем по вкусу и сразу подавать.",
+          "timers": [],
+          "title": "Приправьте и подавайте",
+          "image": "recipes/images/009/9-1-7.webp",
+          "order": 7,
+          "groupId": "9-g1",
+          "ingredientIds": [
+            "9-i7",
+            "9-i8"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        }
+      ],
+      "alternative": false,
+      "id": "9-g1",
+      "order": 1,
+      "methodId": null
+    }
+  ],
+  "methods": [],
+  "notes": [
+    {
+      "title": "Заметки после приготовления",
+      "text": "Пропорции рассчитаны по описанию видео; после первой готовки уточним количество сливок, сыра и креветок."
+    }
+  ],
+  "storage": null,
+  "file": "Паста с креветками в сливочно-пармезановом соусе.md"
+}

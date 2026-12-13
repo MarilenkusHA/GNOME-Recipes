@@ -1,0 +1,607 @@
+{
+  "schemaVersion": "1.0",
+  "id": 10,
+  "title": "Свиные рёбра в горчично-терияки соусе с рисом басмати",
+  "shortTitle": "Рёбра с рисом басмати",
+  "description": "Свиные рёбра, запечённые в горчично-терияки соусе, с рассыпчатым рисом басмати.",
+  "category": "Основные блюда",
+  "additionalCategories": [],
+  "tags": [],
+  "markdown": "# Свиные рёбра в горчично-терияки соусе с рисом басмати\n\nПо мотивам видеорецепта Татьяны Осетровой. Выход — 3–4 порции. В оригинальном видео указаны технология и время, но не граммовки; ниже подобраны ориентировочные количества. Два соуса — готовый горчичный и терияки.\n\n## Ингредиенты для рёбер\n\n| Ингредиент | Количество |\n|---|---:|\n| Свиные рёбра | 1,2–1,4 кг |\n| Соус горчичный готовый | 100 г |\n| Соус терияки | 100 г |\n| Соль | ½ ч. л. или по вкусу |\n| Чёрный молотый перец | ½ ч. л. |\n\n## Ингредиенты для риса\n\n| Ингредиент | Количество |\n|---|---:|\n| Рис басмати (сухой) | 1 стакан, примерно 180–200 г |\n| Вода | 2 таких же стакана, примерно 400 мл |\n| Соль | ½ ч. л. или по вкусу |\n\n## Приготовление рёбер\n\n1. Разогреть духовку до 180 °C. Рёбра обсушить и при необходимости снять плотную плёнку с внутренней стороны.\n2. Смешать готовый горчичный соус и терияки, добавить соль и чёрный перец. Часть соуса (около трети) сразу отложить отдельно для повторного смазывания.\n3. Обмазать рёбра оставшейся смесью. Завернуть сначала в пергамент, затем в фольгу, плотно закрыв края.\n4. Положить на противень и запекать 2 часа при 180 °C.\n5. Осторожно открыть упаковку, смазать рёбра чистой отложенной порцией соуса и вернуть в духовку без покрытия ещё на 10 минут, чтобы поверхность подрумянилась.\n6. Дать рёбрам немного отдохнуть и разделить на порции.\n\n## Приготовление риса басмати\n\n1. Промыть 1 стакан риса до относительно прозрачной воды.\n2. Переложить в кастрюлю, влить 2 стакана воды, добавить немного соли.\n3. Довести до кипения, уменьшить нагрев до минимума и готовить под крышкой около 20 минут, не перемешивая. При необходимости скорректировать время по упаковке риса.\n4. Снять с огня и дать постоять под крышкой ещё 5 минут, затем разрыхлить вилкой и подать с рёбрами.\n\n## Заметки после приготовления\n\nПропорции соусов ориентировочные. Если терияки солёный, дополнительную соль уменьшить. После первой готовки уточним баланс горчичного соуса и терияки.\n",
+  "cookingTime": "≈ 2 ч 30 мин",
+  "time": {
+    "totalMinutes": 150,
+    "activeMinutes": null,
+    "minMinutes": null,
+    "maxMinutes": null,
+    "estimated": true
+  },
+  "catalogLabel": "Сочно и ароматно",
+  "catalogIcon": "star",
+  "yieldLabel": "3–4 порции",
+  "basePortions": 4,
+  "yield": {
+    "amount": null,
+    "unit": null
+  },
+  "difficulty": "Средне",
+  "equipment": [
+    "Духовка",
+    "Противень",
+    "Пергамент",
+    "Фольга",
+    "Кастрюля с крышкой"
+  ],
+  "dishImage": null,
+  "ingredientImage": "recipes/ingredients/010.webp",
+  "recipeTip": "Отложите часть чистого соуса заранее: ею нужно смазать рёбрышки перед финальным подрумяниванием.",
+  "advice": {
+    "type": "tip",
+    "text": "Отложите часть чистого соуса заранее: ею нужно смазать рёбрышки перед финальным подрумяниванием."
+  },
+  "successAdvice": {
+    "type": "success",
+    "text": "Рёбра и басмати готовы! Разложи по тарелкам после отдыха мяса и риса."
+  },
+  "provenance": {
+    "source": "main@5ba51a6a2fefc7072ac063ef32a089cb81bc48db:data.json, ID 10; legacy Markdown и проверенный registry/source-positions.json",
+    "author": null,
+    "createdAt": null,
+    "updatedAt": null,
+    "contentVersion": null,
+    "visibility": "public",
+    "missing": [
+      "Подтвердить автора, права, точные даты и версию содержимого.",
+      "Активное время не зафиксировано; подтвердить без подстановки оценки.",
+      "Редакторская проверка новых связей ингредиентов, краткого обзора и советов Гнома.",
+      "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
+      "Выход 3–4 порции, базовое число 4 сохранено; согласовать структурированный выход.",
+      "Стаканы и приблизительная масса/объём сохранены как исходные уточнения, без автоматического пересчёта.",
+      "Нет отдельной иконки свиных рёбер.",
+      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+    ]
+  },
+  "status": "draft",
+  "ingredients": [
+    {
+      "group": "Ингредиенты для рёбер",
+      "name": "Свиные рёбра",
+      "quantity": "1,2–1,4 кг"
+    },
+    {
+      "group": "Ингредиенты для рёбер",
+      "name": "Соус горчичный готовый",
+      "quantity": "100 г"
+    },
+    {
+      "group": "Ингредиенты для рёбер",
+      "name": "Соус терияки",
+      "quantity": "100 г"
+    },
+    {
+      "group": "Ингредиенты для рёбер",
+      "name": "Соль",
+      "quantity": "½ ч. л. или по вкусу"
+    },
+    {
+      "group": "Ингредиенты для рёбер",
+      "name": "Чёрный молотый перец",
+      "quantity": "½ ч. л."
+    },
+    {
+      "group": "Ингредиенты для риса",
+      "name": "Рис басмати (сухой)",
+      "quantity": "1 стакан, примерно 180–200 г"
+    },
+    {
+      "group": "Ингредиенты для риса",
+      "name": "Вода",
+      "quantity": "2 таких же стакана, примерно 400 мл"
+    },
+    {
+      "group": "Ингредиенты для риса",
+      "name": "Соль",
+      "quantity": "½ ч. л. или по вкусу"
+    }
+  ],
+  "ingredientDetails": [
+    {
+      "id": "10-i1",
+      "productId": "pork_ribs",
+      "group": "Ингредиенты для рёбер",
+      "name": "Свиные рёбра",
+      "quantity": {
+        "kind": "range",
+        "raw": "1,2–1,4 кг",
+        "unit": "kg",
+        "value": null,
+        "min": 1.2,
+        "max": 1.4,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "10-i2",
+      "productId": "mustard_sauce",
+      "group": "Ингредиенты для рёбер",
+      "name": "Соус горчичный готовый",
+      "quantity": {
+        "kind": "exact",
+        "raw": "100 г",
+        "unit": "g",
+        "value": 100,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "10-i3",
+      "productId": "teriyaki",
+      "group": "Ингредиенты для рёбер",
+      "name": "Соус терияки",
+      "quantity": {
+        "kind": "exact",
+        "raw": "100 г",
+        "unit": "g",
+        "value": 100,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "10-i4",
+      "productId": "salt",
+      "group": "Ингредиенты для рёбер",
+      "name": "Соль",
+      "quantity": {
+        "kind": "fraction",
+        "raw": "½ ч. л. или по вкусу",
+        "unit": "tsp",
+        "value": 0.5,
+        "min": null,
+        "max": null,
+        "qualifier": "или по вкусу",
+        "scalable": false,
+        "fraction": {
+          "whole": 0,
+          "numerator": 1,
+          "denominator": 2
+        }
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "10-i5",
+      "productId": "black_pepper_ground",
+      "group": "Ингредиенты для рёбер",
+      "name": "Чёрный молотый перец",
+      "quantity": {
+        "kind": "fraction",
+        "raw": "½ ч. л.",
+        "unit": "tsp",
+        "value": 0.5,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true,
+        "fraction": {
+          "whole": 0,
+          "numerator": 1,
+          "denominator": 2
+        }
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "10-i6",
+      "productId": "basmati_rice",
+      "group": "Ингредиенты для риса",
+      "name": "Рис басмати (сухой)",
+      "quantity": {
+        "kind": "exact",
+        "raw": "1 стакан, примерно 180–200 г",
+        "unit": "glass",
+        "value": 1,
+        "min": null,
+        "max": null,
+        "qualifier": ", примерно 180–200 г",
+        "scalable": false
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "10-i7",
+      "productId": "water",
+      "group": "Ингредиенты для риса",
+      "name": "Вода",
+      "quantity": {
+        "kind": "exact",
+        "raw": "2 таких же стакана, примерно 400 мл",
+        "unit": "glass",
+        "value": 2,
+        "min": null,
+        "max": null,
+        "qualifier": ", примерно 400 мл",
+        "scalable": false
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "10-i8",
+      "productId": "salt",
+      "group": "Ингредиенты для риса",
+      "name": "Соль",
+      "quantity": {
+        "kind": "fraction",
+        "raw": "½ ч. л. или по вкусу",
+        "unit": "tsp",
+        "value": 0.5,
+        "min": null,
+        "max": null,
+        "qualifier": "или по вкусу",
+        "scalable": false,
+        "fraction": {
+          "whole": 0,
+          "numerator": 1,
+          "denominator": 2
+        }
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    }
+  ],
+  "overview": [
+    {
+      "id": "10-o1",
+      "text": "Подготовим рёбра, смешаем соусы и завернём мясо, отложив чистую порцию соуса.",
+      "stepIds": [
+        "10-2-1",
+        "10-2-2",
+        "10-2-3"
+      ],
+      "methodId": null
+    },
+    {
+      "id": "10-o2",
+      "text": "Запечём рёбра 2 часа при 180 °C.",
+      "stepIds": [
+        "10-2-4"
+      ],
+      "methodId": null
+    },
+    {
+      "id": "10-o3",
+      "text": "Откроем упаковку, смажем и подрумяним ещё 10 минут; дадим отдохнуть.",
+      "stepIds": [
+        "10-2-5",
+        "10-2-6"
+      ],
+      "methodId": null
+    },
+    {
+      "id": "10-o4",
+      "text": "Промоем рис и зальём водой.",
+      "stepIds": [
+        "10-3-1",
+        "10-3-2"
+      ],
+      "methodId": null
+    },
+    {
+      "id": "10-o5",
+      "text": "Сварим рис под крышкой около 20 минут, оставим на 5 минут и подадим с рёбрами.",
+      "stepIds": [
+        "10-3-3",
+        "10-3-4"
+      ],
+      "methodId": null
+    }
+  ],
+  "stepGroups": [
+    {
+      "title": "Приготовление рёбер",
+      "steps": [
+        {
+          "id": "10-2-1",
+          "text": "Разогреть духовку до 180 °C. Рёбра обсушить и при необходимости снять плотную плёнку с внутренней стороны.",
+          "timers": [],
+          "title": "Подготовьте рёбрышки",
+          "image": "recipes/images/010/10-2-1.webp",
+          "order": 1,
+          "groupId": "10-g1",
+          "ingredientIds": [
+            "10-i1"
+          ],
+          "equipment": [],
+          "temperatureC": 180,
+          "mode": "Разогрев духовки",
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "10-2-2",
+          "text": "Смешать готовый горчичный соус и терияки, добавить соль и чёрный перец. Часть соуса (около трети) сразу отложить отдельно для повторного смазывания.",
+          "timers": [],
+          "title": "Смешайте соусы",
+          "image": "recipes/images/010/10-2-2.webp",
+          "order": 2,
+          "groupId": "10-g1",
+          "ingredientIds": [
+            "10-i2",
+            "10-i3",
+            "10-i4",
+            "10-i5"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": {
+            "type": "warning",
+            "text": "Отложи чистый соус до контакта с сырым мясом. Не используй остатки маринада для финального смазывания."
+          },
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "10-2-3",
+          "text": "Обмазать рёбра оставшейся смесью. Завернуть сначала в пергамент, затем в фольгу, плотно закрыв края.",
+          "timers": [],
+          "title": "Заверните рёбрышки",
+          "image": "recipes/images/010/10-2-3.webp",
+          "order": 3,
+          "groupId": "10-g1",
+          "ingredientIds": [
+            "10-i1",
+            "10-i2",
+            "10-i3",
+            "10-i4",
+            "10-i5"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "10-2-4",
+          "text": "Положить на противень и запекать 2 часа при 180 °C.",
+          "timers": [
+            {
+              "minSeconds": 7200,
+              "maxSeconds": 7200,
+              "label": "Запекание рёбер",
+              "id": "10-2-4-timer-1"
+            }
+          ],
+          "title": "Запекайте в духовке",
+          "image": "recipes/images/010/10-2-4.webp",
+          "order": 4,
+          "groupId": "10-g1",
+          "ingredientIds": [],
+          "equipment": [],
+          "temperatureC": 180,
+          "mode": "Духовка, в закрытой упаковке",
+          "durationSeconds": {
+            "min": 7200,
+            "max": 7200
+          },
+          "readiness": null,
+          "advice": {
+            "type": "waiting",
+            "text": "Пока рёбра запекаются, подготовь рис и посуду для подачи."
+          },
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "10-2-5",
+          "text": "Осторожно открыть упаковку, смазать рёбра чистой отложенной порцией соуса и вернуть в духовку без покрытия ещё на 10 минут, чтобы поверхность подрумянилась.",
+          "timers": [
+            {
+              "minSeconds": 600,
+              "maxSeconds": 600,
+              "label": "Подрумянивание",
+              "id": "10-2-5-timer-1"
+            }
+          ],
+          "title": "Смажьте и подрумяньте",
+          "image": "recipes/images/010/10-2-5.webp",
+          "order": 5,
+          "groupId": "10-g1",
+          "ingredientIds": [
+            "10-i2",
+            "10-i3"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": "Духовка, без покрытия",
+          "durationSeconds": {
+            "min": 600,
+            "max": 600
+          },
+          "readiness": "Подрумяненная поверхность",
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "10-2-6",
+          "text": "Дать рёбрам немного отдохнуть и разделить на порции.",
+          "timers": [],
+          "title": "Дайте рёбрам отдохнуть",
+          "image": "recipes/images/010/10-2-6.webp",
+          "order": 6,
+          "groupId": "10-g1",
+          "ingredientIds": [],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        }
+      ],
+      "alternative": false,
+      "id": "10-g1",
+      "order": 1,
+      "methodId": null
+    },
+    {
+      "title": "Приготовление риса басмати",
+      "steps": [
+        {
+          "id": "10-3-1",
+          "text": "Промыть 1 стакан риса до относительно прозрачной воды.",
+          "timers": [],
+          "title": "Промойте рис",
+          "image": "recipes/images/010/10-3-1.webp",
+          "order": 1,
+          "groupId": "10-g2",
+          "ingredientIds": [
+            "10-i6"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "10-3-2",
+          "text": "Переложить в кастрюлю, влить 2 стакана воды, добавить немного соли.",
+          "timers": [],
+          "title": "Залейте рис водой",
+          "image": "recipes/images/010/10-3-2.webp",
+          "order": 2,
+          "groupId": "10-g2",
+          "ingredientIds": [
+            "10-i6",
+            "10-i7",
+            "10-i8"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "10-3-3",
+          "text": "Довести до кипения, уменьшить нагрев до минимума и готовить под крышкой около 20 минут, не перемешивая. При необходимости скорректировать время по упаковке риса.",
+          "timers": [
+            {
+              "minSeconds": 1200,
+              "maxSeconds": 1200,
+              "label": "Варка риса",
+              "id": "10-3-3-timer-1"
+            }
+          ],
+          "title": "Сварите рис",
+          "image": "recipes/images/010/10-3-3.webp",
+          "order": 3,
+          "groupId": "10-g2",
+          "ingredientIds": [
+            "10-i6",
+            "10-i7",
+            "10-i8"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": "Минимальный нагрев под крышкой",
+          "durationSeconds": {
+            "min": 1200,
+            "max": 1200
+          },
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "10-3-4",
+          "text": "Снять с огня и дать постоять под крышкой ещё 5 минут, затем разрыхлить вилкой и подать с рёбрами.",
+          "timers": [
+            {
+              "minSeconds": 300,
+              "maxSeconds": 300,
+              "label": "Отдых под крышкой",
+              "id": "10-3-4-timer-1"
+            }
+          ],
+          "title": "Дайте рису отдохнуть",
+          "image": "recipes/images/010/10-3-4.webp",
+          "order": 4,
+          "groupId": "10-g2",
+          "ingredientIds": [],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": "Без нагрева под крышкой",
+          "durationSeconds": {
+            "min": 300,
+            "max": 300
+          },
+          "readiness": null,
+          "advice": {
+            "type": "tip",
+            "text": "Разрыхляй рис вилкой мягкими движениями, чтобы не ломать зёрна."
+          },
+          "methodId": null,
+          "voice": true
+        }
+      ],
+      "alternative": false,
+      "id": "10-g2",
+      "order": 2,
+      "methodId": null
+    }
+  ],
+  "methods": [],
+  "notes": [
+    {
+      "title": "Заметки после приготовления",
+      "text": "Пропорции соусов ориентировочные. Если терияки солёный, дополнительную соль уменьшить. После первой готовки уточним баланс горчичного соуса и терияки."
+    }
+  ],
+  "storage": null,
+  "file": "Свиные рёбра в горчично-терияки соусе с рисом басмати.md"
+}

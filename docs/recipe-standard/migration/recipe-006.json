@@ -1,0 +1,635 @@
+{
+  "schemaVersion": "1.0",
+  "id": 6,
+  "title": "Московские плюшки в форме сердечек",
+  "shortTitle": "Московские плюшки",
+  "description": "Домашние дрожжевые плюшки-сердечки с сахарной начинкой и мягким мякишем.",
+  "category": "Выпечка",
+  "additionalCategories": [],
+  "tags": [],
+  "markdown": "# Московские плюшки в форме сердечек\n\nРецепт из чата от 29 ноября 2026 года. Выход — 10–12 штук (для 12 плюшек разделить тесто на 12 частей). Замес в Kenwood BM450, выпечка в духовке.\n\n## Ингредиенты для теста\n\n| Ингредиент | Количество |\n|---|---:|\n| Молоко | 250 мл |\n| Мука | 500 г |\n| Сахар | 70 г |\n| Сливочное масло | 70 г |\n| Яйцо | 1 шт. |\n| Сухие дрожжи | 7 г |\n| Соль | ½ ч. л. |\n| Ванилин | на кончике ножа |\n\n## Начинка\n\n| Ингредиент | Количество |\n|---|---:|\n| Сахар | 100 г |\n| Сливочное масло | 40 г |\n| Корица | по желанию |\n\n## Замес\n\n1. В ведёрко хлебопечки положить молоко, яйцо, мягкое масло, муку.\n2. Сделать углубление для дрожжей. Соль и сахар расположить по разным углам, добавить ванилин.\n3. Выбрать **программу № 10 «Тесто» (Dough), 1 час 30 минут**. Она замешивает тесто и проводит расстойку без выпечки.\n\n## Формовка сердечек\n\n1. Разделить готовое тесто на 12 равных частей.\n2. Раскатать каждую в лепёшку, смазать маслом и посыпать сахаром (по желанию — корицей).\n3. Свернуть лепёшку рулетиком, сложить пополам, соединить концы.\n4. Разрезать со стороны сгиба вдоль, не доходя до соединённых концов, раскрыть половинки сердечком.\n\nОписание формовки уточнено при переносе рецепта в книгу; исходные пропорции сохранены.\n\n## Расстойка и выпечка\n\n1. Выложить плюшки на противень и оставить на 20–30 минут для расстойки.\n2. Выпекать в разогретой духовке при **180 °C 18–25 минут**.\n\n## Заметки после приготовления\n\nПока не внесены.\n",
+  "cookingTime": "≈ 2 ч 45 мин",
+  "time": {
+    "totalMinutes": 165,
+    "activeMinutes": null,
+    "minMinutes": null,
+    "maxMinutes": null,
+    "estimated": true
+  },
+  "catalogLabel": "Домашняя классика",
+  "catalogIcon": "heart",
+  "yieldLabel": "10–12 штук",
+  "basePortions": 12,
+  "yield": {
+    "amount": null,
+    "unit": null
+  },
+  "difficulty": "Средне",
+  "equipment": [
+    "Хлебопечка Kenwood BM450",
+    "Скалка",
+    "Нож",
+    "Противень",
+    "Духовка"
+  ],
+  "dishImage": null,
+  "ingredientImage": "recipes/ingredients/006.webp",
+  "recipeTip": "Дайте сформированным сердечкам подняться перед выпечкой; в рецепте предусмотрено 20–30 минут расстойки.",
+  "advice": {
+    "type": "tip",
+    "text": "Дайте сформированным сердечкам подняться перед выпечкой; в рецепте предусмотрено 20–30 минут расстойки."
+  },
+  "successAdvice": {
+    "type": "success",
+    "text": "Плюшки готовы! Дай им немного остыть, чтобы сахарная начинка не обжигала."
+  },
+  "provenance": {
+    "source": "main@5ba51a6a2fefc7072ac063ef32a089cb81bc48db:data.json, ID 6; legacy Markdown и проверенный registry/source-positions.json",
+    "author": null,
+    "createdAt": null,
+    "updatedAt": null,
+    "contentVersion": null,
+    "visibility": "public",
+    "missing": [
+      "Подтвердить автора, права, точные даты и версию содержимого.",
+      "Активное время не зафиксировано; подтвердить без подстановки оценки.",
+      "Редакторская проверка новых связей ингредиентов, краткого обзора и советов Гнома.",
+      "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
+      "Выход 10–12 штук, в шаге формовки 12; сохранить оба исходных значения до решения.",
+      "Нет отдельных иконок ванилина и корицы.",
+      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+    ]
+  },
+  "status": "draft",
+  "ingredients": [
+    {
+      "group": "Ингредиенты для теста",
+      "name": "Молоко",
+      "quantity": "250 мл"
+    },
+    {
+      "group": "Ингредиенты для теста",
+      "name": "Мука",
+      "quantity": "500 г"
+    },
+    {
+      "group": "Ингредиенты для теста",
+      "name": "Сахар",
+      "quantity": "70 г"
+    },
+    {
+      "group": "Ингредиенты для теста",
+      "name": "Сливочное масло",
+      "quantity": "70 г"
+    },
+    {
+      "group": "Ингредиенты для теста",
+      "name": "Яйцо",
+      "quantity": "1 шт."
+    },
+    {
+      "group": "Ингредиенты для теста",
+      "name": "Сухие дрожжи",
+      "quantity": "7 г"
+    },
+    {
+      "group": "Ингредиенты для теста",
+      "name": "Соль",
+      "quantity": "½ ч. л."
+    },
+    {
+      "group": "Ингредиенты для теста",
+      "name": "Ванилин",
+      "quantity": "на кончике ножа"
+    },
+    {
+      "group": "Начинка",
+      "name": "Сахар",
+      "quantity": "100 г"
+    },
+    {
+      "group": "Начинка",
+      "name": "Сливочное масло",
+      "quantity": "40 г"
+    },
+    {
+      "group": "Начинка",
+      "name": "Корица",
+      "quantity": "по желанию"
+    }
+  ],
+  "ingredientDetails": [
+    {
+      "id": "6-i1",
+      "productId": "milk",
+      "group": "Ингредиенты для теста",
+      "name": "Молоко",
+      "quantity": {
+        "kind": "exact",
+        "raw": "250 мл",
+        "unit": "ml",
+        "value": 250,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "6-i2",
+      "productId": "flour_unspecified",
+      "group": "Ингредиенты для теста",
+      "name": "Мука",
+      "quantity": {
+        "kind": "exact",
+        "raw": "500 г",
+        "unit": "g",
+        "value": 500,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "6-i3",
+      "productId": "sugar",
+      "group": "Ингредиенты для теста",
+      "name": "Сахар",
+      "quantity": {
+        "kind": "exact",
+        "raw": "70 г",
+        "unit": "g",
+        "value": 70,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "6-i4",
+      "productId": "butter",
+      "group": "Ингредиенты для теста",
+      "name": "Сливочное масло",
+      "quantity": {
+        "kind": "exact",
+        "raw": "70 г",
+        "unit": "g",
+        "value": 70,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "6-i5",
+      "productId": "egg",
+      "group": "Ингредиенты для теста",
+      "name": "Яйцо",
+      "quantity": {
+        "kind": "exact",
+        "raw": "1 шт.",
+        "unit": "piece",
+        "value": 1,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "6-i6",
+      "productId": "dry_yeast",
+      "group": "Ингредиенты для теста",
+      "name": "Сухие дрожжи",
+      "quantity": {
+        "kind": "exact",
+        "raw": "7 г",
+        "unit": "g",
+        "value": 7,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "6-i7",
+      "productId": "salt",
+      "group": "Ингредиенты для теста",
+      "name": "Соль",
+      "quantity": {
+        "kind": "fraction",
+        "raw": "½ ч. л.",
+        "unit": "tsp",
+        "value": 0.5,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true,
+        "fraction": {
+          "whole": 0,
+          "numerator": 1,
+          "denominator": 2
+        }
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "6-i8",
+      "productId": "vanillin",
+      "group": "Ингредиенты для теста",
+      "name": "Ванилин",
+      "quantity": {
+        "kind": "text",
+        "raw": "на кончике ножа",
+        "unit": null,
+        "value": null,
+        "min": null,
+        "max": null,
+        "qualifier": "на кончике ножа",
+        "scalable": false
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "6-i9",
+      "productId": "sugar",
+      "group": "Начинка",
+      "name": "Сахар",
+      "quantity": {
+        "kind": "exact",
+        "raw": "100 г",
+        "unit": "g",
+        "value": 100,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "6-i10",
+      "productId": "butter",
+      "group": "Начинка",
+      "name": "Сливочное масло",
+      "quantity": {
+        "kind": "exact",
+        "raw": "40 г",
+        "unit": "g",
+        "value": 40,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "6-i11",
+      "productId": "cinnamon",
+      "group": "Начинка",
+      "name": "Корица",
+      "quantity": {
+        "kind": "text",
+        "raw": "по желанию",
+        "unit": null,
+        "value": null,
+        "min": null,
+        "max": null,
+        "qualifier": "по желанию",
+        "scalable": false
+      },
+      "required": false,
+      "shopping": false,
+      "alternatives": []
+    }
+  ],
+  "overview": [
+    {
+      "id": "6-o1",
+      "text": "Загрузим продукты и замесим тесто на программе «Тесто» — 1 ч 30 мин.",
+      "stepIds": [
+        "6-2-1",
+        "6-2-2",
+        "6-2-3"
+      ],
+      "methodId": null
+    },
+    {
+      "id": "6-o2",
+      "text": "Разделим тесто, раскатаем и добавим масло с сахаром.",
+      "stepIds": [
+        "6-3-1",
+        "6-3-2"
+      ],
+      "methodId": null
+    },
+    {
+      "id": "6-o3",
+      "text": "Свернём рулетики и раскроем их сердечками.",
+      "stepIds": [
+        "6-3-3",
+        "6-3-4"
+      ],
+      "methodId": null
+    },
+    {
+      "id": "6-o4",
+      "text": "Дадим плюшкам расстояться 20–30 минут.",
+      "stepIds": [
+        "6-4-1"
+      ],
+      "methodId": null
+    },
+    {
+      "id": "6-o5",
+      "text": "Испечём при 180 °C за 18–25 минут.",
+      "stepIds": [
+        "6-4-2"
+      ],
+      "methodId": null
+    }
+  ],
+  "stepGroups": [
+    {
+      "title": "Замес",
+      "steps": [
+        {
+          "id": "6-2-1",
+          "text": "В ведёрко хлебопечки положить молоко, яйцо, мягкое масло, муку.",
+          "timers": [],
+          "title": "Загрузите продукты",
+          "image": "recipes/images/006/6-2-1.webp",
+          "order": 1,
+          "groupId": "6-g1",
+          "ingredientIds": [
+            "6-i1",
+            "6-i2",
+            "6-i4",
+            "6-i5"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "6-2-2",
+          "text": "Сделать углубление для дрожжей. Соль и сахар расположить по разным углам, добавить ванилин.",
+          "timers": [],
+          "title": "Добавьте дрожжи и специи",
+          "image": "recipes/images/006/6-2-2.webp",
+          "order": 2,
+          "groupId": "6-g1",
+          "ingredientIds": [
+            "6-i3",
+            "6-i6",
+            "6-i7",
+            "6-i8"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": {
+            "type": "tip",
+            "text": "Не смешивай дрожжи с солью в углублении: разнеси их по ведёрку, как указано в рецепте."
+          },
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "6-2-3",
+          "text": "Выбрать программу № 10 «Тесто» (Dough), 1 час 30 минут. Она замешивает тесто и проводит расстойку без выпечки.",
+          "timers": [
+            {
+              "minSeconds": 5400,
+              "maxSeconds": 5400,
+              "label": "Программа Тесто",
+              "id": "6-2-3-timer-1"
+            }
+          ],
+          "title": "Замесите тесто",
+          "image": "recipes/images/006/6-2-3.webp",
+          "order": 3,
+          "groupId": "6-g1",
+          "ingredientIds": [],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": "Программа № 10 «Тесто»",
+          "durationSeconds": {
+            "min": 5400,
+            "max": 5400
+          },
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        }
+      ],
+      "alternative": false,
+      "id": "6-g1",
+      "order": 1,
+      "methodId": null
+    },
+    {
+      "title": "Формовка сердечек",
+      "steps": [
+        {
+          "id": "6-3-1",
+          "text": "Разделить готовое тесто на 12 равных частей.",
+          "timers": [],
+          "title": "Разделите тесто",
+          "image": "recipes/images/006/6-3-1.webp",
+          "order": 1,
+          "groupId": "6-g2",
+          "ingredientIds": [],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "6-3-2",
+          "text": "Раскатать каждую в лепёшку, смазать маслом и посыпать сахаром (по желанию — корицей).",
+          "timers": [],
+          "title": "Раскатайте и смажьте",
+          "image": "recipes/images/006/6-3-2.webp",
+          "order": 2,
+          "groupId": "6-g2",
+          "ingredientIds": [
+            "6-i9",
+            "6-i10",
+            "6-i11"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "6-3-3",
+          "text": "Свернуть лепёшку рулетиком, сложить пополам, соединить концы.",
+          "timers": [],
+          "title": "Сверните рулетики",
+          "image": "recipes/images/006/6-3-3.webp",
+          "order": 3,
+          "groupId": "6-g2",
+          "ingredientIds": [],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "6-3-4",
+          "text": "Разрезать со стороны сгиба вдоль, не доходя до соединённых концов, раскрыть половинки сердечком.",
+          "timers": [],
+          "title": "Сформируйте сердечки",
+          "image": "recipes/images/006/6-3-4.webp",
+          "order": 4,
+          "groupId": "6-g2",
+          "ingredientIds": [],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": {
+            "type": "tip",
+            "text": "Оставь соединённые концы целыми: тогда обе половинки сердечка не разойдутся."
+          },
+          "methodId": null,
+          "voice": true
+        }
+      ],
+      "alternative": false,
+      "id": "6-g2",
+      "order": 2,
+      "methodId": null
+    },
+    {
+      "title": "Расстойка и выпечка",
+      "steps": [
+        {
+          "id": "6-4-1",
+          "text": "Выложить плюшки на противень и оставить на 20–30 минут для расстойки.",
+          "timers": [
+            {
+              "minSeconds": 1200,
+              "maxSeconds": 1800,
+              "label": "Расстойка",
+              "id": "6-4-1-timer-1"
+            }
+          ],
+          "title": "Оставьте на расстойку",
+          "image": "recipes/images/006/6-4-1.webp",
+          "order": 1,
+          "groupId": "6-g3",
+          "ingredientIds": [],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": "Расстойка",
+          "durationSeconds": {
+            "min": 1200,
+            "max": 1800
+          },
+          "readiness": null,
+          "advice": {
+            "type": "waiting",
+            "text": "Пока сердечки поднимаются, подготовь духовку к выпечке."
+          },
+          "methodId": null,
+          "voice": true
+        },
+        {
+          "id": "6-4-2",
+          "text": "Выпекать в разогретой духовке при 180 °C 18–25 минут.",
+          "timers": [
+            {
+              "minSeconds": 1080,
+              "maxSeconds": 1500,
+              "label": "Выпечка",
+              "id": "6-4-2-timer-1"
+            }
+          ],
+          "title": "Испеките плюшки",
+          "image": "recipes/images/006/6-4-2.webp",
+          "order": 2,
+          "groupId": "6-g3",
+          "ingredientIds": [],
+          "equipment": [],
+          "temperatureC": 180,
+          "mode": "Духовка",
+          "durationSeconds": {
+            "min": 1080,
+            "max": 1500
+          },
+          "readiness": null,
+          "advice": null,
+          "methodId": null,
+          "voice": true
+        }
+      ],
+      "alternative": false,
+      "id": "6-g3",
+      "order": 3,
+      "methodId": null
+    }
+  ],
+  "methods": [],
+  "notes": [
+    {
+      "title": "Заметки после приготовления",
+      "text": "Пока не внесены."
+    }
+  ],
+  "storage": null
+}

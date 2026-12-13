@@ -1,0 +1,646 @@
+{
+  "schemaVersion": "1.0",
+  "id": 2,
+  "title": "Китайские паровые булочки маньтоу (馒头)",
+  "shortTitle": "Паровые булочки маньтоу",
+  "description": "Нежные китайские булочки без корочки, с замесом в хлебопечке или тестомесе и приготовлением на пару.",
+  "category": "Выпечка",
+  "additionalCategories": [],
+  "tags": [],
+  "markdown": "# Китайские паровые булочки маньтоу (馒头)\n\n12 штук. Адаптация для Kenwood BM450 и пароварки; пока не проверена дома.\n\n## Ингредиенты\n\n- Мука пшеничная — 500 г\n- Вода — 250 мл\n- Сухие дрожжи — 5 г\n- Сахар — 25 г\n- Соль — 3 г\n- Растительное масло — 10 г\n\n## Приготовление\n\n1. Загрузить воду, масло, сахар, соль, муку и дрожжи. Программа № 10 «Тесто», полный цикл.\n2. Вымесить руками 3–5 минут, сформировать ровный жгут, разделить на 12 частей.\n3. Разместить на отдельных кусочках пергамента с промежутками 3–4 см. Накрыть, оставить на 20–30 минут до заметного увеличения.\n4. Готовить на пару 15–18 минут с момента устойчивого образования пара. Выключить нагрев, оставить крышку закрытой ещё 5 минут.\n\nПодавать с основными блюдами или сгущённым молоком. Можно обжарить готовые булочки до золотистой корочки.\n\n## Альтернативный замес в тестомесе с крюком\n\nПропорции те же, 12 булочек по 65–67 г. Вода 28–30 °C. Мука «Макфа Экстра» подходит, просеивание необязательно.\n\n1. В чашу добавить воду, сахар, дрожжи, муку и соль. Замесить крюком 3 минуты на минимальной скорости.\n2. Добавить масло, замешивать 8–10 минут на низкой скорости, разрешённой инструкцией тестомеса для дрожжевого теста. Тесто гладкое, плотное, эластичное, практически не липнет.\n3. Накрыть чашу, оставить на 45–60 минут в тепле до увеличения объёма примерно вдвое.\n4. Повторно вымесить 2–3 минуты на минимальной скорости, сформировать жгут, разделить на 12 частей.\n5. Разложить на отдельных кусочках пергамента с промежутками 3–4 см. Накрыть, оставить на 20–30 минут.\n6. Готовить в пароварке при обычном атмосферном паре (около 100 °C) 15–18 минут с момента устойчивого образования пара. После выключения не открывать крышку 5 минут.\n\nОбщее время около 2 часов. Скорость замеса уточнить по модели тестомеса. Вариант пока не проверен дома.\n\n## Источники\n\n- https://www.chinasichuanfood.com/chinese-steamed-buns/\n- https://www.ramenheaven.de/en/blogs/rezepte/mantou-steamed-chinese-buns\n\n## Заметки после приготовления\n\nОжидаем первого приготовления.\n",
+  "cookingTime": "≈ 2 ч 40 мин",
+  "time": {
+    "totalMinutes": 160,
+    "activeMinutes": null,
+    "minMinutes": null,
+    "maxMinutes": null,
+    "estimated": true
+  },
+  "catalogLabel": "Азиатская кухня",
+  "catalogIcon": "leaf",
+  "yieldLabel": "12 штук",
+  "basePortions": 12,
+  "yield": {
+    "amount": 12,
+    "unit": "штук"
+  },
+  "difficulty": "Средне",
+  "equipment": [
+    "Хлебопечка или тестомес с крюком",
+    "Пароварка",
+    "Пергамент"
+  ],
+  "dishImage": null,
+  "ingredientImage": "recipes/ingredients/002.webp",
+  "recipeTip": "Оставляйте между булочками промежутки и после отключения пара не открывайте крышку 5 минут.",
+  "advice": {
+    "type": "tip",
+    "text": "Оставляйте между булочками промежутки и после отключения пара не открывайте крышку 5 минут."
+  },
+  "successAdvice": {
+    "type": "success",
+    "text": "Маньтоу готовы! Подавай их тёплыми, когда пар немного рассеется."
+  },
+  "provenance": {
+    "source": "main@5ba51a6a2fefc7072ac063ef32a089cb81bc48db:data.json, ID 2; legacy Markdown и проверенный registry/source-positions.json",
+    "author": null,
+    "createdAt": null,
+    "updatedAt": null,
+    "contentVersion": null,
+    "visibility": "public",
+    "missing": [
+      "Подтвердить автора, права, точные даты и версию содержимого.",
+      "Активное время не зафиксировано; подтвердить без подстановки оценки.",
+      "Редакторская проверка новых связей ингредиентов, краткого обзора и советов Гнома.",
+      "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
+      "Общее время зависит от выбранного способа замеса; 2 ч 40 мин — исходная оценка.",
+      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+    ]
+  },
+  "status": "draft",
+  "ingredients": [
+    {
+      "group": "Ингредиенты",
+      "name": "Мука пшеничная",
+      "quantity": "500 г"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Вода",
+      "quantity": "250 мл"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Сухие дрожжи",
+      "quantity": "5 г"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Сахар",
+      "quantity": "25 г"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Соль",
+      "quantity": "3 г"
+    },
+    {
+      "group": "Ингредиенты",
+      "name": "Растительное масло",
+      "quantity": "10 г"
+    }
+  ],
+  "ingredientDetails": [
+    {
+      "id": "2-i1",
+      "productId": "wheat_flour",
+      "group": "Ингредиенты",
+      "name": "Мука пшеничная",
+      "quantity": {
+        "kind": "exact",
+        "raw": "500 г",
+        "unit": "g",
+        "value": 500,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "2-i2",
+      "productId": "water",
+      "group": "Ингредиенты",
+      "name": "Вода",
+      "quantity": {
+        "kind": "exact",
+        "raw": "250 мл",
+        "unit": "ml",
+        "value": 250,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "2-i3",
+      "productId": "dry_yeast",
+      "group": "Ингредиенты",
+      "name": "Сухие дрожжи",
+      "quantity": {
+        "kind": "exact",
+        "raw": "5 г",
+        "unit": "g",
+        "value": 5,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "2-i4",
+      "productId": "sugar",
+      "group": "Ингредиенты",
+      "name": "Сахар",
+      "quantity": {
+        "kind": "exact",
+        "raw": "25 г",
+        "unit": "g",
+        "value": 25,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "2-i5",
+      "productId": "salt",
+      "group": "Ингредиенты",
+      "name": "Соль",
+      "quantity": {
+        "kind": "exact",
+        "raw": "3 г",
+        "unit": "g",
+        "value": 3,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    },
+    {
+      "id": "2-i6",
+      "productId": "vegetable_oil",
+      "group": "Ингредиенты",
+      "name": "Растительное масло",
+      "quantity": {
+        "kind": "exact",
+        "raw": "10 г",
+        "unit": "g",
+        "value": 10,
+        "min": null,
+        "max": null,
+        "qualifier": null,
+        "scalable": true
+      },
+      "required": true,
+      "shopping": true,
+      "alternatives": []
+    }
+  ],
+  "overview": [
+    {
+      "id": "2-o1",
+      "text": "Замесим тесто полным циклом «Тесто» в хлебопечке.",
+      "stepIds": [
+        "2-1-1"
+      ],
+      "methodId": "2-m1"
+    },
+    {
+      "id": "2-o2",
+      "text": "Вымесим руками и разделим на 12 булочек.",
+      "stepIds": [
+        "2-1-2"
+      ],
+      "methodId": "2-m1"
+    },
+    {
+      "id": "2-o3",
+      "text": "Дадим булочкам расстояться 20–30 минут.",
+      "stepIds": [
+        "2-1-3"
+      ],
+      "methodId": "2-m1"
+    },
+    {
+      "id": "2-o4",
+      "text": "Приготовим на пару 15–18 минут и оставим под крышкой ещё 5 минут.",
+      "stepIds": [
+        "2-1-4"
+      ],
+      "methodId": "2-m1"
+    },
+    {
+      "id": "2-o5",
+      "text": "Замесим тесто крюком, добавим масло и продолжим замес.",
+      "stepIds": [
+        "2-2-1",
+        "2-2-2"
+      ],
+      "methodId": "2-m2"
+    },
+    {
+      "id": "2-o6",
+      "text": "Оставим в тепле на 45–60 минут.",
+      "stepIds": [
+        "2-2-3"
+      ],
+      "methodId": "2-m2"
+    },
+    {
+      "id": "2-o7",
+      "text": "Сформируем 12 булочек и дадим им расстояться ещё 20–30 минут.",
+      "stepIds": [
+        "2-2-4",
+        "2-2-5"
+      ],
+      "methodId": "2-m2"
+    },
+    {
+      "id": "2-o8",
+      "text": "Приготовим на пару 15–18 минут, затем подождём 5 минут под крышкой.",
+      "stepIds": [
+        "2-2-6"
+      ],
+      "methodId": "2-m2"
+    }
+  ],
+  "stepGroups": [
+    {
+      "title": "Приготовление",
+      "steps": [
+        {
+          "id": "2-1-1",
+          "text": "Загрузить воду, масло, сахар, соль, муку и дрожжи. Программа № 10 «Тесто», полный цикл.",
+          "timers": [],
+          "title": "Замесите тесто в хлебопечке",
+          "image": "recipes/images/002/2-1-1.webp",
+          "order": 1,
+          "groupId": "2-g1",
+          "ingredientIds": [
+            "2-i1",
+            "2-i2",
+            "2-i3",
+            "2-i4",
+            "2-i5",
+            "2-i6"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": "Программа № 10 «Тесто»",
+          "durationSeconds": null,
+          "readiness": null,
+          "advice": null,
+          "methodId": "2-m1",
+          "voice": true
+        },
+        {
+          "id": "2-1-2",
+          "text": "Вымесить руками 3–5 минут, сформировать ровный жгут, разделить на 12 частей.",
+          "timers": [
+            {
+              "minSeconds": 180,
+              "maxSeconds": 300,
+              "label": "Ручной замес",
+              "id": "2-1-2-timer-1"
+            }
+          ],
+          "title": "Сформируйте булочки",
+          "image": "recipes/images/002/2-1-2.webp",
+          "order": 2,
+          "groupId": "2-g1",
+          "ingredientIds": [],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": {
+            "min": 180,
+            "max": 300
+          },
+          "readiness": null,
+          "advice": null,
+          "methodId": "2-m1",
+          "voice": true
+        },
+        {
+          "id": "2-1-3",
+          "text": "Разместить на отдельных кусочках пергамента с промежутками 3–4 см. Накрыть, оставить на 20–30 минут до заметного увеличения.",
+          "timers": [
+            {
+              "minSeconds": 1200,
+              "maxSeconds": 1800,
+              "label": "Расстойка",
+              "id": "2-1-3-timer-1"
+            }
+          ],
+          "title": "Дайте тесту подняться",
+          "image": "recipes/images/002/2-1-3.webp",
+          "order": 3,
+          "groupId": "2-g1",
+          "ingredientIds": [],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": {
+            "min": 1200,
+            "max": 1800
+          },
+          "readiness": "Заметное увеличение",
+          "advice": {
+            "type": "waiting",
+            "text": "Пока булочки поднимаются, подготовь пароварку и проверь запас воды."
+          },
+          "methodId": "2-m1",
+          "voice": true
+        },
+        {
+          "id": "2-1-4",
+          "text": "Готовить на пару 15–18 минут с момента устойчивого образования пара. Выключить нагрев, оставить крышку закрытой ещё 5 минут.",
+          "timers": [
+            {
+              "minSeconds": 900,
+              "maxSeconds": 1080,
+              "label": "Готовить на пару",
+              "id": "2-1-4-timer-1"
+            },
+            {
+              "minSeconds": 300,
+              "maxSeconds": 300,
+              "label": "Отдых под закрытой крышкой",
+              "id": "2-1-4-timer-2"
+            }
+          ],
+          "title": "Приготовьте на пару",
+          "image": "recipes/images/002/2-1-4.webp",
+          "order": 4,
+          "groupId": "2-g1",
+          "ingredientIds": [],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": "На пару",
+          "durationSeconds": {
+            "min": 1200,
+            "max": 1380
+          },
+          "readiness": null,
+          "advice": {
+            "type": "warning",
+            "text": "Не поднимай крышку сразу после выключения: резкая смена температуры может осадить булочки."
+          },
+          "methodId": "2-m1",
+          "voice": true
+        }
+      ],
+      "alternative": false,
+      "id": "2-g1",
+      "order": 1,
+      "methodId": "2-m1"
+    },
+    {
+      "title": "Альтернативный замес в тестомесе с крюком",
+      "steps": [
+        {
+          "id": "2-2-1",
+          "text": "В чашу добавить воду, сахар, дрожжи, муку и соль. Замесить крюком 3 минуты на минимальной скорости.",
+          "timers": [
+            {
+              "minSeconds": 180,
+              "maxSeconds": 180,
+              "label": "Замес",
+              "id": "2-2-1-timer-1"
+            }
+          ],
+          "title": "Начните замес",
+          "image": "recipes/images/002/2-2-1.webp",
+          "order": 1,
+          "groupId": "2-g2",
+          "ingredientIds": [
+            "2-i1",
+            "2-i2",
+            "2-i3",
+            "2-i4",
+            "2-i5"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": "Крюк, минимальная скорость",
+          "durationSeconds": {
+            "min": 180,
+            "max": 180
+          },
+          "readiness": null,
+          "advice": null,
+          "methodId": "2-m2",
+          "voice": true
+        },
+        {
+          "id": "2-2-2",
+          "text": "Добавить масло, замешивать 8–10 минут на низкой скорости, разрешённой инструкцией тестомеса для дрожжевого теста. Тесто гладкое, плотное, эластичное, практически не липнет.",
+          "timers": [
+            {
+              "minSeconds": 480,
+              "maxSeconds": 600,
+              "label": "Замес с маслом",
+              "id": "2-2-2-timer-1"
+            }
+          ],
+          "title": "Добавьте масло",
+          "image": "recipes/images/002/2-2-2.webp",
+          "order": 2,
+          "groupId": "2-g2",
+          "ingredientIds": [
+            "2-i6"
+          ],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": "Низкая скорость, разрешённая инструкцией",
+          "durationSeconds": {
+            "min": 480,
+            "max": 600
+          },
+          "readiness": "Гладкое, плотное, эластичное тесто, почти не липнет",
+          "advice": {
+            "type": "tip",
+            "text": "Ориентируйся на гладкую поверхность теста, а не только на время замеса."
+          },
+          "methodId": "2-m2",
+          "voice": true
+        },
+        {
+          "id": "2-2-3",
+          "text": "Накрыть чашу, оставить на 45–60 минут в тепле до увеличения объёма примерно вдвое.",
+          "timers": [
+            {
+              "minSeconds": 2700,
+              "maxSeconds": 3600,
+              "label": "Первая расстойка",
+              "id": "2-2-3-timer-1"
+            }
+          ],
+          "title": "Оставьте тесто в тепле",
+          "image": "recipes/images/002/2-2-3.webp",
+          "order": 3,
+          "groupId": "2-g2",
+          "ingredientIds": [],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": {
+            "min": 2700,
+            "max": 3600
+          },
+          "readiness": "Объём примерно вдвое больше",
+          "advice": {
+            "type": "waiting",
+            "text": "Накрой чашу, чтобы поверхность теста не подсохла во время подъёма."
+          },
+          "methodId": "2-m2",
+          "voice": true
+        },
+        {
+          "id": "2-2-4",
+          "text": "Повторно вымесить 2–3 минуты на минимальной скорости, сформировать жгут, разделить на 12 частей.",
+          "timers": [
+            {
+              "minSeconds": 120,
+              "maxSeconds": 180,
+              "label": "Повторный замес",
+              "id": "2-2-4-timer-1"
+            }
+          ],
+          "title": "Сформируйте булочки",
+          "image": "recipes/images/002/2-2-4.webp",
+          "order": 4,
+          "groupId": "2-g2",
+          "ingredientIds": [],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": "Минимальная скорость",
+          "durationSeconds": {
+            "min": 120,
+            "max": 180
+          },
+          "readiness": null,
+          "advice": null,
+          "methodId": "2-m2",
+          "voice": true
+        },
+        {
+          "id": "2-2-5",
+          "text": "Разложить на отдельных кусочках пергамента с промежутками 3–4 см. Накрыть, оставить на 20–30 минут.",
+          "timers": [
+            {
+              "minSeconds": 1200,
+              "maxSeconds": 1800,
+              "label": "Вторая расстойка",
+              "id": "2-2-5-timer-1"
+            }
+          ],
+          "title": "Вторая расстойка",
+          "image": "recipes/images/002/2-2-5.webp",
+          "order": 5,
+          "groupId": "2-g2",
+          "ingredientIds": [],
+          "equipment": [],
+          "temperatureC": null,
+          "mode": null,
+          "durationSeconds": {
+            "min": 1200,
+            "max": 1800
+          },
+          "readiness": null,
+          "advice": null,
+          "methodId": "2-m2",
+          "voice": true
+        },
+        {
+          "id": "2-2-6",
+          "text": "Готовить в пароварке при обычном атмосферном паре (около 100 °C) 15–18 минут с момента устойчивого образования пара. После выключения не открывать крышку 5 минут.",
+          "timers": [
+            {
+              "minSeconds": 900,
+              "maxSeconds": 1080,
+              "label": "Готовить на пару",
+              "id": "2-2-6-timer-1"
+            },
+            {
+              "minSeconds": 300,
+              "maxSeconds": 300,
+              "label": "Отдых под закрытой крышкой",
+              "id": "2-2-6-timer-2"
+            }
+          ],
+          "title": "Приготовьте на пару",
+          "image": "recipes/images/002/2-2-6.webp",
+          "order": 6,
+          "groupId": "2-g2",
+          "ingredientIds": [],
+          "equipment": [],
+          "temperatureC": 100,
+          "mode": "Обычный атмосферный пар",
+          "durationSeconds": {
+            "min": 1200,
+            "max": 1380
+          },
+          "readiness": null,
+          "advice": {
+            "type": "warning",
+            "text": "После отключения пара не торопись открывать крышку — дай булочкам спокойно постоять."
+          },
+          "methodId": "2-m2",
+          "voice": true
+        }
+      ],
+      "alternative": true,
+      "id": "2-g2",
+      "order": 2,
+      "methodId": "2-m2"
+    }
+  ],
+  "methods": [
+    {
+      "id": "2-m1",
+      "title": "Замес в хлебопечке",
+      "groupIds": [
+        "2-g1"
+      ],
+      "routeStepIds": [
+        "2-1-1",
+        "2-1-2",
+        "2-1-3",
+        "2-1-4"
+      ]
+    },
+    {
+      "id": "2-m2",
+      "title": "Замес в тестомесе",
+      "groupIds": [
+        "2-g2"
+      ],
+      "routeStepIds": [
+        "2-2-1",
+        "2-2-2",
+        "2-2-3",
+        "2-2-4",
+        "2-2-5",
+        "2-2-6"
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "title": "Заметки после приготовления",
+      "text": "Ожидаем первого приготовления."
+    }
+  ],
+  "storage": null
+}
