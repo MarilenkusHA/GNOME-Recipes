@@ -58,6 +58,7 @@ def validate(r, mode=None, canonical_root=ROOT, registry_root=REGISTRY, resource
     for k in ("totalMinutes","minMinutes","maxMinutes"):
         if t[k] is not None and t[k]<=0:err("TIME_ZERO","/time/"+k,"Время должно быть положительным")
     if t["totalMinutes"] is not None and t["activeMinutes"] is not None and t["activeMinutes"]>t["totalMinutes"]:err("TIME_ACTIVE","/time/activeMinutes","Активное время больше общего")
+    if t["maxMinutes"] is not None and t["activeMinutes"] is not None and t["activeMinutes"]>t["maxMinutes"]:err("TIME_ACTIVE_MAX","/time/activeMinutes","Активное время больше максимального")
     if t["minMinutes"] is not None and t["maxMinutes"] is not None and t["minMinutes"]>t["maxMinutes"]:err("TIME_RANGE","/time","Обратный диапазон")
     if t["totalMinutes"] is not None and ((t["minMinutes"] is not None and t["totalMinutes"]<t["minMinutes"]) or (t["maxMinutes"] is not None and t["totalMinutes"]>t["maxMinutes"])):err("TIME_TOTAL_RANGE","/time","Общее время вне диапазона")
     y=r["yield"]

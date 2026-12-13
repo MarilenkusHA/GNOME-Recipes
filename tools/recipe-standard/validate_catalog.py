@@ -52,23 +52,64 @@ def markdown(report,path):
     lines+=["","Автоматически: сохранить ID, исходные тексты, группы, таймеры, пути, проверенные количества. Вручную: неоднозначные продукты/иконки, технология, права, неизвестные даты/время/выход, новые обзоры и советы. Не восстанавливать отсутствующие сведения догадками. Сохранить особый маршрут №002 и альтернативы №003/004/012."]
     Path(path).write_text("\n".join(lines)+"\n",encoding="utf-8")
 
+def validate_catalog(records, canonical_root=ROOT, feature_root=ROOT, registry_root=REGISTRY):
+    """Validate a nonempty V1.0 array, reporting malformed entries by index."""
+    out=Report("catalog")
+    out.details={"count":len(records) if isinstance(records,list) else None}
+    def error(code, rid, path, message, object_id=None):
+        out.add("ERROR",code,rid,path,message,"Исправить структуру каталога и повторить проверку",object_id)
+    if not isinstance(records,list):
+        error("CAT_STRUCTURE",None,"/","Каталог должен быть JSON-массивом рецептов")
+        return out
+    if not records:
+        error("CAT_EMPTY",None,"/","Пустой каталог нельзя успешно проверить для публикации")
+        return out
+    seen=set();step_ids=set()
+    for i,r in enumerate(records):
+        prefix=f"/{i}"
+        if not isinstance(r,dict):
+            error("CAT_ENTRY",None,prefix,"Запись каталога должна быть JSON-объектом рецепта")
+            continue
+        raw_id=r.get("id")
+        rid=raw_id if type(raw_id) is int else None
+        # Invalid IDs belong to the schema report, not a hash lookup.
+        if type(raw_id) is int or raw_id is None:
+            if raw_id in seen:
+                error("CAT_ID",rid,prefix+"/id","Повторный ID")
+            seen.add(raw_id)
+        try:
+            sub=validate(r,canonical_root=canonical_root,registry_root=registry_root,feature_root=feature_root)
+        except (ValueError,TypeError,KeyError,AttributeError,IndexError,OverflowError,OSError) as exc:
+            error("CAT_RECORD",rid,prefix,"Не удалось проверить запись: "+str(exc))
+            continue
+        for issue in sub.issues:
+            path=prefix+("" if issue.path=="/" else "/"+issue.path.lstrip("/"))
+            out.add(issue.level,issue.code,rid,path,issue.message,issue.recommendation,issue.objectId)
+        # Cross-record checks remain safe even if a nested field failed schema.
+        groups=r.get("stepGroups")
+        if not isinstance(groups,list):continue
+        for gi,g in enumerate(groups):
+            if not isinstance(g,dict) or not isinstance(g.get("steps"),list):continue
+            for si,s in enumerate(g["steps"]):
+                if not isinstance(s,dict) or not isinstance(s.get("id"),str):continue
+                sid=s["id"]
+                if sid in step_ids:
+                    error("CAT_STEP",rid,f"{prefix}/stepGroups/{gi}/steps/{si}/id","Повторный ID шага в каталоге",sid)
+                step_ids.add(sid)
+    return out
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);add_roots(p);p.add_argument("--mode",choices=["legacy","catalog"],default="legacy");p.add_argument("--id",type=int);p.add_argument("--artwork-dir",type=Path);p.add_argument("--markdown-report",type=Path);p.add_argument("--catalog",type=Path,help="V1.0 массив для режима catalog");a=p.parse_args()
-    if a.mode=="catalog":
-        out=Report("catalog");seen=set();step_ids=set()
-        records=load(a.catalog or a.canonical_root/"data.json")
-        for r in records:
-            rid=r.get("id")
-            if rid in seen:out.add("ERROR","CAT_ID",rid,"/id","Повторный ID","Исправить каталог")
-            seen.add(rid)
-            sub=validate(r,canonical_root=a.canonical_root,registry_root=a.registry,feature_root=a.feature_root);out.extend(sub)
-            for g in r.get("stepGroups",[]):
-                for s in g.get("steps",[]):
-                    if s.get("id") in step_ids:out.add("ERROR","CAT_STEP",rid,"/stepGroups","Повторный ID шага в каталоге","Исправить без потери прогресса",s.get("id"))
-                    step_ids.add(s.get("id"))
-        out.details={"count":len(records)}
-    else:
-        out=audit(a.canonical_root,a.feature_root,a.registry,a.artwork_dir,a.id)
-        if a.markdown_report:markdown(out,a.markdown_report)
+    try:
+        if a.mode=="catalog":
+            records=load(a.catalog or a.canonical_root/"data.json")
+            out=validate_catalog(records,a.canonical_root,a.feature_root,a.registry)
+        else:
+            out=audit(a.canonical_root,a.feature_root,a.registry,a.artwork_dir,a.id)
+            if a.markdown_report:markdown(out,a.markdown_report)
+    except (ValueError,TypeError,KeyError,AttributeError,IndexError,OverflowError,OSError) as exc:
+        out=Report(a.mode)
+        out.details={"count":None} if a.mode=="catalog" else {}
+        out.add("ERROR","CAT_INPUT",None,"/","Не удалось прочитать или проверить каталог: "+str(exc),"Проверить JSON, входные файлы и аргументы")
     return out.finish(a.json_report)
 if __name__=="__main__":raise SystemExit(main())
