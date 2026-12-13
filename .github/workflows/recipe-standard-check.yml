@@ -128,11 +128,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/review-html/reports"
+          cp "$RUNNER_TEMP/editorial-reports/"*.json "$RUNNER_TEMP/review-html/reports/"
           python docs/recipe-standard/editor32/build.py --review "$RUNNER_TEMP/review-html" --source docs/recipe-standard/editor32 --registry docs/recipe-standard/registry
-          node docs/recipe-standard/editor32/test_core.cjs "$RUNNER_TEMP/review-html/GNOME-CHEF-EDITOR.html"
+          mv "$RUNNER_TEMP/review-html" "$RUNNER_TEMP/GNOME CHEF редактор"
+          node docs/recipe-standard/editor32/test_core.cjs "$RUNNER_TEMP/GNOME CHEF редактор/GNOME-CHEF-EDITOR.html"
           mkdir -p "$RUNNER_TEMP/editor32-qa"
           if test -d docs/recipe-standard/migration/editorial31/characters; then mode=full; else mode=text-only; fi
-          NODE_PATH="$RUNNER_TEMP/review-browser/node_modules" node docs/recipe-standard/editor32/test_browser.cjs "$RUNNER_TEMP/review-html/GNOME-CHEF-EDITOR.html" "$RUNNER_TEMP/editor32-qa" "$mode"
+          NODE_PATH="$RUNNER_TEMP/review-browser/node_modules" node docs/recipe-standard/editor32/test_browser.cjs "$RUNNER_TEMP/GNOME CHEF редактор/GNOME-CHEF-EDITOR.html" "$RUNNER_TEMP/editor32-qa" "$mode"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
