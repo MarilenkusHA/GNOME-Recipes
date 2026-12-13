@@ -44,7 +44,8 @@ final class LiveClock extends View {
         art(getContext());
         float w=getWidth(),h=getHeight();
         if(state<=1){
-            drawPart(c,1024,0,512,512,(w-h)/2,0,h);
+            float side=Math.min(w,h);
+            drawPart(c,1024,0,512,512,(w-side)/2,(h-side)/2,side);
         }else{
             float scale=Math.min(w/512,h/280),x=(w-512*scale)/2,y=(h-280*scale)/2;
             drawPart(c,512,150,512,280,x,y,512*scale);
