@@ -100,9 +100,19 @@ jobs:
           name: GNOME-CHEF-recipe-standard-audit
           path: ${{ runner.temp }}/recipe-report/
           retention-days: 30
+      - name: Validate editorial projection with unchanged validator
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH=tools/recipe-standard python tools/recipe-standard/check_editorial31.py --canonical-root canonical-main --output "$RUNNER_TEMP/editorial-reports"
+          mkdir -p "$RUNNER_TEMP/editorial-source"
+          cp docs/recipe-standard/migration/editorial31/* "$RUNNER_TEMP/editorial-source/"
+          cp tools/recipe-standard/build_editorial31.py "$RUNNER_TEMP/editorial-source/"
+          cp "$RUNNER_TEMP/editorial-reports/"*.json "$RUNNER_TEMP/editorial-source/"
+          python tools/recipe-standard/build_editorial31.py --review "$RUNNER_TEMP/review-html" --editorial docs/recipe-standard/migration/editorial31 --text-only
       - uses: actions/upload-artifact@v4
         if: success()
         with:
           name: GNOME-CHEF-EDITORIAL-31-TEXT
-          path: docs/recipe-standard/migration/editorial31/
+          path: ${{ runner.temp }}/editorial-source/
           retention-days: 30
