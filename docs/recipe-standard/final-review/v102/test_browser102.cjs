@@ -47,10 +47,10 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
  await pg.locator('[data-page="Сохранение и экспорт"]').click();await pg.screenshot({path:path.join(help,"export.png")});await idle();let saved=await pg.evaluate(()=>GC.clone(state)),output=path.join(reports,"TEST-TZ102-ROUNDTRIP.zip");await zip(output);await ctx.close();
  await launch(newFile);await pg.locator("#importFile").setInputFiles(output);await pg.waitForFunction(()=>state.decisions["1:v102:photo:cover"]?.status==="resolved",{},{timeout:60000});
  let restored=await pg.evaluate(()=>GC.clone(state));for(let k of ["recipes","products","media","history","decisions","choices","selectedMethods"])assert.deepEqual(restored[k],saved[k],k);test("Новый чистый профиль: точное восстановление");
- await open(1);await filter("Согласованные");await cover.waitFor();test("Обложка сохранена после восстановления");
+ await open(1);await filter("Согласованные");await card("1:v102:photo:cover").waitFor();test("Обложка сохранена после восстановления");
  await pg.locator('[data-page="Требуют проверки"]').click();await filter("Все вопросы");let audit=await pg.evaluate(()=>{let list=queue102(),cards=[...document.querySelectorAll("[data-issue]")];return {unique:new Set(list.map(i=>i.id)).size,total:list.length,rendered:cards.length,missing:cards.filter(c=>!c.querySelector("button")&&!c.textContent.includes("Для разработчика")).map(c=>c.dataset.issue),recipeCount:state.recipes.length}});
  assert.equal(audit.recipeCount,12);assert.equal(audit.unique,audit.total);assert.equal(audit.rendered,audit.total);assert.deepEqual(audit.missing,[]);test("Все 12: адресные карточки с действием либо технической причиной");
- await pg.locator('[data-page="Помощь"]').click();assert.match(await pg.locator("main").innerText(),/Перенести проект 10.1/);test("Встроенная помощь");
+ await pg.locator('[data-page="Помощь"]').click();assert.match(await pg.locator("#main").innerText(),/Перенести проект 10.1/);test("Встроенная помощь");
  assert.deepEqual(errors,[]);assert.deepEqual(net,[]);fs.writeFileSync(path.join(reports,"TZ102-BROWSER-RESULTS.json"),JSON.stringify({checks,art,audit,errors,net},null,2));console.log("TZ102_BROWSER_PASS",checks.length,checks.join(" | "));
  }finally{if(ctx)await ctx.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
