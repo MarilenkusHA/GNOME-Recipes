@@ -1,0 +1,53 @@
+name: GNOME CHEF TZ11.2 isolated PostgreSQL (NO DEPLOY)
+on:
+  push:
+    branches: [feature/chef-088-personal-delete]
+    paths:
+      - 'ops/chef088-personal-withdraw.sql'
+      - 'supabase/tests/personal-withdraw/**'
+      - '.github/workflows/chef-088-personal-withdraw.yml'
+      - 'docs/TZ-11-2-RPC.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: chef-088-personal-withdraw-verify
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/feature/chef-088-personal-delete'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGDATABASE: postgres
+      PGPASSWORD: local-test-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Load original functions and additive migration
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -1 -f supabase/tests/personal-withdraw/setup.sql
+          for file in ops/chef087-workshop.sql ops/chef087-workshop-panel.sql ops/chef087-family-results.sql ops/chef088-personal-withdraw.sql; do
+            psql -X -v ON_ERROR_STOP=1 -1 -f "$file"
+          done
+      - name: Verify author RPC, real editorial paths and old client
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/personal-withdraw/test.sql
+      - name: Verify concurrent publication, withdrawal and submission
+        run: python3 supabase/tests/personal-withdraw/race.py
