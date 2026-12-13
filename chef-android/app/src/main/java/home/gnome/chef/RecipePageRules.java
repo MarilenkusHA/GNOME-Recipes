@@ -31,6 +31,13 @@ final class RecipePageRules {
         // Never reinterpret ambiguous dual quantities or to-taste expressions.
         return value;
     }
+    static String compactAmount(String raw) {
+        String compact=raw.replaceFirst("(?iu)\\s*\\((?:\\d+(?:[.,]\\d+)?\\s+кружк[^()]*)\\)\\s*$","").trim();
+        if(!compact.equals(raw)&&Quantity.value(compact)!=null)return compact;
+        compact=raw.replaceFirst("(?iu)\\s+или по вкусу\\s*$","").trim();
+        if(!compact.equals(raw)&&Quantity.value(compact)!=null)return compact;
+        return raw;
+    }
     static String steps(int n) {
         int mod=n%100, last=n%10;
         return n+" "+(mod>=11&&mod<=14?"шагов":last==1?"шаг":last>=2&&last<=4?"шага":"шагов");

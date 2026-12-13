@@ -940,10 +940,16 @@ public final class MainActivity extends Activity {
         t.setPadding(dp(5),dp(5),dp(3),dp(5));row.addView(t,new LinearLayout.LayoutParams(-2,-2));
         click(row,label,action);return row;
     }
+    private ImageView recipePageSprig(boolean right,int width){
+        String asset=art.exists("ui_v12/decor/olive_flourish")?"ui_v12/decor/olive_flourish":"decor/olive";
+        ImageView v=art.view(asset,dp(width*3));v.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        if(asset.equals("decor/olive"))v.setRotation(right?54:-54);
+        if(right)v.setScaleX(-1);return v;
+    }
     private void recipePageSection(String title,boolean ingredients,JSONObject recipe){
         LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
-        int leaf=largeLayout()?48:30;
-        row.addView(art.view("decor/olive",dp(leaf*2)),new LinearLayout.LayoutParams(dp(leaf),dp(29)));
+        int leaf=largeLayout()?56:40;
+        row.addView(recipePageSprig(false,leaf),new LinearLayout.LayoutParams(dp(leaf),dp(34)));
         TextView t=recipePageText(title,largeLayout()?32:25,Typeface.BOLD_ITALIC,RECIPE_INK);
         t.setGravity(ingredients?Gravity.START:Gravity.CENTER);t.setPadding(dp(5),0,dp(4),0);
         row.addView(t,new LinearLayout.LayoutParams(0,-2,1));
@@ -959,8 +965,7 @@ public final class MainActivity extends Activity {
             row.addView(separator,new LinearLayout.LayoutParams(dp(1),dp(27)));
             row.addView(recalc,new LinearLayout.LayoutParams(-2,-2));
         }else{
-            ImageView right=art.view("decor/olive",dp(leaf*2));right.setScaleX(-1);
-            row.addView(right,new LinearLayout.LayoutParams(dp(leaf),dp(29)));
+            row.addView(recipePageSprig(true,leaf),new LinearLayout.LayoutParams(dp(leaf),dp(34)));
         }
         add(body,row,7);
     }
@@ -1049,11 +1054,16 @@ public final class MainActivity extends Activity {
         String asset=RecipePageIcons.path(name);
         View picture=asset!=null&&art.exists(asset)?art.view(asset,dp(iconWidth*2)):new View(this);
         row.addView(picture,new LinearLayout.LayoutParams(dp(iconWidth),dp(largeLayout()?49:34)));
-        TextView product=recipePageText(name,largeLayout()?21:16,Typeface.BOLD,RECIPE_INK);
+        TextView product=recipePageText(name,largeLayout()?21:16,Typeface.NORMAL,RECIPE_INK);
         product.setPadding(dp(3),dp(3),dp(4),dp(3));
         row.addView(product,new LinearLayout.LayoutParams(-2,-2));
         row.addView(ingredientLeader(),new LinearLayout.LayoutParams(dp(12),dp(16)));
-        TextView amount=recipePageText(quantity,largeLayout()?20:16,Typeface.BOLD,RECIPE_INK);
+        String compact=RecipePageRules.compactAmount(quantity);
+        TextView amount=recipePageText(compact,largeLayout()?19:15,Typeface.NORMAL,RECIPE_INK);
+        if(!compact.equals(quantity)){
+            amount.setText(compact+" ⓘ");
+            click(amount,name+", количество: "+quantity,()->chefAlert().setTitle(name).setMessage(quantity).setPositiveButton("Закрыть",null).show());
+        }
         amount.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);amount.setPadding(dp(3),dp(3),0,dp(3));
         row.addView(amount,new LinearLayout.LayoutParams(-2,-2));return row;
     }
@@ -1121,8 +1131,20 @@ public final class MainActivity extends Activity {
             JSONObject previous=existing.get(source);
             if(previous!=null){
                 if(choice!=null&&!RecipePageRules.normalized(previous.optString("name")).equals(RecipePageRules.normalized(name))){
-                    chefAlert().setTitle("В покупках уже другой вариант").setMessage("Сначала удали прежний вариант начинки из покупок. Существующий список не изменён.")
-                            .setPositiveButton("Покупки",(d,w)->navigate("shopping")).setNegativeButton("Отмена",null).show();return;
+                    final String oldId=previous.optString("id"),oldName=previous.optString("name"),amount=recipePageAmount(recipe,item,detail,choice);
+                    chefAlert().setTitle("Заменить продукт в покупках?")
+                        .setMessage("Вместо «"+oldName+"» будет добавлено: "+name+".")
+                        .setPositiveButton("Заменить",(d,w)->{
+                            JSONArray latest=localArray("shopping");boolean found=false;
+                            for(int k=0;k<latest.length();k++){
+                                JSONObject entry=latest.optJSONObject(k);
+                                if(entry!=null&&entry.optString("source").equals(source)&&entry.optString("id").equals(oldId)&&entry.optString("name").equals(oldName)){
+                                    try{entry.put("name",name).put("quantity",amount).put("checked",false);found=true;}catch(JSONException ignored){return;}break;
+                                }
+                            }
+                            if(found){saveArray("shopping",latest);recipePageShopping(recipe);}
+                            else Toast.makeText(this,"Список покупок изменился. Повтори действие.",Toast.LENGTH_LONG).show();
+                        }).setNegativeButton("Оставить как есть",null).show();return;
                 }
                 continue;
             }
@@ -1174,9 +1196,12 @@ public final class MainActivity extends Activity {
             facts.addView(separator,new LinearLayout.LayoutParams(dp(1),dp(22)));}
         LinearLayout cell=horizontal();cell.setGravity(Gravity.CENTER);cell.setPadding(dp(3),dp(3),dp(3),dp(3));
         addIcon(cell,icon,RECIPE_GREEN,21);
-        TextView value=recipePageText(label,largeLayout()?19:15,Typeface.BOLD,RECIPE_INK);
+        TextView value=recipePageText(label,largeLayout()?19:14,Typeface.NORMAL,RECIPE_INK);
         value.setPadding(dp(4),0,0,0);value.setGravity(Gravity.CENTER);
-        cell.addView(value,new LinearLayout.LayoutParams(0,-2,1));facts.addView(cell,new LinearLayout.LayoutParams(0,-2,1));
+        cell.addView(value,new LinearLayout.LayoutParams(-2,-2));
+        LinearLayout wrapper=horizontal();wrapper.setGravity(Gravity.CENTER);
+        wrapper.addView(cell,new LinearLayout.LayoutParams(-2,-2));
+        facts.addView(wrapper,new LinearLayout.LayoutParams(0,-2,1));
         if(action!=null)click(cell,label,action);
     }
     private void recipePageRoutes(JSONObject recipe){
@@ -1232,7 +1257,7 @@ public final class MainActivity extends Activity {
         TextView badge=recipePageText(String.valueOf(number),16,Typeface.BOLD,Color.WHITE);
         badge.setGravity(Gravity.CENTER);GradientDrawable circle=new GradientDrawable();circle.setShape(GradientDrawable.OVAL);circle.setColor(RECIPE_GREEN);badge.setBackground(circle);
         track.addView(badge,new FrameLayout.LayoutParams(dp(27),dp(27),Gravity.TOP|Gravity.CENTER_HORIZONTAL));
-        TextView description=recipePageText(label,largeLayout()?21:16,Typeface.BOLD,RECIPE_INK);
+        TextView description=recipePageText(label,largeLayout()?21:16,Typeface.NORMAL,RECIPE_INK);
         description.setPadding(dp(6),dp(4),0,dp(7));description.setMinimumHeight(dp(31));row.addView(description,new LinearLayout.LayoutParams(0,-2,1));add(body,row,0);
     }
     private void recipePageStart(JSONObject recipe){
@@ -1280,7 +1305,10 @@ public final class MainActivity extends Activity {
         hint.setGravity(Gravity.CENTER);add(body,hint,4);
         ArrayList<String> overview=recipePageOverview(recipe,steps);
         for(int i=0;i<overview.size();i++)recipePageTimeline(overview.get(i),i+1,i==overview.size()-1);
-        add(body,recipePageLink("Все шаги","",()->navigate("recipeSteps")),1);
+        if(overview.size()<steps.size()&&steps.size()>6){
+            TextView all=recipePageText("Все шаги",13,Typeface.NORMAL,RECIPE_GREEN);all.setGravity(Gravity.CENTER);
+            all.setMinimumHeight(dp(44));click(all,"Все шаги",()->navigate("recipeSteps"));add(body,all,1);
+        }
         add(body,recipePageButton("Начать готовить","pot",true,()->recipePageStart(recipe)),5);
         add(body,recipePageLink("Добавить заметку","note",()->recipePageNotes(recipe)),0);
     }

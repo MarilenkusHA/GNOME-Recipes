@@ -97,10 +97,17 @@ def open_recipe(rid):
 
 def scroll_to(label):
     for _ in range(12):
-        if visible(label):
+        root, _ = dump()
+        if node(root, label) is not None:
             return
-        shell("input", "swipe", str(W//2), str(int(H*.76)), str(W//2), str(int(H*.28)), "400")
+        scroll = next((n for n in root.iter("node") if n.get("scrollable") == "true" and n.get("class") == "android.widget.ScrollView"), None)
+        assert scroll is not None, "no actual ScrollView"
+        l,t,r,b = map(int, re.findall(r"\d+", scroll.get("bounds","")))
+        assert b-t > 100 and r-l > 100, "invalid scroll viewport"
+        x = (l+r)//2
+        shell("input", "swipe", str(x), str(t+int((b-t)*.80)), str(x), str(t+int((b-t)*.30)), "400")
         wait()
+    capture("scroll-failure-"+str(time.time_ns()))
     raise AssertionError("not found after scrolling: "+label)
 
 def report(text):
@@ -166,7 +173,23 @@ try:
     click("Добавить продукты в покупки")
     assert len(json.loads(prefs()["shopping"])) == len(data), "duplicate shopping"
     click("Продолжить")
-    report("PASS favorite, calculator, choice persistence and shopping")
+    open_recipe(11)
+    scroll_to("Крабовые палочки, не выбрано")
+    click("Крабовые палочки, не выбрано")
+    scroll_to("Добавить продукты в покупки")
+    click("Добавить продукты в покупки")
+    assert visible("Заменить продукт в покупках?")
+    click("Оставить как есть")
+    assert json.loads(prefs()["shopping"]) == data
+    scroll_to("Добавить продукты в покупки")
+    click("Добавить продукты в покупки")
+    click("Заменить")
+    replaced=json.loads(prefs()["shopping"])
+    assert len(replaced)==len(data)
+    assert [r for r in replaced if r.get("source")!="11:5"]==[r for r in data if r.get("source")!="11:5"]
+    assert [r["name"] for r in replaced if r.get("source")=="11:5"]==["Крабовые палочки"]
+    click("Продолжить")
+    report("PASS favorite, calculator, choice persistence, shopping and replacement")
     for rid, option in ((2, "Тестомес"), (3, "Аэрогриль"), (4, "Аэрогриль"), (12, "Аэрогриль")):
         open_recipe(rid)
         scroll_to(option)
