@@ -829,8 +829,7 @@
           "anyOf": [
             {
               "type": "string",
-              "minLength": 1,
-              "pattern": "\\S"
+              "pattern": "^recipes/icons/[A-Za-z0-9_-]+\\.webp$"
             },
             {
               "type": "null"
@@ -1079,7 +1078,8 @@
                 },
                 "parallelGroup": {
                   "type": "string",
-                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$"
+                  "minLength": 1,
+                  "pattern": "\\S"
                 },
                 "automatic": {
                   "type": "boolean"
@@ -1518,8 +1518,7 @@
           "anyOf": [
             {
               "type": "string",
-              "minLength": 1,
-              "pattern": "\\S"
+              "pattern": "^recipes/icons/[A-Za-z0-9_-]+\\.webp$"
             },
             {
               "type": "null"
@@ -1582,8 +1581,7 @@
           "anyOf": [
             {
               "type": "string",
-              "minLength": 1,
-              "pattern": "\\S"
+              "pattern": "^recipes/methods/[0-9]{3}/[A-Za-z0-9_-]+\\.webp$"
             },
             {
               "type": "null"

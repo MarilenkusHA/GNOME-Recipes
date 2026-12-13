@@ -6,7 +6,7 @@ const fields=(o,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(o||{},k))
 const metadata={root:new Set(["review32","estimates32","validatorReview32","ownerClarifications32","cover32","file","demoOnly32"]),group:new Set([]),step:new Set(["approval32"]),ingredientDetail:new Set(["note32"]),alternative:new Set(["note"]),advice:new Set(["proposed","approvedProposal32","disabled"]),option:new Set(["approval32"]),routeEstimate:new Set(["basis32","confirmed32"]),time:new Set(["activeRange"]),note:new Set([])};
 const sourceNotes=new Set(["Редакция V1.0 — не опубликовано","Расчёт времени","Тестомес с нижней лопаткой","Параллельное время","Безопасность"]);
 const label={root:"рецепт",group:"группа",step:"шаг",ingredientDetail:"ингредиент",alternative:"альтернатива",advice:"совет",option:"вариант",routeEstimate:"время",time:"время"};
-function clean(r,schema,blocks){
+function clean(r,schema,blocks,original=null,baseline=null){
  function pick(o,kind){let props=kind==="root"?schema.properties:schema.$defs[kind].properties;for(let k of Object.keys(o||{}))if(!Object.hasOwn(props,k)&&!metadata[kind]?.has(k))blocks.push("Неизвестное поле ("+(label[kind]||kind)+"): "+k);return fields(o,Object.keys(props))}
  function advice(o){return o&&!o.disabled?pick(o,"advice"):null}
  let a=pick(r,"root");a.schemaVersion="1.0.1";a.status="ready";
@@ -18,7 +18,7 @@ function clean(r,schema,blocks){
  a.routeEstimates32=(r.routeEstimates32||[]).map(t=>({...pick(t,"routeEstimate"),time:pick(t.time,"routeTime")}));
  a.time=pick(r.time,"time");
  // Generated review notes are not app content; preserve all other owner/author notes.
- a.notes=(r.notes||[]).filter(n=>!sourceNotes.has(n.title)).map(n=>cp(n));
+ a.notes=(r.notes||[]).filter(n=>!sourceNotes.has(n.title)||original?.notes?.some(x=>C.eq(x,n))||!baseline?.notes?.some(x=>C.eq(x,n))).map(n=>cp(n));
  a.ingredients=a.ingredientDetails.map(d=>({group:d.group,name:d.name,quantity:d.quantity.raw}));
  if(a.advice)a.recipeTip=a.advice.text;
  return a;
@@ -38,7 +38,7 @@ function artProblem(m,kind){
 function assetMeta(path,state,D){if(!path)return null;if(path.startsWith("local-media:"))return state.media[path.slice(12)]||null;return D.assetMeta101[path]||D.assetMeta101["assets/"+path]||null}
 function prepare(old,r,state,D,validate){
  let res=V.effective(old,r,state,D.baseRef),blocks=res.blocks.map(message=>({kind:"dependency",message})),pending=res.pending.map(message=>({kind:/^Уточнить время|^Время:/.test(message)?"time":"approval",message}));
- let recipe=res.recipe,schema=D.appSchema101,unknown=[];let a=clean(recipe,schema,unknown);
+ let recipe=res.recipe,schema=D.appSchema101,unknown=[];let a=clean(recipe,schema,unknown,old,D.recipes.find(x=>x.id===r.id));
  blocks.push(...unknown.map(message=>({kind:"schema",message})),...pending);
  const err=(kind,message,target=null)=>blocks.push({kind,message,target});
  if(!Number.isInteger(a.id)||a.id<1||a.id>999)err("schema","Для нового рецепта требуется выделить постоянный числовой ID");
@@ -66,10 +66,10 @@ function prepare(old,r,state,D,validate){
   const own=d.icon32,src=own||p.icon32||"assets/icons/"+p.id+".webp",dest=own?"recipes/icons/"+d.id+".webp":"recipes/icons/"+p.id+".webp";
   if(!own&&!p.icon32&&!["verified","shared"].includes(p.artworkStatus))err("icon","Иконка требует технической проверки: "+d.name,d.id);
   let img=use(src,dest,"icon","Иконка "+d.name,d.id);if(img)d.icon32=img;
-  products[p.id]={...fields(p,["id","name","aliases","category","units","shoppingMerge"]),icon:own?null:img};
+  products[p.id]={...fields(p,["id","name","aliases","category","units","shoppingMerge"]),icon:own?(p.icon||null):img};
  }
  for(let d of a.ingredientDetails){if(d.alternatives32?.length){for(let z of d.alternatives32)icon(z)}else icon(d)}
- for(let g of a.methodGroups)for(let o of g.options)if(o.image)o.image=use(o.image,"recipes/methods/"+g.id+"-"+o.id+".webp","method",o.title,o.id);
+ for(let g of a.methodGroups)for(let o of g.options)if(o.image)o.image=use(o.image,"recipes/methods/"+n+"/"+g.id+"-"+o.id+".webp","method",o.title,o.id);
  if(!a.stepGroups.length||!a.ingredientDetails.length)err("data","Нет состава или шагов");
  if(!a.advice||!a.successAdvice)err("data","Нужны общий совет и поздравление");
  let allIds=new Set();for(let x of [...a.ingredientDetails,...a.ingredientDetails.flatMap(d=>d.alternatives32||[]),...a.stepGroups,...C.flat(a),...C.flat(a).flatMap(s=>s.timers),...a.overview,...a.methods]){
@@ -86,7 +86,7 @@ function prepare(old,r,state,D,validate){
  for(let d of a.ingredientDetails){lines.push("- "+d.name+" — "+d.quantity.raw+(d.alternatives32?.length?" ("+d.alternatives32.map(x=>x.name+" — "+x.quantity.raw).join(" / ")+")":""))}
  for(let row of res.audit.rows){lines.push("","## "+(Object.entries(row.selected).map(([g,o])=>C.methodGroups(recipe).find(x=>x.id===g)?.options.find(x=>x.id===o)?.title||o).join(" / ")||"Приготовление"));for(let s of row.actionableSteps)lines.push("- "+s.title+": "+s.text)}
  for(let n of a.notes)lines.push("","## "+n.title,n.text);a.markdown=lines.join("\n");
- if(typeof validate!=="function")err("schema","Строгий валидатор не загружен");else if(!validate(a))for(let e of validate.errors||[])err("schema","Обязательное поле / формат: "+(e.instancePath||"/")+" — "+e.message);
+ if(typeof validate!=="function")err("schema","Строгий валидатор не загружен");else if(!validate(a))for(let e of validate.errors||[]){let p=e.instancePath||"/",k=e.keyword==="additionalProperties"?"schema":p.startsWith("/provenance")?"provenance":p.includes("time")||p.includes("routeEstimates")?"time":p.includes("Image")||p.endsWith("/image")?"art":e.keyword==="required"||e.keyword==="type"?"data":"schema";err(k,"Обязательное поле / формат: "+p+" — "+e.message)}
  // Native method algebra also rechecked after cleaning; no free form unknown properties are accepted.
  let audit=C.auditMethods(a);for(let m of [...audit.errors,...audit.rows.flatMap(x=>x.errors)])err("dependency",m);
  return {recipe:a,assets,products,blocks:[...new Map(blocks.map(x=>[x.kind+":"+x.message,x])).values()],preview:res};

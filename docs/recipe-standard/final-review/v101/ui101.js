@@ -36,16 +36,16 @@ function decisionCard101(p,r,i){
  const save=(st,val)=>{commit("Решение: "+label101(i),()=>V101.record(state,i,st,comment.value,val,new Date().toISOString(),D.baseRef),r.id,{invalidate:false});render()};
  comment.onchange=()=>{commit("Комментарий: "+label101(i),()=>V101.record(state,i,d.status,comment.value,d.finalValue,new Date().toISOString(),D.baseRef),r.id,{invalidate:false})};
  let buttons=tools(box);btn(buttons,"Подтвердить",()=>save("resolved",i.proposed),"primary");btn(buttons,"Моё исправленное значение",()=>save("modified",i.proposed));btn(buttons,"Отклонить",()=>save("rejected",i.original));btn(buttons,"Отложить",()=>save("deferred",null));btn(buttons,"Вернуть на проверку",()=>save("open",null));
- if(i.kind==="ingredient")btn(buttons,"Редактировать ингредиент",()=>{reviewTab101=false;openRecipe(r.id,true,"Ингредиенты")});
- if(i.kind==="step")btn(buttons,"Редактировать шаг",()=>{reviewTab101=false;openRecipe(r.id,true,"Шаги приготовления")});
+ if(["ingredient","choice"].includes(i.kind))btn(buttons,"Редактировать ингредиент",()=>{reviewTab101=false;openRecipe(r.id,true,"Ингредиенты")});
+ if(["step","step-advice"].includes(i.kind))btn(buttons,"Редактировать шаг",()=>{reviewTab101=false;openRecipe(r.id,true,"Шаги приготовления")});
  if(["field","structure","option","proposal"].includes(i.kind))btn(buttons,"Редактировать рецепт",()=>{reviewTab101=false;openRecipe(r.id,true,i.kind==="structure"?"Как будем готовить":"Основное")});
 }
 function timeForm101(r,row){
- let d=state.decisions[V101.timeKey(r,row.selected)],calc=V101.calculate(row.steps),t=d?.finalValue||row.time||calc.time||{},f={};
+ let d=state.decisions[V101.timeKey(r,row.selected)],calc=V101.calculate(row.steps),legacy=V101.legacyTime(r,row),t=d?.finalValue||legacy||row.time||calc.time||{},f={};
  modal("Время выбранного сочетания",p=>{
    add(p,"p",Object.entries(row.selected).map(([k,v])=>C.methodGroups(r).find(g=>g.id===k)?.options.find(o=>o.id===v)?.title||v).join(" / ")||"Основной маршрут");
    add(p,"p",calc.time?"Длительности однозначно рассчитаны по этапам; проверь их.":calc.reason||"Укажи фактическое время.","note");
-   if(calc.range)add(p,"p","Расчётный диапазон: "+calc.range.minMinutes+"–"+calc.range.maxMinutes+" мин");
+   if(calc.range)add(p,"p","Расчётный диапазон: "+calc.range.minMinutes+"–"+calc.range.maxMinutes+" мин");if(legacy&&!d)add(p,"p","Активное и общее время перенесены из согласованной оценки предыдущего редактора; уточни только отсутствующие интервалы.","note");
    const fields=[["activeMinutes","Активная работа, мин"],["waitingMinutes","Ожидание (может пересекаться с другими операциями), мин"],["automaticMinutes","Автоматическая программа, мин"],["minMinutes","Минимум, мин"],["maxMinutes","Максимум, мин"],["totalMinutes","Общее время, мин"]];
    let g=add(p,"div",null,"grid2");for(let [k,label] of fields)f[k]=field(g,label,t[k]??calc.time?.[k]??null,"number");
    f.estimated=field(p,"Приблизительная оценка",t.estimated!==false,"checkbox");f.comment=field(p,"Комментарий владельца",d?.comment||"","textarea");
@@ -126,7 +126,7 @@ async function import101(file){
  try{next=await C.unpack(bytes,D.baseRef)}catch(e){try{next=await C.unpack(bytes,V101.OLD);legacy=true}catch(e2){throw Error("Архив не относится к этой или проверенной предыдущей версии: "+e.message)}}
  for(let m of Object.values(next.media)){let im=new Image();im.src="data:"+m.mime+";base64,"+m.data;await im.decode();if(im.naturalWidth!==m.width||im.naturalHeight!==m.height)throw Error("Размер изображения не совпадает")}
  if(!confirm("Перед импортом будут сохранены резервная копия текущего проекта и неизменённый исходный ZIP. Продолжить?"))return;
- let backup=await C.pack(state,"backup",BASE);download(backup,"GNOME-CHEF-BEFORE-IMPORT.zip");
+ let backup=await C.pack(state,"backup",BASE);if(localOK){let backupKey=key+":before-import:"+new Date().toISOString();await writeDB(backupKey,copy(state));if(!eq(await readDB(backupKey),state))throw Error("Не удалось проверить резервную копию перед переносом")}download(backup,"GNOME-CHEF-BEFORE-IMPORT.zip");
  if(legacy){download(bytes,"GNOME-CHEF-TZ10-ORIGINAL-BACKUP.zip");let oldBase=copy(BASE);oldBase.baseRef=V101.OLD;next=V101.migrate(oldBase,next,BASE)}
  let problems=C.validateState(next).errors;if(problems.length)throw Error("Перенос заблокирован; исходный ZIP сохранён. "+problems.slice(0,4).map(x=>x.message).join("; "));
  state=next;undoStack=[];redoStack=[];selected=null;page="Все рецепты";dashboardFilter101=null;save();render();if(state.migration101?.conflicts?.some(c=>c.status==="open"))conflictDialog101();
