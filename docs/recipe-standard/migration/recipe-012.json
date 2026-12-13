@@ -38,7 +38,7 @@
   "recipeTip": "Добавляйте муку постепенно: тесто должно оставаться мягким. Для аэрогриля формируйте небольшие батоны, чтобы они пропеклись равномерно.",
   "advice": {
     "type": "tip",
-    "text": "Добавляйте муку постепенно: тесто должно оставаться мягким. Для аэрогриля формируйте небольшие батоны, чтобы они пропеклись равномерно."
+    "text": "Добавляй муку постепенно: тесто должно оставаться мягким. Для компактного аэрогриля формируй небольшие батоны."
   },
   "successAdvice": {
     "type": "success",
@@ -57,7 +57,8 @@
       "Редакторская проверка новых связей ингредиентов, краткого обзора и советов Гнома.",
       "Объём стакана кефира не установлен; не переводить в миллилитры.",
       "Температура режима аэрогриля зависит от прибора.",
-      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+      "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
     ]
   },
   "status": "draft",
@@ -334,7 +335,9 @@
             "12-i4",
             "12-i5"
           ],
-          "equipment": [],
+          "equipment": [
+            "Миска"
+          ],
           "temperatureC": 36,
           "mode": "Прогрев кефира с маслом",
           "durationSeconds": {
@@ -368,10 +371,15 @@
             "12-i1",
             "12-i6"
           ],
-          "equipment": [],
+          "equipment": [
+            "Миска"
+          ],
           "temperatureC": null,
-          "mode": "Расстойка",
-          "durationSeconds": null,
+          "mode": "Замес; первая расстойка около часа (таймер только расстойки)",
+          "durationSeconds": {
+            "min": 3600,
+            "max": 3600
+          },
           "readiness": "Мягкое, слегка липкое тесто",
           "advice": {
             "type": "waiting",
@@ -398,7 +406,10 @@
           "ingredientIds": [
             "12-i8"
           ],
-          "equipment": [],
+          "equipment": [
+            "Скалка",
+            "Форма"
+          ],
           "temperatureC": null,
           "mode": "Расстойка",
           "durationSeconds": {
@@ -421,7 +432,9 @@
           "ingredientIds": [
             "12-i7"
           ],
-          "equipment": [],
+          "equipment": [
+            "Острый нож"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -455,7 +468,10 @@
           "order": 1,
           "groupId": "12-g2",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Духовка",
+            "Форма"
+          ],
           "temperatureC": 180,
           "mode": "Духовка",
           "durationSeconds": {
@@ -492,7 +508,9 @@
           "order": 1,
           "groupId": "12-g3",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Аэрогриль"
+          ],
           "temperatureC": null,
           "mode": "Выпечка",
           "durationSeconds": {
@@ -527,7 +545,9 @@
           "ingredientIds": [
             "12-i8"
           ],
-          "equipment": [],
+          "equipment": [
+            "Решётка"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,

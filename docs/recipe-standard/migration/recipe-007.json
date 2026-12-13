@@ -36,7 +36,7 @@
   "recipeTip": "Раскладывайте кусочки одним слоем и переворачивайте в середине приготовления.",
   "advice": {
     "type": "tip",
-    "text": "Раскладывайте кусочки одним слоем и переворачивайте в середине приготовления."
+    "text": "Разложи кусочки одним слоем и переверни их в середине приготовления."
   },
   "successAdvice": {
     "type": "success",
@@ -56,7 +56,8 @@
       "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
       "800 г — исходное количество мяса, готовый выход не измерен.",
       "Вид паприки и желаемая часть свинины требуют подтверждения.",
-      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+      "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
     ]
   },
   "status": "draft",
@@ -337,7 +338,9 @@
           "ingredientIds": [
             "7-i1"
           ],
-          "equipment": [],
+          "equipment": [
+            "Нож"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -364,7 +367,9 @@
             "7-i8",
             "7-i9"
           ],
-          "equipment": [],
+          "equipment": [
+            "Миска"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -391,7 +396,9 @@
           "ingredientIds": [
             "7-i1"
           ],
-          "equipment": [],
+          "equipment": [
+            "Миска"
+          ],
           "temperatureC": null,
           "mode": "Маринование",
           "durationSeconds": {
@@ -415,7 +422,9 @@
           "order": 4,
           "groupId": "7-g1",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Аэрогриль"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -443,7 +452,9 @@
           "order": 5,
           "groupId": "7-g1",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Аэрогриль"
+          ],
           "temperatureC": 180,
           "mode": "Аэрогриль",
           "durationSeconds": {
@@ -471,7 +482,9 @@
           "order": 6,
           "groupId": "7-g1",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Аэрогриль"
+          ],
           "temperatureC": 200,
           "mode": "Аэрогриль, по необходимости",
           "durationSeconds": {
@@ -499,10 +512,15 @@
           "order": 7,
           "groupId": "7-g1",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Термометр для мяса"
+          ],
           "temperatureC": null,
-          "mode": null,
-          "durationSeconds": null,
+          "mode": "Проверка готовности и отдых перед нарезкой (таймер отдыха)",
+          "durationSeconds": {
+            "min": 300,
+            "max": 300
+          },
           "readiness": "Не менее 63 °C в самой толстой части с отдыхом не менее 3 минут",
           "advice": {
             "type": "warning",

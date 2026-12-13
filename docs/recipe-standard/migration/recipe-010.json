@@ -36,8 +36,8 @@
   "ingredientImage": "recipes/ingredients/010.webp",
   "recipeTip": "Отложите часть чистого соуса заранее: ею нужно смазать рёбрышки перед финальным подрумяниванием.",
   "advice": {
-    "type": "tip",
-    "text": "Отложите часть чистого соуса заранее: ею нужно смазать рёбрышки перед финальным подрумяниванием."
+    "type": "warning",
+    "text": "Отложи часть чистого соуса заранее — она понадобится для финального подрумянивания."
   },
   "successAdvice": {
     "type": "success",
@@ -58,7 +58,8 @@
       "Выход 3–4 порции, базовое число 4 сохранено; согласовать структурированный выход.",
       "Стаканы и приблизительная масса/объём сохранены как исходные уточнения, без автоматического пересчёта.",
       "Нет отдельной иконки свиных рёбер.",
-      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+      "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
     ]
   },
   "status": "draft",
@@ -335,7 +336,11 @@
           "ingredientIds": [
             "10-i1"
           ],
-          "equipment": [],
+          "equipment": [
+            "Духовка",
+            "Нож",
+            "Бумажное полотенце"
+          ],
           "temperatureC": 180,
           "mode": "Разогрев духовки",
           "durationSeconds": null,
@@ -358,7 +363,9 @@
             "10-i4",
             "10-i5"
           ],
-          "equipment": [],
+          "equipment": [
+            "Миска"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -385,7 +392,10 @@
             "10-i4",
             "10-i5"
           ],
-          "equipment": [],
+          "equipment": [
+            "Пергамент",
+            "Фольга"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -410,7 +420,10 @@
           "order": 4,
           "groupId": "10-g1",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Духовка",
+            "Противень"
+          ],
           "temperatureC": 180,
           "mode": "Духовка, в закрытой упаковке",
           "durationSeconds": {
@@ -444,7 +457,10 @@
             "10-i2",
             "10-i3"
           ],
-          "equipment": [],
+          "equipment": [
+            "Духовка",
+            "Противень"
+          ],
           "temperatureC": null,
           "mode": "Духовка, без покрытия",
           "durationSeconds": {
@@ -465,7 +481,9 @@
           "order": 6,
           "groupId": "10-g1",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Нож"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -516,7 +534,9 @@
             "10-i7",
             "10-i8"
           ],
-          "equipment": [],
+          "equipment": [
+            "Кастрюля"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -545,7 +565,9 @@
             "10-i7",
             "10-i8"
           ],
-          "equipment": [],
+          "equipment": [
+            "Кастрюля с крышкой"
+          ],
           "temperatureC": null,
           "mode": "Минимальный нагрев под крышкой",
           "durationSeconds": {
@@ -573,7 +595,10 @@
           "order": 4,
           "groupId": "10-g2",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Кастрюля с крышкой",
+            "Вилка"
+          ],
           "temperatureC": null,
           "mode": "Без нагрева под крышкой",
           "durationSeconds": {

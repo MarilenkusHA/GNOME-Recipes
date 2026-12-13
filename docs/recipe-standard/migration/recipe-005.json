@@ -36,7 +36,7 @@
   "recipeTip": "Готовьте на слабом или умеренно-слабом нагреве, чтобы середина пропеклась без подгорания.",
   "advice": {
     "type": "tip",
-    "text": "Готовьте на слабом или умеренно-слабом нагреве, чтобы середина пропеклась без подгорания."
+    "text": "Готовь на слабом или умеренно-слабом нагреве, чтобы середина успела пропечься без подгорания."
   },
   "successAdvice": {
     "type": "success",
@@ -56,7 +56,8 @@
       "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
       "Вид сыра и муки не уточнён; не заменять конкретным сортом.",
       "Отдельная иконка разрыхлителя отсутствует.",
-      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+      "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
     ]
   },
   "status": "draft",
@@ -275,7 +276,9 @@
           "ingredientIds": [
             "5-i7"
           ],
-          "equipment": [],
+          "equipment": [
+            "Тёрка"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -301,7 +304,9 @@
             "5-i6",
             "5-i7"
           ],
-          "equipment": [],
+          "equipment": [
+            "Миска"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -319,7 +324,9 @@
           "order": 3,
           "groupId": "5-g1",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Сковорода"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -344,7 +351,9 @@
           "order": 4,
           "groupId": "5-g1",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Сковорода с крышкой"
+          ],
           "temperatureC": null,
           "mode": "Под крышкой",
           "durationSeconds": {
@@ -354,7 +363,7 @@
           "readiness": null,
           "advice": {
             "type": "warning",
-            "text": "Не повышай нагрев ради румяной корочки: лепёшке нужно успеть пропечься внутри."
+            "text": "Крышка удерживает тепло над лепёшкой. Не поднимай её без необходимости, пока середина схватывается."
           },
           "methodId": null,
           "voice": true
@@ -375,7 +384,10 @@
           "order": 5,
           "groupId": "5-g1",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Сковорода",
+            "Лопатка"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": {

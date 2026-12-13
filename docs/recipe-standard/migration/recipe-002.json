@@ -35,7 +35,7 @@
   "recipeTip": "Оставляйте между булочками промежутки и после отключения пара не открывайте крышку 5 минут.",
   "advice": {
     "type": "tip",
-    "text": "Оставляйте между булочками промежутки и после отключения пара не открывайте крышку 5 минут."
+    "text": "Оставь между булочками промежутки, а после выключения пара не открывай крышку ещё 5 минут."
   },
   "successAdvice": {
     "type": "success",
@@ -54,7 +54,8 @@
       "Редакторская проверка новых связей ингредиентов, краткого обзора и советов Гнома.",
       "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
       "Общее время зависит от выбранного способа замеса; 2 ч 40 мин — исходная оценка.",
-      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+      "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
     ]
   },
   "status": "draft",
@@ -294,7 +295,9 @@
             "2-i5",
             "2-i6"
           ],
-          "equipment": [],
+          "equipment": [
+            "Хлебопечка"
+          ],
           "temperatureC": null,
           "mode": "Программа № 10 «Тесто»",
           "durationSeconds": null,
@@ -347,7 +350,9 @@
           "order": 3,
           "groupId": "2-g1",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Пергамент"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": {
@@ -384,7 +389,9 @@
           "order": 4,
           "groupId": "2-g1",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Пароварка"
+          ],
           "temperatureC": null,
           "mode": "На пару",
           "durationSeconds": {
@@ -430,7 +437,9 @@
             "2-i4",
             "2-i5"
           ],
-          "equipment": [],
+          "equipment": [
+            "Тестомес с крюком"
+          ],
           "temperatureC": null,
           "mode": "Крюк, минимальная скорость",
           "durationSeconds": {
@@ -460,7 +469,9 @@
           "ingredientIds": [
             "2-i6"
           ],
-          "equipment": [],
+          "equipment": [
+            "Тестомес с крюком"
+          ],
           "temperatureC": null,
           "mode": "Низкая скорость, разрешённая инструкцией",
           "durationSeconds": {
@@ -491,7 +502,9 @@
           "order": 3,
           "groupId": "2-g2",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Чаша тестомеса"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": {
@@ -522,7 +535,9 @@
           "order": 4,
           "groupId": "2-g2",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Тестомес с крюком"
+          ],
           "temperatureC": null,
           "mode": "Минимальная скорость",
           "durationSeconds": {
@@ -550,7 +565,9 @@
           "order": 5,
           "groupId": "2-g2",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Пергамент"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": {
@@ -584,9 +601,11 @@
           "order": 6,
           "groupId": "2-g2",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Пароварка"
+          ],
           "temperatureC": 100,
-          "mode": "Обычный атмосферный пар",
+          "mode": "Обычный атмосферный пар (около 100 °C)",
           "durationSeconds": {
             "min": 1200,
             "max": 1380

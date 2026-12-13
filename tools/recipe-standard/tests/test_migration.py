@@ -1,4 +1,4 @@
-import copy, unittest
+import copy, unittest, json, re
 from check_migration import assert_legacy, MIGRATION
 from common import load
 from validate_recipe import routes
@@ -31,3 +31,20 @@ class MigrationRegressionTests(unittest.TestCase):
         self.assertEqual(sum(len(r["ingredients"]) for r in self.catalog),99)
         self.assertTrue(all(not s["advice"] or s["advice"]["type"] in ("tip","warning","waiting") for s in ss))
         self.assertTrue(all(r["successAdvice"]["type"]=="success" for r in self.catalog))
+
+    def test_embedded_html_catalog_exact(self):
+        html=(MIGRATION/"RECIPE-REVIEW.html").read_text(encoding="utf-8")
+        m=re.search(r'<script id="catalog-data" type="application/json">(.*?)</script>',html,re.S)
+        self.assertIsNotNone(m)
+        self.assertEqual(json.loads(m.group(1))["recipes"],self.catalog)
+    def test_known_timed_phases_preserve_original_timer(self):
+        ids={"3-oven","3-rest","4-air-1","4-air-2","4-oven","4-rest","7-1-7","12-1-2"}
+        ss=[s for r in self.catalog for g in r["stepGroups"] for s in g["steps"] if s["id"] in ids]
+        self.assertEqual(len(ss),len(ids))
+        for s in ss:self.assertEqual(s["durationSeconds"],{"min":s["timers"][0]["minSeconds"],"max":s["timers"][0]["maxSeconds"]})
+    def test_new_general_advice_does_not_replace_legacy(self):
+        for r in self.catalog:
+            self.assertTrue(r["recipeTip"])
+            self.assertIn(r["advice"]["type"],("tip","warning"))
+            self.assertNotEqual(r["advice"]["text"],r["recipeTip"])
+            self.assertTrue(any("recipeTip" in x for x in r["provenance"]["missing"]))

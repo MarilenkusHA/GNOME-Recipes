@@ -37,7 +37,7 @@
   "recipeTip": "Проверенный семейный режим: 22 минуты при 170 °C, затем ещё 5 минут при 190 °C.",
   "advice": {
     "type": "tip",
-    "text": "Проверенный семейный режим: 22 минуты при 170 °C, затем ещё 5 минут при 190 °C."
+    "text": "Для аэрогриля сохрани семейный режим: 22 минуты при 170 °C, затем ещё 5 минут при 190 °C."
   },
   "successAdvice": {
     "type": "success",
@@ -57,7 +57,8 @@
       "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
       "Составная позиция «Соль, перец» требует решения по покупкам.",
       "Отдельная иконка сливочного творожного сыра отсутствует.",
-      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+      "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
     ]
   },
   "status": "draft",
@@ -375,7 +376,11 @@
           "ingredientIds": [
             "4-i1"
           ],
-          "equipment": [],
+          "equipment": [
+            "Нож",
+            "Молоток для мяса",
+            "Пищевая плёнка"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -425,7 +430,10 @@
           "ingredientIds": [
             "4-i2"
           ],
-          "equipment": [],
+          "equipment": [
+            "Миска",
+            "Нож"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": {
@@ -450,7 +458,9 @@
             "4-i4",
             "4-i5"
           ],
-          "equipment": [],
+          "equipment": [
+            "Миска"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -492,14 +502,16 @@
           "ingredientIds": [
             "4-i1"
           ],
-          "equipment": [],
+          "equipment": [
+            "Зубочистки или кулинарная нить"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
           "readiness": null,
           "advice": {
             "type": "tip",
-            "text": "Начинай сворачивать с короткой стороны и не затягивай слишком сильно, чтобы начинка не выдавилась."
+            "text": "Не затягивай рулетик слишком сильно: если прижать начинку, она может выйти через края."
           },
           "methodId": null,
           "voice": true
@@ -517,7 +529,9 @@
             "4-i8",
             "4-i9"
           ],
-          "equipment": [],
+          "equipment": [
+            "Миска"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -552,10 +566,15 @@
           "order": 1,
           "groupId": "4-g2",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Аэрогриль"
+          ],
           "temperatureC": 170,
           "mode": "Аэрогриль",
-          "durationSeconds": null,
+          "durationSeconds": {
+            "min": 1320,
+            "max": 1320
+          },
           "readiness": null,
           "advice": null,
           "methodId": "4-m2",
@@ -577,10 +596,16 @@
           "order": 2,
           "groupId": "4-g2",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Аэрогриль",
+            "Термометр для мяса"
+          ],
           "temperatureC": 190,
           "mode": "Аэрогриль, корочка",
-          "durationSeconds": null,
+          "durationSeconds": {
+            "min": 300,
+            "max": 300
+          },
           "readiness": "В центре мяса и начинки не менее 74 °C",
           "advice": {
             "type": "warning",
@@ -614,10 +639,16 @@
           "order": 1,
           "groupId": "4-g3",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Духовка",
+            "Термометр для мяса"
+          ],
           "temperatureC": 180,
           "mode": "Верх + низ",
-          "durationSeconds": null,
+          "durationSeconds": {
+            "min": 1500,
+            "max": 2100
+          },
           "readiness": "В центре мяса и начинки не менее 74 °C",
           "advice": {
             "type": "warning",
@@ -654,7 +685,10 @@
           "equipment": [],
           "temperatureC": null,
           "mode": null,
-          "durationSeconds": null,
+          "durationSeconds": {
+            "min": 300,
+            "max": 420
+          },
           "readiness": null,
           "advice": null,
           "methodId": null,

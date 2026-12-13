@@ -33,7 +33,7 @@
   "recipeTip": "Не переключайте программу при предварительном прогреве хлебопечки.",
   "advice": {
     "type": "tip",
-    "text": "Не переключайте программу при предварительном прогреве хлебопечки."
+    "text": "Не переключай программу во время предварительного прогрева хлебопечки."
   },
   "successAdvice": {
     "type": "success",
@@ -53,7 +53,8 @@
       "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
       "Вид масла в источнике не уточнён; не подменять сливочным или растительным.",
       "750 г — настройка программы, не измеренный выход.",
-      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+      "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
     ]
   },
   "status": "draft",
@@ -260,7 +261,9 @@
             "8-i4",
             "8-i5"
           ],
-          "equipment": [],
+          "equipment": [
+            "Хлебопечка Kenwood BM450"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -281,7 +284,9 @@
             "8-i1",
             "8-i6"
           ],
-          "equipment": [],
+          "equipment": [
+            "Хлебопечка Kenwood BM450"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -299,7 +304,9 @@
           "order": 3,
           "groupId": "8-g1",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Хлебопечка Kenwood BM450"
+          ],
           "temperatureC": null,
           "mode": "Whole Wheat",
           "durationSeconds": null,
@@ -317,14 +324,16 @@
           "order": 4,
           "groupId": "8-g1",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Хлебопечка Kenwood BM450"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
           "readiness": null,
           "advice": {
             "type": "tip",
-            "text": "Предварительный прогрев может выглядеть как пауза. Не отменяй программу только потому, что лопатка ещё не вращается."
+            "text": "Пауза перед вращением лопатки может быть частью программы, а не сбоем."
           },
           "methodId": null,
           "voice": true
@@ -345,7 +354,9 @@
           "order": 5,
           "groupId": "8-g1",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Хлебопечка Kenwood BM450"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -366,7 +377,9 @@
           "order": 6,
           "groupId": "8-g1",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Хлебопечка Kenwood BM450"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,

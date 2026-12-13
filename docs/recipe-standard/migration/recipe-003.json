@@ -36,8 +36,8 @@
   "ingredientImage": "recipes/ingredients/003.webp",
   "recipeTip": "Проверяйте температуру в центре филе и начинки: не менее 74 °C. Дайте мясу отдохнуть 5 минут.",
   "advice": {
-    "type": "tip",
-    "text": "Проверяйте температуру в центре филе и начинки: не менее 74 °C. Дайте мясу отдохнуть 5 минут."
+    "type": "warning",
+    "text": "Проверь температуру в центре филе и начинки: не менее 74 °C. Дай мясу отдохнуть 5 минут."
   },
   "successAdvice": {
     "type": "success",
@@ -56,9 +56,10 @@
       "Редакторская проверка новых связей ингредиентов, краткого обзора и советов Гнома.",
       "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
       "Выход указан диапазоном 3–4 порции, базовое число 4 сохранено; согласовать структурированный выход.",
-      "Нет утверждённой иллюстрации 3-rest; проверить chicken-serving.webp.",
+      "3-rest: просмотрен chicken-serving.webp — готовое уже нарезанное блюдо; для сцены отдыха рекомендована новая иллюстрация, старую не заменять.",
       "Уточнить составную позицию соли и перца; не создавать отдельную покупку.",
-      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+      "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
     ]
   },
   "status": "draft",
@@ -381,7 +382,10 @@
           "ingredientIds": [
             "3-i2"
           ],
-          "equipment": [],
+          "equipment": [
+            "Миска",
+            "Нож"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": {
@@ -404,7 +408,9 @@
           "ingredientIds": [
             "3-i1"
           ],
-          "equipment": [],
+          "equipment": [
+            "Нож"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -429,7 +435,10 @@
             "3-i3",
             "3-i10"
           ],
-          "equipment": [],
+          "equipment": [
+            "Тёрка",
+            "Миска"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -453,7 +462,9 @@
             "3-i8",
             "3-i9"
           ],
-          "equipment": [],
+          "equipment": [
+            "Миска"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -474,7 +485,9 @@
             "3-i1",
             "3-i6"
           ],
-          "equipment": [],
+          "equipment": [
+            "Зубочистки"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -494,7 +507,9 @@
           "ingredientIds": [
             "3-i4"
           ],
-          "equipment": [],
+          "equipment": [
+            "Жаропрочная форма"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -529,7 +544,10 @@
           "order": 1,
           "groupId": "3-g2",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Аэрогриль",
+            "Термометр для мяса"
+          ],
           "temperatureC": 170,
           "mode": "Аэрогриль; опционально 190 °C последние 3 минуты",
           "durationSeconds": {
@@ -569,10 +587,16 @@
           "order": 1,
           "groupId": "3-g3",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Духовка",
+            "Термометр для мяса"
+          ],
           "temperatureC": 180,
           "mode": "Верх + низ",
-          "durationSeconds": null,
+          "durationSeconds": {
+            "min": 1800,
+            "max": 2100
+          },
           "readiness": "В центре мяса и начинки не менее 74 °C",
           "advice": {
             "type": "warning",
@@ -609,7 +633,10 @@
           "equipment": [],
           "temperatureC": null,
           "mode": null,
-          "durationSeconds": null,
+          "durationSeconds": {
+            "min": 300,
+            "max": 300
+          },
           "readiness": null,
           "advice": null,
           "methodId": null,

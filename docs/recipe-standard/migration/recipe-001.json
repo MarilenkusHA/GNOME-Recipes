@@ -33,7 +33,7 @@
   "recipeTip": "Проверьте колобок после начала замеса: он должен собираться в мягкий шар.",
   "advice": {
     "type": "tip",
-    "text": "Проверьте колобок после начала замеса: он должен собираться в мягкий шар."
+    "text": "Проверь колобок после начала замеса: он должен собраться в мягкий шар."
   },
   "successAdvice": {
     "type": "success",
@@ -53,7 +53,8 @@
       "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
       "750 г — настройка программы, не измеренная масса буханки.",
       "Подтвердить альтернативу с 300 мл молока как отдельный вариант количества без изменения основного состава.",
-      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+      "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
     ]
   },
   "status": "draft",
@@ -284,7 +285,9 @@
             "1-i5",
             "1-i6"
           ],
-          "equipment": [],
+          "equipment": [
+            "Хлебопечка Kenwood BM450"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -304,7 +307,9 @@
           "ingredientIds": [
             "1-i7"
           ],
-          "equipment": [],
+          "equipment": [
+            "Хлебопечка Kenwood BM450"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -325,7 +330,9 @@
           "order": 3,
           "groupId": "1-g1",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Хлебопечка Kenwood BM450"
+          ],
           "temperatureC": null,
           "mode": "Программа № 1 «Белый хлеб»",
           "durationSeconds": null,
@@ -350,7 +357,9 @@
           "order": 4,
           "groupId": "1-g1",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Хлебопечка Kenwood BM450"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -371,7 +380,9 @@
           "order": 5,
           "groupId": "1-g1",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Хлебопечка Kenwood BM450"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,

@@ -37,7 +37,7 @@
   "recipeTip": "Дайте сформированным сердечкам подняться перед выпечкой; в рецепте предусмотрено 20–30 минут расстойки.",
   "advice": {
     "type": "tip",
-    "text": "Дайте сформированным сердечкам подняться перед выпечкой; в рецепте предусмотрено 20–30 минут расстойки."
+    "text": "Дай сформированным сердечкам подняться перед выпечкой: в рецепте предусмотрено 20–30 минут расстойки."
   },
   "successAdvice": {
     "type": "success",
@@ -57,7 +57,8 @@
       "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
       "Выход 10–12 штук, в шаге формовки 12; сохранить оба исходных значения до решения.",
       "Нет отдельных иконок ванилина и корицы.",
-      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+      "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
     ]
   },
   "status": "draft",
@@ -398,7 +399,9 @@
             "6-i4",
             "6-i5"
           ],
-          "equipment": [],
+          "equipment": [
+            "Хлебопечка Kenwood BM450"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -421,7 +424,9 @@
             "6-i7",
             "6-i8"
           ],
-          "equipment": [],
+          "equipment": [
+            "Хлебопечка Kenwood BM450"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -449,7 +454,9 @@
           "order": 3,
           "groupId": "6-g1",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Хлебопечка Kenwood BM450"
+          ],
           "temperatureC": null,
           "mode": "Программа № 10 «Тесто»",
           "durationSeconds": {
@@ -501,7 +508,9 @@
             "6-i10",
             "6-i11"
           ],
-          "equipment": [],
+          "equipment": [
+            "Скалка"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -537,7 +546,9 @@
           "order": 4,
           "groupId": "6-g2",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Нож"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -574,7 +585,9 @@
           "order": 1,
           "groupId": "6-g3",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Противень"
+          ],
           "temperatureC": null,
           "mode": "Расстойка",
           "durationSeconds": {
@@ -605,7 +618,10 @@
           "order": 2,
           "groupId": "6-g3",
           "ingredientIds": [],
-          "equipment": [],
+          "equipment": [
+            "Духовка",
+            "Противень"
+          ],
           "temperatureC": 180,
           "mode": "Духовка",
           "durationSeconds": {

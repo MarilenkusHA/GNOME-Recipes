@@ -36,7 +36,7 @@
   "recipeTip": "Оставьте немного воды от варки пасты, чтобы при необходимости довести соус до нужной консистенции.",
   "advice": {
     "type": "tip",
-    "text": "Оставьте немного воды от варки пасты, чтобы при необходимости довести соус до нужной консистенции."
+    "text": "Оставь немного воды от варки пасты, чтобы при необходимости довести соус до нужной консистенции."
   },
   "successAdvice": {
     "type": "success",
@@ -58,7 +58,8 @@
       "Вода от варки не добавляется в покупки.",
       "Таймеры креветок альтернативны, а не последовательны; требуется отдельная проверка клиентского поведения.",
       "Нет отдельной иконки пармезана.",
-      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+      "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+      "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
     ]
   },
   "status": "draft",
@@ -334,7 +335,9 @@
           "ingredientIds": [
             "9-i2"
           ],
-          "equipment": [],
+          "equipment": [
+            "Бумажное полотенце"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,
@@ -356,7 +359,10 @@
             "9-i7",
             "9-i9"
           ],
-          "equipment": [],
+          "equipment": [
+            "Кастрюля",
+            "Дуршлаг"
+          ],
           "temperatureC": null,
           "mode": "Варка по упаковке",
           "durationSeconds": null,
@@ -384,7 +390,9 @@
             "9-i3",
             "9-i4"
           ],
-          "equipment": [],
+          "equipment": [
+            "Сковорода"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": {
@@ -423,7 +431,9 @@
           "ingredientIds": [
             "9-i2"
           ],
-          "equipment": [],
+          "equipment": [
+            "Сковорода"
+          ],
           "temperatureC": null,
           "mode": "Сырые 3–4 мин или варёно-мороженые 1–2 мин",
           "durationSeconds": null,
@@ -447,7 +457,10 @@
             "9-i5",
             "9-i6"
           ],
-          "equipment": [],
+          "equipment": [
+            "Сковорода",
+            "Тёрка"
+          ],
           "temperatureC": null,
           "mode": "Небольшой огонь, без сильного кипения",
           "durationSeconds": null,
@@ -471,7 +484,9 @@
             "9-i1",
             "9-i9"
           ],
-          "equipment": [],
+          "equipment": [
+            "Сковорода"
+          ],
           "temperatureC": null,
           "mode": null,
           "durationSeconds": null,

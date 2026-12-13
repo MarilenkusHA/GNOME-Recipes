@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Read-only migration candidate validation, exact legacy comparison, offline review ZIP."""
-import argparse, json, zipfile, shutil, tempfile, hashlib
+import argparse, json, zipfile, shutil, tempfile, hashlib, re
 from pathlib import Path
 from common import ROOT, STANDARD, REGISTRY, load, digest
 from validate_recipe import validate, routes
@@ -53,13 +53,23 @@ def pack(canonical, records, output):
         for r in records:
             n=f'{r["id"]:03d}'
             cover=(canonical/r["dishImage"]).read_bytes() if r["dishImage"] else legacy[r["id"]]
-            put(f"assets/covers/{n}.webp",cover)
+            with Image.open(BytesIO(cover)) as im:
+                ext={"WEBP":".webp","JPEG":".jpg"}[im.format]
+            put(f"assets/covers/{n}{ext}",cover)
             for path in [r["ingredientImage"],*[s["image"] for g in r["stepGroups"] for s in g["steps"]]]:
                 if path: put("assets/"+path,(canonical/path).read_bytes())
             ids={d["productId"] for d in r["ingredientDetails"]}|{a["productId"] for d in r["ingredientDetails"] for a in d["alternatives"]}
             for pid in ids:
                 p=products[pid]
                 if p["icon"] and p["artworkStatus"]!="missing":put(f"assets/icons/{pid}.webp",read_icon(p,canonical,ROOT))
+        put("assets/review/chicken-serving.webp",(canonical/"recipes/images/003/chicken-serving.webp").read_bytes())
+        for name in ("ingredient-icons-01.png","ingredient-icons-02.png","legacy-icons-01.png"):
+            put("assets/review/"+name,(output.parent/"artwork/contact-sheets"/name).read_bytes())
+        reports=root/"reports";reports.mkdir()
+        for p in sorted(output.parent.glob("migration-*.json")):shutil.copy2(p,reports/p.name)
+        for name in ("ingredients.json","artwork.json","catalog.json"):
+            p=output.parent/name
+            if p.exists():shutil.copy2(p,reports/name)
         (root/"assets-manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
         with zipfile.ZipFile(output,"w",compression=zipfile.ZIP_DEFLATED) as z:
             for p in sorted(root.rglob("*")):
@@ -71,6 +81,9 @@ def main():
     p=argparse.ArgumentParser();p.add_argument("--canonical-root",type=Path,required=True);p.add_argument("--output",type=Path,required=True);a=p.parse_args()
     canonical=a.canonical_root.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
     records=load(MIGRATION/"catalog.json")
+    html=(MIGRATION/"RECIPE-REVIEW.html").read_text(encoding="utf-8")
+    embedded=re.search(r'<script id="catalog-data" type="application/json">(.*?)</script>',html,re.S)
+    assert embedded and json.loads(embedded.group(1))["recipes"]==records,"HTML data differs from candidate files"
     main,_,_,uses=positions(canonical,ROOT)
     assert len(records)==len(main)==12
     assert [r["id"] for r in records]==[r["id"] for r in main]

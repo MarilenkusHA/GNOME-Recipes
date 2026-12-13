@@ -34,7 +34,7 @@
     "recipeTip": "Проверьте колобок после начала замеса: он должен собираться в мягкий шар.",
     "advice": {
       "type": "tip",
-      "text": "Проверьте колобок после начала замеса: он должен собираться в мягкий шар."
+      "text": "Проверь колобок после начала замеса: он должен собраться в мягкий шар."
     },
     "successAdvice": {
       "type": "success",
@@ -54,7 +54,8 @@
         "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
         "750 г — настройка программы, не измеренная масса буханки.",
         "Подтвердить альтернативу с 300 мл молока как отдельный вариант количества без изменения основного состава.",
-        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+        "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
       ]
     },
     "status": "draft",
@@ -285,7 +286,9 @@
               "1-i5",
               "1-i6"
             ],
-            "equipment": [],
+            "equipment": [
+              "Хлебопечка Kenwood BM450"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -305,7 +308,9 @@
             "ingredientIds": [
               "1-i7"
             ],
-            "equipment": [],
+            "equipment": [
+              "Хлебопечка Kenwood BM450"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -326,7 +331,9 @@
             "order": 3,
             "groupId": "1-g1",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Хлебопечка Kenwood BM450"
+            ],
             "temperatureC": null,
             "mode": "Программа № 1 «Белый хлеб»",
             "durationSeconds": null,
@@ -351,7 +358,9 @@
             "order": 4,
             "groupId": "1-g1",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Хлебопечка Kenwood BM450"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -372,7 +381,9 @@
             "order": 5,
             "groupId": "1-g1",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Хлебопечка Kenwood BM450"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -434,7 +445,7 @@
     "recipeTip": "Оставляйте между булочками промежутки и после отключения пара не открывайте крышку 5 минут.",
     "advice": {
       "type": "tip",
-      "text": "Оставляйте между булочками промежутки и после отключения пара не открывайте крышку 5 минут."
+      "text": "Оставь между булочками промежутки, а после выключения пара не открывай крышку ещё 5 минут."
     },
     "successAdvice": {
       "type": "success",
@@ -453,7 +464,8 @@
         "Редакторская проверка новых связей ингредиентов, краткого обзора и советов Гнома.",
         "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
         "Общее время зависит от выбранного способа замеса; 2 ч 40 мин — исходная оценка.",
-        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+        "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
       ]
     },
     "status": "draft",
@@ -693,7 +705,9 @@
               "2-i5",
               "2-i6"
             ],
-            "equipment": [],
+            "equipment": [
+              "Хлебопечка"
+            ],
             "temperatureC": null,
             "mode": "Программа № 10 «Тесто»",
             "durationSeconds": null,
@@ -746,7 +760,9 @@
             "order": 3,
             "groupId": "2-g1",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Пергамент"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": {
@@ -783,7 +799,9 @@
             "order": 4,
             "groupId": "2-g1",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Пароварка"
+            ],
             "temperatureC": null,
             "mode": "На пару",
             "durationSeconds": {
@@ -829,7 +847,9 @@
               "2-i4",
               "2-i5"
             ],
-            "equipment": [],
+            "equipment": [
+              "Тестомес с крюком"
+            ],
             "temperatureC": null,
             "mode": "Крюк, минимальная скорость",
             "durationSeconds": {
@@ -859,7 +879,9 @@
             "ingredientIds": [
               "2-i6"
             ],
-            "equipment": [],
+            "equipment": [
+              "Тестомес с крюком"
+            ],
             "temperatureC": null,
             "mode": "Низкая скорость, разрешённая инструкцией",
             "durationSeconds": {
@@ -890,7 +912,9 @@
             "order": 3,
             "groupId": "2-g2",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Чаша тестомеса"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": {
@@ -921,7 +945,9 @@
             "order": 4,
             "groupId": "2-g2",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Тестомес с крюком"
+            ],
             "temperatureC": null,
             "mode": "Минимальная скорость",
             "durationSeconds": {
@@ -949,7 +975,9 @@
             "order": 5,
             "groupId": "2-g2",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Пергамент"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": {
@@ -983,9 +1011,11 @@
             "order": 6,
             "groupId": "2-g2",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Пароварка"
+            ],
             "temperatureC": 100,
-            "mode": "Обычный атмосферный пар",
+            "mode": "Обычный атмосферный пар (около 100 °C)",
             "durationSeconds": {
               "min": 1200,
               "max": 1380
@@ -1081,8 +1111,8 @@
     "ingredientImage": "recipes/ingredients/003.webp",
     "recipeTip": "Проверяйте температуру в центре филе и начинки: не менее 74 °C. Дайте мясу отдохнуть 5 минут.",
     "advice": {
-      "type": "tip",
-      "text": "Проверяйте температуру в центре филе и начинки: не менее 74 °C. Дайте мясу отдохнуть 5 минут."
+      "type": "warning",
+      "text": "Проверь температуру в центре филе и начинки: не менее 74 °C. Дай мясу отдохнуть 5 минут."
     },
     "successAdvice": {
       "type": "success",
@@ -1101,9 +1131,10 @@
         "Редакторская проверка новых связей ингредиентов, краткого обзора и советов Гнома.",
         "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
         "Выход указан диапазоном 3–4 порции, базовое число 4 сохранено; согласовать структурированный выход.",
-        "Нет утверждённой иллюстрации 3-rest; проверить chicken-serving.webp.",
+        "3-rest: просмотрен chicken-serving.webp — готовое уже нарезанное блюдо; для сцены отдыха рекомендована новая иллюстрация, старую не заменять.",
         "Уточнить составную позицию соли и перца; не создавать отдельную покупку.",
-        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+        "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
       ]
     },
     "status": "draft",
@@ -1426,7 +1457,10 @@
             "ingredientIds": [
               "3-i2"
             ],
-            "equipment": [],
+            "equipment": [
+              "Миска",
+              "Нож"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": {
@@ -1449,7 +1483,9 @@
             "ingredientIds": [
               "3-i1"
             ],
-            "equipment": [],
+            "equipment": [
+              "Нож"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -1474,7 +1510,10 @@
               "3-i3",
               "3-i10"
             ],
-            "equipment": [],
+            "equipment": [
+              "Тёрка",
+              "Миска"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -1498,7 +1537,9 @@
               "3-i8",
               "3-i9"
             ],
-            "equipment": [],
+            "equipment": [
+              "Миска"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -1519,7 +1560,9 @@
               "3-i1",
               "3-i6"
             ],
-            "equipment": [],
+            "equipment": [
+              "Зубочистки"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -1539,7 +1582,9 @@
             "ingredientIds": [
               "3-i4"
             ],
-            "equipment": [],
+            "equipment": [
+              "Жаропрочная форма"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -1574,7 +1619,10 @@
             "order": 1,
             "groupId": "3-g2",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Аэрогриль",
+              "Термометр для мяса"
+            ],
             "temperatureC": 170,
             "mode": "Аэрогриль; опционально 190 °C последние 3 минуты",
             "durationSeconds": {
@@ -1614,10 +1662,16 @@
             "order": 1,
             "groupId": "3-g3",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Духовка",
+              "Термометр для мяса"
+            ],
             "temperatureC": 180,
             "mode": "Верх + низ",
-            "durationSeconds": null,
+            "durationSeconds": {
+              "min": 1800,
+              "max": 2100
+            },
             "readiness": "В центре мяса и начинки не менее 74 °C",
             "advice": {
               "type": "warning",
@@ -1654,7 +1708,10 @@
             "equipment": [],
             "temperatureC": null,
             "mode": null,
-            "durationSeconds": null,
+            "durationSeconds": {
+              "min": 300,
+              "max": 300
+            },
             "readiness": null,
             "advice": null,
             "methodId": null,
@@ -1749,7 +1806,7 @@
     "recipeTip": "Проверенный семейный режим: 22 минуты при 170 °C, затем ещё 5 минут при 190 °C.",
     "advice": {
       "type": "tip",
-      "text": "Проверенный семейный режим: 22 минуты при 170 °C, затем ещё 5 минут при 190 °C."
+      "text": "Для аэрогриля сохрани семейный режим: 22 минуты при 170 °C, затем ещё 5 минут при 190 °C."
     },
     "successAdvice": {
       "type": "success",
@@ -1769,7 +1826,8 @@
         "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
         "Составная позиция «Соль, перец» требует решения по покупкам.",
         "Отдельная иконка сливочного творожного сыра отсутствует.",
-        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+        "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
       ]
     },
     "status": "draft",
@@ -2087,7 +2145,11 @@
             "ingredientIds": [
               "4-i1"
             ],
-            "equipment": [],
+            "equipment": [
+              "Нож",
+              "Молоток для мяса",
+              "Пищевая плёнка"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -2137,7 +2199,10 @@
             "ingredientIds": [
               "4-i2"
             ],
-            "equipment": [],
+            "equipment": [
+              "Миска",
+              "Нож"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": {
@@ -2162,7 +2227,9 @@
               "4-i4",
               "4-i5"
             ],
-            "equipment": [],
+            "equipment": [
+              "Миска"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -2204,14 +2271,16 @@
             "ingredientIds": [
               "4-i1"
             ],
-            "equipment": [],
+            "equipment": [
+              "Зубочистки или кулинарная нить"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
             "readiness": null,
             "advice": {
               "type": "tip",
-              "text": "Начинай сворачивать с короткой стороны и не затягивай слишком сильно, чтобы начинка не выдавилась."
+              "text": "Не затягивай рулетик слишком сильно: если прижать начинку, она может выйти через края."
             },
             "methodId": null,
             "voice": true
@@ -2229,7 +2298,9 @@
               "4-i8",
               "4-i9"
             ],
-            "equipment": [],
+            "equipment": [
+              "Миска"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -2264,10 +2335,15 @@
             "order": 1,
             "groupId": "4-g2",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Аэрогриль"
+            ],
             "temperatureC": 170,
             "mode": "Аэрогриль",
-            "durationSeconds": null,
+            "durationSeconds": {
+              "min": 1320,
+              "max": 1320
+            },
             "readiness": null,
             "advice": null,
             "methodId": "4-m2",
@@ -2289,10 +2365,16 @@
             "order": 2,
             "groupId": "4-g2",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Аэрогриль",
+              "Термометр для мяса"
+            ],
             "temperatureC": 190,
             "mode": "Аэрогриль, корочка",
-            "durationSeconds": null,
+            "durationSeconds": {
+              "min": 300,
+              "max": 300
+            },
             "readiness": "В центре мяса и начинки не менее 74 °C",
             "advice": {
               "type": "warning",
@@ -2326,10 +2408,16 @@
             "order": 1,
             "groupId": "4-g3",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Духовка",
+              "Термометр для мяса"
+            ],
             "temperatureC": 180,
             "mode": "Верх + низ",
-            "durationSeconds": null,
+            "durationSeconds": {
+              "min": 1500,
+              "max": 2100
+            },
             "readiness": "В центре мяса и начинки не менее 74 °C",
             "advice": {
               "type": "warning",
@@ -2366,7 +2454,10 @@
             "equipment": [],
             "temperatureC": null,
             "mode": null,
-            "durationSeconds": null,
+            "durationSeconds": {
+              "min": 300,
+              "max": 420
+            },
             "readiness": null,
             "advice": null,
             "methodId": null,
@@ -2463,7 +2554,7 @@
     "recipeTip": "Готовьте на слабом или умеренно-слабом нагреве, чтобы середина пропеклась без подгорания.",
     "advice": {
       "type": "tip",
-      "text": "Готовьте на слабом или умеренно-слабом нагреве, чтобы середина пропеклась без подгорания."
+      "text": "Готовь на слабом или умеренно-слабом нагреве, чтобы середина успела пропечься без подгорания."
     },
     "successAdvice": {
       "type": "success",
@@ -2483,7 +2574,8 @@
         "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
         "Вид сыра и муки не уточнён; не заменять конкретным сортом.",
         "Отдельная иконка разрыхлителя отсутствует.",
-        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+        "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
       ]
     },
     "status": "draft",
@@ -2702,7 +2794,9 @@
             "ingredientIds": [
               "5-i7"
             ],
-            "equipment": [],
+            "equipment": [
+              "Тёрка"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -2728,7 +2822,9 @@
               "5-i6",
               "5-i7"
             ],
-            "equipment": [],
+            "equipment": [
+              "Миска"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -2746,7 +2842,9 @@
             "order": 3,
             "groupId": "5-g1",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Сковорода"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -2771,7 +2869,9 @@
             "order": 4,
             "groupId": "5-g1",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Сковорода с крышкой"
+            ],
             "temperatureC": null,
             "mode": "Под крышкой",
             "durationSeconds": {
@@ -2781,7 +2881,7 @@
             "readiness": null,
             "advice": {
               "type": "warning",
-              "text": "Не повышай нагрев ради румяной корочки: лепёшке нужно успеть пропечься внутри."
+              "text": "Крышка удерживает тепло над лепёшкой. Не поднимай её без необходимости, пока середина схватывается."
             },
             "methodId": null,
             "voice": true
@@ -2802,7 +2902,10 @@
             "order": 5,
             "groupId": "5-g1",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Сковорода",
+              "Лопатка"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": {
@@ -2872,7 +2975,7 @@
     "recipeTip": "Дайте сформированным сердечкам подняться перед выпечкой; в рецепте предусмотрено 20–30 минут расстойки.",
     "advice": {
       "type": "tip",
-      "text": "Дайте сформированным сердечкам подняться перед выпечкой; в рецепте предусмотрено 20–30 минут расстойки."
+      "text": "Дай сформированным сердечкам подняться перед выпечкой: в рецепте предусмотрено 20–30 минут расстойки."
     },
     "successAdvice": {
       "type": "success",
@@ -2892,7 +2995,8 @@
         "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
         "Выход 10–12 штук, в шаге формовки 12; сохранить оба исходных значения до решения.",
         "Нет отдельных иконок ванилина и корицы.",
-        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+        "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
       ]
     },
     "status": "draft",
@@ -3233,7 +3337,9 @@
               "6-i4",
               "6-i5"
             ],
-            "equipment": [],
+            "equipment": [
+              "Хлебопечка Kenwood BM450"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -3256,7 +3362,9 @@
               "6-i7",
               "6-i8"
             ],
-            "equipment": [],
+            "equipment": [
+              "Хлебопечка Kenwood BM450"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -3284,7 +3392,9 @@
             "order": 3,
             "groupId": "6-g1",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Хлебопечка Kenwood BM450"
+            ],
             "temperatureC": null,
             "mode": "Программа № 10 «Тесто»",
             "durationSeconds": {
@@ -3336,7 +3446,9 @@
               "6-i10",
               "6-i11"
             ],
-            "equipment": [],
+            "equipment": [
+              "Скалка"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -3372,7 +3484,9 @@
             "order": 4,
             "groupId": "6-g2",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Нож"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -3409,7 +3523,9 @@
             "order": 1,
             "groupId": "6-g3",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Противень"
+            ],
             "temperatureC": null,
             "mode": "Расстойка",
             "durationSeconds": {
@@ -3440,7 +3556,10 @@
             "order": 2,
             "groupId": "6-g3",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Духовка",
+              "Противень"
+            ],
             "temperatureC": 180,
             "mode": "Духовка",
             "durationSeconds": {
@@ -3506,7 +3625,7 @@
     "recipeTip": "Раскладывайте кусочки одним слоем и переворачивайте в середине приготовления.",
     "advice": {
       "type": "tip",
-      "text": "Раскладывайте кусочки одним слоем и переворачивайте в середине приготовления."
+      "text": "Разложи кусочки одним слоем и переверни их в середине приготовления."
     },
     "successAdvice": {
       "type": "success",
@@ -3526,7 +3645,8 @@
         "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
         "800 г — исходное количество мяса, готовый выход не измерен.",
         "Вид паприки и желаемая часть свинины требуют подтверждения.",
-        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+        "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
       ]
     },
     "status": "draft",
@@ -3807,7 +3927,9 @@
             "ingredientIds": [
               "7-i1"
             ],
-            "equipment": [],
+            "equipment": [
+              "Нож"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -3834,7 +3956,9 @@
               "7-i8",
               "7-i9"
             ],
-            "equipment": [],
+            "equipment": [
+              "Миска"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -3861,7 +3985,9 @@
             "ingredientIds": [
               "7-i1"
             ],
-            "equipment": [],
+            "equipment": [
+              "Миска"
+            ],
             "temperatureC": null,
             "mode": "Маринование",
             "durationSeconds": {
@@ -3885,7 +4011,9 @@
             "order": 4,
             "groupId": "7-g1",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Аэрогриль"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -3913,7 +4041,9 @@
             "order": 5,
             "groupId": "7-g1",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Аэрогриль"
+            ],
             "temperatureC": 180,
             "mode": "Аэрогриль",
             "durationSeconds": {
@@ -3941,7 +4071,9 @@
             "order": 6,
             "groupId": "7-g1",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Аэрогриль"
+            ],
             "temperatureC": 200,
             "mode": "Аэрогриль, по необходимости",
             "durationSeconds": {
@@ -3969,10 +4101,15 @@
             "order": 7,
             "groupId": "7-g1",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Термометр для мяса"
+            ],
             "temperatureC": null,
-            "mode": null,
-            "durationSeconds": null,
+            "mode": "Проверка готовности и отдых перед нарезкой (таймер отдыха)",
+            "durationSeconds": {
+              "min": 300,
+              "max": 300
+            },
             "readiness": "Не менее 63 °C в самой толстой части с отдыхом не менее 3 минут",
             "advice": {
               "type": "warning",
@@ -4032,7 +4169,7 @@
     "recipeTip": "Не переключайте программу при предварительном прогреве хлебопечки.",
     "advice": {
       "type": "tip",
-      "text": "Не переключайте программу при предварительном прогреве хлебопечки."
+      "text": "Не переключай программу во время предварительного прогрева хлебопечки."
     },
     "successAdvice": {
       "type": "success",
@@ -4052,7 +4189,8 @@
         "Утвердить перенос существующей legacy-обложки; канонический dishImage пока null.",
         "Вид масла в источнике не уточнён; не подменять сливочным или растительным.",
         "750 г — настройка программы, не измеренный выход.",
-        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+        "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
       ]
     },
     "status": "draft",
@@ -4259,7 +4397,9 @@
               "8-i4",
               "8-i5"
             ],
-            "equipment": [],
+            "equipment": [
+              "Хлебопечка Kenwood BM450"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -4280,7 +4420,9 @@
               "8-i1",
               "8-i6"
             ],
-            "equipment": [],
+            "equipment": [
+              "Хлебопечка Kenwood BM450"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -4298,7 +4440,9 @@
             "order": 3,
             "groupId": "8-g1",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Хлебопечка Kenwood BM450"
+            ],
             "temperatureC": null,
             "mode": "Whole Wheat",
             "durationSeconds": null,
@@ -4316,14 +4460,16 @@
             "order": 4,
             "groupId": "8-g1",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Хлебопечка Kenwood BM450"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
             "readiness": null,
             "advice": {
               "type": "tip",
-              "text": "Предварительный прогрев может выглядеть как пауза. Не отменяй программу только потому, что лопатка ещё не вращается."
+              "text": "Пауза перед вращением лопатки может быть частью программы, а не сбоем."
             },
             "methodId": null,
             "voice": true
@@ -4344,7 +4490,9 @@
             "order": 5,
             "groupId": "8-g1",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Хлебопечка Kenwood BM450"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -4365,7 +4513,9 @@
             "order": 6,
             "groupId": "8-g1",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Хлебопечка Kenwood BM450"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -4428,7 +4578,7 @@
     "recipeTip": "Оставьте немного воды от варки пасты, чтобы при необходимости довести соус до нужной консистенции.",
     "advice": {
       "type": "tip",
-      "text": "Оставьте немного воды от варки пасты, чтобы при необходимости довести соус до нужной консистенции."
+      "text": "Оставь немного воды от варки пасты, чтобы при необходимости довести соус до нужной консистенции."
     },
     "successAdvice": {
       "type": "success",
@@ -4450,7 +4600,8 @@
         "Вода от варки не добавляется в покупки.",
         "Таймеры креветок альтернативны, а не последовательны; требуется отдельная проверка клиентского поведения.",
         "Нет отдельной иконки пармезана.",
-        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+        "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
       ]
     },
     "status": "draft",
@@ -4726,7 +4877,9 @@
             "ingredientIds": [
               "9-i2"
             ],
-            "equipment": [],
+            "equipment": [
+              "Бумажное полотенце"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -4748,7 +4901,10 @@
               "9-i7",
               "9-i9"
             ],
-            "equipment": [],
+            "equipment": [
+              "Кастрюля",
+              "Дуршлаг"
+            ],
             "temperatureC": null,
             "mode": "Варка по упаковке",
             "durationSeconds": null,
@@ -4776,7 +4932,9 @@
               "9-i3",
               "9-i4"
             ],
-            "equipment": [],
+            "equipment": [
+              "Сковорода"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": {
@@ -4815,7 +4973,9 @@
             "ingredientIds": [
               "9-i2"
             ],
-            "equipment": [],
+            "equipment": [
+              "Сковорода"
+            ],
             "temperatureC": null,
             "mode": "Сырые 3–4 мин или варёно-мороженые 1–2 мин",
             "durationSeconds": null,
@@ -4839,7 +4999,10 @@
               "9-i5",
               "9-i6"
             ],
-            "equipment": [],
+            "equipment": [
+              "Сковорода",
+              "Тёрка"
+            ],
             "temperatureC": null,
             "mode": "Небольшой огонь, без сильного кипения",
             "durationSeconds": null,
@@ -4863,7 +5026,9 @@
               "9-i1",
               "9-i9"
             ],
-            "equipment": [],
+            "equipment": [
+              "Сковорода"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -4948,8 +5113,8 @@
     "ingredientImage": "recipes/ingredients/010.webp",
     "recipeTip": "Отложите часть чистого соуса заранее: ею нужно смазать рёбрышки перед финальным подрумяниванием.",
     "advice": {
-      "type": "tip",
-      "text": "Отложите часть чистого соуса заранее: ею нужно смазать рёбрышки перед финальным подрумяниванием."
+      "type": "warning",
+      "text": "Отложи часть чистого соуса заранее — она понадобится для финального подрумянивания."
     },
     "successAdvice": {
       "type": "success",
@@ -4970,7 +5135,8 @@
         "Выход 3–4 порции, базовое число 4 сохранено; согласовать структурированный выход.",
         "Стаканы и приблизительная масса/объём сохранены как исходные уточнения, без автоматического пересчёта.",
         "Нет отдельной иконки свиных рёбер.",
-        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+        "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
       ]
     },
     "status": "draft",
@@ -5247,7 +5413,11 @@
             "ingredientIds": [
               "10-i1"
             ],
-            "equipment": [],
+            "equipment": [
+              "Духовка",
+              "Нож",
+              "Бумажное полотенце"
+            ],
             "temperatureC": 180,
             "mode": "Разогрев духовки",
             "durationSeconds": null,
@@ -5270,7 +5440,9 @@
               "10-i4",
               "10-i5"
             ],
-            "equipment": [],
+            "equipment": [
+              "Миска"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -5297,7 +5469,10 @@
               "10-i4",
               "10-i5"
             ],
-            "equipment": [],
+            "equipment": [
+              "Пергамент",
+              "Фольга"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -5322,7 +5497,10 @@
             "order": 4,
             "groupId": "10-g1",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Духовка",
+              "Противень"
+            ],
             "temperatureC": 180,
             "mode": "Духовка, в закрытой упаковке",
             "durationSeconds": {
@@ -5356,7 +5534,10 @@
               "10-i2",
               "10-i3"
             ],
-            "equipment": [],
+            "equipment": [
+              "Духовка",
+              "Противень"
+            ],
             "temperatureC": null,
             "mode": "Духовка, без покрытия",
             "durationSeconds": {
@@ -5377,7 +5558,9 @@
             "order": 6,
             "groupId": "10-g1",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Нож"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -5428,7 +5611,9 @@
               "10-i7",
               "10-i8"
             ],
-            "equipment": [],
+            "equipment": [
+              "Кастрюля"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -5457,7 +5642,9 @@
               "10-i7",
               "10-i8"
             ],
-            "equipment": [],
+            "equipment": [
+              "Кастрюля с крышкой"
+            ],
             "temperatureC": null,
             "mode": "Минимальный нагрев под крышкой",
             "durationSeconds": {
@@ -5485,7 +5672,10 @@
             "order": 4,
             "groupId": "10-g2",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Кастрюля с крышкой",
+              "Вилка"
+            ],
             "temperatureC": null,
             "mode": "Без нагрева под крышкой",
             "durationSeconds": {
@@ -5556,7 +5746,7 @@
     "recipeTip": "Плотно утрамбуйте рис слегка влажной лопаткой, а при нарезке смачивайте нож водой. Нори добавляйте после запекания.",
     "advice": {
       "type": "tip",
-      "text": "Плотно утрамбуйте рис слегка влажной лопаткой, а при нарезке смачивайте нож водой. Нори добавляйте после запекания."
+      "text": "Нори добавляй после запекания, когда рис и начинка уже готовы."
     },
     "successAdvice": {
       "type": "success",
@@ -5575,7 +5765,8 @@
         "Редакторская проверка новых связей ингредиентов, краткого обзора и советов Гнома.",
         "Крабовые палочки или красная рыба — один выбор, не две покупки; подтвердить интерфейс выбора.",
         "Примерно 4 порции — исходная оценка.",
-        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+        "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
       ]
     },
     "status": "draft",
@@ -5844,7 +6035,9 @@
               "11-i2",
               "11-i3"
             ],
-            "equipment": [],
+            "equipment": [
+              "Кастрюля с крышкой"
+            ],
             "temperatureC": null,
             "mode": "Слабый огонь под крышкой",
             "durationSeconds": {
@@ -5869,7 +6062,10 @@
               "11-i5",
               "11-i6"
             ],
-            "equipment": [],
+            "equipment": [
+              "Нож",
+              "Миска"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -5893,7 +6089,11 @@
               "11-i6",
               "11-i7"
             ],
-            "equipment": [],
+            "equipment": [
+              "Пергамент",
+              "Лопатка",
+              "Тёрка"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -5921,7 +6121,10 @@
             "order": 4,
             "groupId": "11-g1",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Аэрогриль",
+              "Пергамент"
+            ],
             "temperatureC": 180,
             "mode": "Аэрогриль",
             "durationSeconds": {
@@ -5947,7 +6150,9 @@
             "ingredientIds": [
               "11-i8"
             ],
-            "equipment": [],
+            "equipment": [
+              "Нож"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -6015,7 +6220,7 @@
     "recipeTip": "Добавляйте муку постепенно: тесто должно оставаться мягким. Для аэрогриля формируйте небольшие батоны, чтобы они пропеклись равномерно.",
     "advice": {
       "type": "tip",
-      "text": "Добавляйте муку постепенно: тесто должно оставаться мягким. Для аэрогриля формируйте небольшие батоны, чтобы они пропеклись равномерно."
+      "text": "Добавляй муку постепенно: тесто должно оставаться мягким. Для компактного аэрогриля формируй небольшие батоны."
     },
     "successAdvice": {
       "type": "success",
@@ -6034,7 +6239,8 @@
         "Редакторская проверка новых связей ингредиентов, краткого обзора и советов Гнома.",
         "Объём стакана кефира не установлен; не переводить в миллилитры.",
         "Температура режима аэрогриля зависит от прибора.",
-        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md."
+        "Иконки или семантика отдельных productId требуют согласования; см. ARTWORK-TO-CREATE.md.",
+        "Утвердить редакционную формулировку общего advice на «ты»; legacy recipeTip пока сохранён дословно. Ready gate требует согласованного текста."
       ]
     },
     "status": "draft",
@@ -6311,7 +6517,9 @@
               "12-i4",
               "12-i5"
             ],
-            "equipment": [],
+            "equipment": [
+              "Миска"
+            ],
             "temperatureC": 36,
             "mode": "Прогрев кефира с маслом",
             "durationSeconds": {
@@ -6345,10 +6553,15 @@
               "12-i1",
               "12-i6"
             ],
-            "equipment": [],
+            "equipment": [
+              "Миска"
+            ],
             "temperatureC": null,
-            "mode": "Расстойка",
-            "durationSeconds": null,
+            "mode": "Замес; первая расстойка около часа (таймер только расстойки)",
+            "durationSeconds": {
+              "min": 3600,
+              "max": 3600
+            },
             "readiness": "Мягкое, слегка липкое тесто",
             "advice": {
               "type": "waiting",
@@ -6375,7 +6588,10 @@
             "ingredientIds": [
               "12-i8"
             ],
-            "equipment": [],
+            "equipment": [
+              "Скалка",
+              "Форма"
+            ],
             "temperatureC": null,
             "mode": "Расстойка",
             "durationSeconds": {
@@ -6398,7 +6614,9 @@
             "ingredientIds": [
               "12-i7"
             ],
-            "equipment": [],
+            "equipment": [
+              "Острый нож"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
@@ -6432,7 +6650,10 @@
             "order": 1,
             "groupId": "12-g2",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Духовка",
+              "Форма"
+            ],
             "temperatureC": 180,
             "mode": "Духовка",
             "durationSeconds": {
@@ -6469,7 +6690,9 @@
             "order": 1,
             "groupId": "12-g3",
             "ingredientIds": [],
-            "equipment": [],
+            "equipment": [
+              "Аэрогриль"
+            ],
             "temperatureC": null,
             "mode": "Выпечка",
             "durationSeconds": {
@@ -6504,7 +6727,9 @@
             "ingredientIds": [
               "12-i8"
             ],
-            "equipment": [],
+            "equipment": [
+              "Решётка"
+            ],
             "temperatureC": null,
             "mode": null,
             "durationSeconds": null,
