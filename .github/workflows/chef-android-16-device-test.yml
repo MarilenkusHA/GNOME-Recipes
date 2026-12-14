@@ -103,11 +103,11 @@ jobs:
           mkdir -p device-test
           cp "$apk" device-test/GNOME-CHEF-INLINE-STEPS-TEST.apk
           cd device-test
-          sha256sum GNOME-CHEF-TZ16-TEST.apk > SHA256SUMS.txt
+          sha256sum GNOME-CHEF-INLINE-STEPS-TEST.apk > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: GNOME-CHEF-TZ16-TEST
+          name: GNOME-CHEF-INLINE-STEPS-TEST
           path: device-test/
           if-no-files-found: error
           retention-days: 7
