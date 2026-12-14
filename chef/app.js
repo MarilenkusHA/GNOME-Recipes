@@ -49,7 +49,10 @@ async function bindSession(next){
   if(!await store.switchOwner(verified.id))throw Error('Не удалось открыть хранилище аккаунта');
   session={...next,user:verified};familyGeneration++;family=null;homeInbox=null;privateRecipe=null;privateReturn=null;query='';category='';router?.clearView();familyState.bind(verified.id);
 }
-async function dropSession(){
+const familyLogoutKey=id=>'gnome-chef-family-v2:logout:'+id;
+async function dropSession(broadcast=true){
+  const previous=session?.user?.id;
+  if(broadcast&&previous)try{localStorage.setItem(familyLogoutKey(previous),crypto.randomUUID())}catch{}
   session=null;familyGeneration++;family=null;homeInbox=null;privateRecipe=null;privateReturn=null;activeRecipe=null;pendingRecipe=null;familyState.bind(null);familyUI.suspend();restoreWindows(0);clearInvite();for(const t of timers.values())if(t.rid&&!ChefStore.publicId(String(t.rid))){t.rid=null;t.snapshot=null;t.title='Семейный таймер'}
   if(page==='home')redraw();await store.switchOwner(null);query='';category='';router?.clearView();
   if(page!=='family')redraw();
@@ -291,6 +294,7 @@ async function boot(){
     }
     sync();
   }
+  window.addEventListener('storage',e=>{if(session&&e.key===familyLogoutKey(session.user.id)&&e.newValue){dropSession(false).then(()=>{if(page==='family')familyPage()}).catch(()=>{})}});
   window.addEventListener('pageshow',()=>{resume();if(session)loadFamily().catch(()=>{})});
   window.addEventListener('popstate',()=>familyUI.suspend());
   window.addEventListener('online',()=>{sync();if(session)loadFamily().catch(()=>{})});
