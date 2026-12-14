@@ -238,6 +238,7 @@ final class FamilyCloud {
         if(value.startsWith("\""))return (String)new JSONTokener(value).nextValue();return value;
     }
     void share(String family,JSONObject recipe)throws Exception{
+        if(CombinedRecipeRules.mixed(recipe))throw new IllegalArgumentException("Experimental recipe cannot be shared");
         synchronized(LOCK){req("POST","/rest/v1/chef_shared_recipes",access(),object("family_id",family,"title",recipe.getString("title"),"recipe",recipe),"return=minimal");}
     }
     JSONArray shared(String family)throws Exception{

@@ -105,7 +105,7 @@ final class CombinedRecipeRules {
     private static JSONObject metadata(JSONObject r,JSONObject methods,JSONObject choices,String owner)throws JSONException{
         if(!ConditionalInstructions.validFrozen(r,choices))throw new JSONException("Unresolved combined choices");
         return new JSONObject().put("version",1).put("recipeId",r.getInt("id")).put("ingredientVersion",1).put("instructionVersion",1)
-            .put("owner",owner).put("methods",new JSONObject(methods.toString())).put("stepIds",stepIds(r,methods));
+            .put("owner",owner).put("methods",new JSONObject(methods.toString())).put("choices",new JSONObject(choices.toString())).put("stepIds",stepIds(r,methods));
     }
     static boolean frozenValid(JSONObject r,JSONObject settings,JSONObject methods){
         if(!mixed(r))return true;

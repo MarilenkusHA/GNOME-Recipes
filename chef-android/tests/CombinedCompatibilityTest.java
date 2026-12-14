@@ -122,6 +122,11 @@ public final class CombinedCompatibilityTest {
         ok("foreign-combined-activation-rejected",!CookingSessions.activate(foreign,907,null,4000L,"unused"));
         Map<String,Object> corrupted=new HashMap<>(reopened);corrupted.put("cooking:selectedMethods",methods("manual","oven").toString());
         ok("modified-frozen-route-checkpoint-rejected",!CookingSessions.checkpoint(corrupted,null,5000L,"unused",true,false));
+        JSONObject tampered=cp(CookingSessions.record(reopened,906));
+        JSONObject frozenChoices=tampered.getJSONObject("settings").getJSONObject("ingredientChoicesV1");
+        String choiceKey=frozenChoices.keys().next();Object oldChoice=frozenChoices.get(choiceKey);
+        frozenChoices.put(choiceKey,oldChoice.equals("off")?"on":"off");
+        ok("modified-frozen-product-choice-rejected",!CombinedRecipeRules.sessionAccessible(tampered,U));
         String oldRecord=String.valueOf(reopened.get(CookingSessions.key(906)));
         JSONObject badUpdate=cp(raw);badUpdate.getJSONObject("conditionalInstructions").getJSONArray("steps").getJSONObject(0).put("stepId","906-gone");
         reject("invalid-candidate-before-cache-change",()->ConditionalInstructionsTest.normalize(badUpdate,new JSONArray().put(r)));

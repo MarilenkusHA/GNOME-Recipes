@@ -405,6 +405,7 @@ public final class MainActivity extends Activity {
             });
         }
         if(fromHomeTimer)homeTimerFocus="";
+        if(profile&&foreground&&familyCloud.hasSession())handler.postDelayed(inboxPoll,45000);
     }
 
     private boolean largeLayout() {
@@ -1547,7 +1548,7 @@ public final class MainActivity extends Activity {
     private void recipePageShopping(JSONObject recipe){
         if(IngredientChoices.present(recipe)){
             if(CombinedRecipeRules.mixed(recipe)&&MethodDialogRules.shoppingDepends(recipe)&&!cookingRouteLocked(recipe)&&MethodDialogRules.needsChoice(methodModel(recipe))){
-                showMethodDialog(recipe,methodInitial(recipe),true,selection->{rememberMethodChoice(recipe,selection);handler.post(()->combinedShoppingConfirmed(recipe,selection,null,true));return true;});return;
+                showMethodDialog(recipe,methodInitial(recipe),true,selection->{rememberMethodChoice(recipe,selection);postCookingAction(recipe,()->combinedShoppingConfirmed(recipe,selection,null,true));return true;});return;
             }
             if(updateIngredientV1Shopping(recipe))chefAlert().setTitle("Покупки рецепта обновлены").setMessage("Ручные покупки и покупки из плана сохранены.")
                 .setPositiveButton("Перейти в покупки",(d,w)->navigate("shopping")).setNegativeButton("Продолжить",null).show();
@@ -2058,12 +2059,16 @@ public final class MainActivity extends Activity {
         JSONObject model=methodModel(recipe),initial=methodInitial(recipe);
         if(MethodDialogRules.needsChoice(model))showMethodDialog(recipe,initial,false,selection->confirmRecipeStart(recipe,selection));else confirmRecipeStart(recipe,initial);
     }
+    private void postCookingAction(JSONObject recipe,Runnable action){
+        String owner=ingredientAccount(),snapshot=recipe.toString();long session=familyCloud.sessionEpoch();int id=recipe.optInt("id");
+        handler.post(()->{JSONObject now=findRecipe(id);if(owner.equals(ingredientAccount())&&session==familyCloud.sessionEpoch()&&now!=null&&snapshot.equals(now.toString()))action.run();});
+    }
     private boolean confirmRecipeStart(JSONObject recipe,JSONObject selection){
         int id=recipe.optInt("id");if(!canStartSession(id)||!conditionalSelectionReady(recipe)||!MethodDialogRules.valid(recipe,methodModel(recipe),selection)||!CombinedRecipeRules.ready(recipe,selection))return false;
-        if(hasActiveCookingForRecipe(id)){handler.post(()->resumeCooking(recipe));return true;}
+        if(hasActiveCookingForRecipe(id)){postCookingAction(recipe,()->resumeCooking(recipe));return true;}
         if(!validMethodChoice(recipe,selection)){rememberMethodChoice(recipe,selection);handler.post(()->{if(recipeId==id)renderAtSameScroll();});return true;}
         rememberMethodChoice(recipe,selection);
-        handler.post(()->{if(!canStartSession(id))return;recipeId=id;if(hasMethodGroups(recipe)){if(lockMethodSession(recipe))startCooking();}else if(routeOptions(recipe).length>1)chooseCookingRoute(recipe,MethodDialogRules.route(methodModel(recipe),selection,selectedRoute(recipe)));else startCooking();});
+        postCookingAction(recipe,()->{if(!canStartSession(id))return;recipeId=id;if(hasMethodGroups(recipe)){if(lockMethodSession(recipe))startCooking();}else if(routeOptions(recipe).length>1)chooseCookingRoute(recipe,MethodDialogRules.route(methodModel(recipe),selection,selectedRoute(recipe)));else startCooking();});
         return true;
     }
 
@@ -2087,6 +2092,8 @@ public final class MainActivity extends Activity {
         }).setNegativeButton("Закрыть",null).show();
     }
     private void showRecipe(JSONObject recipe) {
+        if(deliveryReturn!=null&&deliveryReturn.deliveredRecipe==recipe.optInt("id")&&CookingFamilyBridge.canReturn(deliveryReturn,cookingSessions.state(),ingredientAccount()))
+            add(body,reviewCapsule("Вернуться к приготовлению","back",true,false,()->returnFromDelivery()),4);
         int width=homeWidth(),height=Math.max(132,Math.round(width*.465f));
         FrameLayout hero=new FrameLayout(this);hero.addView(photo(recipe,height),new FrameLayout.LayoutParams(-1,dp(height)));
         LinearLayout controls=horizontal();String key="favorite:"+recipe.optInt("id");boolean saved=prefs.getBoolean(key,false);
@@ -2366,6 +2373,7 @@ public final class MainActivity extends Activity {
         prefs.edit().putLong(opens,prefs.getLong(opens,0)+1).putLong("recipe:lastViewed:"+recipe.optInt("id"),System.currentTimeMillis()).apply();
     }
     private void selectRecipe(JSONObject recipe) {
+        if(deliveryReturn!=null&&deliveryReturn.deliveredRecipe!=recipe.optInt("id"))deliveryReturn=null;
         recordRecipeView(recipe);
         recipeId=recipe.optInt("id");focusStep="";allRecipeSteps=false;navigate("recipe");
     }
@@ -3027,12 +3035,18 @@ public final class MainActivity extends Activity {
     private final BroadcastReceiver inboxSignal=new BroadcastReceiver(){
         @Override public void onReceive(Context c,Intent intent){ refreshInbox(); }
     };
+    private boolean familyRecheckRunning;
+    // Private-window access must not depend on the home inbox or render() clearing it.
+    private final Runnable familyAccessPoll=new Runnable(){public void run(){
+        if(!foreground)return;
+        verifyPrivateFamily();handler.postDelayed(this,30000);
+    }};
     private final Runnable inboxPoll=()->{
-        verifyPrivateFamily();refreshInbox();
+        refreshInbox();
         if(homeFamilyRefresh!=null)homeFamilyRefresh.run();
     };
     private void startInbox(){
-        foreground=true;
+        foreground=true;handler.removeCallbacks(familyAccessPoll);handler.postDelayed(familyAccessPoll,30000);
         IntentFilter filter=new IntentFilter("home.gnome.chef.INBOX");
         if(Build.VERSION.SDK_INT>=33)registerReceiver(inboxSignal,filter,Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(inboxSignal,filter);
@@ -3049,7 +3063,7 @@ public final class MainActivity extends Activity {
     }
     private void stopInbox(){
         if(foreground)unregisterReceiver(inboxSignal);
-        foreground=false;++familyUiEpoch;closeSecondaryFamilyDialog();
+        foreground=false;++familyUiEpoch;handler.removeCallbacks(familyAccessPoll);closeSecondaryFamilyDialog();
         clearInbox();
         if(captureFamilyDraft!=null){captureFamilyDraft.run();captureFamilyDraft=null;}
         if(familySheet!=null)familySheet.dismiss();
@@ -3160,10 +3174,12 @@ public final class MainActivity extends Activity {
                 if(r==null||!DeliveryGate.sameRecipe(item.optInt("id"),item.optString("title"),r.optInt("id"),r.optString("title"))){
                     familyMessage("Рецепта нет в текущей книге. Обновите каталог.");return;
                 }
-                if(screen.equals("cook")||screen.equals("cookTimer")){
+                deliveryReturn=null;
+                int active=prefs.getInt("cooking:recipe",-1);
+                if(active>0&&savedCookingAvailable(findRecipe(active))){
                     if(!checkpointCooking(false,false)){cookingStorageError();return;}
-                    deliveryReturn=CookingFamilyBridge.capture(cookingSessions.state(),ingredientAccount(),recipeId,r.optInt("id"));
-                }else deliveryReturn=null;
+                    deliveryReturn=CookingFamilyBridge.capture(cookingSessions.state(),ingredientAccount(),active,r.optInt("id"));
+                }
                 selectRecipe(r);
                 acknowledgeAfterLayout(body,id);
             }else showFamilyItem(item.optString("family"),item,id);
@@ -3193,8 +3209,9 @@ public final class MainActivity extends Activity {
     }
     private void privateSheet(Dialog dialog){privateSheet(dialog,"*");}
     private Dialog secondaryFamilyDialog;
+    private String secondaryFamilySnapshot="";
     private void closeSecondaryFamilyDialog(){if(secondaryFamilyDialog!=null){Dialog d=secondaryFamilyDialog;secondaryFamilyDialog=null;d.dismiss();}}
-    private void showSecondaryFamilyDialog(Dialog d){closeSecondaryFamilyDialog();secondaryFamilyDialog=d;Window w=d.getWindow();if(w!=null)w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);d.setOnDismissListener(x->{if(secondaryFamilyDialog==d)secondaryFamilyDialog=null;});d.show();}
+    private void showSecondaryFamilyDialog(Dialog d){closeSecondaryFamilyDialog();secondaryFamilyDialog=d;secondaryFamilySnapshot=familyCloud.confirmedSignature();Window w=d.getWindow();if(w!=null)w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);d.setOnDismissListener(x->{if(secondaryFamilyDialog==d)secondaryFamilyDialog=null;});d.show();}
     private void familyMenuOptions(String family,String title,String message,String[] labels,Runnable[] actions){
         LinearLayout content=column();Dialog d=reviewDialog(content,true);add(content,masterTitle(title,22),0);add(content,homeText(message,15,false),6);
         for(int i=0;i<labels.length;i++){final Runnable action=actions[i];View button=reviewCapsule(labels[i],"",false,true,()->{d.dismiss();action.run();});button.setMinimumHeight(dp(48));add(content,button,5);}
@@ -3208,16 +3225,33 @@ public final class MainActivity extends Activity {
         showReviewDialog(dialog);
     }
     private void verifyPrivateFamily(){
-        final Dialog d=familySheet;final String family=familySheetFamily,owner=prefs.getString("cloud:owner",""),shown=familySheetSnapshot;final long session=familyCloud.sessionEpoch(),ui=familyUiEpoch;
-        if(d==null||family.isEmpty()||!d.isShowing())return;
-        new Thread(()->{boolean allowed=false;try{allowed=Boolean.TRUE.equals(familyCloud.scoped(owner,session,()->{
-            JSONArray current=familyCloud.families();
-            if("*".equals(family))return shown.equals(familyCloud.confirmedSignature());
-            familyCloud.require(current,family);return true;
-        }));}catch(Exception ignored){}final boolean ok=allowed;
-            handler.post(()->{if(!ok&&familySheet==d&&d.isShowing()&&ui==familyUiEpoch){if(captureFamilyDraft!=null){captureFamilyDraft.run();captureFamilyDraft=null;}d.dismiss();familyMessage("Состав или доступ к семье изменился либо нет связи. Откройте раздел заново.");}});},"chef-family-recheck").start();
+        final Dialog d=familySheet,secondary=secondaryFamilyDialog;
+        final boolean primary=d!=null&&d.isShowing()&&!familySheetFamily.isEmpty(),extra=secondary!=null&&secondary.isShowing();
+        final String family=familySheetFamily,owner=prefs.getString("cloud:owner",""),shown=familySheetSnapshot,secondaryShown=secondaryFamilySnapshot;
+        final long session=familyCloud.sessionEpoch(),ui=familyUiEpoch;
+        if(!foreground||familyRecheckRunning||!primary&&!extra)return;
+        familyRecheckRunning=true;
+        new Thread(()->{
+            boolean allowed=false;
+            try{allowed=Boolean.TRUE.equals(familyCloud.scoped(owner,session,()->{
+                JSONArray current=familyCloud.families();
+                if(primary){if("*".equals(family)){if(!shown.equals(familyCloud.confirmedSignature()))return false;}else familyCloud.require(current,family);}
+                return !extra||secondaryShown.equals(familyCloud.confirmedSignature());
+            }));}catch(Exception ignored){}
+            final boolean ok=allowed;
+            handler.post(()->{
+                familyRecheckRunning=false;
+                if(ok||!foreground||ui!=familyUiEpoch||session!=familyCloud.sessionEpoch()||!owner.equals(prefs.getString("cloud:owner","")))return;
+                boolean primaryStillOpen=primary&&familySheet==d&&d.isShowing(),secondaryStillOpen=extra&&secondaryFamilyDialog==secondary&&secondary.isShowing();
+                if(!primaryStillOpen&&!secondaryStillOpen)return;
+                closeSecondaryFamilyDialog();
+                if(primaryStillOpen){if(captureFamilyDraft!=null){captureFamilyDraft.run();captureFamilyDraft=null;}d.dismiss();}
+                familyMessage("Состав или доступ к семье изменился либо нет связи. Откройте раздел заново.");
+            });
+        },"chef-family-recheck").start();
     }
     private void shareDish(JSONObject dish){
+        if(CombinedRecipeRules.mixed(dish)){familyMessage("Экспериментальный формат: отправка до согласования отключена.");return;}
         if(isReviewDemo(dish)){chefAlert().setTitle("Демонстрация не предназначена для отправки").setPositiveButton("Закрыть",null).show();return;}
         Runnable external=()->shareText(dish.optString("title")+"\n\n"+dish.optString("sourceMarkdown"));
         int id=dish.optInt("id");
@@ -5487,7 +5521,7 @@ public final class MainActivity extends Activity {
         if(MethodDialogRules.needsChoice(methodModel(recipe))){showMethodDialog(recipe,initial,false,selection->{
             if(!canStartSession(id)||!MethodDialogRules.valid(recipe,methodModel(recipe),selection))return false;
             JSONObject chosen=planClone(entry);if(hasMethodGroups(recipe))planPut(chosen,"methods",selection);else planPut(chosen,"route",MethodDialogRules.route(methodModel(recipe),selection,selectedRoute(recipe)));
-            rememberMethodChoice(recipe,selection);handler.post(()->planStartCookingConfirmed(recipe,chosen));return true;
+            rememberMethodChoice(recipe,selection);postCookingAction(recipe,()->planStartCookingConfirmed(recipe,chosen));return true;
         });return;}
         planStartCookingConfirmed(recipe,entry);
     }
@@ -8340,7 +8374,7 @@ public final class MainActivity extends Activity {
 
     private void showCook(JSONObject recipe) {
         int owner=recipe.optInt("id");
-        if(hasActiveCookingForRecipe(owner)&&!savedCookingAvailable(recipe)){body.post(()->navigate("timers"));return;}
+        if(IngredientChoices.present(recipe)&&hasActiveCookingForRecipe(owner)&&!savedCookingAvailable(recipe)){body.post(()->navigate("timers"));return;}
         if(hasActiveCookingForRecipe(owner)&&prefs.getInt("cooking:recipe",-1)!=owner){
             if(!savedCookingAvailable(recipe)||!activateCooking(owner)){body.post(()->navigate("timers"));return;}
             focusStep=sessionString(owner,"cooking:focus","");
@@ -9050,7 +9084,8 @@ public final class MainActivity extends Activity {
 
 
     private void returnToCooking() {
-        if(!savedCookingAvailable(findRecipe(recipeId))){timerKey="";navigate("timers");return;}
+        JSONObject returning=findRecipe(recipeId);
+        if(returning==null||IngredientChoices.present(returning)&&!savedCookingAvailable(returning)){timerKey="";navigate("timers");return;}
         timerKey="";focusStep=prefs.getInt("cooking:recipe",-1)==recipeId?prefs.getString("cooking:focus",""):"";
         navigate("cook");
     }
