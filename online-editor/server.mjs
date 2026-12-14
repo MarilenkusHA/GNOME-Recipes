@@ -9,6 +9,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {rows,search,stepList,preview,replaceRecord,draftRecipe,existingGroups} from './core.mjs';
 import {candidate,checkAndroidFields,publicationBlock} from './compat.mjs';
 import {validateIngredientChoices,validChoiceId} from './choice-validator.mjs';
+import {validateConditional,choiceIdentity} from './conditional.mjs';
 import {ingressContext} from './ha-ingress.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url));
 const root=path.resolve(process.env.RED01_STATE||'');
@@ -27,7 +28,10 @@ const json=JSON.stringify;
 const decode=JSON.parse;
 const idRegex=/^[1-9]\d{0,3}$/;
 const fail=(status,message,extra={})=>Object.assign(Error(message),{status,extra});
-const getRecipe=id=>{const r=book().find(x=>x.id===id);if(!r)throw fail(404,'Рецепт не найден');return r};
+const conditionalFixtures=JSON.parse(fs.readFileSync(path.join(here,'fixtures/conditional-v1/examples.json'),'utf8'));
+const fixtureRecipes=[...conditionalFixtures.recipes,conditionalFixtures.matrix.recipe].map(r=>({...r,title:'ТЕСТ — варианты '+r.id,category:'Тестовые примеры',markdown:'## Ингредиенты\n| Продукт | Количество |\n| --- | --- |\n'+r.ingredients.map(i=>'| '+i.name+' | '+i.quantity+' |').join('\n')}));
+const editorBook=()=>publicationEnabled?book():[...book(),...fixtureRecipes];
+const getRecipe=id=>{const r=editorBook().find(x=>x.id===id);if(!r)throw fail(404,'Рецепт не найден');return r};
 const current=id=>{const recipe=getRecipe(id),groups=existingGroups(recipe);return {recipe,groups,base:rev(recipe,groups)}};
 const validateGroups=(recipe,groups)=>{if(!Array.isArray(groups)||groups.length>40||groups.some(g=>!g||!validChoiceId(g.id))||new Set(groups.map(g=>g.id)).size!==groups.length)throw fail(422,'Неверные группы');const canonical=groups.map(({id,mode,indices})=>({id,mode,indices}));preview(recipe,canonical);return canonical};
 const head=()=>git('rev-parse','HEAD');
@@ -84,6 +88,7 @@ const fingerprint=scryptSync(JSON.stringify([owner,password,origin,haIngress]),f
 const now=()=>new Date().toISOString();
 const draft=id=>{const d=q('SELECT * FROM drafts WHERE id=?',id);return d?{...d,payload:decode(d.payload)}:null};
 const opView=o=>o?{key:o.key,id:o.id,status:o.status,created:o.created,error:o.error,result:o.result?decode(o.result):null}:null;
+const draftForTransition=id=>draft(id);
 function validatePayload(id,p,publish=false){
   const c=current(id);
   if(!p||typeof p.base!=='string'||c.base!==p.base)throw fail(409,'Рецепт изменился в книге',{current:c});
@@ -99,9 +104,19 @@ function validatePayload(id,p,publish=false){
   const groups=validateGroups(draft,p.groups);
   let wireBlock=null;
   if(Object.hasOwn(p,'ingredientChoices')){
-    const wire={...draft,ingredientChoices:p.ingredientChoices};
+    const wire={...draft,ingredients:draft.ingredients??[],ingredientChoices:p.ingredientChoices};
     try{validateIngredientChoices(wire)}catch(e){if(e.code!=='CHOICE_LEGACY_CONFLICT')throw fail(422,e.message);wireBlock=e.message}
     wireBlock??='Не согласована привязка условного шага и старой строки к ID варианта. Только черновик; публикация v1 не поддержана.';
+  }
+  const hasChoices=Object.hasOwn(p,'ingredientChoices')||Object.hasOwn(draft,'ingredientChoices');
+  const combined={...draft,...(Object.hasOwn(p,'ingredientChoices')?{ingredientChoices:p.ingredientChoices}:{}),...(Object.hasOwn(p,'conditionalInstructions')?{conditionalInstructions:p.conditionalInstructions}:{})};
+  if(Object.hasOwn(combined,'conditionalInstructions')){
+    if(!hasChoices)throw fail(422,'Условные инструкции требуют ingredientChoices');
+    try{validateConditional(combined)}catch(e){throw fail(422,e.message)}
+    const priorDraft=draftForTransition(id);
+    const oldChoices=priorDraft?.payload.ingredientChoices??c.recipe.ingredientChoices;
+    if((priorDraft?.payload.conditionalInstructions||c.recipe.conditionalInstructions)&&choiceIdentity(oldChoices)!==choiceIdentity(combined.ingredientChoices))throw fail(422,'Изменение ID/default требует отдельной миграции');
+    wireBlock??='Условные инструкции — только приватный черновик';
   }
   if(Object.hasOwn(draft,'ingredientChoices'))wireBlock??='Публикация v1 не поддержана текущими клиентами. Только черновик.';
   const blocked=wireBlock||publicationBlock(c.recipe,c.groups,p.patch,groups,restore);
@@ -115,7 +130,8 @@ function saveDraft(id,p){
   const checked=validatePayload(id,p);
   const prior=draft(id);
   if((prior?.revision||0)!==p.revision)throw fail(409,'Черновик изменён в другой вкладке',{draft:prior});
-  const payload={base:p.base,patch:p.patch,groups:p.groups,restoreKey:p.restoreKey||null,...(Object.hasOwn(p,'ingredientChoices')?{ingredientChoices:p.ingredientChoices}:{})};
+  if(prior?.payload.conditionalInstructions&&!Object.hasOwn(p,'conditionalInstructions'))throw fail(422,'Удаление условных инструкций требует отдельной миграции');
+  const payload={base:p.base,patch:p.patch,groups:p.groups,restoreKey:p.restoreKey||null,...(Object.hasOwn(p,'ingredientChoices')?{ingredientChoices:p.ingredientChoices}:{}),...(Object.hasOwn(p,'conditionalInstructions')?{conditionalInstructions:p.conditionalInstructions}:{})};
   run('INSERT INTO drafts VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET base=excluded.base,revision=excluded.revision,payload=excluded.payload,updated=excluded.updated',id,p.base,p.revision+1,json(payload),now());
   return {...draft(id),blocked:checked.blocked};
 }
@@ -212,7 +228,7 @@ const server=http.createServer(async(req,res)=>{try{
   const context=haIngress?ingressContext(req,origin):{cookiePath:'/',frameAncestors:"'none'"};
   const url=new URL(req.url,origin),p=url.pathname;
   if(req.method!=='GET'&&(req.headers.origin!==origin||!String(req.headers['content-type']||'').startsWith('application/json')))throw fail(403,'Недопустимый источник запроса');
-  const staticFiles={'/':['index.html','text/html; charset=utf-8'],'/ui.mjs':['ui.mjs','text/javascript; charset=utf-8'],'/core.mjs':['core.mjs','text/javascript; charset=utf-8'],'/icons.mjs':['icons.mjs','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8']};
+  const staticFiles={'/':['index.html','text/html; charset=utf-8'],'/ui.mjs':['ui.mjs','text/javascript; charset=utf-8'],'/core.mjs':['core.mjs','text/javascript; charset=utf-8'],'/icons.mjs':['icons.mjs','text/javascript; charset=utf-8'],'/conditional.mjs':['conditional.mjs','text/javascript; charset=utf-8'],'/variant-form.mjs':['variant-form.mjs','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8']};
   if(req.method==='GET'&&Object.hasOwn(staticFiles,p)){const [name,type]=staticFiles[p];res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors "+context.frameAncestors+"; base-uri 'none'; form-action 'self'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});return res.end(fs.readFileSync(path.join(here,name)))}
   if(p==='/api/login'&&req.method==='POST'){
     const ip=req.socket.remoteAddress,previous=q('SELECT count,until FROM login_attempts WHERE ip=?',ip)||{count:0,until:0};
@@ -223,7 +239,7 @@ const server=http.createServer(async(req,res)=>{try{
   const t=requireOwner(req);
   if(p==='/api/logout'&&req.method==='POST'){await body(req);requireOwner(req);run('DELETE FROM sessions WHERE token=?',hash(t));return respond(res,200,{ok:true},{'Set-Cookie':cookie('',0,context.cookiePath)})}
   if(p==='/api/profile'&&req.method==='GET')return respond(res,200,{owner,testOnly:true,publicationEnabled});
-  if(p==='/api/catalog'&&req.method==='GET')return respond(res,200,search(book(),url.searchParams.get('q')||''));
+  if(p==='/api/catalog'&&req.method==='GET')return respond(res,200,search(editorBook(),url.searchParams.get('q')||''));
   if(p==='/api/operations'&&req.method==='GET')return respond(res,200,all('SELECT * FROM ops ORDER BY created DESC LIMIT 100').map(opView));
   if(p==='/api/test-client'&&req.method==='GET'){
     const m=verifyManifest(),catalog=decode(git('show',m.ref+':data.json'));
