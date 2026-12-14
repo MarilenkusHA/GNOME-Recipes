@@ -12,7 +12,9 @@ const here=path.dirname(fileURLToPath(import.meta.url));
 const root=path.resolve(process.env.RED01_STATE||'');
 if(!process.env.RED01_STATE||root===process.cwd()||root===path.resolve(here,'..'))throw Error('Set a dedicated RED01_STATE outside the source checkout');
 const work=path.join(root,'repo'),marker=path.join(root,'RED01_ISOLATED');
-const git=(...args)=>execFileSync('git',['-C',work,...args],{encoding:'utf8',maxBuffer:32*1024*1024}).trim();
+// Deliberately exclude inherited production tokens, Git configuration and hooks.
+const childEnv={PATH:process.env.PATH||'/usr/bin:/bin',HOME:root,LANG:'C.UTF-8',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_TERMINAL_PROMPT:'0'};
+const git=(...args)=>execFileSync('git',['-c','core.hooksPath=/dev/null','-C',work,...args],{env:childEnv,encoding:'utf8',maxBuffer:32*1024*1024}).trim();
 const read=(p)=>fs.readFileSync(path.join(work,p),'utf8');
 const book=()=>JSON.parse(read('data.json'));
 const choicesPath='.red01-test-choices.json';
@@ -28,7 +30,7 @@ const current=id=>{const recipe=getRecipe(id),groups=existingGroups(recipe);retu
 const validateGroups=(recipe,groups)=>{if(!Array.isArray(groups)||groups.length>40||groups.some(g=>!g||typeof g.id!=='string'||!/^[a-zA-Z0-9_-]{1,60}$/.test(g.id))||new Set(groups.map(g=>g.id)).size!==groups.length)throw fail(422,'Неверные группы');const canonical=groups.map(({id,mode,indices})=>({id,mode,indices}));preview(recipe,canonical);return canonical};
 const head=()=>git('rev-parse','HEAD');
 function preflight(directory){
-  const g=(...args)=>execFileSync('git',['-C',directory,...args],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+  const g=(...args)=>execFileSync('git',['-c','core.hooksPath=/dev/null','-C',directory,...args],{env:childEnv,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
   const missing=(detail)=>{throw Error('RED01_HISTORY: '+detail+'; требуется полная история с базой '+BASE+' (checkout fetch-depth: 0)')};
   try{g('cat-file','-e',BASE+'^{commit}')}catch{missing('фиксированная база отсутствует')}
   if(g('rev-parse','--is-shallow-repository')==='true')missing('ограниченная shallow-история');
@@ -43,7 +45,7 @@ if(process.argv[2]==='init'){
   if(process.argv[4]&&process.argv[4]!==BASE)throw Error('RED01_HISTORY: only the fixed base '+BASE+' is allowed');
   preflight(source);
   fs.mkdirSync(root,{mode:0o700});
-  execFileSync('git',['clone','--no-hardlinks','--no-checkout',source,work],{stdio:'inherit'});
+  execFileSync('git',['-c','core.hooksPath=/dev/null','clone','--no-hardlinks','--no-checkout',source,work],{env:childEnv,stdio:'inherit'});
   git('checkout','-b','red01-isolated',BASE);git('remote','remove','origin');
   git('config','user.name','RED01 test');git('config','user.email','red01-test@example.invalid');
   preflight(work);
@@ -53,7 +55,7 @@ if(!fs.existsSync(marker)||fs.readFileSync(marker,'utf8').trim()!==BASE||git('re
 preflight(work);
 if(fs.existsSync(path.join(work,choicesPath)))throw Error('RED01_STATE: legacy test choices sidecar detected; preserve old state for audit and initialize a clean isolated volume');
 const owner=process.env.RED01_OWNER||'';
-const password=process.env.RED01_PASSWORD||'';
+const password=process.env.RED01_PASSWORD_FILE?fs.readFileSync(process.env.RED01_PASSWORD_FILE,'utf8').trimEnd():process.env.RED01_PASSWORD||'';
 if(!owner||password.length<20||password.length>256)throw Error('Configure test owner and strong password outside Git');
 const secure=process.env.RED01_LOOPBACK_HTTP!=='1';
 const origin=process.env.RED01_ORIGIN||'http://127.0.0.1:18789';
@@ -69,7 +71,8 @@ db.exec('CREATE TABLE IF NOT EXISTS auth_config(id INTEGER PRIMARY KEY CHECK(id=
 const q=(sql,...args)=>db.prepare(sql).get(...args);
 const run=(sql,...args)=>db.prepare(sql).run(...args);
 const all=(sql,...args)=>db.prepare(sql).all(...args);
-const fingerprint=hash(owner+'\0'+password);const previousConfig=q('SELECT fingerprint FROM auth_config WHERE id=1');if(previousConfig?.fingerprint!==fingerprint){db.exec('DELETE FROM sessions; DELETE FROM login_attempts');run('INSERT OR REPLACE INTO auth_config VALUES(1,?)',fingerprint)}
+const saltFile=path.join(root,'auth-epoch-salt');if(!fs.existsSync(saltFile))fs.writeFileSync(saltFile,randomBytes(32),{mode:0o600,flag:'wx'});
+const fingerprint=scryptSync(owner+'\0'+password,fs.readFileSync(saltFile),32).toString('hex');const previousConfig=q('SELECT fingerprint FROM auth_config WHERE id=1');if(previousConfig?.fingerprint!==fingerprint){db.exec('DELETE FROM sessions; DELETE FROM login_attempts');run('INSERT OR REPLACE INTO auth_config VALUES(1,?)',fingerprint)}
 const now=()=>new Date().toISOString();
 const draft=id=>{const d=q('SELECT * FROM drafts WHERE id=?',id);return d?{...d,payload:decode(d.payload)}:null};
 const opView=o=>o?{key:o.key,id:o.id,status:o.status,created:o.created,error:o.error,result:o.result?decode(o.result):null}:null;
@@ -126,8 +129,7 @@ function verifyManifest(){
   return m;
 }
 function python(script,...args){
-  const env={...process.env};delete env.CHEF_FIREBASE_SERVICE_ACCOUNT;
-  return execFileSync('python3',[script,...args],{cwd:work,env,encoding:'utf8',timeout:120000});
+  return execFileSync('python3',[script,...args],{cwd:work,env:childEnv,encoding:'utf8',timeout:120000});
 }
 function fault(name){
   if(process.env.RED01_TEST_FAULTS!=='1')return;
@@ -210,7 +212,7 @@ const server=http.createServer(async(req,res)=>{try{
     return respond(res,200,{manifest:m,catalog,choices:Object.fromEntries(catalog.map(r=>[r.id,existingGroups(r)])),testOnly:true})
   }
   if(p==='/api/test-client/catalog'&&req.method==='GET'){
-    const m=verifyManifest(),bytes=execFileSync('git',['-C',work,'show',m.ref+':data.json'],{maxBuffer:32*1024*1024});
+    const m=verifyManifest(),bytes=execFileSync('git',['-c','core.hooksPath=/dev/null','-C',work,'show',m.ref+':data.json'],{env:childEnv,maxBuffer:32*1024*1024});
     res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Recipe-Ref':m.ref,'X-Git-Blob':m.files['data.json'].sha});return res.end(bytes)
   }
   const photo=p.match(/^\/api\/photo\/([1-9]\d{0,3})$/);

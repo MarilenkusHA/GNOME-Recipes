@@ -1,0 +1,33 @@
+[Unit]
+Description=GNOME CHEF RED-01.2A isolated acceptance server
+After=network.target
+[Service]
+Type=simple
+User=gnome-red01
+Group=gnome-red01
+WorkingDirectory=/opt/gnome-chef-red01/source
+Environment=RED01_STATE=/var/lib/gnome-chef-red01/state
+Environment=RED01_PORT=18789
+EnvironmentFile=/etc/gnome-chef-red01/settings.env
+LoadCredential=red01-password:/etc/gnome-chef-red01/password
+Environment=RED01_PASSWORD_FILE=%d/red01-password
+UnsetEnvironment=RED01_PASSWORD RED01_LOOPBACK_HTTP RED01_TEST_FAULTS
+ExecStart=/usr/bin/flock -n /var/lib/gnome-chef-red01/worker.lock /usr/bin/node /opt/gnome-chef-red01/source/online-editor/server.mjs
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=130
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+ReadWritePaths=/var/lib/gnome-chef-red01
+# Local proxy only; no external IPv4/IPv6 traffic, no GitHub credentials.
+IPAddressDeny=any
+IPAddressAllow=localhost
+[Install]
+WantedBy=multi-user.target

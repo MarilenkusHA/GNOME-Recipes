@@ -113,7 +113,11 @@ export function linkedSteps(recipe,row,{aliases=[],newName=''}={}){
 export function draftRecipe(recipe,patch){return apply(recipe,patch,{draftOnly:true})}
 // Proposed versioned client contract, for preview only until separately implemented.
 export const choiceContractVersion=1;
-export function choiceContract(recipe,groups){
+export function choiceContract(recipe,groups,{iconFor=()=>null}={}){
   const list=rows(recipe);preview(recipe,groups);
-  return {version:choiceContractVersion,recipeId:recipe.id,groups:groups.map(g=>({id:g.id,mode:g.mode,default:g.mode==='optional'?null:String(g.indices[0]),options:g.indices.map(i=>{const row=list.find(x=>x.index===i);return {id:String(i),name:row.name,quantity:row.quantity,group:row.group}})}))};
+  const optionId=i=>'ingredient-'+recipe.id+'-'+i;
+  return {version:choiceContractVersion,recipeId:recipe.id,groups:groups.map(g=>({
+    id:g.id,mode:g.mode,default:g.mode==='optional'?null:optionId(g.indices[0]),
+    options:g.indices.map(i=>{const row=list.find(x=>x.index===i),p=(recipe.ingredients??[]).find(x=>x.name===row.name&&x.group===row.group&&x.quantity===row.quantity);return {id:p?.id||optionId(i),sourceLine:i,productId:p?.productId||null,iconKey:iconFor(row.name),name:row.name,quantity:row.quantity,group:row.group,shopping:true}})
+  })).map(g=>({...g,default:g.mode==='optional'?null:g.options[0].id}))};
 }

@@ -22,7 +22,7 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
  async function start(){processChild=spawn(process.execPath,[command],{env,stdio:'inherit'});for(let i=0;i<100;i++){try{if((await fetch('http://127.0.0.1:18790/api/profile')).status===401)return}catch{}await delay(100)}throw Error('server not ready')}
  async function stop(){if(processChild&&processChild.exitCode===null){const exited=new Promise(resolve=>processChild.once('exit',resolve));processChild.kill();await exited}}
  async function stateOf(page,id,key,wanted){for(let i=0;i<100;i++){const res=await page.request.get(origin+'/api/recipe/'+id+'/history');const item=(await res.json()).find(x=>x.key===key);if(item?.status===wanted)return item;if(item&&['error','conflict'].includes(item.status))throw Error(JSON.stringify(item));await delay(200)}throw Error('Expected state '+wanted)}
- async function open(page,id){await page.goto(origin+'/#/recipe/'+id+'/ingredients');await page.locator('h1').filter({hasText:new RegExp(String(id).padStart(3,'0')+' ·')}).waitFor()}
+ async function open(page,id){const target=origin+'/#/recipe/'+id+'/ingredients';if(page.url()===target)await page.reload();else await page.goto(target);await page.locator('h1').filter({hasText:new RegExp(String(id).padStart(3,'0')+' ·')}).waitFor()}
  async function saved(page){await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Черновик сохранён'))}
  try{
   execFileSync(process.execPath,[command,'init',source],{env,stdio:'inherit'});
