@@ -9,7 +9,7 @@
 
 ## Приёмка 00
 - 00-QA1: 7 обязательных файлов подготовлены, реальные SHA и ссылки присутствуют. Статический аудит частичный: бинарные оригиналы, полные API/миграции, снимки/реальное поведение не подтверждены. Не объявлять весь этап принятым.
-- 00-QA2: 117 детализаций требований, все 62 parent ID, карта 15 маршрутов. Действия приложения не изменяются; полнота всех редких действий и runtime достижимости пока не доказана. Открыто L20–L24. Проверить diff только docs/pwa, main ref неизменный; никаких исключений не принято.
+- 00-QA2: 135 детализаций требований, все 62 parent ID, карта 15 маршрутов. Действия приложения не изменяются; полнота всех редких действий и runtime достижимости пока не доказана. Открыто L20–L24. Проверить diff только docs/pwa, main ref неизменный; никаких исключений не принято.
 
 ## QA по этапам (план из ТЗ, все не запускались)
 |ID|Проверка|iPhone Safari / иконка|iPad Safari / иконка|
@@ -42,3 +42,8 @@
 |13-QA2|Нет необъяснённых расхождений, критические блокируют release|не проверено|не проверено|
 
 Контрольные Android tests: [tests](https://github.com/MarilenkusHA/GNOME-Recipes/blob/53887689c1c110941d6d7b78e24469df6750d9b2/chef-android/tests/CatalogPageRulesTest.java) CatalogPageRulesTest, CategoriesPageRulesTest, MethodDialogRulesTest, CookingSessionsTest, CookingStateTest, PhotoTimerStateTest, TimersPageRulesTest, MealPlanDataTest, MealPlanRulesTest, QuantityTest, RecipePageRulesTest, ShoppingSelectionTest, DeliveryGateTest, FamilyFailureTest, NotebookPaginationTest, PersonalWorkshopTest, PersonalRecipeDeleteTest. Не запускались, их наличие не доказывает PWA. Отдельный безопасный CI только PWA в последующих этапах; проверять по одному run; отсутствие устройства = не проверено. Размеры/время/OS и SHA фактических запусков заполнять в момент испытания.
+
+## Дополнительный статический аудит
+- После первого коммита fb7e539fd9b48a27dca66d44ea7e077bd0689963 API подтвердил main=5ba51a6a2fefc7072ac063ef32a089cb81bc48db, Android HEAD=ca9b5c59d9e236ce70e9c6b10da982878e732421, PWA HEAD=fb7e539fd9b48a27dca66d44ea7e077bd0689963, 7 файлов; push workflow runs [].
+- ACTIONS.csv: 548 кандидатов из 5 классов: MainActivity.java=544, CategoriesPage.java=2, PhotoTimerView.java=2. Извлечение строк регулярным выражением по click/setOnClickListener/LongClick/Touch/permission/dialog/navigation и др.; ближайший метод эвристический. Не заменяет ручную проверку активных ветвей.
+- Прочитана актуальная последняя передача, PhotoTimerView L20, ключи сессий/таймеров, реальные аргументы вызовов и сигнатуры четырёх personal RPC. Дополнен рекурсивный compare каталога, см. DATA.md. Этап не принят автоматически. Все физические проверки и полная проверка API/ресурсов остаются открытыми.

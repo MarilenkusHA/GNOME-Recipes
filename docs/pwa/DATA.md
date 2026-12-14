@@ -55,3 +55,31 @@ Android SharedPreferences chef ([L125](https://github.com/MarilenkusHA/GNOME-Rec
 |chef_workshop_personal_confirm|p_source uuid,p_version jsonb → confirmed/conflict/closed|нет|
 
 [Реестр миграций Android](https://github.com/MarilenkusHA/GNOME-Recipes/blob/53887689c1c110941d6d7b78e24469df6750d9b2/supabase/migrations/20261210000100_family.sql): 20261210000100_family.sql, 20261211000100_admin_roster.sql, 20261212000100_inbox.sql, 20261212000200_push.sql, 20261212000300_catalog.sql. На main этот путь API вернул 404; это не доказывает отсутствие схемы production. [TZ-11-2-RPC](https://github.com/MarilenkusHA/GNOME-Recipes/blob/53887689c1c110941d6d7b78e24469df6750d9b2/docs/TZ-11-2-RPC.md) описывает четыре RPC и старое «Not deployed»; [integration](https://github.com/MarilenkusHA/GNOME-Recipes/blob/53887689c1c110941d6d7b78e24469df6750d9b2/docs/GNOME-CHEF-0.1.88-INTEGRATION.md) позднее сообщает о применении миграции 20261214013506 с согласия, сохранении RLS и проверке изолированных ролей; физический PostgREST тест ещё открыт. [TZ-11-3](https://github.com/MarilenkusHA/GNOME-Recipes/blob/53887689c1c110941d6d7b78e24469df6750d9b2/docs/TZ-11-3-PERSONAL-WORKSHOP.md) требует durable journal, owner, UUID и проверенный receipt; не связывать по названию/дате. В этой работе deployment/состояние БД независимо не подтверждались. Ни ключи, ни токены в отчёт не включены.
+
+## Уточнение 00: структурные различия и фактические вызовы
+
+Полный рекурсивный compare значений с сортировкой ключей JSON, после сопоставления groups↔stepGroups и sourceMarkdown↔markdown: у №1–10 различаются ingredients (в bundled массив, в main поле отсутствует или null — проверить fallback Markdown) и notes; у №11 только notes. Остальные поля, присутствующие в Android snapshot, включая сами группы/шаги, равны после сопоставления. Поле file в main не присутствует в Android snapshot. В отчёте интеграции №90 отдельно указаны исправления отображения приправ №3/4 и альтернативы №11: [передача на актуальном Android HEAD](https://github.com/MarilenkusHA/GNOME-Recipes/blob/ca9b5c59d9e236ce70e9c6b10da982878e732421/docs/GNOME-CHEF-0.1.88-INTEGRATION.md). В raw Android ingredients №3 «Соль, чёрный перец» / «По вкусу», №4 «Соль, перец» / «По вкусу»; не копировать эту строку как радио-альтернативу. Уточнить нормализацию RecipePageRules на этапе 05, не менять источник.
+
+[CookingSessions](https://github.com/MarilenkusHA/GNOME-Recipes/blob/53887689c1c110941d6d7b78e24469df6750d9b2/chef-android/app/src/main/java/home/gnome/chef/CookingSessions.java#L8): PREFIX=cookingSession:v1:, ID=cooking:sessionId, LAST=cooking:lastActive; checkpoint L87, migration L113; [CookingSessionPrefs](https://github.com/MarilenkusHA/GNOME-Recipes/blob/53887689c1c110941d6d7b78e24469df6750d9b2/chef-android/app/src/main/java/home/gnome/chef/CookingSessionPrefs.java#L34) копирует before/after, diff и SharedPreferences.Editor transaction. [ChefTimers](https://github.com/MarilenkusHA/GNOME-Recipes/blob/53887689c1c110941d6d7b78e24469df6750d9b2/chef-android/app/src/main/java/home/gnome/chef/ChefTimers.java#L57) timer:session/title/run/end/duration/paused/acknowledged, UUID run на start, pause фиксирует остаток, resume новый deadline; не переносить raw prefs без нормализации.
+
+|RPC|Фактически передаваемые параметры в исходнике №90 (не гарантия сервера)|
+|---|---|
+|chef_people|{}; FamilyCloud L139|
+|chef_book|p_family; FamilyCloud L144; p_family,p_kind,p_id в MainActivity L3579|
+|chef_notebook_page|p_family,p_index,p_id,p_kind (null если нет); MainActivity L3162; также p_family,p_index L3352|
+|chef_notebook_save|p_family,p_id,p_expected_updated,p_title,p_ingredients,p_preparation,p_photo; L3497; false → конфликт/недоступно, текст остаётся|
+|chef_own_notes|p_family; p_family,p_id; L3509/3527|
+|chef_delete_own_note|p_family,p_id; L3550|
+|chef_member_recipes|p_family,p_member,p_offset; L6891/6911|
+|chef_family_results|p_family,p_id; L6967/6982|
+|chef_family_result_media|p_family,p_id,p_slot (cover или slot); L6945/7002|
+|chef_inbox|p_delivery (nullable); FamilyCloud L135; в ТЗ также имя chef_family_inbox, подтверждение этой отдельной функции не получено|
+|chef_send|p_family,p_to,p_kind,p_id,p_request; MainActivity L2999|
+|chef_ack|p_delivery; L2948; проверка account и onPreDraw/view shown/foreground перед запросом|
+|chef_device|p_device,p_token (nullable); FamilyCloud L158; токен Android, не web subscription|
+|chef_workshop_mine|{} или p_offset или p_id; L6810/6833/6852|
+|chef_workshop_result|p_id; L6871|
+|chef_workshop_submit|p_request,p_data; L7135|
+|chef_workshop_personal_submit/link/preview/confirm|[PersonalWorkshop](https://github.com/MarilenkusHA/GNOME-Recipes/blob/53887689c1c110941d6d7b78e24469df6750d9b2/chef-android/app/src/main/java/home/gnome/chef/PersonalWorkshop.java#L80) L80/93/121/165, SQL [ops/chef088-personal-withdraw.sql](https://github.com/MarilenkusHA/GNOME-Recipes/blob/53887689c1c110941d6d7b78e24469df6750d9b2/ops/chef088-personal-withdraw.sql) — create function public signatures совпадают с таблицей выше; return jsonb/boolean/jsonb/jsonb|
+
+[MainActivity](https://github.com/MarilenkusHA/GNOME-Recipes/blob/53887689c1c110941d6d7b78e24469df6750d9b2/chef-android/app/src/main/java/home/gnome/chef/MainActivity.java), [FamilyCloud](https://github.com/MarilenkusHA/GNOME-Recipes/blob/53887689c1c110941d6d7b78e24469df6750d9b2/chef-android/app/src/main/java/home/gnome/chef/FamilyCloud.java). Никаких живых запросов, проверки разрешений, redirect allowlist или фактической развернутой схемы не проводилось. Подробный DDL аудит исходных миграций и read-only проверка серверной версии остаются открытыми.
