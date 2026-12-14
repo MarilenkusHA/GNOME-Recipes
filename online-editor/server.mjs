@@ -8,6 +8,7 @@ import {execFileSync} from 'node:child_process';
 import {DatabaseSync} from 'node:sqlite';
 import {rows,search,stepList,preview,replaceRecord,draftRecipe,existingGroups} from './core.mjs';
 import {candidate,checkAndroidFields,publicationBlock} from './compat.mjs';
+import {ingressContext} from './ha-ingress.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url));
 const root=path.resolve(process.env.RED01_STATE||'');
 if(!process.env.RED01_STATE||root===process.cwd()||root===path.resolve(here,'..'))throw Error('Set a dedicated RED01_STATE outside the source checkout');
@@ -58,6 +59,8 @@ const owner=process.env.RED01_OWNER||'';
 const password=process.env.RED01_PASSWORD_FILE?fs.readFileSync(process.env.RED01_PASSWORD_FILE,'utf8').trimEnd():process.env.RED01_PASSWORD||'';
 if(!owner||password.length<20||password.length>256)throw Error('Configure test owner and strong password outside Git');
 const secure=process.env.RED01_LOOPBACK_HTTP!=='1';
+const haIngress=process.env.RED01_HA_INGRESS==='1';
+if(haIngress&&(!secure||process.env.RED01_TEST_FAULTS==='1'))throw Error('HA Ingress requires HTTPS without fault injection');
 const origin=process.env.RED01_ORIGIN||'http://127.0.0.1:18789';
 if(secure&&(new URL(origin).protocol!=='https:'||new URL(origin).origin!==origin))throw Error('HTTPS required');
 if(!secure&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))throw Error('HTTP allowed only on loopback');
@@ -190,20 +193,21 @@ function respond(res,status,data,headers={}){
 async function body(req){let s='';for await(const chunk of req){s+=chunk;if(Buffer.byteLength(s)>256000)throw fail(413,'Слишком большой запрос')}try{return decode(s)}catch{throw fail(400,'Некорректный JSON')}}
 function token(req){return /(?:^|;\s*)red01=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie||'')?.[1]}
 function requireOwner(req){const t=token(req);if(!t||!q('SELECT * FROM sessions WHERE token=? AND expires>?',hash(t),Date.now()))throw fail(401,'Необходим вход владельца');return t}
-const cookie=(t,age)=>'red01='+t+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+age+(secure?'; Secure':'');
+const cookie=(t,age,cookiePath)=>'red01='+t+'; HttpOnly; SameSite=Strict; Path='+cookiePath+'; Max-Age='+age+(secure?'; Secure':'');
 const server=http.createServer(async(req,res)=>{try{
+  const context=haIngress?ingressContext(req,origin):{cookiePath:'/',frameAncestors:"'none'"};
   const url=new URL(req.url,origin),p=url.pathname;
   if(req.method!=='GET'&&(req.headers.origin!==origin||!String(req.headers['content-type']||'').startsWith('application/json')))throw fail(403,'Недопустимый источник запроса');
   const staticFiles={'/':['index.html','text/html; charset=utf-8'],'/ui.mjs':['ui.mjs','text/javascript; charset=utf-8'],'/core.mjs':['core.mjs','text/javascript; charset=utf-8'],'/icons.mjs':['icons.mjs','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8']};
-  if(req.method==='GET'&&Object.hasOwn(staticFiles,p)){const [name,type]=staticFiles[p];res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});return res.end(fs.readFileSync(path.join(here,name)))}
+  if(req.method==='GET'&&Object.hasOwn(staticFiles,p)){const [name,type]=staticFiles[p];res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors "+context.frameAncestors+"; base-uri 'none'; form-action 'self'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});return res.end(fs.readFileSync(path.join(here,name)))}
   if(p==='/api/login'&&req.method==='POST'){
     const ip=req.socket.remoteAddress,previous=q('SELECT count,until FROM login_attempts WHERE ip=?',ip)||{count:0,until:0};
     if(previous.until>Date.now()&&previous.count>=5)throw fail(429,'Слишком много попыток');
     const b=await body(req);if(typeof b.password!=='string'||b.password.length>256||b.owner!==owner||!timingSafeEqual(scryptSync(b.password,salt,32),passHash)){run('INSERT OR REPLACE INTO login_attempts VALUES(?,?,?)',ip,previous.until>Date.now()?previous.count+1:1,Date.now()+60000);throw fail(401,'Неверные данные входа')}
-    run('DELETE FROM login_attempts WHERE ip=?',ip);const t=randomBytes(32).toString('hex');run('INSERT INTO sessions VALUES(?,?)',hash(t),Date.now()+3600000);return respond(res,200,{owner,testOnly:true},{'Set-Cookie':cookie(t,3600)});
+    run('DELETE FROM login_attempts WHERE ip=?',ip);const t=randomBytes(32).toString('hex');run('INSERT INTO sessions VALUES(?,?)',hash(t),Date.now()+3600000);return respond(res,200,{owner,testOnly:true},{'Set-Cookie':cookie(t,3600,context.cookiePath)});
   }
   const t=requireOwner(req);
-  if(p==='/api/logout'&&req.method==='POST'){await body(req);requireOwner(req);run('DELETE FROM sessions WHERE token=?',hash(t));return respond(res,200,{ok:true},{'Set-Cookie':cookie('',0)})}
+  if(p==='/api/logout'&&req.method==='POST'){await body(req);requireOwner(req);run('DELETE FROM sessions WHERE token=?',hash(t));return respond(res,200,{ok:true},{'Set-Cookie':cookie('',0,context.cookiePath)})}
   if(p==='/api/profile'&&req.method==='GET')return respond(res,200,{owner,testOnly:true});
   if(p==='/api/catalog'&&req.method==='GET')return respond(res,200,search(book(),url.searchParams.get('q')||''));
   if(p==='/api/operations'&&req.method==='GET')return respond(res,200,all('SELECT * FROM ops ORDER BY created DESC LIMIT 100').map(opView));
@@ -230,4 +234,4 @@ const server=http.createServer(async(req,res)=>{try{
   if(req.method==='POST'&&action==='retry'){const b=await body(req);requireOwner(req);const o=q("SELECT * FROM ops WHERE key=? AND id=? AND status IN ('partial','error')",b.key,id);if(!o)throw fail(409,'Нет операции для повтора');run("UPDATE ops SET status=?,error=NULL WHERE key=?",o.status==='partial'?'recorded':'accepted',o.key);return respond(res,202,{ok:true})}
   throw fail(405,'Недопустимый метод');
 }catch(e){respond(res,e.status||422,{error:e.status?e.message:'Операция отклонена',...e.extra})}});
-server.listen(Number(process.env.RED01_PORT||18789),'127.0.0.1',()=>console.log('RED01 isolated test server ready'));
+server.listen(Number(process.env.RED01_PORT||18789),haIngress?'0.0.0.0':'127.0.0.1',()=>console.log('RED01 isolated test server ready'));
