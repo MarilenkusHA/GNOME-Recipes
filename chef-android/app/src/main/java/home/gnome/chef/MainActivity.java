@@ -179,13 +179,14 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause(){checkpointCooking(false,false);stopInbox();handler.removeCallbacks(tick);handler.removeCallbacks(refreshHomeDate);super.onPause();}
     @Override protected void onDestroy() {
+        if(quickIngredientsDialog!=null)quickIngredientsDialog.dismiss();
         if (speech!=null) speech.shutdown();
         super.onDestroy();
     }
     @Override protected void onSaveInstanceState(Bundle state){state.putString("planSelectedDate",planSelectedDate);
         state.putInt("planReturnRecipe",planReturnRecipe);
         state.putString("timerReturn",previousTimerScreen);state.putInt("timerReturnY",previousTimerY);state.putString("timerReturnKey",previousTimerKey);state.putInt("planReturnY",planReturnY);state.putString("pendingExport",pendingExport);state.putString("screen",screen.equals("memberCatalog")?"profile":screen);state.putString("shoppingReturnScreen",shoppingReturnScreen);state.putInt("recipeId",recipeId);state.putString("query",query);state.putBoolean("favoritesOnly",favoritesOnly);state.putString("timerKey",timerKey);state.putString("focusStep",focusStep);catalogPageSave(state);if(screen.equals("categories")&&scroll!=null)categoriesState.scrollY=scroll.getScrollY();state.putStringArray("categoriesPage:state",categoriesState.snapshot());super.onSaveInstanceState(state);}
-    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(captureFamilyInvite(intent)){showFamilyInvite();return;}if(intent.getBooleanExtra("openPlan",false)){openPlanIntent(intent);render();}else if(openTimerIntent(intent))render();else if(intent.hasExtra("pushRecipeId")){readPushIntent(intent);render();refreshBook();}}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);if(quickIngredientsDialog!=null)quickIngredientsDialog.dismiss();setIntent(intent);if(captureFamilyInvite(intent)){showFamilyInvite();return;}if(intent.getBooleanExtra("openPlan",false)){openPlanIntent(intent);render();}else if(openTimerIntent(intent))render();else if(intent.hasExtra("pushRecipeId")){readPushIntent(intent);render();refreshBook();}}
     private boolean openTimerIntent(Intent intent){
         if(intent==null)return false;
         String key=intent.getStringExtra("timerKey");
@@ -1451,7 +1452,7 @@ public final class MainActivity extends Activity {
             throw new JSONException("Недоступный сеанс");
         if(IngredientChoices.present(recipe)){
             if(!ingredientSessionOwned(rid))throw new JSONException("Недоступный выбор");
-            return IngredientChoices.projectRecipe(recipe,choiceMethods(recipe),g->ingredientV1Selection(recipe,g),ingredientV1Factor(recipe),false);
+            return QuickIngredients.projectChoices(recipe,choiceMethods(recipe),g->ingredientV1Selection(recipe,g),ingredientV1Factor(recipe));
         }
         JSONArray result=new JSONArray(),items=recipe.optJSONArray("ingredients");
         for(int i=0;items!=null&&i<items.length();i++){
@@ -1479,7 +1480,7 @@ public final class MainActivity extends Activity {
     }
     private void showQuickIngredients(int rid){
         if(quickIngredientsDialog!=null&&quickIngredientsDialog.isShowing())return;
-        if(!screen.equals("cook")||prefs.getInt("cooking:recipe",-1)!=rid)return;
+        if(!Arrays.asList("cook","cookTimer").contains(screen)||prefs.getInt("cooking:recipe",-1)!=rid)return;
         JSONObject snapshot=cookingSessions.recipe(rid);if(snapshot==null||!savedCookingAvailable(snapshot))return;
         JSONArray rows;
         try{rows=quickCookingIngredients(snapshot);}catch(JSONException|RuntimeException invalid){Toast.makeText(this,"Список ингредиентов недоступен. Приготовление сохранено.",Toast.LENGTH_SHORT).show();return;}
@@ -1490,7 +1491,9 @@ public final class MainActivity extends Activity {
         TextView title=recipeHeading("Ингредиенты",largeLayout()?26:20,Typeface.BOLD_ITALIC);title.setGravity(Gravity.CENTER);
         header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         View right=art.view("decor/olive",dp(32));right.setScaleX(-1);header.addView(right,new LinearLayout.LayoutParams(dp(32),dp(28)));
-        FrameLayout close=recipePageRound("close","Закрыть",false,d::dismiss);
+        FrameLayout close=new FrameLayout(this),closeDisc=new FrameLayout(this);ChefRelief.disc(closeDisc,false);
+        TextView cross=recipePageText("×",24,Typeface.NORMAL,RECIPE_INK);cross.setGravity(Gravity.CENTER);
+        closeDisc.addView(cross,new FrameLayout.LayoutParams(-1,-1));close.addView(closeDisc,new FrameLayout.LayoutParams(dp(42),dp(42),Gravity.CENTER));click(close,"Закрыть",d::dismiss);
         header.addView(close,new LinearLayout.LayoutParams(dp(48),dp(48)));outer.addView(header);
         TextView dish=recipePageText(snapshot.optString("title"),largeLayout()?19:16,Typeface.ITALIC,RECIPE_INK);dish.setGravity(Gravity.CENTER);outer.addView(dish);
         int portions=recipePortionCount(snapshot);
@@ -2427,6 +2430,7 @@ public final class MainActivity extends Activity {
         return catalogRecipe(id);
     }
     private void navigate(String page) {
+        if(quickIngredientsDialog!=null)quickIngredientsDialog.dismiss();
         if(deliveryReturn!=null&&!Arrays.asList("recipe","recipeSteps","calculator","timers","shopping").contains(page))deliveryReturn=null;
         if(screen.equals("categories")&&scroll!=null){
             categoriesState.scrollY=scroll.getScrollY();

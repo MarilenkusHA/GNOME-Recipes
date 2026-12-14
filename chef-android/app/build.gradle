@@ -526,4 +526,5 @@ tasks.register('verifyQuickIngredients', JavaExec) {
     dependsOn 'compileRecipeLogicTest'
     classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
     mainClass = 'home.gnome.chef.QuickIngredientsTest'
+    args rootProject.file('tests/ingredient-choices-v1.json').absolutePath
 }
