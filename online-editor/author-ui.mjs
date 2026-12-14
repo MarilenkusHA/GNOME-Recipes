@@ -61,7 +61,7 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
   if(d.legacyLocked)list.append(el('p','Советы связанных шагов защищены вместе с условиями. Для условных ветвей используйте прежний редактор вариантов до сохранения полного черновика.','warning'));
   else if(targets.length){
    if(!targets.some(({s})=>s.id===adviceTarget))adviceTarget=targets[0].s.id;
-   const label=el('label','Шаг для нового совета'),select=el('select');for(const {s,label:caption} of targets){const o=el('option',caption);o.value=s.id;select.append(o)}select.value=adviceTarget;select.onchange=()=>{adviceTarget=select.value};label.append(select);list.append(label);
+   const label=el('label','Шаг для нового совета'),select=el('select');for(const {s,label:caption} of targets){const o=el('option',caption);o.value=s.id;select.append(o)}select.setAttribute('aria-label','Шаг для нового совета');select.value=adviceTarget;select.onchange=()=>{adviceTarget=select.value};label.append(select);list.append(label);
    const addToStep=type=>{const target=targets.find(({s})=>s.id===adviceTarget)?.s;if(!target)return;const a=target.advice??=[];if(a.length>=20)throw Error('Не более 20 советов на шаг');add(a,{type,text:''});const fields=app.querySelectorAll('#author-step-advice textarea');const pos=d.stepGroups.flatMap(g=>g.steps).filter(s=>s.advice?.length);let offset=0;for(const s of pos){offset+=s.advice.length;if(s.id===target.id)break}fields[offset-1]?.focus()};
    const controls=el('div',undefined,'actions');controls.append(btn('+ Совет Гнома',()=>addToStep('tip')),btn('+ Предупреждение',()=>addToStep('warning')));list.append(controls)
   }
