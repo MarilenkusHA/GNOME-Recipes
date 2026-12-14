@@ -126,8 +126,43 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   await open(b,3);assert.equal(await b.locator('.ingredient').nth(9).locator('input').first().inputValue(),'Грецкие орехи');
   assert.equal(await b.locator('#preview input[type=checkbox]').count(),1);
   assert.equal(await b.locator('#publish').isDisabled(),true);
-  assert.equal(git('rev-parse','HEAD'),immutable);
-  await reopened.close();
+  // New owner form, same authenticated editor, no public fixtures.
+  await b.getByRole('button',{name:'Связать группы с постоянными ID'}).click();
+  await b.getByRole('button',{name:'Подтвердить соответствия'}).click();await saved(b);
+  const linked=(await (await b.request.get(origin+'/api/recipe/3')).json()).draft;
+  assert.equal(linked.payload.ingredientChoices.groups[0].mode,'optional');
+  assert.equal(linked.payload.ingredientChoices.groups[0].options[0].name,'Грецкие орехи');
+  await b.reload();await open(b,3);
+  assert.equal((await (await b.request.get(origin+'/api/recipe/3')).json()).draft.payload.ingredientChoices.groups[0].id,linked.payload.ingredientChoices.groups[0].id);
+  await open(b,903);
+  const wp=b.locator('#wire-preview');await wp.waitFor();
+  assert.ok(!(await wp.innerText()).includes('Добавьте измельчённые грецкие орехи'));
+  await wp.locator('select').first().selectOption('walnut');assert.match(await wp.innerText(),/Добавьте измельчённые грецкие орехи/);
+  await wp.locator('select').first().selectOption('');assert.match(await wp.innerText(),/Продолжайте без дополнительных продуктов/);
+  const step=b.locator('.conditional-step').first();
+  await step.getByRole('button',{name:'Зависит от выбора продуктов'}).click();
+  await step.getByRole('button',{name:'Построить варианты'}).click();
+  await step.getByRole('button',{name:'Сохранить условный шаг'}).click();
+  await b.waitForFunction(()=>document.querySelector('#status').textContent.includes('safeBase'));
+  await step.getByLabel('Подтверждаю безопасную базовую инструкцию, Markdown, предупреждения и совместимость всех вариантов').check();
+  await step.getByLabel('Краткий текст варианта').first().fill('Перемешайте начинку без орехов');
+  await step.getByRole('button',{name:'Сохранить условный шаг'}).click();await saved(b);
+  const d903=(await (await b.request.get(origin+'/api/recipe/903')).json()).draft;
+  assert.equal(d903.payload.conditionalInstructions.steps[0].branches[0].overview,'Перемешайте начинку без орехов');
+  const malformed=JSON.parse(JSON.stringify(d903.payload));malformed.conditionalInstructions.steps[0].branches.pop();
+  assert.equal((await b.request.post(origin+'/api/recipe/903/draft',{headers:{origin},data:{...malformed,revision:d903.revision}})).status(),422);
+  assert.equal((await (await b.request.get(origin+'/api/recipe/903')).json()).draft.revision,d903.revision);
+  await b.screenshot({path:path.join(out,'red01-2e-optional.png'),fullPage:true});
+  await open(b,904);await b.locator('#wire-preview select').selectOption('crab');assert.match(await b.locator('#wire-preview').innerText(),/Используйте мелко нарезанные крабовые палочки/);
+  assert.ok(!(await b.locator('#wire-preview').innerText()).includes('Используйте красную рыбу'));
+  const opts=b.locator('.wire-option');await opts.nth(1).getByRole('button',{name:'Выше'}).click();await saved(b);
+  let d904=(await (await b.request.get(origin+'/api/recipe/904')).json()).draft;assert.equal(d904.payload.ingredientChoices.groups[0].options[0].id,'crab');assert.equal(d904.payload.ingredientChoices.groups[0].default,'fish');
+  await b.getByRole('button',{name:'Отменить действие'}).click();await saved(b);d904=(await (await b.request.get(origin+'/api/recipe/904')).json()).draft;assert.equal(d904.payload.ingredientChoices.groups[0].options[0].id,'fish');
+  await b.screenshot({path:path.join(out,'red01-2e-one-of.png'),fullPage:true});
+  await b.close();await reopened.close();await stop();await start();
+  const after=await browser.newContext({ignoreHTTPSErrors:true}),p2=await after.newPage();await login(p2);await open(p2,903);
+  assert.equal((await (await p2.request.get(origin+'/api/recipe/903')).json()).draft.payload.conditionalInstructions.steps[0].branches[0].overview,'Перемешайте начинку без орехов');
+  assert.equal(git('rev-parse','HEAD'),immutable);await after.close();
 
  }finally{if(browser)await browser.close();if(proxy)await new Promise(resolve=>proxy.close(resolve));await stop();rmSync(dir,{recursive:true,force:true})}
 });

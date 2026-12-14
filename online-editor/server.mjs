@@ -127,9 +127,9 @@ function validatePayload(id,p,publish=false){
 }
 function saveDraft(id,p){
   if(!Number.isInteger(p.revision)||p.revision<0)throw fail(422,'Неверная ревизия');
-  const checked=validatePayload(id,p);
   const prior=draft(id);
   if((prior?.revision||0)!==p.revision)throw fail(409,'Черновик изменён в другой вкладке',{draft:prior});
+  const checked=validatePayload(id,p);
   if(prior?.payload.conditionalInstructions&&!Object.hasOwn(p,'conditionalInstructions'))throw fail(422,'Удаление условных инструкций требует отдельной миграции');
   const payload={base:p.base,patch:p.patch,groups:p.groups,restoreKey:p.restoreKey||null,...(Object.hasOwn(p,'ingredientChoices')?{ingredientChoices:p.ingredientChoices}:{}),...(Object.hasOwn(p,'conditionalInstructions')?{conditionalInstructions:p.conditionalInstructions}:{})};
   run('INSERT INTO drafts VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET base=excluded.base,revision=excluded.revision,payload=excluded.payload,updated=excluded.updated',id,p.base,p.revision+1,json(payload),now());
