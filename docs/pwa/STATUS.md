@@ -1,3 +1,9 @@
+# GNOME CHEF PWA — этап 05
+
+14.12.2026. **CI SUCCESS 52/52; сохранение готовки, переходы и таймеры реализованы, физическая/независимая приёмка открыта.** Код e951a32c7d8fb06632ea0eb1d437b26ff89d67a8; [CI](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49279637482); [снимки/JSON](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49279637482/artifacts/16746453770); [art](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49279637482/artifacts/16746149123); [отчёт Астре](STAGE-05.md). Shell v22; отдельная IDB cooking v1, owner/run/rev, immutable public recipe snapshot, absolute deadline, 2 dishes/2 tabs, reload/offline/SW v22→v23 test. TEST package 12/111 API disabled. **Не опубликовано**: Netlify ready прежний commit_ref 632e75e57a64252293ce13972c763273be3199de (04.1). Только feature/chef-pwa-parity. L43–L46 — ограничения 05; L33/L41 уточнены локальной durable готовкой, не закрывают OS alarms и семейные функции. Следующий этап не начат.
+
+---
+
 # GNOME CHEF PWA — этап 04.1
 
 14.12.2026. **CI SUCCESS 38/38, доступная часть главной готова; независимая/физическая приёмка открыта.** Код 26e7b9b67668fd2ec46b1ddb95ad48e49059c73f; [CI](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49260394306); [снимки/JSON](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49260394306/artifacts/16738475384); [art](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49260394306/artifacts/16737482476); [отчёт Астре](STAGE-04.1.md). Shell v20; 79/36 art, TEST package 12/111 API disabled. TEST https://gnome-chef-test.netlify.app/GNOME-Recipes/chef/; Netlify ready, опубликован commit_ref 632e75e57a64252293ce13972c763273be3199de; deploy 6b1fbfeafa45ff42a11d6708. Live HTTP/физический Safari открыты. Только feature/chef-pwa-parity. Ограничения L39–L42, предыдущие L33–L37 не закрыты автоматически. Следующий этап не начат.
