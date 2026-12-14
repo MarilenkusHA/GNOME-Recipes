@@ -90,7 +90,8 @@ final class RecipeSync {
     private static long apkVersion(Context c)throws Exception {return c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionCode;}
     private static void validateState(Context c,JSONObject s)throws Exception{
         boolean sameApk=s.optLong("apkVersion",-1)==apkVersion(c);
-        s.getJSONArray("recipes");JSONObject files=s.getJSONObject("art");
+        JSONArray recipes=s.getJSONArray("recipes");JSONObject files=s.getJSONObject("art");
+        for(int i=0;i<recipes.length();i++)IngredientChoices.validate(recipes.getJSONObject(i),key->files.has("art/product_icons/"+key+".webp"));
         for(Iterator<String> it=files.keys();it.hasNext();){
             String key=it.next();JSONObject x=files.getJSONObject(key);String h=x.getString("sha");long n=x.getLong("size");
             if(!sha(h)||n<1||n>MAX_FILE)throw new IOException("state");
@@ -136,6 +137,8 @@ final class RecipeSync {
             if(ingredients==null||ingredients.length()==0)throw new IOException("structured ingredients needed for "+id);
             for(int j=0;j<ingredients.length();j++){JSONObject p=ingredients.getJSONObject(j);if(p.getString("name").trim().isEmpty())throw new IOException("ingredient");p.getString("quantity");p.getString("group");}
             r.put("ingredients",ingredients);
+            // Reject before committing any new snapshot; v1 does not inherit stale metadata.
+            IngredientChoices.validate(r,key->files.has("recipes/product-icons/"+key+".webp"));
             JSONArray notes=src.optJSONArray("notes");
             if(notes==null&&unchanged)notes=old.optJSONArray("notes");
             if(notes==null)notes=new JSONArray();

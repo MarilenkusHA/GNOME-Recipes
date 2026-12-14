@@ -1355,6 +1355,7 @@ public final class MainActivity extends Activity {
         return s.toString().hashCode();
     }
     private JSONObject recipePageMetadata(JSONObject recipe){
+        if(IngredientChoices.present(recipe))return new JSONObject();
         if(recipePagePreview==null){
             recipePagePreview=new JSONObject();
             // The asset exists only in src/review; never replace the live synced book.
@@ -1567,7 +1568,7 @@ public final class MainActivity extends Activity {
             }
         }catch(JSONException e){return;}finally{methodProjection=null;methodProjectionId=-1;}
         String key=recipeShoppingKey(recipe);int id=recipe.optInt("id");JSONArray original=localArray(key);
-        Runnable save=()->{JSONArray current=localArray(key);if(!current.toString().equals(original.toString())){Toast.makeText(this,"Список покупок изменился. Повторите действие.",Toast.LENGTH_LONG).show();return;}saveArray(key,MethodDialogRules.reconcile(current,desired,id));if(next!=null){handler.post(next);return;}if(recipeId==id&&screen.equals("recipe"))renderAtSameScroll();chefAlert().setTitle("Продукты добавлены").setPositiveButton(isReviewDemo(recipe)?"Демо-покупки":"Перейти в покупки",(d,w)->{if(isReviewDemo(recipe))showReviewDemoPurchases(recipe);else navigate("shopping");}).setNegativeButton("Продолжить",null).show();};
+        Runnable save=()->{JSONArray current=localArray(key);if(!current.toString().equals(original.toString())){Toast.makeText(this,"Список покупок изменился. Повторите действие.",Toast.LENGTH_LONG).show();return;}saveArray(key,MethodDialogRules.reconcile(current,desired,id));if(IngredientChoices.present(recipe)&&!updateIngredientV1Shopping(recipe))return;if(next!=null){handler.post(next);return;}if(recipeId==id&&screen.equals("recipe"))renderAtSameScroll();chefAlert().setTitle("Продукты добавлены").setPositiveButton(isReviewDemo(recipe)?"Демо-покупки":"Перейти в покупки",(d,w)->{if(isReviewDemo(recipe))showReviewDemoPurchases(recipe);else navigate("shopping");}).setNegativeButton("Продолжить",null).show();};
         if(MethodDialogRules.shoppingConflict(original,desired,id))reviewMenu("Обновить покупки рецепта?","Для выбранного способа изменились продукты или количества. Другие рецепты и ручные позиции останутся без изменений.",new String[]{"Обновить только этот рецепт"},new Runnable[]{save},"Оставить как есть");else save.run();
     }
     private void recipePageShoppingLegacy(JSONObject recipe){
@@ -1607,6 +1608,7 @@ public final class MainActivity extends Activity {
         }
         for(JSONObject addition:additions)list.put(addition);
         if(!additions.isEmpty())saveArray(recipeShoppingKey(recipe),list);
+        if(IngredientChoices.present(recipe)&&!updateIngredientV1Shopping(recipe))return;
         AlertDialog.Builder confirmation=chefAlert().setTitle(additions.isEmpty()?"Список покупок не изменён":"Продукты добавлены");
         if(!unresolved.isEmpty())confirmation.setMessage("Требуют уточнения и не добавлены: "+TextUtils.join(", ",unresolved));
         confirmation.setPositiveButton(isReviewDemo(recipe)?"Демо-покупки":"Перейти в покупки",(d,w)->{if(isReviewDemo(recipe))showReviewDemoPurchases(recipe);else navigate("shopping");}).setNegativeButton("Продолжить",null).show();
@@ -1624,6 +1626,85 @@ public final class MainActivity extends Activity {
         t.setTextScaleX(.9f);t.setShadowLayer(dp(1),0,dp(1),primary?0x80503808:0xccffffff);
         t.setPadding(dp(8),0,0,0);t.setGravity(Gravity.CENTER);button.addView(t,new LinearLayout.LayoutParams(-2,-2));
         click(button,label,action);return button;
+    }
+    private String ingredientV1Key(JSONObject recipe,String group){
+        return IngredientChoices.key(recipe.optInt("id"),prefs.getString("cloud:owner",""),group);
+    }
+    private String ingredientV1Selection(JSONObject recipe,String group){
+        String key=ingredientV1Key(recipe,group),value=prefs.getString(key,"");
+        int id=recipe.optInt("id");
+        if(hasActiveCookingForRecipe(id)){
+            Object frozen=sessionSetting(id,"choices",null);
+            value=frozen instanceof JSONObject?((JSONObject)frozen).optString(key,""):"";
+            if(planCookingSession(recipe))value=CookingSessions.json(sessionString(id,"cooking:planIngredientChoices","{}")).optString(key,value);
+        }
+        return value;
+    }
+    private double ingredientV1Factor(JSONObject recipe){
+        int id=recipe.optInt("id");
+        if(planCookingSession(recipe))return (double)sessionInt(id,"cooking:planPortions",planPortions(recipe))/Math.max(1,recipeBase(recipe));
+        return Quantity.parse(CookingSessions.string(sessionSetting(id,"factor",prefs.getString("appliedFactor:"+id,"1")),"1"));
+    }
+    private JSONArray ingredientV1Rows(JSONObject recipe,boolean shopping,double factor){
+        try{return IngredientChoices.project(recipe,group->ingredientV1Selection(recipe,group),factor,shopping);}
+        catch(JSONException invalid){throw new IllegalStateException(invalid);}
+    }
+    private void ingredientV1Controls(JSONObject recipe){
+        JSONArray groups=IngredientChoices.groups(recipe);
+        for(int i=0;i<groups.length();i++){
+            JSONObject group=groups.optJSONObject(i);String gid=group.optString("id");
+            boolean optional=IngredientChoices.optional(group);String selected=IngredientChoices.selected(group,ingredientV1Selection(recipe,gid));
+            JSONArray options=group.optJSONArray("options");
+            LinearLayout panel=column();panel.setPadding(dp(6),dp(4),dp(6),dp(4));panel.setBackground(recipeGlaze(false,12));
+            add(panel,recipePageText(optional?"По желанию":"Выберите один вариант",16,Typeface.BOLD_ITALIC,RECIPE_GREEN),3);
+            for(int j=0;j<options.length();j++){
+                JSONObject option=options.optJSONObject(j);String oid=option.optString("id"),name=option.optString("name");
+                boolean checked=oid.equals(selected);
+                LinearLayout row=horizontal();row.setMinimumHeight(dp(48));row.setPadding(dp(4),dp(3),dp(4),dp(3));
+                row.setBackground(shoppingSurface(checked?0xffeee8bd:0xfffffaf0,checked?0xffded8a0:0xfff4ecd8,RECIPE_EDGE,9));
+                String asset="product_icons/"+option.optString("iconKey");
+                View image=art.exists(asset)?recipeIllustration(asset,54):new View(this);
+                row.addView(image,new LinearLayout.LayoutParams(dp(54),dp(42)));
+                LinearLayout words=column();
+                add(words,recipePageText(name,16,Typeface.BOLD,RECIPE_INK),0);
+                add(words,recipePageText(IngredientChoices.amount(option,ingredientV1Factor(recipe)),14,Typeface.NORMAL,RECIPE_INK),2);
+                row.addView(words,new LinearLayout.LayoutParams(0,-2,1));
+                View mark;
+                if(optional){TextView square=homeText(checked?"☑":"☐",25,true);square.setGravity(Gravity.CENTER);square.setTextColor(RECIPE_GREEN);mark=square;}
+                else mark=recipePageRadio(checked);
+                mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                row.addView(mark,new LinearLayout.LayoutParams(dp(34),dp(40)));
+                row.setSelected(checked);click(row,name+", "+IngredientChoices.amount(option,ingredientV1Factor(recipe))+(optional?", по желанию":"")+(checked?", выбрано":", не выбрано"),()->{
+                    if(hasActiveCookingForRecipe(recipe.optInt("id"))){Toast.makeText(this,"Выбор сохранён для текущего приготовления.",Toast.LENGTH_SHORT).show();return;}
+                    prefs.edit().putString(ingredientV1Key(recipe,gid),optional&&checked?"":oid).apply();renderAtSameScroll();
+                });add(panel,row,3);
+            }
+            add(body,panel,6);
+        }
+    }
+    private boolean updateIngredientV1Shopping(JSONObject recipe){
+        try{
+            JSONArray desired=ingredientV1Rows(recipe,true,ingredientV1Factor(recipe));
+            for(int i=0;i<desired.length();i++)desired.getJSONObject(i).put("id",UUID.randomUUID().toString()).put("recipe",recipe.optString("title")).put("checked",false);
+            String key=recipeShoppingKey(recipe);
+            JSONArray result=IngredientChoices.reconcile(localArray(key),desired,recipe.optInt("id"));
+            saveArray(key,result);return true;
+        }catch(Exception invalid){familyMessage("Не удалось обновить выбранные ингредиенты.");return false;}
+    }
+    private JSONArray ingredientV1Pantry(JSONObject recipe,boolean all){
+        JSONArray normal=recipe.optJSONArray("ingredients");
+        if(!IngredientChoices.present(recipe))return normal;
+        JSONArray result=new JSONArray();
+        for(int i=0;normal!=null&&i<normal.length();i++)result.put(normal.opt(i));
+        if(all){
+            JSONArray groups=IngredientChoices.groups(recipe);
+            for(int i=0;i<groups.length();i++){JSONArray options=groups.optJSONObject(i).optJSONArray("options");
+                for(int j=0;j<options.length();j++)result.put(options.opt(j));}
+        }else{
+            JSONArray selected=ingredientV1Rows(recipe,false,1);
+            for(int i=0;i<selected.length();i++)result.put(selected.opt(i));
+        }
+        return result;
     }
     private void recipeIngredients(JSONObject recipe) {
         recipePageDivider(body,5);recipePageSection("Ингредиенты",true,recipe);
@@ -1645,6 +1726,7 @@ public final class MainActivity extends Activity {
             JSONObject item=items.optJSONObject(i),detail=recipePageDetail(recipe,i);
             recipePageAlternative(body,recipe,i,item,detail,recipePageChoices(recipe,item,detail));
         }
+        ingredientV1Controls(recipe);
         add(body,recipePageButton("Добавить продукты в покупки","basket",false,()->recipePageShopping(recipe)),10);
     }
     private void recipePageFact(LinearLayout facts,String icon,String label,Runnable action){
@@ -4479,6 +4561,7 @@ public final class MainActivity extends Activity {
             }catch(JSONException ignored){}
         }
         saveArray("shopping",list);
+        if(IngredientChoices.present(r))updateIngredientV1Shopping(r);
     }
 
     // Shopping-specific masthead: one compact composition, no tall empty band.
@@ -5401,6 +5484,11 @@ public final class MainActivity extends Activity {
     private void planFreezeChoices(JSONObject recipe,JSONObject entry){
         JSONObject choices=entry.optJSONObject("ingredientChoices");
         if(choices==null){choices=new JSONObject();planPut(entry,"ingredientChoices",choices);}
+        JSONArray groups=IngredientChoices.groups(recipe);
+        for(int i=0;i<groups.length();i++){
+            JSONObject group=groups.optJSONObject(i);String gid=group.optString("id"),key=ingredientV1Key(recipe,gid);
+            if(!choices.has(key))planPut(choices,key,IngredientChoices.selected(group,ingredientV1Selection(recipe,gid)));
+        }
         JSONArray ingredients=recipe.optJSONArray("ingredients");
         for(int i=0;ingredients!=null&&i<ingredients.length();i++){
             JSONObject item=ingredients.optJSONObject(i);if(item==null)continue;JSONObject detail=recipePageDetail(recipe,i);
@@ -5424,7 +5512,13 @@ public final class MainActivity extends Activity {
             JSONObject identity=option==null?detail:option;planPut(value,"productId",identity==null||identity.isNull("productId")?"":identity.optString("productId",""));
             planPut(value,"quantity",q==null?item.optString("quantity"):q.optString("raw",item.optString("quantity")));
             planPut(value,"scalable",q==null||q.optBoolean("scalable",true));result.put(value);
-        }return result;
+        }
+        try{
+            JSONObject stored=entry.optJSONObject("ingredientChoices");
+            JSONArray selected=IngredientChoices.project(recipe,gid->stored==null?ingredientV1Selection(recipe,gid):stored.optString(ingredientV1Key(recipe,gid),ingredientV1Selection(recipe,gid)),1,true);
+            for(int i=0;i<selected.length();i++)result.put(selected.getJSONObject(i));
+        }catch(JSONException invalid){throw new IllegalStateException(invalid);}
+        return result;
     }
     private void planIngredientSettings(JSONObject recipe,JSONObject entry){
         JSONArray ingredients=recipe.optJSONArray("ingredients");JSONObject methods=hasMethodGroups(recipe)?planMethods(recipe,entry):new JSONObject();
@@ -5432,6 +5526,22 @@ public final class MainActivity extends Activity {
         JSONObject stored=entry.optJSONObject("ingredientChoices");
         if(stored==null){stored=new JSONObject();planPut(entry,"ingredientChoices",stored);}
         final JSONObject selection=stored;
+        JSONArray groups=IngredientChoices.groups(recipe);
+        for(int i=0;i<groups.length();i++){
+            JSONObject group=groups.optJSONObject(i);String gid=group.optString("id"),key=ingredientV1Key(recipe,gid);
+            JSONArray options=group.optJSONArray("options");boolean optional=IngredientChoices.optional(group);
+            String chosen=IngredientChoices.selected(group,selection.optString(key,ingredientV1Selection(recipe,gid)));
+            ArrayList<String> names=new ArrayList<>(),ids=new ArrayList<>();
+            if(optional){names.add("Не добавлять");ids.add("");}
+            String label=optional?"По желанию":"На выбор";
+            for(int j=0;j<options.length();j++){
+                JSONObject option=options.optJSONObject(j);names.add(option.optString("name")+" · "+option.optString("quantity"));ids.add(option.optString("id"));
+                if(chosen.equals(option.optString("id")))label+=" · "+option.optString("name");
+            }
+            titles.add(label);edits.add(()->chefAlert().setTitle("Выбор ингредиента").setItems(names.toArray(new String[0]),(d,pos)->{
+                planPut(selection,key,ids.get(pos));planIngredientSettings(recipe,entry);
+            }).setNegativeButton("Отмена",null).show());
+        }
         for(int i=0;ingredients!=null&&i<ingredients.length();i++){
             JSONObject item=ingredients.optJSONObject(i);if(item==null)continue;JSONObject detail=recipePageDetail(recipe,i);
             if(hasMethodGroups(recipe)&&(!RecipeMethodGroups.matches(item,methods)||detail!=null&&!RecipeMethodGroups.matches(detail,methods)))continue;
@@ -5470,7 +5580,7 @@ public final class MainActivity extends Activity {
             double factor=(double)entry.optInt("portions",planPortions(recipe))/planPortions(recipe);
             for(int i=0;i<ingredients.length();i++){
                 JSONObject ingredient=ingredients.optJSONObject(i);if(ingredient==null)continue;
-                String source=recipe.optInt("id")+":plan:"+uid+":"+ingredient.optInt("index",i);if(!sources.add(source))continue;
+                String source=recipe.optInt("id")+":plan:"+uid+":"+(ingredient.has("choiceGroup")?"ic1:"+ingredient.optString("choiceGroup"):String.valueOf(ingredient.optInt("index",i)));if(!sources.add(source))continue;
                 String raw=ingredient.optString("quantity"),amount=MealPlanData.amount(raw,factor,ingredient.optBoolean("scalable",true));
                 String name=ingredient.optString("name");JSONObject old=existing.get(source),row=new JSONObject();
                 planPut(row,"id",old==null?UUID.randomUUID().toString():old.optString("id"));planPut(row,"source",source);planPut(row,"planWeek",week);planPut(row,"planDate",dish.date);
@@ -5553,7 +5663,7 @@ public final class MainActivity extends Activity {
     }
     private boolean planPantryMatch(JSONObject recipe){
         Set<String> selected=prefs.getStringSet("pantry",Collections.emptySet());if(selected.isEmpty())return false;
-        JSONArray a=recipe.optJSONArray("ingredients");int count=0;
+        JSONArray a=ingredientV1Pantry(recipe,false);int count=0;
         for(int i=0;a!=null&&i<a.length();i++){
             String name=a.optJSONObject(i).optString("name");if(pantryKey(name).contains("по желанию"))continue;
             count++;if(!selected.contains(pantryKey(name)))return false;
@@ -7892,7 +8002,7 @@ public final class MainActivity extends Activity {
         add(body,text("Отметьте продукты. Подбор учитывает совпадение названий, но не проверяет количество, срок годности и взаимозаменяемость.",largeLayout()?12:11,false),4);
         TreeMap<String,String> known=new TreeMap<>();
         for(int i=0;i<recipes.length();i++){
-            JSONArray ingredients=recipes.optJSONObject(i).optJSONArray("ingredients");
+            JSONArray ingredients=ingredientV1Pantry(recipes.optJSONObject(i),true);
             for(int j=0;j<ingredients.length();j++){
                 String name=ingredients.optJSONObject(j).optString("name");
                 known.put(pantryKey(name),name);
@@ -7924,7 +8034,7 @@ public final class MainActivity extends Activity {
         ArrayList<JSONObject> sorted=new ArrayList<>();
         HashMap<Integer,Double> scores=new HashMap<>();
         for(int i=0;i<recipes.length();i++){
-            JSONObject r=recipes.optJSONObject(i);JSONArray ingredients=r.optJSONArray("ingredients");int matches=0,required=0;
+            JSONObject r=recipes.optJSONObject(i);JSONArray ingredients=ingredientV1Pantry(r,false);int matches=0,required=0;
             for(int j=0;j<ingredients.length();j++){
                 String name=ingredients.optJSONObject(j).optString("name");if(name.toLowerCase(Locale.ROOT).contains("по желанию"))continue;
                 required++;if(selected.contains(pantryKey(name)))matches++;
@@ -7935,7 +8045,7 @@ public final class MainActivity extends Activity {
         TextView resultTitle=homeText("Подходящие идеи",largeLayout()?20:17,true);resultTitle.setTag("pantryResults");add(body,resultTitle,10);ornament(body,"decor/divider_heart");
         for(JSONObject r:sorted){
             LinearLayout c=card(body);dishPhoto(c,r,largeLayout()?125:108);add(c,homeText(r.optString("title"),largeLayout()?17:15,true),4);
-            JSONArray ingredients=r.optJSONArray("ingredients");ArrayList<String> missing=new ArrayList<>();
+            JSONArray ingredients=ingredientV1Pantry(r,false);ArrayList<String> missing=new ArrayList<>();
             for(int i=0;i<ingredients.length();i++){
                 String name=ingredients.optJSONObject(i).optString("name");
                 if(!selected.contains(pantryKey(name))&&!name.toLowerCase(Locale.ROOT).contains("по желанию"))missing.add(name);
