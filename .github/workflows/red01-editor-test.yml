@@ -1,0 +1,26 @@
+name: RED-01 isolated editor checks
+on:
+  push:
+    branches: [feature/chef-online-editor]
+    paths: ['online-editor/**', '.github/workflows/red01-editor-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated:
+    if: github.ref == 'refs/heads/feature/chef-online-editor'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python3 recipes/validate.py
+      - run: node --check online-editor/server.mjs
+      - run: node --check online-editor/ui.mjs
+      - run: node --test online-editor/editor.test.mjs
+      - run: git diff --exit-code -- data.json recipes
