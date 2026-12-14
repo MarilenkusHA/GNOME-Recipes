@@ -29,7 +29,24 @@ final class IngredientChoices {
         JSONObject c=recipe.getJSONObject("ingredientChoices");keys(c,"version","recipeId","groups");
         int rid=recipe.getInt("id");
         if(!integer(c.get("version"),1)||!integer(c.get("recipeId"),rid))throw new JSONException("Unsupported ingredient choices version or recipe");
-        if(recipe.optInt("basePortions",0)<1)throw new JSONException("Missing basePortions");
+        Object portions=recipe.get("basePortions");
+        if(!(portions instanceof Number)||!integer(portions,recipe.optInt("basePortions",0))||recipe.optInt("basePortions",0)<1)
+            throw new JSONException("Missing or invalid basePortions");
+        for(String field:new String[]{"methodGroups","methods"}){
+            JSONArray method=recipe.optJSONArray(field);
+            if(method!=null&&method.length()>0)throw new JSONException("Choice groups with methods need explicit compatibility");
+        }
+        JSONArray base=recipe.getJSONArray("ingredients"),details=recipe.optJSONArray("ingredientDetails");
+        if(details!=null){
+            if(details.length()!=base.length())throw new JSONException("Legacy detail mapping");
+            for(int i=0;i<base.length();i++){
+                JSONObject item=base.getJSONObject(i),detail=details.getJSONObject(i);
+                JSONObject q=detail.optJSONObject("quantity");
+                if(!item.getString("name").equals(detail.optString("name"))||
+                    q!=null&&!item.getString("quantity").equals(q.optString("raw",item.getString("quantity"))))
+                    throw new JSONException("Legacy detail mismatch");
+            }
+        }
         JSONArray groups=c.getJSONArray("groups");if(groups.length()<1||groups.length()>100)throw new JSONException("Choice groups");
         Set<String> gids=new HashSet<>(),oids=new HashSet<>(),products=new HashSet<>();
         // V1 is additive, not a mapping onto legacy rows. Reject known identity collisions.
@@ -104,30 +121,64 @@ final class IngredientChoices {
                 JSONObject o=options.getJSONObject(j);
                 if(!selected.equals(o.getString("id"))||(shopping&&!o.getBoolean("shopping")))continue;
                 result.put(new JSONObject(o.toString()).put("quantity",amount(o,factor)).put("choiceGroup",group)
-                    .put("source",recipe.getInt("id")+":ic1:"+group).put("scalable",true));
+                    .put("source",recipe.getInt("id")+":ic1:"+group).put("choiceOption",o.getString("id")).put("scalable",true));
             }
         }
         return result;
     }
-    /** Only replace explicitly owned choice rows. Never touch plan or manual rows. */
+    static JSONArray ordinary(JSONObject recipe,double factor,boolean shopping)throws JSONException{
+        JSONArray result=new JSONArray(),base=recipe.getJSONArray("ingredients"),details=recipe.optJSONArray("ingredientDetails");
+        for(int i=0;i<base.length();i++){
+            JSONObject row=base.getJSONObject(i),detail=details==null?null:details.getJSONObject(i);
+            if(shopping&&(!row.optBoolean("shopping",true)||detail!=null&&detail.has("shopping")&&!detail.optBoolean("shopping",false)))continue;
+            String name=row.getString("name");
+            if(shopping&&RecipePageRules.normalized(name).equals("вода от варки пасты"))continue;
+            JSONObject q=detail==null?null:detail.optJSONObject("quantity");
+            boolean scalable=q==null||q.optBoolean("scalable",true);
+            String raw=row.getString("quantity"),amount=MealPlanData.amount(raw,factor,scalable);
+            String[] names=RecipePageRules.ingredientNames(name,amount);
+            for(int part=0;part<names.length;part++){
+                String stable="base:"+i+":"+part;
+                String product=detail==null?row.optString("productId",""):detail.optString("productId","");
+                JSONObject value=new JSONObject().put("name",names[part]).put("quantity",amount).put("group",row.getString("group"))
+                    .put("productId",names.length==1?product:"").put("scalable",scalable).put("index",i)
+                    .put("baseSource",stable).put("source",recipe.getInt("id")+":"+stable);
+                result.put(value);
+            }
+        }
+        return result;
+    }
+    static JSONArray projectRecipe(JSONObject recipe,Selection state,double factor,boolean shopping)throws JSONException{
+        JSONArray result=ordinary(recipe,factor,shopping),options=project(recipe,state,factor,shopping);
+        for(int i=0;i<options.length();i++)result.put(options.getJSONObject(i));
+        return result;
+    }
+    /** Explicitly replace this recipe's generated rows, including old numeric sources.
+     * Never infer a legacy option from a title/position or touch plan/manual rows. */
+    static boolean owns(JSONObject row,int recipe){
+        if(row==null||!row.optString("planWeek").isEmpty())return false;
+        String prefix=java.util.regex.Pattern.quote(recipe+":");
+        return row.optString("source").matches(prefix+"(?:[0-9]+|base:[0-9]+:[0-9]+|ic1:[a-zA-Z0-9][a-zA-Z0-9_-]{0,63})");
+    }
     static JSONArray reconcile(JSONArray old,JSONArray desired,int recipe)throws JSONException{
-        String prefix=recipe+":ic1:";
         Map<String,JSONObject> next=new LinkedHashMap<>();
         for(int i=0;i<desired.length();i++){
             JSONObject row=desired.getJSONObject(i);String source=row.getString("source");
-            if(!source.startsWith(prefix)||next.put(source,row)!=null)throw new JSONException("Invalid choice source");
+            if(!owns(row,recipe)||next.put(source,row)!=null)throw new JSONException("Invalid recipe source");
         }
         JSONArray result=new JSONArray();
         for(int i=0;i<old.length();i++){
             JSONObject row=old.optJSONObject(i);
-            if(row==null||!row.optString("source").startsWith(prefix)||!row.optString("planWeek").isEmpty()){
+            if(!owns(row,recipe)){
                 result.put(old.get(i));continue;
             }
             JSONObject wanted=next.remove(row.optString("source"));
             if(wanted==null)continue;
             boolean unchanged=row.optString("productId").equals(wanted.optString("productId"))&&row.optString("name").equals(wanted.optString("name"))&&row.optString("quantity").equals(wanted.optString("quantity"));
-            result.put(new JSONObject(row.toString()).put("name",wanted.getString("name")).put("quantity",wanted.getString("quantity"))
-                .put("productId",wanted.getString("productId")).put("checked",unchanged&&row.optBoolean("checked")));
+            JSONObject updated=new JSONObject(wanted.toString());
+            if(unchanged&&row.has("id"))updated.put("id",row.getString("id"));
+            updated.put("checked",unchanged&&row.optBoolean("checked"));
+            result.put(updated);
         }
         for(JSONObject row:next.values())result.put(row);
         return result;

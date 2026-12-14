@@ -74,6 +74,39 @@ public final class IngredientChoicesTest {
         ok(alt>=0,"011 legacy one-of preserved");old11.remove(alt);
         r11.put("ingredientChoices",copy(one.getJSONObject("ingredientChoices")).put("recipeId",11));IngredientChoices.validate(r11,known);
         ok(project(r11,"fish",1,true).length()==1&&project(r11,"fish",1,true).getJSONObject(0).getString("id").equals("fish"),"011 explicit test-only migration");
+        JSONArray beforeMigration=new JSONArray().put(new JSONObject().put("id","manual").put("name","Соль").put("quantity","по вкусу"))
+            .put(new JSONObject().put("id","old").put("source","911:1").put("name","Крабовые палочки").put("quantity","100 г"))
+            .put(new JSONObject().put("id","plan").put("source","911:plan:x:1").put("name","Рыба").put("planWeek","test"));
+        JSONArray refresh=IngredientChoices.reconcile(beforeMigration,IngredientChoices.projectRecipe(one,x->"fish",1,true),911);
+        ok(refresh.length()==4,"old positional contribution replaced by complete new recipe");
+        ok(refresh.getJSONObject(0).getString("id").equals("manual")&&refresh.getJSONObject(1).getString("id").equals("plan"),"explicit refresh preserves manual and plan");
+        int selectedCount=0;for(int i=0;i<refresh.length();i++)if(refresh.getJSONObject(i).optString("source").equals("911:ic1:filling"))selectedCount++;
+        ok(selectedCount==1,"one group contribution, no legacy duplicate");
+        JSONArray plain=IngredientChoices.projectRecipe(optional,x->"",2,true);
+        ok(plain.length()==2&&plain.getJSONObject(0).getString("quantity").equals("по вкусу")&&plain.getJSONObject(1).getString("name").equals("Перец"),"salt pepper independent in projection");
+        // Exercise the real synchronizer candidate parser, with a synthetic ordinary
+        // raw recipe + manifest entries; no Android or review assets in the JVM.
+        JSONObject raw=copy(optional).put("markdown","test-only").put("title","Synthetic")
+            .put("category","Test").put("cookingTime","10 мин").put("catalogLabel","Test").put("catalogIcon","test")
+            .put("yieldLabel","4 порции").put("difficulty","easy").put("recipeTip","Test")
+            .put("dishImage","recipes/photos/903.webp").put("ingredientImage","recipes/ingredients/903.webp")
+            .put("stepGroups",new JSONArray().put(new JSONObject().put("title","Test").put("steps",new JSONArray()
+            .put(new JSONObject().put("id","903-1-1").put("title","Test").put("text","Mix").put("image","recipes/images/903/903-1-1.webp").put("timers",new JSONArray())))));
+        JSONObject files=new JSONObject().put("recipes/photos/903.webp",true).put("recipes/ingredients/903.webp",true)
+            .put("recipes/images/903/903-1-1.webp",true).put("recipes/product-icons/walnut.webp",true);
+        JSONArray cache=RecipeCatalogNormalize.normalize(new JSONArray().put(raw),null,null,files);
+        ok(cache.getJSONObject(0).getJSONObject("ingredientChoices").getInt("version")==1,"actual synced raw contract retained");
+        ok(IngredientChoices.projectRecipe(cache.getJSONObject(0),x->"walnut",2,true).length()==3,"normal sync without review metadata");
+        String snapshot=cache.toString();
+        JSONObject wrongSync=copy(raw);wrongSync.getJSONObject("ingredientChoices").put("version",2);
+        bad(()->RecipeCatalogNormalize.normalize(new JSONArray().put(wrongSync),cache,null,files),"reject unsupported update");
+        ok(cache.toString().equals(snapshot),"candidate failure keeps previous snapshot");
+        JSONObject noStructured=copy(raw);noStructured.remove("ingredients");
+        try{RecipeCatalogNormalize.normalize(new JSONArray().put(noStructured),cache,null,files);throw new AssertionError("stale ingredients accepted");}
+        catch(java.io.IOException expected){ok(true,"v1 requires explicit ordinary ingredients");}
+        JSONObject plainRaw=copy(raw);plainRaw.remove("ingredientChoices");
+        JSONArray normal=RecipeCatalogNormalize.normalize(new JSONArray().put(plainRaw),null,null,files);
+        ok(!normal.getJSONObject(0).has("ingredientChoices")&&normal.getJSONObject(0).getJSONArray("ingredients").length()==2,"legacy raw still accepted");
         System.out.println("IngredientChoices: "+checks+" checks PASS");
     }
 }

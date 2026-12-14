@@ -4,10 +4,11 @@ src=p/'app/src/main/java/home/gnome/chef'
 m=(src/'MainActivity.java').read_text()
 s=(src/'RecipeSync.java').read_text()
 c=(src/'CookingSessions.java').read_text()
-assert 'IngredientChoices.validate(r,' in s
-assert s.index('IngredientChoices.validate(r,') < s.index('current=next;')
+n=(src/'RecipeCatalogNormalize.java').read_text()
+assert 'IngredientChoices.validate(r,' in n
+assert s.index('RecipeCatalogNormalize.normalize(') < s.index('current=next;')
 assert 'IngredientChoices.present(recipe)||!"bundled".equals(RecipeSync.version())' in m
-assert 'IngredientChoices.project(recipe,' in m
+assert 'IngredientChoices.projectRecipe(recipe,' in m
 assert 'ingredientV1Controls(recipe);' in m
 assert 'ingredientV1Pantry(r,false)' in m
 assert 'ingredientV1Pantry(recipe,false)' in m

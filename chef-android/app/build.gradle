@@ -405,6 +405,8 @@ tasks.named('compileRecipeLogicTest') {
     source files('src/main/java/home/gnome/chef/IngredientChoices.java',
         'src/main/java/home/gnome/chef/RecipePageRules.java',
         'src/main/java/home/gnome/chef/MealPlanData.java',
+        'src/main/java/home/gnome/chef/MealPlanRules.java',
+        'src/main/java/home/gnome/chef/RecipeCatalogNormalize.java',
         '../tests/IngredientChoicesTest.java')
 }
 tasks.register('verifyIngredientChoices', JavaExec) {

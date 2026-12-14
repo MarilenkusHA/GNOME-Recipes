@@ -123,58 +123,6 @@ final class RecipeSync {
         }
         return best==null?null:"product_icons/"+best;
     }
-    private static JSONObject byId(JSONArray array,int id){
-        if(array!=null)for(int i=0;i<array.length();i++){JSONObject r=array.optJSONObject(i);if(r!=null&&r.optInt("id")==id)return r;}
-        return null;
-    }
-    private static JSONArray normalize(JSONArray raw,JSONArray previous,JSONObject files)throws Exception{
-        JSONArray result=new JSONArray();Set<Integer> ids=new HashSet<>();Set<String> steps=new HashSet<>();
-        if(raw.length()==0||raw.length()>999)throw new IOException("recipe count");
-        for(int i=0;i<raw.length();i++){
-            JSONObject src=raw.getJSONObject(i);int id=src.getInt("id");
-            if(id<1||id>=1000||!ids.add(id))throw new IOException("recipe ID");
-            JSONObject old=byId(previous,id);if(old==null)old=byId(bundled,id);
-            String md=src.getString("markdown");
-            JSONObject r=new JSONObject(src.toString());
-            r.put("sourceMarkdown",md);r.put("groups",src.getJSONArray("stepGroups"));
-            boolean unchanged=old!=null&&md.equals(old.optString("sourceMarkdown"));
-            JSONArray ingredients=src.optJSONArray("ingredients");
-            if(ingredients==null&&unchanged&&!IngredientChoices.present(src))ingredients=old.getJSONArray("ingredients");
-            if(ingredients==null||ingredients.length()==0)throw new IOException("structured ingredients needed for "+id);
-            for(int j=0;j<ingredients.length();j++){JSONObject p=ingredients.getJSONObject(j);if(p.getString("name").trim().isEmpty())throw new IOException("ingredient");p.getString("quantity");p.getString("group");}
-            r.put("ingredients",ingredients);
-            // Reject before committing any new snapshot; v1 does not inherit stale metadata.
-            IngredientChoices.validate(r,key->files.has("recipes/product-icons/"+key+".webp"));
-            JSONArray notes=src.optJSONArray("notes");
-            if(notes==null&&unchanged)notes=old.optJSONArray("notes");
-            if(notes==null)notes=new JSONArray();
-            r.put("notes",notes);
-            for(String key:new String[]{"title","category","cookingTime","catalogLabel","catalogIcon","yieldLabel","difficulty","recipeTip"})if(src.getString(key).trim().isEmpty())throw new IOException(key);
-            src.getInt("basePortions");
-            JSONArray groups=r.getJSONArray("groups");if(groups.length()==0)throw new IOException("groups");
-            String num=String.format(Locale.ROOT,"%03d",id);
-            for(int g=0;g<groups.length();g++){
-                JSONArray ss=groups.getJSONObject(g).getJSONArray("steps");if(ss.length()==0)throw new IOException("steps");
-                for(int j=0;j<ss.length();j++){
-                    JSONObject step=ss.getJSONObject(j);String sid=step.getString("id");
-                    if(!sid.matches(id+"-[0-9A-Za-z-]+")||!steps.add(sid))throw new IOException("step ID");
-                    step.getString("text");step.getString("title");
-                    String path=step.optString("image","");
-                    if(!step.isNull("image")&&!path.isEmpty()){
-                        if(!path.equals("recipes/images/"+num+"/"+sid+".webp")||!files.has(path))throw new IOException("missing step image");
-                    }else if(id>=11)throw new IOException("missing step image");
-                    JSONArray timers=step.getJSONArray("timers");for(int k=0;k<timers.length();k++){JSONObject timer=timers.getJSONObject(k);int lo=timer.getInt("minSeconds"),hi=timer.getInt("maxSeconds");if(lo<=0||hi<lo)throw new IOException("timer");}
-                }
-            }
-            if(id>=11){
-                String photo="recipes/photos/"+num+".webp", still="recipes/ingredients/"+num+".webp";
-                if(!photo.equals(src.optString("dishImage"))||!still.equals(src.optString("ingredientImage"))||!files.has(photo)||!files.has(still))throw new IOException("missing recipe artwork");
-            }
-            result.put(r);
-        }
-        if(previous!=null)for(int i=0;i<previous.length();i++){int id=previous.getJSONObject(i).getInt("id");if(id<1000&&!ids.contains(id))throw new IOException("recipe deletion requires migration");}
-        return result;
-    }
     private static void update(Context c)throws Exception{
         byte[] bytes=download(MANIFEST,2*1024*1024);JSONObject m=json(bytes);
         if(m.getInt("schema")!=1)throw new IOException("schema");
@@ -190,7 +138,7 @@ final class RecipeSync {
         }
         JSONObject data=files.getJSONObject("data.json");byte[] content=download(BASE+ref+"/data.json",data.getLong("size"));
         if(!data.getString("sha").equals(hash(content)))throw new IOException("recipe hash");
-        JSONArray recipes=normalize(new JSONArray(new String(content,StandardCharsets.UTF_8)),old==null?bundled:old.getJSONArray("recipes"),files);
+        JSONArray recipes=RecipeCatalogNormalize.normalize(new JSONArray(new String(content,StandardCharsets.UTF_8)),old==null?bundled:old.getJSONArray("recipes"),bundled,files);
         for(Iterator<String> it=rules.keys();it.hasNext();){
             String k=it.next();JSONArray aliases=rules.getJSONArray(k);
             if(!k.matches("[a-z][a-z0-9_]{0,63}")||!files.has("recipes/product-icons/"+k+".webp")||aliases.length()==0)throw new IOException("icon registry");
