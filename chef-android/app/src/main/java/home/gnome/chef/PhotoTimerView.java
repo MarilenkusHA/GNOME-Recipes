@@ -145,6 +145,7 @@ final class PhotoTimerView extends FrameLayout {
     private void drawLcd(Canvas c,RectF frame,boolean ended){
         float h=frame.height(),w=frame.width();if(h<=0||w<=0)return;
         float radius=h*.16f;
+        ink.setColor(Color.WHITE);ink.setStyle(Paint.Style.FILL);ink.clearShadowLayer();
         ink.setShader(new LinearGradient(0,frame.top,0,frame.bottom,new int[]{0xfff7df99,0xffb18a3d,0xffefd28a,0xff927034},new float[]{0,.32f,.72f,1},Shader.TileMode.CLAMP));
         c.drawRoundRect(frame,radius,radius,ink);ink.setShader(null);
         RectF glass=new RectF(frame);glass.inset(h*.045f,h*.045f);
