@@ -104,3 +104,8 @@ nav button span{overflow-wrap:normal;white-space:nowrap}
 .difficulty rect.is-filled{fill:#506a0d}
 .recipe-meta{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 12px}
 @media(max-height:420px) and (orientation:landscape){nav button{min-height:48px}}
+
+/* Do not squeeze a live badge alongside a large-text label in landscape. */
+@media(max-height:420px) and (orientation:landscape){nav button{flex-direction:column;gap:2px;min-height:48px}}
+.counter{width:44px;height:44px;flex:0 0 44px;align-self:center}
+.placeholder{background:url("./art/nav-recipes.png") center/40% auto no-repeat,var(--glaze)}

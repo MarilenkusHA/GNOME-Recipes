@@ -126,6 +126,7 @@ sw, n = re.subn(r"const CACHE='[^']+', PUBLIC='[^']+';",
 assert n == 1
 # Do not intercept editor, other routes, queries or secrets; only add our local icon paths.
 assert "const CORE=" in sw
+sw = sw.replace("const OLD=[", "const OLD=[\'gnome-chef-test-shell-4b3c231c841776fb\',\'gnome-chef-test-public-4b3c231c841776fb\',", 1)
 sw = sw.replace("const CORE=[", "const CORE=['./icon-test-180.png','./icon-test-192.png','./icon-test-512.png',")
 (app / "sw.js").write_text(sw, encoding="utf-8")
 # A small standalone landing page. Users may seed synthetic old localStorage on
