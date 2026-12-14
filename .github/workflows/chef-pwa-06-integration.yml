@@ -1,0 +1,152 @@
+name: GNOME CHEF PWA-06 isolated integration (NO DEPLOY)
+on:
+  push:
+    branches: [feature/chef-pwa-06-integration]
+    paths:
+      - 'chef/**'
+      - 'chef-preview/**'
+      - '.github/workflows/chef-pwa-06-integration.yml'
+permissions:
+  contents: read
+concurrency:
+  group: chef-pwa-06-integration
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/feature/chef-pwa-06-integration'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGDATABASE: postgres
+      PGPASSWORD: local-test-only
+      CHEF_TEST_JWT_SECRET: local-isolated-secret-not-production-pwa-20261214
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact inherited artwork
+        run: |
+          git fetch origin 53887689c1c110941d6d7b78e24469df6750d9b2 e292920cc3c072d7817991b636ffb92e8f751cd5
+          python3 -m pip install --disable-pip-version-check Pillow==11.3.0
+          python3 chef/tools/extract-art.py
+      - name: Syntax, bundle and inherited/new unit checks
+        run: |
+          node chef/tests/bundle.cjs --check
+          for f in chef/chef.js chef/app.js chef/storage.js chef/router.js chef/update.js chef/sw.js chef/cooking.js chef/family-v2.js chef/family-ui.js; do node --check "$f"; done
+          git fetch origin $(node -p "require('./chef/tests/book-sources.json').androidRef")
+          node --test chef/tests/unit.test.cjs chef/tests/choice-compat.test.cjs chef/tests/family-v2.test.cjs chef/tests/cooking-unit.test.cjs
+      - name: Install local browser testing tools
+        working-directory: chef/tests
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.65.2
+          npx playwright install --with-deps chromium webkit
+      - name: Chromium inherited browser regressions
+        env:
+          CHEF_BROWSER: chromium
+        run: node --test chef/tests/browser.test.cjs chef/tests/visual.test.cjs chef/tests/home41.test.cjs chef/tests/cooking05.test.cjs
+      - name: WebKit inherited browser regressions
+        env:
+          CHEF_BROWSER: webkit
+        run: node --test chef/tests/browser.test.cjs chef/tests/visual.test.cjs chef/tests/home41.test.cjs chef/tests/cooking05.test.cjs
+      - name: Local-only preview package (never deploy)
+        env:
+          BRANCH: feature/chef-pwa-06-integration
+          CHEF_LOCAL_QA: '1'
+        run: python3 chef-preview/build.py
+      - name: Chromium packaged regression
+        env:
+          CHEF_BROWSER: chromium
+        run: node --test chef/tests/home41-package.test.cjs
+      - name: WebKit packaged regression
+        env:
+          CHEF_BROWSER: webkit
+        run: node --test chef/tests/home41-package.test.cjs
+      - name: Checkout pinned server in detached worktree
+        run: |
+          git fetch origin 6c9c96e5f423747297f156bf2d190accd7b78e8e
+          git worktree add --detach "$RUNNER_TEMP/chef15-server" 6c9c96e5f423747297f156bf2d190accd7b78e8e
+      - name: Isolated SQL fixture and pinned v2 migration
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/chef15-server"
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/multi-family/setup.sql
+          for file in supabase/migrations/20261210*.sql supabase/migrations/20261211*.sql supabase/migrations/20261212*.sql; do
+            psql -X -v ON_ERROR_STOP=1 -f "$file"
+          done
+          for name in chef087-own-notes chef087-workshop chef087-workshop-panel chef087-notebook chef087-family-results chef087-member-recipes chef088-personal-withdraw; do
+            psql -X -1 -v ON_ERROR_STOP=1 -f "ops/$name.sql"
+          done
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/multi-family/legacy.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261214120000_multi_family_v2.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/family_access.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/multi-family/test.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/multi-family/push.sql
+          python3 server/test_push.py
+          psql -X -v ON_ERROR_STOP=1 -c 'update chef_private.multi_family_gate set enabled=true where singleton'
+      - name: Actual isolated PostgREST transport, Chromium then WebKit
+        run: |
+          set -euo pipefail
+          docker run --rm -d --name chef15-pwa-rest --network host \
+            -e PGRST_DB_URI=postgres://chef_test_authenticator:local-test-only@127.0.0.1:5432/postgres \
+            -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \
+            -e PGRST_JWT_SECRET="$CHEF_TEST_JWT_SECRET" -e PGRST_SERVER_PORT=54330 \
+            postgrest/postgrest:v12.2.12
+          trap 'docker logs chef15-pwa-rest || true; docker rm -f chef15-pwa-rest || true' EXIT
+          for i in $(seq 1 50); do
+            if curl -fsS http://127.0.0.1:54330/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:54330/ >/dev/null
+          CHEF_BROWSER=chromium node --test chef/tests/family-browser.test.cjs
+          CHEF_BROWSER=webkit node --test chef/tests/family-browser.test.cjs
+      - name: Verify cooking screenshot inventory
+        run: python3 chef/tests/cooking05-evidence.py
+      - name: Verify family acceptance artifact contents
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, hashlib
+          root=pathlib.Path('.chef-visual')
+          expected=['0-families','1-family','3-families-duplicate','invite-confirmation','common-rename','personal-rename','incoming-other-family','access-error-offline','picker-320x568-1','picker-375x667-1','picker-820x1180-1','picker-1180x820-1','picker-320x568-1.5','picker-820x1180-2','integration-home-cooking-family','draft-before-recheck','draft-protected','draft-restored','integration-cooking-resumed']
+          manifest=[]
+          for engine in ['chromium','webkit']:
+              results=[p for p in root.rglob('results.json') if json.loads(p.read_text()).get('engine')==engine and any(x.get('name')=='logout from another tab closes private notebook' for x in json.loads(p.read_text()).get('results',[]))]
+              assert len(results)==1, (engine,results)
+              for name in expected:
+                  p=results[0].parent/(name+'.png'); raw=p.read_bytes(); assert raw.startswith(bytes.fromhex('89504e470d0a1a0a')) and len(raw)>1000,p
+                  manifest.append({'file':str(p.relative_to(root)),'size':len(raw),'sha256':hashlib.sha256(raw).hexdigest()})
+              data=json.loads(results[0].read_text()); assert not data['errors'] and not data['externals']; print(engine,len(data['results']),'scenario records',len(expected),'screens')
+          (root/'family-acceptance-manifest.json').write_text(json.dumps(manifest,indent=2)); print('verified',len(manifest),'PNG files')
+          PY
+      - name: Verify branch boundaries
+        run: |
+          test "$GITHUB_REF" = refs/heads/feature/chef-pwa-06-integration
+          git diff --name-only 98719fb5c8ab137edacb56d9ff0a117a614bc3dd HEAD | awk '!/^chef\// && !/^chef-preview\// && !/^docs\/pwa\/(ASSETS-02\.csv|STAGE-05\.md|STAGE-06\.md|TZ-15-3-PWA\.md)$/ && !/^\.github\/workflows\/(chef-pwa-qa|chef-multi-family-pwa|chef-pwa-06-integration)\.yml$/ {print; bad=1} END{exit bad}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chef-pwa-06-screens-and-results
+          path: .chef-visual/
+          include-hidden-files: true
+          if-no-files-found: warn
