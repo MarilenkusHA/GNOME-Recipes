@@ -487,3 +487,34 @@ tasks.register('verifyMixedRouteBaseline', JavaExec) {
     args rootProject.file('tests/combined-route/fixtures.json').absolutePath,
         layout.buildDirectory.file('reports/mixed-route-baseline.json').get().asFile.absolutePath
 }
+
+ 
+// 14.4: generate synthetic persisted data with the actual signed 0.1.88 code.
+tasks.named('compileRecipeLogicTest') { source files('../tests/StableUpgradeFixture.java','../tests/StableUpgradeTest.java') }
+def stableUpgradeClasses = layout.buildDirectory.dir('stableUpgradeClasses')
+def stableUpgradeFixture = layout.buildDirectory.file('reports/stable-088-synthetic-fixture.json')
+tasks.register('compileStableUpgradeBaseline', JavaCompile) {
+    dependsOn 'compileRecipeLogicTest'
+    source files(providers.gradleProperty('stableUpgradeSource').map { new File(it,'CookingSessions.java') }.orElse('/nonexistent/CookingSessions.java'),
+        providers.gradleProperty('stableUpgradeSource').map { new File(it,'PersonalWorkshop.java') }.orElse('/nonexistent/PersonalWorkshop.java'))
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    destinationDirectory.set(stableUpgradeClasses)
+    options.encoding = 'UTF-8'
+    sourceCompatibility = '17'
+    targetCompatibility = '17'
+    doFirst { if (!providers.gradleProperty('stableUpgradeSource').isPresent()) throw new GradleException('Pinned 0.1.88 sources required') }
+}
+tasks.register('generateStableUpgradeFixture', JavaExec) {
+    dependsOn 'compileStableUpgradeBaseline'
+    classpath = files(stableUpgradeClasses) + files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.StableUpgradeFixture'
+    args stableUpgradeFixture.get().asFile.absolutePath
+}
+tasks.register('verifyStableUpgrade', JavaExec) {
+    dependsOn 'generateStableUpgradeFixture'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.StableUpgradeTest'
+    args stableUpgradeFixture.get().asFile.absolutePath,
+        rootProject.file('tests/combined-route/fixtures.json').absolutePath,
+        layout.buildDirectory.file('reports/stable-upgrade.json').get().asFile.absolutePath
+}

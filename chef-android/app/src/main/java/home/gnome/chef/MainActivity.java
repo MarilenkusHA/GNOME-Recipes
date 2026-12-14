@@ -2399,7 +2399,13 @@ public final class MainActivity extends Activity {
         if(id<=0||catalogRecipe(id)==null)return false;
         if(hasActiveCookingForRecipe(id)){
             JSONObject stored=cookingSessions.recipe(id);
-            if(stored!=null&&IngredientChoices.present(stored)&&!ingredientSessionOwned(id)){
+            if(stored==null){
+                familyMessage("Запись приготовления повреждена или недоступна. Исходные данные и таймеры сохранены.");return false;
+            }
+            if(!savedCookingAvailable(stored)){
+                familyMessage("Сохранённый маршрут недоступен. Прогресс и таймеры сохранены; другой маршрут не выбран.");return false;
+            }
+            if(IngredientChoices.present(stored)&&!ingredientSessionOwned(id)){
                 familyMessage("Приготовление принадлежит другому аккаунту или его владелец не установлен. Таймеры сохранены.");return false;
             }
             return true;
@@ -4638,7 +4644,10 @@ public final class MainActivity extends Activity {
         List<JSONObject> recipes=cookingList();return recipes.isEmpty()?null:recipes.get(0);
     }
     private void resumeCooking(JSONObject recipe) {
-        if(!savedCookingAvailable(recipe)||!activateCooking(recipe.optInt("id"))){cookingStorageError();navigate("timers");return;}
+        if(!savedCookingAvailable(recipe)){
+            familyMessage("Сохранённый маршрут или шаг приготовления недоступен. Прогресс и таймеры сохранены; другой маршрут не выбран.");navigate("timers");return;
+        }
+        if(!activateCooking(recipe.optInt("id"))){cookingStorageError();navigate("timers");return;}
         recipeId=recipe.optInt("id");focusStep=prefs.getString("cooking:focus","");
         timerKey="";navigate("cook");
     }
@@ -4652,7 +4661,9 @@ public final class MainActivity extends Activity {
         try{
             boolean locked=(!hasMethodGroups(snapshot)&&routeOptions(snapshot).length<=1)||
                 (cookingRouteLocked(snapshot)&&(!hasMethodGroups(snapshot)||sessionField(id,"cooking:selectedMethods")!=null));
-            return CookingPanelRules.canResume(available,saved,locked,locked&&methodSelectionReady(snapshot)&&!activeSteps(snapshot).isEmpty());
+            List<JSONObject> steps=activeSteps(snapshot);
+            return CookingPanelRules.canResume(available,saved,locked,locked&&methodSelectionReady(snapshot)&&!steps.isEmpty()
+                &&CookingSessions.focusAvailable(sessionString(id,"cooking:focus",""),steps));
         }catch(RuntimeException invalid){return false;}
     }
     private CookingPanelRules.Destination timerRoute(String key){
@@ -8445,6 +8456,9 @@ public final class MainActivity extends Activity {
         ArrayList<String> ids=new ArrayList<>();HashSet<String> completed=new HashSet<>();
         for(JSONObject s:steps){String id=s.optString("id");ids.add(id);if(prefs.getBoolean("step:"+id,false))completed.add(id);}
         String requested=focusStep.isEmpty()?prefs.getString("cooking:focus",""):focusStep;
+        if(!CookingSessions.focusAvailable(requested,steps)){
+            add(body,cookText("Сохранённый шаг больше недоступен. Прогресс и таймеры сохранены; другой шаг не выбран.",16,Typeface.NORMAL,RECIPE_INK),8);return;
+        }
         final int index=CookingState.position(ids,requested,completed);JSONObject step=steps.get(index);String id=step.optString("id");
         focusStep=id;
         // A return always restores the saved focus; explicit next/back persist the new position.
@@ -8531,8 +8545,12 @@ public final class MainActivity extends Activity {
             String session=sessionString(owner,CookingSessions.ID,"");
             if(last){confirmCookingComplete(recipe,steps);return;}
             List<String> pending=CookingSessions.pendingKeys(cookingSessions.state(),owner,id);
+            Map<String,List<Object>> confirmedTimers=CookingSessions.pendingTimerRevisions(cookingSessions.state(),owner,id);
             Runnable advance=()->{
                 if(!screen.equals("cook")&&!screen.equals("cookTimer")||recipeId!=owner||!id.equals(focusStep)||session.isEmpty()||!session.equals(sessionString(owner,CookingSessions.ID,"")))return;
+                if(!confirmedTimers.equals(CookingSessions.pendingTimerRevisions(cookingSessions.state(),owner,id))){
+                    familyMessage("Таймеры изменились. Проверьте их и подтвердите переход ещё раз.");return;
+                }
                 for(String key:CookingSessions.pendingKeys(cookingSessions.state(),owner,id)){
                     if(cookingTimerPhase(key)==CookingState.TimerPhase.EXPIRED)timers.acknowledge(key);
                     else timers.remove(key);
@@ -8613,10 +8631,16 @@ public final class MainActivity extends Activity {
     }
     private void confirmCookingComplete(JSONObject recipe,List<JSONObject> steps){
         int rid=recipe.optInt("id");String session=sessionString(rid,CookingSessions.ID,"");
-        if(!CookingSessions.pendingKeys(cookingSessions.state(),rid,null).isEmpty())
+        Map<String,List<Object>> confirmedTimers=CookingSessions.pendingTimerRevisions(cookingSessions.state(),rid,null);
+        if(!confirmedTimers.isEmpty())
             chefAlert().setTitle("Завершить приготовление?").setMessage("Все таймеры этого блюда будут остановлены.")
                 .setNegativeButton("Остаться",null).setPositiveButton("Завершить",(d,w)->{
-                    if(!session.isEmpty()&&session.equals(sessionString(rid,CookingSessions.ID,"")))completeCooking(recipe,steps);
+                    if(!session.isEmpty()&&session.equals(sessionString(rid,CookingSessions.ID,""))){
+                        if(!confirmedTimers.equals(CookingSessions.pendingTimerRevisions(cookingSessions.state(),rid,null))){
+                            familyMessage("Таймеры изменились. Подтвердите завершение ещё раз.");return;
+                        }
+                        completeCooking(recipe,steps);
+                    }
                 }).show();
         else completeCooking(recipe,steps);
     }

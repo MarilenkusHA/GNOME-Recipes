@@ -150,10 +150,40 @@ final class CookingSessions {
         for(Iterator<String> it=steps.keys();it.hasNext();){String key=it.next();p.put("step:"+key,steps.optBoolean(key));}
         if(touch)p.put(LAST,now);
     }
+    // A corrupt selected record must not block an independently valid dish. Preserve the
+    // raw record and working projection for explicit recovery; never guess its identity.
+    static String recoveryKey(int recipe){return "cookingRecovery:v1:"+recipe;}
+    private static boolean preserveDamagedProjection(Map<String,Object> p){
+        int id=current(p);
+        if(id<=0||!p.containsKey(key(id))||record(p,id)!=null)return false;
+        try{
+            JSONObject copy=new JSONObject();
+            for(String k:p.keySet())if(k.startsWith("cooking:")||k.startsWith("step:"+id+"-"))copy.put(k,p.get(k));
+            String backup=recoveryKey(id);
+            if(p.containsKey(backup)&&!PersonalWorkshop.same(json(p.get(backup)),copy))return false;
+            p.put(backup,copy.toString());return true;
+        }catch(JSONException invalid){return false;}
+    }
+    static boolean focusAvailable(String saved,List<JSONObject> steps){
+        return saved.isEmpty()||steps.stream().anyMatch(s->saved.equals(s.optString("id")));
+    }
+    static Map<String,List<Object>> pendingTimerRevisions(Map<String,?> p,int recipe,String step){
+        Map<String,List<Object>> result=new TreeMap<>();
+        for(String timer:pendingKeys(p,recipe,step))
+            result.put(timer,Arrays.asList(p.get("timer:run:"+timer),p.get("timer:end:"+timer),p.get("timer:paused:"+timer),p.get("timer:duration:"+timer),p.get("timer:session:"+timer)));
+        return result;
+    }
     static boolean activate(Map<String,Object> p,int recipe,JSONObject currentFallback,long now,String newId){
-        if(!checkpoint(p,currentFallback,now,newId,false,false))return false;
-        JSONObject target=record(p,recipe);if(target==null||!CombinedRecipeRules.sessionAccessible(target,string(p.get("cloud:owner"),"")))return false;
-        restore(p,target,now,true);return checkpoint(p,snapshot(target),now,newId,true,false);
+        Map<String,Object> next=new HashMap<>(p);
+        if(!checkpoint(next,currentFallback,now,newId,false,false)){
+            // Do not publish partial mutations from a failed checkpoint.
+            next=new HashMap<>(p);
+            if(recipe==current(p)||!preserveDamagedProjection(next))return false;
+        }
+        JSONObject target=record(next,recipe);if(target==null||!CombinedRecipeRules.sessionAccessible(target,string(next.get("cloud:owner"),"")))return false;
+        restore(next,target,now,true);
+        if(!checkpoint(next,snapshot(target),now,newId,true,false))return false;
+        p.clear();p.putAll(next);return true;
     }
     static boolean prepareNew(Map<String,Object> p,int recipe,JSONObject currentFallback,long now,String newId){
         if(recipe<=0||has(p,recipe)||pendingFor(p,recipe))return false;
@@ -168,7 +198,12 @@ final class CookingSessions {
         p.remove(key(recipe));
         if(current(p)==recipe){
             clearProjection(p);for(String step:stepIds(snapshot(r)))p.remove("step:"+step);
-            List<Integer> remaining=ids(p);if(!remaining.isEmpty())restore(p,record(p,remaining.get(0)),now,false);
+            for(int remaining:ids(p)){
+                JSONObject next=record(p,remaining);
+                if(CombinedRecipeRules.sessionAccessible(next,string(p.get("cloud:owner"),""))){
+                    restore(p,next,now,false);break;
+                }
+            }
         }return plan;
     }
     private static void completePlan(Map<String,Object> p,String uid,int recipe,long now){

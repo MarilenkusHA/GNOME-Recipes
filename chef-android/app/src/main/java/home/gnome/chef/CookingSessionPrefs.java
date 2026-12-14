@@ -13,7 +13,8 @@ final class CookingSessionPrefs {
     private final Map<Integer,JSONObject> recordCache=new HashMap<>(),recipeCache=new HashMap<>();
     boolean has(int id){return id>0&&(prefs.getInt("cooking:recipe",-1)==id||prefs.contains(CookingSessions.key(id)));}
     JSONObject record(int id){
-        String raw=prefs.getString(CookingSessions.key(id),null);
+        Object value=prefs.getAll().get(CookingSessions.key(id));
+        String raw=value instanceof String?(String)value:null;
         if(raw==null){rawCache.remove(id);recordCache.remove(id);recipeCache.remove(id);return null;}
         if(!raw.equals(rawCache.get(id))){
             JSONObject record=CookingSessions.record(Collections.singletonMap(CookingSessions.key(id),raw),id);

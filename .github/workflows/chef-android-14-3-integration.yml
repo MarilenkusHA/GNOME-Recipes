@@ -67,7 +67,11 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/legacy-ingredient"
           git show e292920cc3c072d7817991b636ffb92e8f751cd5:chef-android/app/src/main/java/home/gnome/chef/IngredientChoices.java > "$RUNNER_TEMP/legacy-ingredient/IngredientChoices.java"
-          gradle --no-daemon -PlegacyIngredientChoices="$RUNNER_TEMP/legacy-ingredient/IngredientChoices.java" :app:verifyPersonalRecipeDelete :app:verifyRecipeLogic :app:verifyCookingLogic :app:verifyPhotoTimerLogic :app:verifyCookingPanelLogic :app:verifyCookingSessions :app:verifyTimersPageLogic :app:stageLiveTimerAtlas :app:verifyIngredientChoices :app:verifyIngredientCompatibility :app:verifyConditionalInstructionBaseline :app:verifyConditionalInstructions :app:verifyMultiFamilyProtocol :app:verifyMixedRouteBaseline :app:verifyCombinedCompatibility :app:compileReleaseJavaWithJavac :app:compileReviewJavaWithJavac 2>&1 | tee "$RUNNER_TEMP/android-14-3-gradle.log"
+          mkdir -p "$RUNNER_TEMP/stable-088"
+          for name in CookingSessions PersonalWorkshop; do
+            git show ed4ab19b9edb92109078c48b8dfa709e6211fba7:chef-android/app/src/main/java/home/gnome/chef/$name.java > "$RUNNER_TEMP/stable-088/$name.java"
+          done
+          gradle --no-daemon -PstableUpgradeSource="$RUNNER_TEMP/stable-088" -PlegacyIngredientChoices="$RUNNER_TEMP/legacy-ingredient/IngredientChoices.java" :app:verifyPersonalRecipeDelete :app:verifyRecipeLogic :app:verifyCookingLogic :app:verifyPhotoTimerLogic :app:verifyCookingPanelLogic :app:verifyCookingSessions :app:verifyTimersPageLogic :app:stageLiveTimerAtlas :app:verifyIngredientChoices :app:verifyIngredientCompatibility :app:verifyConditionalInstructionBaseline :app:verifyConditionalInstructions :app:verifyMultiFamilyProtocol :app:verifyMixedRouteBaseline :app:verifyCombinedCompatibility :app:verifyStableUpgrade :app:compileReleaseJavaWithJavac :app:compileReviewJavaWithJavac 2>&1 | tee "$RUNNER_TEMP/android-14-3-gradle.log"
       - name: Verify five approved timer bitmaps
         run: python3 chef-android/tests/validate_photo_timer_art.py
       - name: Check release source sets and no APK
@@ -87,6 +91,8 @@ jobs:
           done
       - name: Verify inherited task union, integration wiring and six nonempty reports
         run: python3 chef-android/tests/validate_android_14_3.py "$RUNNER_TEMP/android-14-3-gradle.log"
+      - name: Verify 14.4 upgrade reports and public catalog isolation
+        run: python3 chef-android/tests/validate_android_14_4.py "$RUNNER_TEMP/android-14-3-gradle.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -98,5 +104,7 @@ jobs:
             chef-android/app/build/reports/multi-family-android.json
             chef-android/app/build/reports/mixed-route-baseline.json
             chef-android/app/build/reports/combined-compatibility.json
+            chef-android/app/build/reports/stable-upgrade.json
+            chef-android/app/build/reports/stable-088-synthetic-fixture.json
             ${{ runner.temp }}/android-14-3-gradle.log
           if-no-files-found: error

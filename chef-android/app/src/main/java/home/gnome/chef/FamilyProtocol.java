@@ -100,6 +100,10 @@ final class FamilyProtocol {
         if(!snapshot.v2&&snapshot.rows.length()!=1)throw new FamilyFailure(FamilyFailure.Kind.UPDATE);
         t.rpc(snapshot.v2?"chef_leave_family_v2":"chef_leave_family",snapshot.v2?args("p_family",family):new JSONObject());
     }
+    static void requireLegacyPersonalSubmitAllowed(String rpc,JSONObject body)throws Exception{
+        if("chef_workshop_personal_submit".equals(rpc)&&"family".equals(body.getJSONObject("p_data").optString("visibility")))
+            throw new FamilyFailure(FamilyFailure.Kind.UNBOUND_REQUEST);
+    }
     static String workshop(Transport t,Snapshot snapshot,String family,String request,JSONObject data,String source)throws Exception{
         boolean priv="family".equals(data.getString("visibility"));if(priv)member(snapshot.rows,family);else if(!"public".equals(data.getString("visibility")))throw new FamilyFailure(FamilyFailure.Kind.INPUT);
         if(!snapshot.v2&&priv&&(snapshot.rows.length()!=1||!family.equals(snapshot.rows.getJSONObject(0).getString("id"))))throw new FamilyFailure(FamilyFailure.Kind.MEMBERSHIP);
