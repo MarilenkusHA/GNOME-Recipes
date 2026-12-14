@@ -101,6 +101,9 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/multi-family/legacy.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261214120000_multi_family_v2.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/family_access.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/multi-family/test.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/multi-family/push.sql
+          python3 server/test_push.py
           psql -X -v ON_ERROR_STOP=1 -c 'update chef_private.multi_family_gate set enabled=true where singleton'
       - name: Actual isolated PostgREST transport, Chromium then WebKit
         run: |
@@ -118,6 +121,22 @@ jobs:
           curl -fsS http://127.0.0.1:54330/ >/dev/null
           CHEF_BROWSER=chromium node --test chef/tests/family-browser.test.cjs
           CHEF_BROWSER=webkit node --test chef/tests/family-browser.test.cjs
+      - name: Verify family acceptance artifact contents
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, hashlib
+          root=pathlib.Path('.chef-visual')
+          expected=['0-families','1-family','3-families-duplicate','invite-confirmation','common-rename','personal-rename','incoming-other-family','access-error-offline','picker-320x568-1','picker-375x667-1','picker-820x1180-1','picker-1180x820-1','picker-320x568-1.5','picker-820x1180-2']
+          manifest=[]
+          for engine in ['chromium','webkit']:
+              results=[p for p in root.rglob('results.json') if json.loads(p.read_text()).get('engine')==engine and any(x.get('name')=='logout from another tab closes private notebook' for x in json.loads(p.read_text()).get('results',[]))]
+              assert len(results)==1, (engine,results)
+              for name in expected:
+                  p=results[0].parent/(name+'.png'); raw=p.read_bytes(); assert raw.startswith(bytes.fromhex('89504e470d0a1a0a')) and len(raw)>1000,p
+                  manifest.append({'file':str(p.relative_to(root)),'size':len(raw),'sha256':hashlib.sha256(raw).hexdigest()})
+              data=json.loads(results[0].read_text()); assert not data['errors'] and not data['externals']; print(engine,len(data['results']),'scenario records',len(expected),'screens')
+          (root/'family-acceptance-manifest.json').write_text(json.dumps(manifest,indent=2)); print('verified',len(manifest),'PNG files')
+          PY
       - name: Verify branch boundaries
         run: |
           test "$GITHUB_REF" = refs/heads/feature/chef-multi-family-pwa
