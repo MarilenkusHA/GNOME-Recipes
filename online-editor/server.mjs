@@ -6,8 +6,8 @@ import {fileURLToPath} from 'node:url';
 import {createHash,randomBytes,timingSafeEqual,scryptSync} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {DatabaseSync} from 'node:sqlite';
-import {rows,search,stepList,preview,replaceRecord} from './core.mjs';
-import {candidate,checkAndroidFields} from './compat.mjs';
+import {rows,search,stepList,preview,replaceRecord,draftRecipe,existingGroups} from './core.mjs';
+import {candidate,checkAndroidFields,publicationBlock} from './compat.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url));
 const root=path.resolve(process.env.RED01_STATE||'');
 if(!process.env.RED01_STATE||root===process.cwd()||root===path.resolve(here,'..'))throw Error('Set a dedicated RED01_STATE outside the source checkout');
@@ -16,7 +16,7 @@ const git=(...args)=>execFileSync('git',['-C',work,...args],{encoding:'utf8',max
 const read=(p)=>fs.readFileSync(path.join(work,p),'utf8');
 const book=()=>JSON.parse(read('data.json'));
 const choicesPath='.red01-test-choices.json';
-const choiceBook=()=>fs.existsSync(path.join(work,choicesPath))?JSON.parse(read(choicesPath)):{};
+const BASE='5ba51a6a2fefc7072ac063ef32a089cb81bc48db';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const rev=(r,g)=>hash(JSON.stringify([r,g]));
 const json=JSON.stringify;
@@ -24,65 +24,82 @@ const decode=JSON.parse;
 const idRegex=/^[1-9]\d{0,3}$/;
 const fail=(status,message,extra={})=>Object.assign(Error(message),{status,extra});
 const getRecipe=id=>{const r=book().find(x=>x.id===id);if(!r)throw fail(404,'Рецепт не найден');return r};
-function existingGroups(recipe){
-  if(recipe.id!==11||!recipe.ingredients?.some(x=>x.name==='Крабовые палочки или красная рыба'&&x.quantity.includes('(один вариант)')))return [];
-  const indices=rows(recipe).filter(x=>/^(Крабовые палочки|Красная рыба)$/.test(x.name)).map(x=>x.index);
-  return indices.length===2?[{id:'filling',mode:'one',indices}]:[];
-}
-const current=id=>{const recipe=getRecipe(id),groups=choiceBook()[id]??existingGroups(recipe);return {recipe,groups,base:rev(recipe,groups)}};
+const current=id=>{const recipe=getRecipe(id),groups=existingGroups(recipe);return {recipe,groups,base:rev(recipe,groups)}};
 const validateGroups=(recipe,groups)=>{if(!Array.isArray(groups)||groups.length>40||groups.some(g=>!g||typeof g.id!=='string'||!/^[a-zA-Z0-9_-]{1,60}$/.test(g.id))||new Set(groups.map(g=>g.id)).size!==groups.length)throw fail(422,'Неверные группы');const canonical=groups.map(({id,mode,indices})=>({id,mode,indices}));preview(recipe,canonical);return canonical};
 const head=()=>git('rev-parse','HEAD');
+function preflight(directory){
+  const g=(...args)=>execFileSync('git',['-C',directory,...args],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+  const missing=(detail)=>{throw Error('RED01_HISTORY: '+detail+'; требуется полная история с базой '+BASE+' (checkout fetch-depth: 0)')};
+  try{g('cat-file','-e',BASE+'^{commit}')}catch{missing('фиксированная база отсутствует')}
+  if(g('rev-parse','--is-shallow-repository')==='true')missing('ограниченная shallow-история');
+  try{g('merge-base','--is-ancestor',BASE,'HEAD')}catch{missing('HEAD не является потомком фиксированной базы')}
+  const m=JSON.parse(g('show',BASE+':recipes/sync-manifest.json'));
+  if(!/^[a-f0-9]{40}$/.test(m.ref))missing('некорректный ref исходного манифеста');
+  try{g('cat-file','-e',m.ref+'^{commit}');g('merge-base','--is-ancestor',m.ref,BASE);g('cat-file','-e',m.ref+':data.json')}catch{missing('нет истории исходного манифеста '+m.ref)}
+}
 if(process.argv[2]==='init'){
   const source=path.resolve(process.argv[3]||'');
   if(!process.argv[3]||fs.existsSync(root)||source===root||root.startsWith(source+path.sep))throw Error('Use a new isolated directory outside source');
+  if(process.argv[4]&&process.argv[4]!==BASE)throw Error('RED01_HISTORY: only the fixed base '+BASE+' is allowed');
+  preflight(source);
   fs.mkdirSync(root,{mode:0o700});
   execFileSync('git',['clone','--no-hardlinks','--no-checkout',source,work],{stdio:'inherit'});
-  const ref=process.argv[4]||'5ba51a6a2fefc7072ac063ef32a089cb81bc48db';
-  if(!/^[a-f0-9]{40}$/.test(ref))throw Error('Pin a source SHA');
-  git('checkout','-b','red01-isolated',ref);git('remote','remove','origin');
+  git('checkout','-b','red01-isolated',BASE);git('remote','remove','origin');
   git('config','user.name','RED01 test');git('config','user.email','red01-test@example.invalid');
-  fs.writeFileSync(marker,head()+'\n',{mode:0o600});console.log('Initialized isolated test repository '+head());process.exit(0);
+  preflight(work);
+  fs.writeFileSync(marker,BASE+'\n',{mode:0o600});console.log('Initialized isolated test repository '+head());process.exit(0);
 }
-if(!fs.existsSync(marker)||git('remote')!==''||git('branch','--show-current')!=='red01-isolated')throw Error('Not an isolated repository');
+if(!fs.existsSync(marker)||fs.readFileSync(marker,'utf8').trim()!==BASE||git('remote')!==''||git('branch','--show-current')!=='red01-isolated')throw Error('Not an isolated repository');
+preflight(work);
+if(fs.existsSync(path.join(work,choicesPath)))throw Error('RED01_STATE: legacy test choices sidecar detected; preserve old state for audit and initialize a clean isolated volume');
 const owner=process.env.RED01_OWNER||'';
 const password=process.env.RED01_PASSWORD||'';
-if(!owner||password.length<20)throw Error('Configure test owner and strong password outside Git');
+if(!owner||password.length<20||password.length>256)throw Error('Configure test owner and strong password outside Git');
 const secure=process.env.RED01_LOOPBACK_HTTP!=='1';
 const origin=process.env.RED01_ORIGIN||'http://127.0.0.1:18789';
-if(secure&&!origin.startsWith('https://'))throw Error('HTTPS required');
+if(secure&&(new URL(origin).protocol!=='https:'||new URL(origin).origin!==origin))throw Error('HTTPS required');
 if(!secure&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))throw Error('HTTP allowed only on loopback');
 const salt=randomBytes(32),passHash=scryptSync(password,salt,32);
 const db=new DatabaseSync(path.join(root,'private.sqlite'));
 fs.chmodSync(path.join(root,'private.sqlite'),0o600);
 db.exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, expires INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS drafts(id INTEGER PRIMARY KEY, base TEXT NOT NULL, revision INTEGER NOT NULL, payload TEXT NOT NULL, updated TEXT NOT NULL); CREATE TABLE IF NOT EXISTS ops(key TEXT PRIMARY KEY,id INTEGER NOT NULL,base TEXT NOT NULL,payload TEXT NOT NULL,status TEXT NOT NULL,old TEXT NOT NULL,result TEXT,created TEXT NOT NULL,error TEXT);");
+if(!db.prepare('PRAGMA table_info(ops)').all().some(x=>x.name==='start_head'))db.exec('ALTER TABLE ops ADD COLUMN start_head TEXT');
+if(!db.prepare('PRAGMA table_info(ops)').all().some(x=>x.name==='data_commit'))db.exec('ALTER TABLE ops ADD COLUMN data_commit TEXT');
+db.exec('CREATE TABLE IF NOT EXISTS auth_config(id INTEGER PRIMARY KEY CHECK(id=1), fingerprint TEXT NOT NULL); CREATE TABLE IF NOT EXISTS login_attempts(ip TEXT PRIMARY KEY,count INTEGER NOT NULL,until INTEGER NOT NULL)');
 const q=(sql,...args)=>db.prepare(sql).get(...args);
 const run=(sql,...args)=>db.prepare(sql).run(...args);
 const all=(sql,...args)=>db.prepare(sql).all(...args);
+const fingerprint=hash(owner+'\0'+password);const previousConfig=q('SELECT fingerprint FROM auth_config WHERE id=1');if(previousConfig?.fingerprint!==fingerprint){db.exec('DELETE FROM sessions; DELETE FROM login_attempts');run('INSERT OR REPLACE INTO auth_config VALUES(1,?)',fingerprint)}
 const now=()=>new Date().toISOString();
 const draft=id=>{const d=q('SELECT * FROM drafts WHERE id=?',id);return d?{...d,payload:decode(d.payload)}:null};
 const opView=o=>o?{key:o.key,id:o.id,status:o.status,created:o.created,error:o.error,result:o.result?decode(o.result):null}:null;
-function validatePayload(id,p){
+function validatePayload(id,p,publish=false){
   const c=current(id);
   if(!p||typeof p.base!=='string'||c.base!==p.base)throw fail(409,'Рецепт изменился в книге',{current:c});
+  if(!Array.isArray(p.patch)||!Array.isArray(p.groups))throw fail(422,'Некорректный черновик');
+  let restore=null;
   if(p.restoreKey){
+    if(p.patch.length)throw fail(422,'Восстановление и ручные правки — отдельные операции');
     const old=q("SELECT * FROM ops WHERE key=? AND id=? AND status='published'",p.restoreKey,id);
     if(!old)throw fail(404,'Версия не найдена');
-    const snapshot=decode(old.old);
-    const recipe=candidate(c.recipe,[],snapshot.recipe);checkAndroidFields(c.recipe,recipe);
-    return {recipe,groups:validateGroups(recipe,snapshot.groups)};
+    restore=decode(old.old).recipe;
   }
-  const recipe=candidate(c.recipe,p.patch);checkAndroidFields(c.recipe,recipe);
-  const groups=validateGroups(recipe,p.groups);
-  return {recipe,groups};
+  const draft=restore??draftRecipe(c.recipe,p.patch);
+  const groups=validateGroups(draft,p.groups);
+  const blocked=publicationBlock(c.recipe,c.groups,p.patch,groups,restore);
+  if(publish&&blocked)throw fail(422,blocked,{draftOnly:true});
+  const recipe=publish?candidate(c.recipe,p.patch,restore):draft;
+  if(publish)checkAndroidFields(c.recipe,recipe);
+  return {recipe,groups,blocked};
 }
 function saveDraft(id,p){
   if(!Number.isInteger(p.revision)||p.revision<0)throw fail(422,'Неверная ревизия');
-  validatePayload(id,p);
+  const checked=validatePayload(id,p);
   const prior=draft(id);
   if((prior?.revision||0)!==p.revision)throw fail(409,'Черновик изменён в другой вкладке',{draft:prior});
   const payload={base:p.base,patch:p.patch,groups:p.groups,restoreKey:p.restoreKey||null};
   run('INSERT INTO drafts VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET base=excluded.base,revision=excluded.revision,payload=excluded.payload,updated=excluded.updated',id,p.base,p.revision+1,json(payload),now());
-  return draft(id);
+  return {...draft(id),blocked:checked.blocked};
 }
 function enqueue(id,p){
   if(typeof p.key!=='string'||!/^[a-f0-9-]{36}$/.test(p.key))throw fail(422,'Неверный ключ операции');
@@ -90,11 +107,11 @@ function enqueue(id,p){
   if(existing){if(existing.id!==id||decode(existing.payload).revision!==p.revision)throw fail(409,'Ключ уже использован');return opView(existing)}
   const d=draft(id);
   if(!d||d.revision!==p.revision)throw fail(409,'Сначала сохраните актуальный черновик');
-  const c=current(id),candidate=validatePayload(id,d.payload);
+  const c=current(id),candidate=validatePayload(id,d.payload,true);
   if(rev(candidate.recipe,candidate.groups)===c.base)throw fail(422,'Нет изменений');
   const pending=q("SELECT * FROM ops WHERE id=? AND status IN ('accepted','checking','recorded','partial')",id);
   if(pending)throw fail(409,'Операция уже принята',{operation:opView(pending)});
-  run('INSERT INTO ops VALUES(?,?,?,?,?,?,?,?,?)',p.key,id,c.base,json({...d.payload,revision:d.revision}),'accepted',json(c),null,now(),null);
+  run('INSERT INTO ops(key,id,base,payload,status,old,result,created,error) VALUES(?,?,?,?,?,?,?,?,?)',p.key,id,c.base,json({...d.payload,revision:d.revision}),'accepted',json(c),null,now(),null);
   return opView(q('SELECT * FROM ops WHERE key=?',p.key));
 }
 function verifyManifest(){
@@ -118,47 +135,53 @@ function fault(name){
   if(fs.existsSync(file)&&fs.readFileSync(file,'utf8').trim()===name){fs.unlinkSync(file);throw Error('Injected test fault '+name)}
 }
 function worker(){
-  const o=q("SELECT * FROM ops WHERE status IN ('accepted','checking','recorded') ORDER BY created,key LIMIT 1");if(!o)return;
+  if(q("SELECT key FROM ops WHERE status='partial' LIMIT 1"))return;
+  const o=q("SELECT * FROM ops WHERE status IN ('accepted','checking','recorded') ORDER BY CASE status WHEN 'recorded' THEN 0 WHEN 'checking' THEN 1 ELSE 2 END,created,key LIMIT 1");if(!o)return;
   let committed=false;
   try{
     // Recover exact operation after a process crash between Git commit and SQLite update.
     const msg='RED01 test publication '+o.key;
-    const found=git('log','--format=%H%x09%s').split('\n').find(l=>l.split('\t')[1]===msg)?.split('\t')[0];
+    const start=o.start_head||head();
+    if(!/^[a-f0-9]{40}$/.test(start))throw Error('Invalid operation start');
+    git('merge-base','--is-ancestor',start,head());
+    const recent=git('log','--max-count=3','--format=%H%x09%s',start+'..HEAD').split('\n').filter(Boolean);
+    if(recent.length>2)throw Error('Unexpected isolated operation history');
+    const found=recent.find(l=>l.split('\t')[1]===msg)?.split('\t')[0];
+    if(o.data_commit&&o.data_commit!==found)throw Error('Stored commit mismatch');
     committed=!!found;
+    if(!o.start_head)run('UPDATE ops SET start_head=? WHERE key=?',start,o.key);
     if(!committed){
       // Dedicated clone only: discard interrupted candidate changes, never touch source.
       git('reset','--hard','HEAD');
-      if(!git('ls-files',choicesPath)&&fs.existsSync(path.join(work,choicesPath)))fs.unlinkSync(path.join(work,choicesPath));
       run("UPDATE ops SET status='checking',error=NULL WHERE key=?",o.key);
       const c=current(o.id);if(c.base!==o.base)throw fail(409,'Конфликт версии рецепта');
-      const p=decode(o.payload),candidate=validatePayload(o.id,p);
+      const p=decode(o.payload),candidate=validatePayload(o.id,p,true);
       const raw=read('data.json'),next=replaceRecord(raw,o.id,candidate.recipe);
-      const groups=choiceBook();groups[o.id]=candidate.groups;
       fs.writeFileSync(path.join(work,'data.json'),next);
-      fs.writeFileSync(path.join(work,choicesPath),json(groups,null,2)+'\n');
       fault('validation');python('recipes/validate.py');fault('transport');
-      git('add','--','data.json',choicesPath);
+      git('add','--','data.json');
       git('commit','-m',msg);committed=true;
     }
-    run("UPDATE ops SET status='recorded' WHERE key=?",o.key);
+    const dataCommit=found||head();
+    run("UPDATE ops SET status='recorded',data_commit=? WHERE key=?",dataCommit,o.key);
     fault('manifest');python('recipes/publish_sync.py');
     git('add','--','recipes/sync-manifest.json');
     if(git('diff','--cached','--name-only'))git('commit','-m','RED01 test manifest '+o.key);
     const m=verifyManifest(),updated=current(o.id);
     // No push/network transport is called. Existing script verifies existing IDs cause no notification.
-    const previous=found?git('rev-parse',found+'^'):git('log','--format=%H%x09%s').split('\n').find(l=>l.split('\t')[1]===msg)?.split('\t')[0]+'^';
-    const oldRef=git('rev-parse',previous);
+    const oldRef=git('rev-parse',dataCommit+'^');
+    if(git('rev-parse',m.ref+':data.json')!==git('rev-parse',dataCommit+':data.json'))throw Error('Manifest does not reference exact operation data');
     const notification=python('recipes/send_recipe_push.py',oldRef,m.ref);
     if(!notification.includes('No new recipes'))throw Error('Unexpected notification classification');
     run("UPDATE ops SET status='published',result=?,error=NULL WHERE key=?",json({ref:m.ref,manifest:m.files['data.json'],current:updated,notification:notification.trim(),testOnly:true}),o.key);
     run('DELETE FROM drafts WHERE id=? AND revision=?',o.id,decode(o.payload).revision);
   }catch(e){
-    if(!committed){try{git('reset','--hard','HEAD');if(!git('ls-files',choicesPath)&&fs.existsSync(path.join(work,choicesPath)))fs.unlinkSync(path.join(work,choicesPath))}catch{}}
+    if(!committed){try{git('reset','--hard','HEAD');run('UPDATE ops SET start_head=NULL WHERE key=?',o.key)}catch{}}
     run('UPDATE ops SET status=?,error=? WHERE key=?',committed?'partial':e.status===409?'conflict':'error',e.status===409?'Конфликт версии рецепта':committed?'Каталог записан, проверка манифеста не завершена':'Проверка кандидата не пройдена',o.key);
   }
 }
 setInterval(worker,1500).unref();
-const attempts=new Map();
+
 function respond(res,status,data,headers={}){
   res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...headers});res.end(json(data));
 }
@@ -169,23 +192,26 @@ const cookie=(t,age)=>'red01='+t+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='
 const server=http.createServer(async(req,res)=>{try{
   const url=new URL(req.url,origin),p=url.pathname;
   if(req.method!=='GET'&&(req.headers.origin!==origin||!String(req.headers['content-type']||'').startsWith('application/json')))throw fail(403,'Недопустимый источник запроса');
-  const staticFiles={'/':['index.html','text/html; charset=utf-8'],'/ui.mjs':['ui.mjs','text/javascript; charset=utf-8'],'/core.mjs':['core.mjs','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8']};
+  const staticFiles={'/':['index.html','text/html; charset=utf-8'],'/ui.mjs':['ui.mjs','text/javascript; charset=utf-8'],'/core.mjs':['core.mjs','text/javascript; charset=utf-8'],'/icons.mjs':['icons.mjs','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8']};
   if(req.method==='GET'&&Object.hasOwn(staticFiles,p)){const [name,type]=staticFiles[p];res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});return res.end(fs.readFileSync(path.join(here,name)))}
   if(p==='/api/login'&&req.method==='POST'){
-    const ip=req.socket.remoteAddress,previous=attempts.get(ip)||{count:0,until:0};
+    const ip=req.socket.remoteAddress,previous=q('SELECT count,until FROM login_attempts WHERE ip=?',ip)||{count:0,until:0};
     if(previous.until>Date.now()&&previous.count>=5)throw fail(429,'Слишком много попыток');
-    const b=await body(req);if(typeof b.password!=='string'||b.password.length>256||b.owner!==owner||!timingSafeEqual(scryptSync(b.password,salt,32),passHash)){attempts.set(ip,{count:previous.until>Date.now()?previous.count+1:1,until:Date.now()+60000});throw fail(401,'Неверные данные входа')}
-    attempts.delete(ip);const t=randomBytes(32).toString('hex');run('INSERT INTO sessions VALUES(?,?)',hash(t),Date.now()+3600000);return respond(res,200,{owner,testOnly:true},{'Set-Cookie':cookie(t,3600)});
+    const b=await body(req);if(typeof b.password!=='string'||b.password.length>256||b.owner!==owner||!timingSafeEqual(scryptSync(b.password,salt,32),passHash)){run('INSERT OR REPLACE INTO login_attempts VALUES(?,?,?)',ip,previous.until>Date.now()?previous.count+1:1,Date.now()+60000);throw fail(401,'Неверные данные входа')}
+    run('DELETE FROM login_attempts WHERE ip=?',ip);const t=randomBytes(32).toString('hex');run('INSERT INTO sessions VALUES(?,?)',hash(t),Date.now()+3600000);return respond(res,200,{owner,testOnly:true},{'Set-Cookie':cookie(t,3600)});
   }
   const t=requireOwner(req);
-  if(p==='/api/logout'&&req.method==='POST'){run('DELETE FROM sessions WHERE token=?',hash(t));return respond(res,200,{ok:true},{'Set-Cookie':cookie('',0)})}
+  if(p==='/api/logout'&&req.method==='POST'){await body(req);requireOwner(req);run('DELETE FROM sessions WHERE token=?',hash(t));return respond(res,200,{ok:true},{'Set-Cookie':cookie('',0)})}
   if(p==='/api/profile'&&req.method==='GET')return respond(res,200,{owner,testOnly:true});
   if(p==='/api/catalog'&&req.method==='GET')return respond(res,200,search(book(),url.searchParams.get('q')||''));
   if(p==='/api/operations'&&req.method==='GET')return respond(res,200,all('SELECT * FROM ops ORDER BY created DESC LIMIT 100').map(opView));
   if(p==='/api/test-client'&&req.method==='GET'){
-    const m=verifyManifest(),choicesRef=head(),tracked=git('ls-files',choicesPath),choices=tracked?decode(git('show',choicesRef+':'+choicesPath)):{};
-    const choiceBlob=tracked?{sha:git('rev-parse',choicesRef+':'+choicesPath),size:Number(git('cat-file','-s',choicesRef+':'+choicesPath))}:null;
-    return respond(res,200,{manifest:m,catalog:decode(git('show',m.ref+':data.json')),choices,choicesRef,choiceBlob,testOnly:true})
+    const m=verifyManifest(),catalog=decode(git('show',m.ref+':data.json'));
+    return respond(res,200,{manifest:m,catalog,choices:Object.fromEntries(catalog.map(r=>[r.id,existingGroups(r)])),testOnly:true})
+  }
+  if(p==='/api/test-client/catalog'&&req.method==='GET'){
+    const m=verifyManifest(),bytes=execFileSync('git',['-C',work,'show',m.ref+':data.json'],{maxBuffer:32*1024*1024});
+    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Recipe-Ref':m.ref,'X-Git-Blob':m.files['data.json'].sha});return res.end(bytes)
   }
   const photo=p.match(/^\/api\/photo\/([1-9]\d{0,3})$/);
   if(photo&&req.method==='GET'){
@@ -195,11 +221,11 @@ const server=http.createServer(async(req,res)=>{try{
   }
   const match=p.match(/^\/api\/recipe\/([1-9]\d{0,3})(?:\/(draft|publish|history|retry))?$/);
   if(!match)throw fail(404,'Неизвестный адрес');const id=Number(match[1]),action=match[2];
-  if(req.method==='GET'&&!action){const c=current(id);return respond(res,200,{...c,rows:rows(c.recipe),steps:stepList(c.recipe),draft:draft(id)})}
-  if(req.method==='POST'&&action==='draft')return respond(res,200,saveDraft(id,await body(req)));
-  if(req.method==='POST'&&action==='publish')return respond(res,202,enqueue(id,await body(req)));
+  if(req.method==='GET'&&!action){const c=current(id),d=draft(id);let blocked=null;if(d){try{blocked=validatePayload(id,d.payload).blocked}catch(e){blocked=e.message}}return respond(res,200,{...c,rows:rows(c.recipe),steps:stepList(c.recipe),draft:d?{...d,blocked}:null})}
+  if(req.method==='POST'&&action==='draft'){const b=await body(req);requireOwner(req);return respond(res,200,saveDraft(id,b))}
+  if(req.method==='POST'&&action==='publish'){const b=await body(req);requireOwner(req);return respond(res,202,enqueue(id,b))}
   if(req.method==='GET'&&action==='history')return respond(res,200,all('SELECT * FROM ops WHERE id=? ORDER BY created DESC',id).map(o=>({...opView(o),previous:decode(o.old)})));
-  if(req.method==='POST'&&action==='retry'){const b=await body(req),o=q("SELECT * FROM ops WHERE key=? AND id=? AND status IN ('partial','error')",b.key,id);if(!o)throw fail(409,'Нет операции для повтора');run("UPDATE ops SET status=?,error=NULL WHERE key=?",o.status==='partial'?'recorded':'accepted',o.key);return respond(res,202,{ok:true})}
+  if(req.method==='POST'&&action==='retry'){const b=await body(req);requireOwner(req);const o=q("SELECT * FROM ops WHERE key=? AND id=? AND status IN ('partial','error')",b.key,id);if(!o)throw fail(409,'Нет операции для повтора');run("UPDATE ops SET status=?,error=NULL WHERE key=?",o.status==='partial'?'recorded':'accepted',o.key);return respond(res,202,{ok:true})}
   throw fail(405,'Недопустимый метод');
 }catch(e){respond(res,e.status||422,{error:e.status?e.message:'Операция отклонена',...e.extra})}});
 server.listen(Number(process.env.RED01_PORT||18789),'127.0.0.1',()=>console.log('RED01 isolated test server ready'));
