@@ -3,7 +3,7 @@ import hashlib,json
 from pathlib import Path
 from PIL import Image
 root=Path(".chef-visual/05")
-sizes=["375x667","390x844","768x1024","820x1180","1180x820"]
+sizes=["375x667","390x844","844x390","768x1024","820x1180","1180x820"]
 manifest=[]
 for engine in ["chromium","webkit"]:
     d=root/engine
@@ -12,7 +12,7 @@ for engine in ["chromium","webkit"]:
         expected.extend(f"{prefix}-{s}-{scale}.png" for s in sizes for scale in [100,150,200])
         p=d/f"{prefix}-geometry.json"
         assert p.is_file(),p
-        assert len(json.loads(p.read_text()))==15,p
+        assert len(json.loads(p.read_text()))==len(sizes)*3,p
     for name in expected:
         p=d/name
         assert p.is_file(),p

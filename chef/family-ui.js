@@ -2,10 +2,10 @@
 (function(root){
  'use strict';
  const F=root.ChefFamilyV2;
- function create({state,api,notify=()=>{},redraw=()=>{},inviteUrl=()=>'',onInviteConsumed=()=>{},openPublic=()=>false}){
+ function create({state,api,notify=()=>{},redraw=()=>{},inviteUrl=()=>'',onInviteConsumed=()=>{},openPublic=()=>false,isPublicOpen=()=>false}){
   let active=null,editing=null,serial=0,receiptAccount=null;const sendReceipts=new Map();
   const n=(tag,text='',cls='')=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
-  const b=(text,action,cls='')=>{const e=n('button',text,cls);e.type='button';e.addEventListener('click',async()=>{if(e.disabled)return;e.disabled=true;try{await action()}catch(error){if(error.kind!=='stale')notify(error.message||'Ошибка семейного сервера.')}finally{e.disabled=false}});return e};
+  const b=(text,action,cls='')=>{const e=n('button',text,cls);e.type='button';e.addEventListener('click',async()=>{if(e.disabled||!e.isConnected||e.closest('[inert]'))return;e.disabled=true;try{await action()}catch(error){if(error.kind!=='stale')notify(error.message||'Ошибка семейного сервера.')}finally{e.disabled=false}});return e};
   const p=text=>n('p',text);
   const title=row=>F.display(row);
   const count=row=>row.member_count===null?'Число участников недоступно':row.member_count+' участн.';
@@ -86,7 +86,7 @@
    modal('Вступить по приглашению',(body,foot)=>{const [l,i]=label('Код приглашения',token);body.append(l);foot.append(b('Проверить',()=>preview(i.value.trim()),'primary'))});
   }
   async function preview(token){
-   const ticket=serial,result=await state.preview(token);if(ticket!==serial)return;
+   const ticket=serial,result=await state.preview(token);if(ticket!==serial||!available())return;
    modal('Приглашение',(body,foot)=>{
     body.append(p(result.legacy?'Подтвердите вступление по приглашению. Название доступно только после принятия на старом сервере.':result.already_member?'Вы уже состоите в семье «'+result.name+'».':'Вас приглашают в семью «'+result.name+'».'));
     foot.append(b(result.already_member?'Открыть семью':'Вступить',async()=>{const ticket=serial;await state.join(result);if(ticket===serial)close({force:true});onInviteConsumed();redraw()},'primary'),b('Отмена',()=>{onInviteConsumed();close({force:true})},'secondary'));
@@ -145,6 +145,7 @@
    modal('Несохранённая записка',(body,foot)=>{body.append(p('Семья «'+draft.name+'»'));foot.append(b('Сохранить в «'+draft.name+'»',async()=>{const ticket=serial;await draft.save();if(ticket===serial)await next()},'primary'),b('Не сохранять',async()=>{draft.discard();await next()}),b('Остаться',()=>draft.reopen()))},{privateId:draft.id,keepEditing:true});
   }
   function share(source){
+   if(!['public','recipe','note'].includes(source?.kind))throw Error('Тип доставки недоступен.');
    const s=current();if(s.status!=='ready')throw Error('Сначала подтвердите членства.');
    const fixed=source.family||null;let family=fixed||s.selected?.id||null,recipient=null,choice=0,people=[],sending=false;
    const v=modal('Отправить участнику семьи',(body,foot)=>{
@@ -170,7 +171,7 @@
    const id=result.sourceFamily,c=state.scope(id),kind=result.sourceKind;
    if(kind==='public'){
     if(!openPublic(result.sourceObject))throw Error('Рецепт недоступен.');
-    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));state.guard(c);
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));state.guard(c);if(!isPublicOpen(result.sourceObject))return;
    }else{
     if(!['recipe','note'].includes(kind)||typeof result.body!=='string'||!result.body.trim())throw Error('Содержание доставки недоступно.');
     const row=state.item(id),view=modal(result.title||'Семейная запись',(body,foot)=>{

@@ -299,3 +299,6 @@ main[data-cooking]{padding-bottom:calc(var(--nav-space) + 18px);overflow-wrap:an
 .cook-products .ingredient{min-height:44px}
 @media(min-width:650px){.cook-photo>img,.cook-photo>.placeholder{max-height:360px}.cook-timer-card{grid-template-columns:minmax(0,120px) minmax(0,1fr) auto}}
 @media(max-width:350px){.cook-timer-card{grid-template-columns:minmax(0,1fr)}.cook-timer-card>.home-picture{max-height:100px}}
+
+/* Hide the last authenticated paint while restoring a frozen history entry. */
+html.account-frozen body{visibility:hidden!important}

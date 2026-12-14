@@ -128,7 +128,7 @@ jobs:
           python3 - <<'PY'
           import json, pathlib, hashlib
           root=pathlib.Path('.chef-visual')
-          expected=['0-families','1-family','3-families-duplicate','invite-confirmation','common-rename','personal-rename','incoming-other-family','access-error-offline','picker-320x568-1','picker-375x667-1','picker-820x1180-1','picker-1180x820-1','picker-320x568-1.5','picker-820x1180-2','integration-home-cooking-family','draft-before-recheck','draft-protected','draft-restored','integration-cooking-resumed']
+          expected=['0-families','1-family','3-families-duplicate','invite-confirmation','common-rename','personal-rename','incoming-other-family','access-error-offline','picker-320x568-1','picker-375x667-1','picker-820x1180-1','picker-1180x820-1','picker-320x568-1.5','picker-820x1180-2','picker-667x375-1','picker-844x390-1.5','picker-1180x820-2','integration-home-cooking-family','draft-before-recheck','draft-protected','draft-restored','integration-cooking-resumed']
           manifest=[]
           for engine in ['chromium','webkit']:
               results=[p for p in root.rglob('results.json') if json.loads(p.read_text()).get('engine')==engine and any(x.get('name')=='logout from another tab closes private notebook' for x in json.loads(p.read_text()).get('results',[]))]
