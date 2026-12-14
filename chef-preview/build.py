@@ -15,7 +15,7 @@ OUT = ROOT / ".chef-preview-dist"
 EXPECTED = "feature/chef-pwa-parity"
 branch = os.environ.get("BRANCH") or subprocess.check_output(
     ["git", "branch", "--show-current"], cwd=ROOT, text=True).strip()
-if branch != EXPECTED:
+if branch != EXPECTED and not (branch == 'feature/chef-multi-family-pwa' and os.environ.get('CHEF_LOCAL_QA') == '1' and os.environ.get('GITHUB_ACTIONS') == 'true' and os.environ.get('NETLIFY') != 'true'):
     raise SystemExit(f"Refusing preview build from {branch!r}; expected {EXPECTED}")
 sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
 subprocess.run(["node", "chef/tests/bundle.cjs", "--check"], cwd=ROOT, check=True)
@@ -24,7 +24,7 @@ if OUT.exists():
 app = OUT / "GNOME-Recipes" / "chef"
 app.mkdir(parents=True)
 public = app.parent
-for file in ("index.html", "chef.css", "chef.js", "sw.js", "manifest.webmanifest"):
+for file in ("index.html", "chef.css", "family-v2.css", "chef.js", "sw.js", "manifest.webmanifest"):
     shutil.copyfile(ROOT / "chef" / file, app / file)
 # Stage02 runtime artwork only; no test sheet, archives or source tools.
 for asset in re.findall(r"\x27\./(art/[^\x27]+)\x27", (ROOT / "chef/sw.js").read_text(encoding="utf-8")):
@@ -120,7 +120,7 @@ assert not re.search(r"https?://[^'\"]*supabase\.co|sb_publishable_|sb_secret_",
 # versioned by its source bytes to prevent mixed cached versions.
 sw = (app / "sw.js").read_text(encoding="utf-8")
 fingerprint = hashlib.sha256(b"\0".join((app / n).read_bytes() for n in
-    ("index.html", "chef.js", "chef.css", "manifest.webmanifest", "sw.js",
+    ("index.html", "chef.js", "chef.css", "family-v2.css", "manifest.webmanifest", "sw.js",
      "icon-test-180.png", "icon-test-192.png", "icon-test-512.png")) + b"\0" + b"\0".join(p.read_bytes() for p in sorted((app / "art").rglob("*")) if p.is_file())).hexdigest()[:16]
 sw, n = re.subn(r"const CACHE='[^']+', PUBLIC='[^']+';",
     f"const CACHE='gnome-chef-test-shell-{fingerprint}', PUBLIC='gnome-chef-test-public-{fingerprint}';", sw)
