@@ -124,8 +124,8 @@ public final class CombinedCompatibilityTest {
         ok("modified-frozen-route-checkpoint-rejected",!CookingSessions.checkpoint(corrupted,null,5000L,"unused",true,false));
         JSONObject tampered=cp(CookingSessions.record(reopened,906));
         JSONObject frozenChoices=tampered.getJSONObject("settings").getJSONObject("ingredientChoicesV1");
-        String choiceKey=frozenChoices.keys().next();Object oldChoice=frozenChoices.get(choiceKey);
-        frozenChoices.put(choiceKey,oldChoice.equals("off")?"on":"off");
+        frozenChoices.put("extras","");
+        ok("alternative-product-choice-is-valid-by-itself",ConditionalInstructions.validFrozen(snap,frozenChoices));
         ok("modified-frozen-product-choice-rejected",!CombinedRecipeRules.sessionAccessible(tampered,U));
         String oldRecord=String.valueOf(reopened.get(CookingSessions.key(906)));
         JSONObject badUpdate=cp(raw);badUpdate.getJSONObject("conditionalInstructions").getJSONArray("steps").getJSONObject(0).put("stepId","906-gone");
