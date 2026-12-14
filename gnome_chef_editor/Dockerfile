@@ -1,0 +1,13 @@
+# Fixed source commit; no GitHub credentials at build or runtime.
+FROM node:24-bookworm-slim
+ARG BUILD_VERSION=0.1.0
+ARG BUILD_ARCH=amd64
+LABEL io.hass.version="${BUILD_VERSION}" io.hass.type="app" io.hass.arch="${BUILD_ARCH}"
+RUN apt-get update && apt-get install -y --no-install-recommends git python3 ca-certificates util-linux && rm -rf /var/lib/apt/lists/*
+RUN mkdir -p /opt/red01/source && git -C /opt/red01/source init && git -C /opt/red01/source fetch --no-tags https://github.com/MarilenkusHA/GNOME-Recipes.git 0501e5fa1d9659c570d186501b4e3ae160432ea6 && git -C /opt/red01/source checkout --detach FETCH_HEAD && test "$(git -C /opt/red01/source rev-parse HEAD)" = "0501e5fa1d9659c570d186501b4e3ae160432ea6" && chown -R node:node /opt/red01/source && chmod -R a-w /opt/red01/source
+COPY bootstrap.mjs /opt/red01/bootstrap.mjs
+RUN chmod 0444 /opt/red01/bootstrap.mjs
+ENV NODE_ENV=production
+WORKDIR /opt/red01
+EXPOSE 8099
+CMD ["node","/opt/red01/bootstrap.mjs"]

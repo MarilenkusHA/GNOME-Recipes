@@ -1,0 +1,23 @@
+# GNOME CHEF EDITOR — HAOS private acceptance app
+
+**Только тестовая копия РЕД-01.2А.** HAOS 18.4 amd64; production book / Android / PWA / HA Core configuration are not modified. App builds from exact source 0501e5fa1d9659c570d186501b4e3ae160432ea6. It does not mount /config, /share, /ssl, devices or Docker socket, does not request HA/Supervisor API access, does not expose host ports and has no GitHub write credentials. The app uses its private /data/red01-private/state (SQLite + isolated Git, no remotes). Standard HA Ingress is the only access route; no public tunnel, no separate external hosting.
+
+## Установка администратором
+
+1. В HA открыть Settings → Apps (Дополнения) → App store → меню ⋮ → Repositories. Добавить URL:
+   https://github.com/MarilenkusHA/GNOME-Recipes#feature/chef-online-editor
+2. Найти «GNOME CHEF EDITOR — тест», открыть и нажать Install. Это локальная сборка amd64; загрузка образа Node и зависимостей потребует интернета, не платного сервиса. Не запускать одновременно тяжёлые CI/сборки на домашнем сервере. Проверить свободную RAM и диск, если сомневаетесь.
+3. В Configuration: https_origin — **точный существующий доверенный HTTPS origin Home Assistant** (например https://ha.example.org, без path и завершающего /). Если HTTPS пока нет, остановиться здесь и согласовать способ доступа. Не подставлять локальный http://192.168.31.108, не отключать TLS, не вводить пароль в HTTP-страницу редактора. Без действующего HTTPS установка приложения не означает готовность онлайн-приёмки. Не изменять существующий reverse proxy или HA без отдельного согласования.
+4. owner — отдельный тестовый логин elena-red01 (или иной Latin username). password — уникальный 20–256 символов из менеджера паролей, не семейный пароль. Заполнять в администраторском интерфейсе HA только по защищённому соединению; не присылать в чат. Опции хранит HA в выделенном /data/options.json, резервные копии защищать как содержащие секреты. Изменение пароля и restart отзывает старые сессии.
+5. Start → Open web UI, по тому же HTTPS origin. Show in sidebar по желанию; первый запуск вручную, автоматический старт можно включить после проверки ресурсов. Вход HA + отдельная авторизация редактора. Не отправлять Ingress token/URL с токеном в чат; стабильная навигация через меню HA, ссылку на панель можно сохранить после установки.
+6. Пройти acceptance: #004 количество 40 → 41 г, дождаться серверного черновика и принятия операции, закрыть вкладку, перезапустить только App, войти, убедиться в результате. Восстановить через историю. #003 optional — черновик, не публикация. Основная книга и HA остаются неизменными.
+
+## Изоляция
+
+Ingress проверяет socket peer Supervisor (172.30.32.2), X-Hass-Source, валидный X-Ingress-Path, forwarded HTTPS origin и POST Origin. Cookie Secure HttpOnly SameSite Strict scoped to this Ingress prefix. CSP iframe same-origin. Гостю, чужому тестовому логину, отозванной cookie — отказ. Нет внешней регистрации или нового сервиса. Runtime user UID/GID 1000, no-new-privileges, очищенное окружение, single worker lock, Node heap limit 256 MB (не гарантия общего лимита RAM; HA не задаёт hard limit этим config). Образ использует Node 24 tag, source SHA фиксирован; apt base packages могут обновляться при сборке.
+
+## Откат и данные
+
+Остановить только этот App, отключить Show in sidebar. Cold backup отдельного App (включает options/password и state) делать только в защищённое хранилище; перед удалением App сохранить backup по согласованию. Не нажимать Uninstall, если нужно сохранить черновики. При смене конфигурации не удалять /data. Если прервалась инициализация, сохранить повреждённое состояние для анализа, не удалять автоматически. Никаких изменений main/production.
+
+CI проверяет Docker image на linux/amd64, persistent /data, отказ прямому клиенту, имитацию Supervisor source IP и cookie prefix. Это не фактическая установка на HP 260 G1; совместимость реального HA Ingress и HTTPS нужно подтвердить при установке владельцем. 

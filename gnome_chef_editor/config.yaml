@@ -1,0 +1,34 @@
+name: "GNOME CHEF EDITOR — тест"
+version: "0.1.0"
+slug: gnome_chef_editor
+description: "Закрытая тестовая копия редактора рецептов GNOME CHEF; без доступа к реальной книге."
+arch:
+  - amd64
+url: "https://github.com/MarilenkusHA/GNOME-Recipes/tree/feature/chef-online-editor/gnome_chef_editor"
+startup: application
+boot: manual
+stage: experimental
+ingress: true
+ingress_port: 8099
+ingress_entry: /
+panel_admin: true
+panel_title: "GNOME CHEF EDITOR"
+panel_icon: mdi:book-edit-outline
+host_network: false
+hassio_api: false
+homeassistant_api: false
+docker_api: false
+auth_api: false
+full_access: false
+apparmor: true
+backup: cold
+timeout: 130
+init: true
+options:
+  https_origin: null
+  owner: "elena-red01"
+  password: null
+schema:
+  https_origin: url
+  owner: "str(1,80)"
+  password: password
