@@ -1,10 +1,10 @@
-name: GNOME CHEF PWA stage 01 isolated QA
+name: GNOME CHEF PWA isolated QA 01 + 02
 on:
   push:
     branches: [feature/chef-pwa-parity]
     paths: ['chef/**', '.github/workflows/chef-pwa-qa.yml']
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: chef-pwa-parity-qa
   cancel-in-progress: false
@@ -12,15 +12,23 @@ jobs:
   verify:
     if: github.ref == 'refs/heads/feature/chef-pwa-parity'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 20
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Extract exact Android art from reference
+        run: |
+          git fetch origin 53887689c1c110941d6d7b78e24469df6750d9b2
+          python3 -m pip install --disable-pip-version-check Pillow==11.3.0
+          python3 chef/tools/extract-art.py
       - name: Syntax and unit tests
         run: |
           node chef/tests/bundle.cjs --check
@@ -44,3 +52,44 @@ jobs:
         env:
           CHEF_BROWSER: webkit
         run: node --test chef/tests/browser.test.cjs
+
+      - name: Chromium components
+        env:
+          CHEF_BROWSER: chromium
+        run: node --test chef/tests/visual.test.cjs
+      - name: WebKit components
+        env:
+          CHEF_BROWSER: webkit
+        run: node --test chef/tests/visual.test.cjs
+      - name: Test-only deployment package
+        env:
+          BRANCH: feature/chef-pwa-parity
+        run: python3 chef-preview/build.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chef-stage02-screens
+          path: .chef-visual/
+          include-hidden-files: true
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: chef-stage02-art
+          path: |
+            chef/art/
+            docs/pwa/ASSETS-02.csv
+          if-no-files-found: error
+      - name: Store verified original artwork in feature branch
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/feature/chef-pwa-parity
+          git add -- chef/art docs/pwa/ASSETS-02.csv
+          if git diff --cached --quiet; then exit 0; fi
+          git diff --cached --name-only | awk '!/^chef\/art\// && !/^docs\/pwa\/ASSETS-02\.csv$/ {exit 1}'
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "art(pwa): exact verified stage02 assets [skip netlify]"
+          git -c credential.helper= -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin HEAD:refs/heads/feature/chef-pwa-parity

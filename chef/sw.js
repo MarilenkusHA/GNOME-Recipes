@@ -1,9 +1,9 @@
 'use strict';
 // A version identifies the complete shell. Never reuse this cache name for changed shell bytes.
 const ROOT=new URL('./',self.location.href);
-const CACHE='gnome-chef-pwa-shell-v9', PUBLIC='gnome-chef-pwa-public-v9';
-const OLD=['gnome-chef-pwa-shell-v8','gnome-chef-pwa-public-v8','gnome-chef-pwa-v3','gnome-chef-pwa-shell-v4','gnome-chef-pwa-public-v4','gnome-chef-pwa-shell-v5','gnome-chef-pwa-public-v5','gnome-chef-pwa-shell-v6','gnome-chef-pwa-public-v6','gnome-chef-pwa-shell-v7','gnome-chef-pwa-public-v7'];
-const CORE=['./','./index.html','./chef.css','./chef.js','./manifest.webmanifest'];
+const CACHE='gnome-chef-pwa-shell-v10', PUBLIC='gnome-chef-pwa-public-v10';
+const OLD=['gnome-chef-pwa-shell-v9','gnome-chef-pwa-public-v9','gnome-chef-pwa-shell-v8','gnome-chef-pwa-public-v8','gnome-chef-pwa-v3','gnome-chef-pwa-shell-v4','gnome-chef-pwa-public-v4','gnome-chef-pwa-shell-v5','gnome-chef-pwa-public-v5','gnome-chef-pwa-shell-v6','gnome-chef-pwa-public-v6','gnome-chef-pwa-shell-v7','gnome-chef-pwa-public-v7'];
+const CORE=['./art/header-home.webp','./art/header-profile.webp','./art/paper-mirror.png','./art/olive-left.png','./art/olive-right.png','./art/nav-home.png','./art/nav-recipes.png','./art/nav-cook.png','./art/nav-plan.png','./art/nav-profile.png','./art/nav-shopping.png','./art/bell.png','./art/settings.png','./art/footer-divider.png','./art/chef_hat.png','./art/MarckScript-Regular.ttf','./','./index.html','./chef.css','./chef.js','./manifest.webmanifest'];
 const urlFor=x=>new URL(x,ROOT).href;
 const shell=new Set(CORE.map(urlFor));
 const rootOK=ROOT.pathname==='/GNOME-Recipes/chef/';
