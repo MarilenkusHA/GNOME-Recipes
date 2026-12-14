@@ -1,3 +1,13 @@
+# GNOME CHEF PWA — этап 03
+
+14.12.2026. **Доступная часть синхронизации реализована; CI SUCCESS. Физическая приёмка и согласование нового контракта открыты.**
+
+- Ветка feature/chef-pwa-parity. Код 1c4c243d6a279128e9f14deff3b3ecbb45211751; [CI](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49242807114) 26/26; [отчёт для Астры](STAGE-03.md). 12 public recipes, 111 images в тестовом пакете, API disabled. Shell v16, версия книги SHA-256 отдельно. Обе source schemas и legacy/strict gate; ordered IndexedDB commit; immutable recipe/timer runtime snapshot; статус/повтор; синтетический choice v1 без публикации данных.
+- Android №90 53887689c1c110941d6d7b78e24469df6750d9b2, integration ca3710b53eb4ef60e794fa4b7a57421c281ca511, main 5ba51a6a2fefc7072ac063ef32a089cb81bc48db. Изменения только chef/ и docs/pwa/. Нет изменений данных, дизайна, Android, production, Supabase, editor. TEST публикуется только после CI; verify commit_ref отдельно.
+- Следующий этап 04 не начат. Сначала независимая проверка. Полноценный выбор, durable sessions и личные заметки остаются в своих этапах; физические проверки открыты.
+
+## Архив отчёта 02
+
 # GNOME CHEF PWA — этап 02
 
 14.12.2026. **Общие компоненты реализованы, CI SUCCESS; физическая и пиксельная приёмка открыты.**
