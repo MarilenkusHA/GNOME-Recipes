@@ -86,6 +86,56 @@ public final class StableUpgradeTest {
         JSONObject oldRaw=new JSONObject(raw.toString());oldRaw.remove("ingredientChoices");oldRaw.remove("conditionalInstructions");
         boolean rollback=false;try{ConditionalInstructionsTest.normalize(oldRaw,new JSONArray().put(mixed));}catch(Exception expected){rollback=true;}
         ok("old-catalog-cannot-silently-remove-contract",rollback&&PersonalWorkshop.same(mixed,ConditionalInstructionsTest.reload(mixed)));
+        JSONObject cacheBroken=new JSONObject(fixture.getJSONObject("cache").toString());
+        cacheBroken.getJSONArray("recipes").put(1,JSONObject.NULL);
+        boolean rowRejected=false;try{decode(cacheBroken);}catch(Exception expected){rowRejected=true;}
+        ok("one-corrupt-cache-row-rejected-without-rewriting-original",rowRejected&&decode(fixture.getJSONObject("cache")).getJSONArray("recipes").length()==2);
+
+        // A *valid* new catalog with exactly the same route identity may change prose.
+        // Persisted active cooking must continue to use its original complete snapshot.
+        Map<String,Object> routeState=new HashMap<>();
+        routeState.put("cloud:owner",CombinedCompatibilityTest.U);
+        CombinedCompatibilityTest.start(routeState,mixed,methods,"catalog-frozen","walnut",now+20000);
+        routeState.put("cooking:focus","906-airfryer");
+        routeState.put("cooking:position",5);
+        routeState.put("timer:recipe:906-airfryer:0",906);
+        routeState.put("timer:session:906-airfryer:0","catalog-frozen");
+        routeState.put("timer:end:906-airfryer:0",now+90000);
+        routeState.put("timer:duration:906-airfryer:0",60000L);
+        routeState.put("timer:paused:906-airfryer:0",15000L);
+        routeState.put("timer:run:906-airfryer:0","frozen-timer");
+        ok("route-checkpoint-before-catalog-update",CookingSessions.checkpoint(routeState,null,now+21000,"unused",false,false));
+        JSONObject prior=CookingSessions.snapshot(CookingSessions.record(routeState,906));
+        JSONObject priorStep=CombinedCompatibilityTest.byStep(prior,"906-airfryer");
+        String priorDetail=ConditionalInstructions.step(prior,priorStep,methods,g->"walnut").getString("text");
+        String priorOverview=ConditionalInstructions.overview(prior,priorStep,methods,g->"walnut");
+        String priorTip=ConditionalInstructions.tip(prior,priorStep,methods,g->"walnut");
+        JSONArray priorShopping=IngredientChoices.projectRecipe(prior,methods,g->"walnut",1,true);
+        JSONObject newRaw=new JSONObject(raw.toString());
+        JSONObject newStep=CombinedCompatibilityTest.byStep(newRaw,"906-airfryer");
+        newStep.put("text",newStep.getString("text")+" SYNTHETIC NEW CATALOG VERSION.");
+        JSONObject updated=ConditionalInstructionsTest.normalize(newRaw,new JSONArray().put(mixed));
+        JSONObject updatedDisk=ConditionalInstructionsTest.reload(updated);
+        ok("valid-catalog-update-accepted-and-reopened",PersonalWorkshop.same(updated,updatedDisk)
+            &&ConditionalInstructions.step(updatedDisk,CombinedCompatibilityTest.byStep(updatedDisk,"906-airfryer"),methods,g->"walnut").getString("text").contains("SYNTHETIC NEW CATALOG VERSION."));
+        routeState.put(IngredientChoices.key(906,CombinedCompatibilityTest.U,"extras"),"");
+        Map<String,Object> restarted=new HashMap<>(routeState);
+        ok("frozen-cook-resume-after-valid-catalog-change",CookingSessions.activate(restarted,906,updatedDisk,now+22000,"unused"));
+        JSONObject frozen=CookingSessions.snapshot(CookingSessions.record(restarted,906));
+        JSONObject selected=CookingSessions.json(restarted.get("cooking:selectedMethods"));
+        JSONObject frozenChoice=(JSONObject)CookingSessions.setting(restarted,906,"ingredientChoicesV1",null);
+        IngredientChoices.Selection frozenSelection=g->frozenChoice.optString(g);
+        JSONObject step=CombinedCompatibilityTest.byStep(frozen,"906-airfryer");
+        ok("saved-methods-device-focus-and-timer",PersonalWorkshop.same(methods,selected)&&"906-airfryer".equals(restarted.get("cooking:focus"))
+            &&"catalog-frozen".equals(CookingSessions.sessionId(restarted,906))&&CookingSessions.owns(restarted,"906-airfryer:0",906)&&Long.valueOf(15000L).equals(restarted.get("timer:paused:906-airfryer:0")));
+        ok("frozen-detail-speech-source-and-overview",priorDetail.equals(ConditionalInstructions.step(frozen,step,selected,frozenSelection).getString("text"))
+            &&priorOverview.equals(ConditionalInstructions.overview(frozen,step,selected,frozenSelection)));
+        ok("frozen-tip-and-shopping-choice",priorTip.equals(ConditionalInstructions.tip(frozen,step,selected,frozenSelection))
+            &&"walnut".equals(frozenChoice.optString("extras"))
+            &&PersonalWorkshop.same(priorShopping,IngredientChoices.projectRecipe(frozen,selected,frozenSelection,1,true)));
+        JSONArray off=IngredientChoices.projectRecipe(updatedDisk,methods,g->"",1,true);
+        ok("new-catalog-optional-off-has-no-walnut",CombinedCompatibilityTest.byProduct(off,"walnut")==null);
+
     }
     public static void main(String[] args)throws Exception{
         Path out=Path.of(args[2]);
