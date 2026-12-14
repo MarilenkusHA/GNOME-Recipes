@@ -1643,6 +1643,18 @@ public final class MainActivity extends Activity {
     private String ingredientV1Key(JSONObject recipe,String group){
         return IngredientChoices.key(recipe.optInt("id"),prefs.getString("cloud:owner",""),group);
     }
+    private boolean conditionalSelectionReady(JSONObject recipe){
+        return ConditionalInstructions.validSelection(recipe,g->ingredientV1Selection(recipe,g));
+    }
+    private JSONObject conditionalStep(JSONObject recipe,JSONObject step){
+        if(!ConditionalInstructions.present(recipe))return step;
+        try{return ConditionalInstructions.step(recipe,step,g->ingredientV1Selection(recipe,g));}
+        catch(JSONException invalid){return step;} // safe mandatory base; start blocked until resolved
+    }
+    private String conditionalOverview(JSONObject recipe,JSONObject step){
+        try{return ConditionalInstructions.overview(recipe,step,g->ingredientV1Selection(recipe,g));}
+        catch(JSONException invalid){return step.optString("title");}
+    }
     private String ingredientV1Selection(JSONObject recipe,String group){
         String key=ingredientV1Key(recipe,group),value=prefs.getString(key,"");
         int id=recipe.optInt("id");
@@ -1695,6 +1707,7 @@ public final class MainActivity extends Activity {
     }
     private boolean updateIngredientV1Shopping(JSONObject recipe){
         if(hasActiveCookingForRecipe(recipe.optInt("id"))&&!ingredientSessionOwned(recipe.optInt("id"))){familyMessage("Владелец приготовления не подтверждён.");return false;}
+        if(!conditionalSelectionReady(recipe)){familyMessage("Уточните устаревший выбор ингредиента.");return false;}
         try{
             JSONArray desired=IngredientChoices.projectRecipe(recipe,group->ingredientV1Selection(recipe,group),ingredientV1Factor(recipe),true);
             for(int i=0;i<desired.length();i++)desired.getJSONObject(i).put("id",UUID.randomUUID().toString()).put("recipe",recipe.optString("title")).put("checked",false);
@@ -1962,6 +1975,11 @@ public final class MainActivity extends Activity {
     }
 
     private ArrayList<String> recipePageOverview(JSONObject recipe,ArrayList<JSONObject> steps){
+        if(ConditionalInstructions.present(recipe)){
+            ArrayList<String> lines=new ArrayList<>();
+            for(JSONObject step:steps)lines.add(conditionalOverview(recipe,step));
+            return lines;
+        }
         JSONArray overview=recipe.optJSONArray("overview");
         if(overview==null)overview=recipePageMetadata(recipe).optJSONArray("overview");
         ArrayList<String> lines=new ArrayList<>();ArrayList<String> ordered=new ArrayList<>();
@@ -2003,6 +2021,7 @@ public final class MainActivity extends Activity {
     }
     private void recipePageStart(JSONObject recipe){
         int id=recipe.optInt("id");if(!canStartSession(id))return;
+        if(!conditionalSelectionReady(recipe)){familyMessage("Выбор ингредиента устарел. Уточните его перед приготовлением.");return;}
         if(hasActiveCookingForRecipe(id)){resumeCooking(recipe);return;}
         JSONObject model=methodModel(recipe),initial=methodInitial(recipe);
         if(MethodDialogRules.needsChoice(model))showMethodDialog(recipe,initial,false,selection->confirmRecipeStart(recipe,selection));else confirmRecipeStart(recipe,initial);
@@ -2053,6 +2072,7 @@ public final class MainActivity extends Activity {
         add(body,facts,3);
         if(hasMethodGroups(recipe)&&methodSelectionReady(recipe)){String eq=equipment(recipe);if(!eq.isEmpty())add(body,recipePageText(eq,13,Typeface.NORMAL,RECIPE_GREEN),3);}
         if(methodSelectionReady(recipe))recipeIngredients(recipe);else add(body,recipePageText("Нет полной допустимой комбинации способов. Уточните её в окне выбора.",15,Typeface.NORMAL,RECIPE_INK),7);
+        if(!conditionalSelectionReady(recipe))add(body,recipePageText("Выбор ингредиента устарел. Выберите вариант заново; показан общий безопасный текст.",15,Typeface.BOLD,RECIPE_INK),5);
         recipePageDivider(body,10);recipePageSection("Приготовление",false,recipe);
         ArrayList<JSONObject> steps=activeSteps(recipe);String time=knownRecipeTime(recipe);
         TextView summary=recipePageText(RecipePageRules.steps(steps.size())+(time.isEmpty()||time.equals("—")?"":" · "+time),largeLayout()?20:17,Typeface.BOLD,RECIPE_INK);summary.setGravity(Gravity.CENTER);add(body,summary,3);
@@ -2148,6 +2168,12 @@ public final class MainActivity extends Activity {
 
     private void recipeAdvice(JSONObject recipe) {
         String advice=recipe.optString("recipeTip","").trim();
+        if(ConditionalInstructions.present(recipe)&&conditionalSelectionReady(recipe)){
+            for(JSONObject step:activeSteps(recipe))try{
+                String tip=ConditionalInstructions.tip(recipe,step,g->ingredientV1Selection(recipe,g));
+                if(!tip.isEmpty())advice+=(advice.isEmpty()?"":"\n\n")+tip;
+            }catch(JSONException invalid){/* validated base advice remains */}
+        }
         if(!advice.isEmpty()){
             LinearLayout panel=recipePanel(body);
             LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
@@ -2192,7 +2218,7 @@ public final class MainActivity extends Activity {
             LinearLayout panel=recipePanel(body);
             recipeSectionHeading(panel,group.optString("title").replace(" (вариант)",""),"catalog",null);
             JSONArray steps=group.optJSONArray("steps");
-            for(int j=0;steps!=null&&j<steps.length();j++){JSONObject step=steps.optJSONObject(j);if(step!=null&&methodStepVisible(recipe,step)&&(!hasMethodGroups(recipe)||RecipeMethodGroups.actionable(step)))add(panel,recipeStepCard(step,++number,false),5);}
+            for(int j=0;steps!=null&&j<steps.length();j++){JSONObject step=steps.optJSONObject(j);if(step!=null&&methodStepVisible(recipe,step)&&(!hasMethodGroups(recipe)||RecipeMethodGroups.actionable(step)))add(panel,recipeStepCard(conditionalStep(recipe,step),++number,false),5);}
         }
         recipeAdvice(recipe);
         add(body,recipeAction(hasActiveCookingForRecipe(recipe.optInt("id"))?"Продолжить приготовление":"Начать готовить","arrowRight",true,()->recipePageStart(recipe)),8);
@@ -4483,7 +4509,7 @@ public final class MainActivity extends Activity {
         int id=recipe.optInt("id");
         boolean available=catalogRecipe(id)!=null;
         JSONObject snapshot=cookingSessions.recipe(id);boolean saved=snapshot!=null;
-        if(!available||!saved||IngredientChoices.present(snapshot)&&!ingredientSessionOwned(id))return false;
+        if(!available||!saved||IngredientChoices.present(snapshot)&&!ingredientSessionOwned(id)||!conditionalSelectionReady(snapshot))return false;
         try{
             boolean locked=(!hasMethodGroups(snapshot)&&routeOptions(snapshot).length<=1)||
                 (cookingRouteLocked(snapshot)&&(!hasMethodGroups(snapshot)||sessionField(id,"cooking:selectedMethods")!=null));
@@ -5359,7 +5385,12 @@ public final class MainActivity extends Activity {
         if(hasMethodGroups(recipe)&&(!MethodDialogRules.valid(recipe,recipe,methods)||RecipeMethodGroups.activeSteps(recipe,methods).isEmpty())){
             planError("Уточните способ приготовления в настройках блюда.");return;
         }
-        JSONObject snapshot=planClone(entry);planFreezeChoices(recipe,snapshot);
+        JSONObject snapshot=planClone(entry);
+        JSONObject storedChoices=snapshot.optJSONObject("ingredientChoices");
+        if(!ConditionalInstructions.validSelection(recipe,g->storedChoices==null?ingredientV1Selection(recipe,g):storedChoices.optString(ingredientV1Key(recipe,g),ingredientV1Selection(recipe,g)))){
+            planError("Выбор ингредиента в плане устарел. Уточните его.");return;
+        }
+        planFreezeChoices(recipe,snapshot);
         JSONArray products=recipe.optJSONArray("ingredients");
         for(int i=0;products!=null&&i<products.length();i++){
             JSONObject item=products.optJSONObject(i);if(item==null)continue;JSONObject detail=recipePageDetail(recipe,i);
@@ -5542,7 +5573,9 @@ public final class MainActivity extends Activity {
         if(IngredientChoices.present(recipe)){
             try{
                 JSONObject stored=entry.optJSONObject("ingredientChoices");
-                return IngredientChoices.projectRecipe(recipe,gid->stored==null?ingredientV1Selection(recipe,gid):stored.optString(ingredientV1Key(recipe,gid),ingredientV1Selection(recipe,gid)),1,true);
+                IngredientChoices.Selection choice=gid->stored==null?ingredientV1Selection(recipe,gid):stored.optString(ingredientV1Key(recipe,gid),ingredientV1Selection(recipe,gid));
+                if(!ConditionalInstructions.validSelection(recipe,choice))throw new IllegalStateException("Уточните устаревший выбор ингредиента в плане.");
+                return IngredientChoices.projectRecipe(recipe,choice,1,true);
             }catch(JSONException invalid){throw new IllegalStateException(invalid);}
         }
         JSONArray result=new JSONArray(),ingredients=recipe.optJSONArray("ingredients");
@@ -8222,7 +8255,9 @@ public final class MainActivity extends Activity {
                 prefs.edit().putString("cooking:focus",id).putInt("cooking:position",index).apply();
             if(!checkpointCooking(false,false)){cookingStorageError();body.post(()->navigate("recipe"));return;}
         }
-        String instruction=clean(step.optString("text")),title=stepTitle(step);
+        if(!conditionalSelectionReady(recipe)){add(body,cookText("Выбор ингредиента не подтверждён. Таймеры сохранены.",16,Typeface.NORMAL,RECIPE_INK),8);return;}
+        JSONObject projected=conditionalStep(recipe,step);
+        String instruction=clean(projected.optString("text")),title=stepTitle(projected);
         JSONObject selected=hasMethodGroups(recipe)?selectedMethods(recipe):new JSONObject();
         JSONArray durations=step.optJSONArray("timers");ArrayList<String> keys=new ArrayList<>();
         LinkedHashMap<String,JSONObject> definitions=new LinkedHashMap<>();
@@ -8529,7 +8564,9 @@ public final class MainActivity extends Activity {
     }
     private String launchedWatchKey="";
     private void cookingAdvice(JSONObject recipe,JSONObject step,JSONObject selected,List<String> keys){
-        List<CookingState.Advice> tips=CookingState.advice(recipe,step,selected);
+        List<CookingState.Advice> tips;
+        try{tips=ConditionalInstructions.advice(recipe,step,selected,g->ingredientV1Selection(recipe,g));}
+        catch(JSONException invalid){tips=CookingState.advice(recipe,step,selected);}
         boolean watchBound=false;
         for(CookingState.Advice advice:tips){
             LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);

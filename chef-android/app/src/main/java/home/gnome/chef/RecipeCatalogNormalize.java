@@ -29,6 +29,8 @@ final class RecipeCatalogNormalize {
             // Reject before committing any new snapshot; v1 does not inherit stale metadata.
             IngredientChoices.validate(r,key->files.has("recipes/product-icons/"+key+".webp"));
             IngredientChoices.validateTransition(old,r);
+            ConditionalInstructions.validate(r);
+            ConditionalInstructions.validateTransition(old,r);
             JSONArray notes=src.optJSONArray("notes");
             if(notes==null&&unchanged)notes=old.optJSONArray("notes");
             if(notes==null)notes=new JSONArray();

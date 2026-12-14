@@ -1,0 +1,244 @@
+{
+  "status": "proposal-test-only",
+  "recipes": [
+    {
+      "id": 903,
+      "basePortions": 4,
+      "ingredients": [
+        {
+          "id": "salt",
+          "name": "Соль",
+          "quantity": "По вкусу"
+        },
+        {
+          "id": "pepper",
+          "name": "Перец",
+          "quantity": "По вкусу"
+        }
+      ],
+      "ingredientChoices": {
+        "version": 1,
+        "recipeId": 903,
+        "groups": [
+          {
+            "id": "extras",
+            "mode": "optional",
+            "default": null,
+            "options": [
+              {
+                "id": "walnut",
+                "productId": "walnut",
+                "iconKey": "walnut",
+                "name": "Грецкие орехи",
+                "quantity": "30–40 г",
+                "group": "Начинка",
+                "shopping": true
+              }
+            ]
+          }
+        ]
+      },
+      "conditionalInstructions": {
+        "version": 1,
+        "recipeId": 903,
+        "safeBase": true,
+        "steps": [
+          {
+            "stepId": "903-1-1",
+            "groups": [
+              "extras"
+            ],
+            "branches": [
+              {
+                "when": {
+                  "extras": null
+                },
+                "overview": "Перемешайте начинку без добавок",
+                "text": "Продолжайте без дополнительных продуктов.",
+                "tip": null
+              },
+              {
+                "when": {
+                  "extras": "walnut"
+                },
+                "overview": "Добавьте орехи и перемешайте",
+                "text": "Добавьте измельчённые грецкие орехи и ещё раз перемешайте.",
+                "tip": "Орехи лучше измельчить непосредственно перед добавлением."
+              }
+            ]
+          }
+        ]
+      },
+      "stepGroups": [
+        {
+          "title": "Приготовление",
+          "steps": [
+            {
+              "id": "903-1-1",
+              "title": "Смешайте начинку",
+              "text": "Перемешайте начинку до однородности.",
+              "advice": [
+                {
+                  "type": "warning",
+                  "text": "Соблюдайте чистоту рабочих поверхностей."
+                }
+              ],
+              "image": "recipes/images/903/903-1-1.webp",
+              "timers": [
+                {
+                  "minSeconds": 60,
+                  "maxSeconds": 60
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 904,
+      "basePortions": 4,
+      "ingredients": [
+        {
+          "id": "salt",
+          "name": "Соль",
+          "quantity": "По вкусу"
+        },
+        {
+          "id": "pepper",
+          "name": "Перец",
+          "quantity": "По вкусу"
+        }
+      ],
+      "ingredientChoices": {
+        "version": 1,
+        "recipeId": 904,
+        "groups": [
+          {
+            "id": "filling",
+            "mode": "one",
+            "default": "fish",
+            "options": [
+              {
+                "id": "fish",
+                "productId": "fish",
+                "iconKey": "fish",
+                "name": "Красная рыба",
+                "quantity": "120 г",
+                "group": "Начинка",
+                "shopping": true
+              },
+              {
+                "id": "crab",
+                "productId": "crab",
+                "iconKey": "crab",
+                "name": "Крабовые палочки",
+                "quantity": "80 г",
+                "group": "Начинка",
+                "shopping": true
+              }
+            ]
+          }
+        ]
+      },
+      "conditionalInstructions": {
+        "version": 1,
+        "recipeId": 904,
+        "safeBase": true,
+        "steps": [
+          {
+            "stepId": "904-1-1",
+            "groups": [
+              "filling"
+            ],
+            "branches": [
+              {
+                "when": {
+                  "filling": "fish"
+                },
+                "overview": "Выложите красную рыбу",
+                "text": "Используйте красную рыбу, нарезанную небольшими кусочками.",
+                "tip": "Убедитесь, что в рыбе нет костей."
+              },
+              {
+                "when": {
+                  "filling": "crab"
+                },
+                "overview": "Выложите крабовые палочки",
+                "text": "Используйте мелко нарезанные крабовые палочки.",
+                "tip": null
+              }
+            ]
+          }
+        ]
+      },
+      "stepGroups": [
+        {
+          "title": "Приготовление",
+          "steps": [
+            {
+              "id": "904-1-1",
+              "title": "Выложите начинку",
+              "text": "Распределите выбранную начинку равномерным слоем.",
+              "advice": [
+                {
+                  "type": "warning",
+                  "text": "Соблюдайте чистоту рабочих поверхностей."
+                }
+              ],
+              "image": "recipes/images/904/904-1-1.webp",
+              "timers": [
+                {
+                  "minSeconds": 60,
+                  "maxSeconds": 60
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "recipeId": 903,
+      "selection": {
+        "extras": null
+      },
+      "overview": "Перемешайте начинку без добавок",
+      "text": "Перемешайте начинку до однородности.\n\nПродолжайте без дополнительных продуктов.",
+      "speech": "Перемешайте начинку до однородности.\n\nПродолжайте без дополнительных продуктов.",
+      "tip": null
+    },
+    {
+      "recipeId": 903,
+      "selection": {
+        "extras": "walnut"
+      },
+      "overview": "Добавьте орехи и перемешайте",
+      "text": "Перемешайте начинку до однородности.\n\nДобавьте измельчённые грецкие орехи и ещё раз перемешайте.",
+      "speech": "Перемешайте начинку до однородности.\n\nДобавьте измельчённые грецкие орехи и ещё раз перемешайте.",
+      "tip": "Орехи лучше измельчить непосредственно перед добавлением."
+    },
+    {
+      "recipeId": 904,
+      "selection": {
+        "filling": "fish"
+      },
+      "overview": "Выложите красную рыбу",
+      "text": "Распределите выбранную начинку равномерным слоем.\n\nИспользуйте красную рыбу, нарезанную небольшими кусочками.",
+      "speech": "Распределите выбранную начинку равномерным слоем.\n\nИспользуйте красную рыбу, нарезанную небольшими кусочками.",
+      "tip": "Убедитесь, что в рыбе нет костей."
+    },
+    {
+      "recipeId": 904,
+      "selection": {
+        "filling": "crab"
+      },
+      "overview": "Выложите крабовые палочки",
+      "text": "Распределите выбранную начинку равномерным слоем.\n\nИспользуйте мелко нарезанные крабовые палочки.",
+      "speech": "Распределите выбранную начинку равномерным слоем.\n\nИспользуйте мелко нарезанные крабовые палочки.",
+      "tip": null
+    }
+  ]
+}

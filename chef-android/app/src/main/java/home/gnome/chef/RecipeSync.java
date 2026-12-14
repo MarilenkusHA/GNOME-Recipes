@@ -33,9 +33,13 @@ final class RecipeSync {
         if(bundled!=null)return book();
         try(InputStream in=c.getAssets().open("recipes.json")){
             JSONArray candidate=json(read(in,MAX_FILE)).getJSONArray("recipes");
-            for(int i=0;i<candidate.length();i++)IngredientChoices.validate(candidate.getJSONObject(i),key->{
-                try(InputStream ignored=c.getAssets().open("art/product_icons/"+key+".webp")){return true;}catch(IOException missing){return false;}
-            });
+            for(int i=0;i<candidate.length();i++){
+                JSONObject recipe=candidate.getJSONObject(i);
+                IngredientChoices.validate(recipe,key->{
+                    try(InputStream ignored=c.getAssets().open("art/product_icons/"+key+".webp")){return true;}catch(IOException missing){return false;}
+                });
+                ConditionalInstructions.validate(recipe);
+            }
             bundled=candidate;
         }
         try(InputStream input=state(c).openRead()){JSONObject old=RecipeCacheDecode.read(input);validateState(c,old);current=old;}

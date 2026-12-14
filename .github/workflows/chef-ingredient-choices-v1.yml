@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          gradle --no-daemon :app:verifyPersonalRecipeDelete :app:verifyRecipeLogic :app:verifyCookingLogic :app:verifyPhotoTimerLogic :app:verifyCookingPanelLogic :app:verifyCookingSessions :app:verifyTimersPageLogic :app:stageLiveTimerAtlas :app:verifyIngredientChoices :app:verifyIngredientCompatibility :app:verifyConditionalInstructionBaseline :app:compileReleaseJavaWithJavac :app:compileReviewJavaWithJavac 2>&1 | tee "$RUNNER_TEMP/ingredient-choices-gradle.log"
+          gradle --no-daemon :app:verifyPersonalRecipeDelete :app:verifyRecipeLogic :app:verifyCookingLogic :app:verifyPhotoTimerLogic :app:verifyCookingPanelLogic :app:verifyCookingSessions :app:verifyTimersPageLogic :app:stageLiveTimerAtlas :app:verifyIngredientChoices :app:verifyIngredientCompatibility :app:verifyConditionalInstructionBaseline :app:verifyConditionalInstructions :app:compileReleaseJavaWithJavac :app:compileReviewJavaWithJavac 2>&1 | tee "$RUNNER_TEMP/ingredient-choices-gradle.log"
       - name: Verify five approved timer bitmaps
         run: python3 chef-android/tests/validate_photo_timer_art.py
       - name: Check release source sets and no APK
@@ -87,4 +87,10 @@ jobs:
         with:
           name: Android-14-1-compatibility-report
           path: chef-android/app/build/reports/ingredient-compatibility.json
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-14-2-conditional-instructions-report
+          path: chef-android/app/build/reports/conditional-instructions.json
           if-no-files-found: warn

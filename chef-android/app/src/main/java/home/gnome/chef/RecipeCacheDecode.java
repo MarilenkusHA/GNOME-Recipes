@@ -17,6 +17,10 @@ final class RecipeCacheDecode {
     }
     static void validate(JSONObject state)throws JSONException{
         JSONArray recipes=state.getJSONArray("recipes");JSONObject art=state.getJSONObject("art");
-        for(int i=0;i<recipes.length();i++)IngredientChoices.validate(recipes.getJSONObject(i),key->art.has("art/product_icons/"+key+".webp"));
+        for(int i=0;i<recipes.length();i++){
+            JSONObject recipe=recipes.getJSONObject(i);
+            IngredientChoices.validate(recipe,key->art.has("art/product_icons/"+key+".webp"));
+            ConditionalInstructions.validate(recipe);
+        }
     }
 }
