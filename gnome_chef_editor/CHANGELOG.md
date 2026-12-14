@@ -1,3 +1,10 @@
+# 0.1.8 — управление советами Гнома
+
+- Общий совет и советы шагов в отдельном блоке: редактирование, удаление, выбор шага, сохранение черновика.
+- Защита условных шагов сохранена; канонические рецепты не изменены.
+- Source: 08524de7ab3abf1b29506ec6c5e80f0a1b66276f
+- Image: ghcr.io/marilenkusha/gnome-chef-editor-test@sha256:ca3cf7dc6dfe0f4f2bd0bb13c101145eab22b4bf55a08c8e730ebcac935d9ae1
+
 # 0.1.6 — private authoring workspace
 
 - Exact source pin 501b26c98f91fba42389d201e6af62696cd9db47.
