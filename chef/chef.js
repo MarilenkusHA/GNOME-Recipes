@@ -372,25 +372,34 @@ function backRecipe(){
 }
 function applyRoute(route,view,source){
   privateRecipe=null;activeRecipe=null;page=route.page;query=view?.query||'';category=view?.category||'';
-  const selected=page==='recipe'?(source==='plan'?'plan':source==='home'?'home':'catalog'):page==='favorites'?'catalog':page==='shopping'?(source==='plan'?'plan':source==='catalog'||source==='favorites'?'catalog':'home'):page;
+  const selected=page==='recipe'||page==='favorites'?'catalog':page==='shopping'?(source==='plan'?'plan':source==='catalog'||source==='favorites'||source==='recipe'?'catalog':source==='family'?'family':source==='timers'?'timers':'home'):page;
   document.querySelectorAll('nav button').forEach(b=>b.dataset.page===selected?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   $('#masthead-art').src=page==='family'?'./art/header-profile.webp':'./art/header-home.webp';
-  $('#masthead-back').hidden=page==='home'||page==='catalog';$('#masthead-settings').hidden=page!=='home'&&page!=='catalog';updateLiveNav();
+  $('#masthead-back').hidden=page==='home';$('#masthead-settings').hidden=page!=='home';updateLiveNav();
   render();
   requestAnimationFrame(()=>window.scrollTo(0,view?.scroll||0));
 }
 function redraw(){const y=window.scrollY;render();window.scrollTo(0,y)}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(privateRecipe&&b.dataset.page===page){router.back();return}show(b.dataset.page)});
 
-$('#masthead-back').onclick=()=>router?.back();
+$('#masthead-back').onclick=()=>{if(page==='catalog'&&!router?.state?.depth)show('home');else router?.back()};
 $('#masthead-bell').onclick=()=>show('timers');
 $('#masthead-settings').onclick=()=>show('family');
 function stageArt(name){const img=el('img');img.src='./art/'+name+'.png';img.alt='';return img}
 function glyph(name){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
-  const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d','M12 21S2 15 2 7.7C2 1.9 9.2 1 12 6c2.8-5 10-4.1 10 1.7C22 15 12 21 12 21Z');svg.append(path);return svg
+  const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d','M12 21C10 19 2 14 2 8C2 3 8 2 12 7C16 2 22 3 22 8C22 14 14 19 12 21');svg.append(path);return svg
 }
+function difficultyLevel(label){const k=String(label||'').toLowerCase().replaceAll('ё','е').trim();return /^(легк|прост)/.test(k)||k==='easy'?1:/^средн/.test(k)||k==='medium'?2:/^(сложн|трудн)/.test(k)||k==='hard'?3:0}
+function difficultyBadge(label){
+  const level=difficultyLevel(label),wrap=el('span','','difficulty');
+  if(!level){wrap.textContent=label||'';return wrap}
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+  for(let i=0;i<3;i++){const rect=document.createElementNS(svg.namespaceURI,'rect');for(const [k,v] of Object.entries({x:1+8*i,y:14-6*i,width:6,height:8+6*i,rx:1.4}))rect.setAttribute(k,String(v));if(i<level)rect.setAttribute('class','is-filled');svg.append(rect)}
+  wrap.append(svg,el('span',label));return wrap
+}
+function recipeMeta(r){const line=el('p','','recipe-meta muted');for(const v of [r.category,r.cookingTime,r.yieldLabel].filter(Boolean))line.append(el('span',v));if(r.difficulty)line.append(difficultyBadge(r.difficulty));return line}
 function heading(t,tag='h2'){return el(tag,t,'section-heading')}
 function actionTile(t,icon,route){const b=btn('',()=>show(route));b.append(stageArt(icon),el('span',t));return b}
 function homeBridge(){
@@ -424,7 +433,7 @@ function catalog(fav=false){main.replaceChildren(heading(fav?'Любимые р�
 function fill(grid,list){grid.replaceChildren(...list.map(card));if(!list.length)grid.append(el('p','Рецептов пока нет.','muted'))}
 function ingredients(r){if(Array.isArray(r.ingredients))return r.ingredients.map(i=>[i.name||i.product||i.title||'',i.quantity||i.amount||'']).filter(a=>a[0]);const md=r.markdown||r.sourceMarkdown||'',out=[];let section=false;for(const raw of md.split('\n')){const line=raw.trim();if(/^#{1,3}\s/.test(line)){if(/ингредиент|продукт/i.test(line))section=true;else if(section)break;continue}if(!section)continue;if(line.startsWith('|')){const cells=line.split('|').slice(1,-1).map(x=>x.trim());if(cells.length>=2&&!/^(ингредиент|продукт|[-: ]+)$/i.test(cells[0]))out.push(cells.slice(0,2))}else if(/^[-*]\s+/.test(line)){const t=line.replace(/^[-*]\s+/,'').replace(/\*\*/g,'');const parts=t.split(/\s+[—–]\s+/);out.push([parts[0],parts.slice(1).join(' — ')])}}return out}
 function groupList(r){return r.stepGroups||r.groups||[]}
-function detail(r){activeRecipe=r;main.replaceChildren(btn('← К списку',backRecipe,'secondary'),heading(r.title),cover(r,'detail-cover'),el('p',[r.category,r.cookingTime,r.yieldLabel,r.difficulty].filter(Boolean).join(' · '),'muted'));const a=actions(btn(isFavorite(r)?'♥ В избранном':'♡ В избранное',()=>favorite(r)),btn('В план',()=>addPlan(r)),btn('В покупки',()=>addShopping(r)));if(family&&session)a.append(btn('Поделиться с семьёй',()=>shareRecipe(r)));main.append(a);
+function detail(r){activeRecipe=r;main.replaceChildren(btn('← К списку',backRecipe,'secondary'),heading(r.title),cover(r,'detail-cover'),recipeMeta(r));const a=actions(btn(isFavorite(r)?'♥ В избранном':'♡ В избранное',()=>favorite(r)),btn('В план',()=>addPlan(r)),btn('В покупки',()=>addShopping(r)));if(family&&session)a.append(btn('Поделиться с семьёй',()=>shareRecipe(r)));main.append(a);
  const ing=ingredients(r),ip=panel(heading('Ингредиенты','h3'));const state=read('ingredients:'+r.id,{});ing.forEach(([n,q],i)=>{const label=el('label','','ingredient'),check=el('input');check.type='checkbox';check.checked=!!state[i];check.onchange=async()=>{const before=!!state[i];state[i]=check.checked;if(!await save('ingredients:'+r.id,state)){state[i]=before;check.checked=before}};label.append(check,el('span',n),el('strong',q));ip.append(label)});if(!ing.length)ip.append(el('p','Смотрите исходный рецепт ниже.','muted'));main.append(ip);
  const key='steps:'+r.id,done=read(key,{}),sp=panel(heading('Приготовление','h3'));for(const group of groupList(r)){const groupTitle=el('h3',group.title+(group.alternative?' (вариант)':''));sp.append(groupTitle);(group.steps||[]).forEach((s,i)=>{const sid=String(s.id||group.title+'-'+i),block=el('section','','step'+(done[sid]?' done':'')),ch=el('input');ch.type='checkbox';ch.checked=!!done[sid];ch.setAttribute('aria-label','Отметить шаг');ch.onchange=async()=>{const before=!!done[sid];done[sid]=ch.checked;if(!await save(key,done)){done[sid]=before;ch.checked=before}block.classList.toggle('done',ch.checked)};block.append(add(el('div','','step-heading'),ch,el('h3',s.title||'Шаг '+(i+1),'step-text')));const img=asset(s.image);if(img){const im=el('img','','step-img');im.src=img;im.alt=s.title||'Шаг приготовления';im.loading='lazy';im.onerror=()=>im.remove();block.append(im)}block.append(el('p',s.text||s.instruction||'','step-text'));(s.timers||[]).forEach((t,j)=>{if(Number(t.minSeconds)>0)block.append(btn('◷ '+(t.label||'Таймер')+' · '+Math.ceil(t.minSeconds/60)+' мин',()=>startTimer(r,sid+'-'+j,t))) });sp.append(block)})}sp.append(btn('Сбросить прогресс',()=>dialog('Сбросить отметки?',el('p','Отметки шагов и ингредиентов этого рецепта будут очищены.'),btn('Сбросить',async()=>{if(!await saveMany({[key]:{},['ingredients:'+r.id]:{}}))return;for(const [k,v] of timers)if(v.rid===String(r.id))timers.delete(k);closeDialog();detail(r)},'primary')),'secondary'));main.append(sp);if(r.recipeTip||r.tip)main.append(add(el('aside','','tip'),el('h3','Совет Гнома'),el('p',r.recipeTip||r.tip)));const original=el('details');original.append(el('summary','Исходный рецепт'),el('div',r.markdown||r.sourceMarkdown||'','original'));main.append(panel(original))}
 function startTimer(r,key,t){if(router?.state?.modal)return;const id=String(r.id)+':'+key,end=Date.now()+Number(t.minSeconds)*1000;if(!timers.has(id))timers.set(id,{rid:String(r.id),end,title:t.label||'Таймер'});updateLiveNav();const label=el('p','','timer');function tick(){if(!label.isConnected)return;const v=timers.get(id);if(!v){label.textContent='Таймер остановлен';return}const left=Math.max(0,Math.ceil((v.end-Date.now())/1000));label.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(left)setTimeout(tick,250);else{timers.delete(id);label.textContent='Готово!';toast('Время вышло: '+v.title)}}dialog(t.label||'Таймер',label,btn('Остановить',()=>{timers.delete(id);closeDialog()}));tick()}

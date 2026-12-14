@@ -25,6 +25,8 @@ test(engine+' stage02 component sizes, text enlargement and orientation',{timeou
      return {width:document.documentElement.scrollWidth,inner:innerWidth,nav:[...n.querySelectorAll('button')].map(x=>{const b=x.getBoundingClientRect();return [b.x,b.right,b.width,b.height,x.scrollWidth,x.clientWidth]}),navBottom:r.bottom,all:all.map(x=>[x.getBoundingClientRect().width,x.getBoundingClientRect().height]),image:document.querySelector('.masthead img').getBoundingClientRect().width}});
    assert.ok(g.width<=g.inner+1,JSON.stringify({width,height,scale,g}));assert.ok(g.nav.every(x=>x[0]>=-1&&x[1]<=width+1&&x[2]>=44&&x[3]>=44),JSON.stringify(g));
    assert.ok(g.nav.every(x=>x[4]<=x[5]+1),JSON.stringify({width,scale,g}));
+   const labels=await p.locator('nav button span:first-of-type').evaluateAll(xs=>xs.map(x=>({text:x.textContent,width:x.clientWidth,scroll:x.scrollWidth,height:x.getBoundingClientRect().height,line:parseFloat(getComputedStyle(x).lineHeight)})));
+   assert.ok(labels.every(x=>x.scroll<=x.width+1&&x.height<=x.line+1),JSON.stringify({width,scale,labels}));
    assert.ok(g.all.every(x=>x[0]>=44&&x[1]>=44),JSON.stringify(g));
    assert.ok(g.image<=840.5);assert.ok(Math.abs(g.navBottom-height)<=1);
    await p.locator('#last').scrollIntoViewIfNeeded();await p.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));const last=await p.locator('#last').boundingBox(),nav=await p.locator('nav').boundingBox();assert.ok(last.y+last.height<=nav.y+1,'last line obscured');
@@ -43,6 +45,12 @@ test(engine+' stage02 component sizes, text enlargement and orientation',{timeou
  await p.screenshot({path:path.join(out,engine+'-home.png'),fullPage:true});
  await p.getByRole('button',{name:'Список покупок',exact:true}).click();await p.getByRole('heading',{name:'Покупки',exact:true}).waitFor();await p.getByRole('button',{name:'Готовим',exact:true}).click();await p.getByText('Нет активных таймеров.').waitFor();
  await p.getByRole('button',{name:'План',exact:true}).click();await p.getByRole('heading',{name:'План питания'}).waitFor();
+ await p.evaluate(()=>startTimer(recipes[0],'visual-qa',{minSeconds:30,label:'QA таймер'}));
+ await p.locator('dialog[open]').waitFor();await p.getByRole('button',{name:'Закрыть',exact:true}).click();await p.locator('dialog').waitFor({state:'hidden'});
+ await p.locator('#nav-live').waitFor({state:'visible'});assert.equal(await p.locator('#nav-live').innerText(),'1 тайм.');
+ await p.locator('nav button[data-page="timers"]').click();await p.getByText('QA таймер',{exact:true}).waitFor();await p.getByRole('button',{name:'Остановить',exact:true}).click();await p.getByText('Нет активных таймеров.').waitFor();
+ assert.equal(await p.locator('#nav-live').isVisible(),false);
+ const levels=await p.evaluate(()=>['Легко','Средне','Сложно',''].map(x=>difficultyBadge(x).querySelectorAll('rect.is-filled').length));assert.deepEqual(levels,[1,2,3,0]);
  assert.deepEqual(errors,[]);
  }finally{if(ctx)await ctx.close();if(b)await b.close();await new Promise(r=>server.close(r))}
 });

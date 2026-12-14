@@ -1,8 +1,6 @@
 name: GNOME CHEF TEST package
 on:
-  push:
-    branches: [feature/chef-pwa-parity]
-    paths: ['chef-preview/**', 'netlify.toml', '.github/workflows/chef-preview-qa.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:

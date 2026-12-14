@@ -2,7 +2,7 @@ name: GNOME CHEF PWA isolated QA 01 + 02
 on:
   push:
     branches: [feature/chef-pwa-parity]
-    paths: ['chef/**', '.github/workflows/chef-pwa-qa.yml']
+    paths: ['chef/**', 'chef-preview/**', 'netlify.toml', '.github/workflows/chef-pwa-qa.yml']
 permissions:
   contents: write
 concurrency:

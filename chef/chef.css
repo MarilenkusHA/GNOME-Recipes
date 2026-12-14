@@ -88,3 +88,19 @@ dialog::backdrop{background:#40261480}
 @media(max-width:350px){.grid{gap:6px}.card{padding:4px}.card-content{padding:5px 2px}.toolbar>*{flex-basis:100%}.section-heading{column-gap:3px}}
 @media(max-height:420px) and (orientation:landscape){.masthead{max-height:130px}nav button{min-height:48px;flex-direction:row;gap:3px}nav button img{width:23px;height:23px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:0s!important;transition-duration:0s!important}}
+
+/* Large-text reflow: preserve complete words, never shrink system text or hide nav items. */
+main{background:transparent}
+nav{grid-template-columns:repeat(auto-fit,minmax(min(100%,3.5rem),1fr))}
+nav button{overflow-wrap:normal;word-break:normal;hyphens:none;min-height:64px}
+nav button span{overflow-wrap:normal;white-space:nowrap}
+.actions button{flex-basis:8.5rem}
+.toolbar>*{flex-basis:8.5rem}
+.grid,.home-actions{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(8.7rem,calc((100% - 16px)/3))),1fr))}
+.home-actions{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(8.7rem,calc((100% - 27px)/4))),1fr))}
+.section-heading{hyphens:auto;overflow-wrap:anywhere;grid-template-columns:minmax(0,clamp(16px,11%,64px)) minmax(0,auto) minmax(0,clamp(16px,11%,64px))}
+.card h3,.ingredient span,.line span,button:not(.round-control){hyphens:auto}
+.difficulty svg{width:24px;height:24px;stroke:none;fill:#bfd18b}
+.difficulty rect.is-filled{fill:#506a0d}
+.recipe-meta{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 12px}
+@media(max-height:420px) and (orientation:landscape){nav button{min-height:48px}}
