@@ -2125,7 +2125,7 @@ public final class MainActivity extends Activity {
         }
         return lines;
     }
-    private void recipePageTimeline(String label,int number,boolean last){
+    private void recipePageTimeline(LinearLayout parent,String label,int number,boolean last){
         LinearLayout row=horizontal();row.setGravity(Gravity.TOP);
         FrameLayout track=new FrameLayout(this);
         row.addView(track,new LinearLayout.LayoutParams(dp(34),-1));
@@ -2137,7 +2137,7 @@ public final class MainActivity extends Activity {
         track.addView(badge,new FrameLayout.LayoutParams(diameter,diameter,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
         TextView description=recipePageText(label,largeLayout()?21:16,Typeface.NORMAL,RECIPE_INK);
         description.setTextScaleX(.92f);description.getPaint().setFakeBoldText(true);
-        description.setPadding(dp(5),dp(1),0,dp(6));description.setMinimumHeight(diameter+dp(5));row.addView(description,new LinearLayout.LayoutParams(0,-2,1));add(body,row,0);
+        description.setPadding(dp(5),dp(1),0,dp(6));description.setMinimumHeight(diameter+dp(5));row.addView(description,new LinearLayout.LayoutParams(0,-2,1));add(parent,row,0);
     }
     private void recipePageStart(JSONObject recipe){
         int id=recipe.optInt("id");if(!canStartSession(id))return;
@@ -2205,10 +2205,22 @@ public final class MainActivity extends Activity {
         TextView hint=recipePageText("Краткий обзор. Подробные инструкции, фотографии и таймеры — в режиме готовки.",largeLayout()?19:14,Typeface.ITALIC,RECIPE_INK);
         hint.setGravity(Gravity.CENTER);hint.setTextScaleX(.93f);hint.setPadding(dp(8),0,dp(8),dp(9));add(body,hint,4);
         ArrayList<String> overview=recipePageOverview(recipe,steps);
-        for(int i=0;i<overview.size();i++)recipePageTimeline(overview.get(i),i+1,i==overview.size()-1);
+        LinearLayout timeline=column();add(body,timeline,0);
+        ArrayList<String> full=new ArrayList<>();
+        for(int i=0;i<steps.size();i++){
+            String label=ConditionalInstructions.present(recipe)?conditionalOverview(recipe,steps.get(i)):steps.get(i).optString("title").trim();
+            full.add(label.isEmpty()?"Этап "+(i+1):label);
+        }
+        // Use the same ordered step labels before and after expansion, not grouped summaries.
+        if(steps.size()>6)overview=new ArrayList<>(full.subList(0,6));
+        for(int i=0;i<overview.size();i++)recipePageTimeline(timeline,overview.get(i),i+1,i==overview.size()-1);
         if(overview.size()<steps.size()&&steps.size()>6){
             TextView all=recipePageText("Все шаги",13,Typeface.NORMAL,RECIPE_GREEN);all.setGravity(Gravity.CENTER);
-            all.setMinimumHeight(dp(44));click(all,"Все шаги",()->navigate("recipeSteps"));add(body,all,1);
+            all.setMinimumHeight(dp(44));click(all,"Все шаги",()->{
+                timeline.removeAllViews();
+                for(int i=0;i<full.size();i++)recipePageTimeline(timeline,full.get(i),i+1,i==full.size()-1);
+                all.setVisibility(View.GONE);
+            });add(body,all,1);
         }
         add(body,recipePageButton(hasActiveCookingForRecipe(recipe.optInt("id"))?"Продолжить приготовление":"Начать готовить","pot",true,()->recipePageStart(recipe)),5);
         addRestartCooking(recipe);
