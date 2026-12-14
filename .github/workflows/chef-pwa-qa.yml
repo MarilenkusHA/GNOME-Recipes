@@ -62,6 +62,14 @@ jobs:
         env:
           CHEF_BROWSER: webkit
         run: node --test chef/tests/visual.test.cjs
+      - name: Chromium home 04.1
+        env:
+          CHEF_BROWSER: chromium
+        run: node --test chef/tests/home41.test.cjs
+      - name: WebKit home 04.1
+        env:
+          CHEF_BROWSER: webkit
+        run: node --test chef/tests/home41.test.cjs
       - name: Test-only deployment package
         env:
           BRANCH: feature/chef-pwa-parity

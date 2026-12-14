@@ -199,9 +199,9 @@ main[data-home] .section-heading{grid-template-columns:minmax(16px,33px) minmax(
 main[data-home] .section-heading::before,main[data-home] .section-heading::after{height:23px;background-size:contain;background-position:center}
 .home-featured{position:relative;align-items:stretch;cursor:pointer}
 .home-featured>.home-picture{height:auto;min-height:102px;aspect-ratio:auto;align-self:stretch}
-.home-picture{isolation:isolate;min-width:0;background:var(--glaze) url("./art/home-cookbook.png") center/contain no-repeat}
+.home-picture{isolation:isolate;min-width:0;background:url("./art/home-cookbook.png") center/contain no-repeat,var(--glaze)}
 .home-picture>img,.home-picture>.placeholder{position:absolute;inset:0;display:block;width:100%;height:100%;margin:0;object-fit:cover;border-radius:inherit}
-.home-picture>.placeholder{background:var(--glaze) url("./art/home-cookbook.png") center/contain no-repeat}
+.home-picture>.placeholder{background:url("./art/home-cookbook.png") center/contain no-repeat,var(--glaze)}
 .home-day-badge span{min-width:0;overflow-wrap:anywhere;line-height:1.1}
 .home-day-badge img{flex:none}
 .home-featured-bottom p{min-width:0;overflow-wrap:anywhere}
