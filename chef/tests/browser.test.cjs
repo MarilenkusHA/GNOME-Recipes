@@ -4,7 +4,7 @@ const {chromium,webkit}=require('playwright');
 const {execFileSync}=require('node:child_process');
 const root=path.resolve(__dirname,'../..'),fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'legacy-fixture.json')));
 const raw=Object.fromEntries(Object.entries(fixture).map(([k,v])=>[k,k==='gnome-chef-web:steps:999'?v:JSON.stringify(v)]));
-let server,origin,version='normal',failInstall=false,offlineData=false;
+let server,origin,version='normal',failInstall=false,offlineData=false,bookReplies=[],bookOverride=null;
 const baseline='5ba51a6a2fefc7072ac063ef32a089cb81bc48db';
 const oldShell=new Map(['chef/index.html','chef/chef.js','chef/chef.css','chef/sw.js','chef/manifest.webmanifest'].map(p=>[p,execFileSync('git',['show',baseline+':'+p],{cwd:root})]));
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.css':'text/css','.webp':'image/webp','.png':'image/png','.ttf':'font/ttf'};
@@ -14,12 +14,14 @@ async function listen(){
    if(!u.pathname.startsWith(prefix)){res.writeHead(404).end();return}
    let rel=u.pathname.slice(prefix.length);if(rel==='chef/')rel='chef/index.html';
    if(rel==='data.json'&&offlineData){res.writeHead(503).end();return}
+   if(rel==='data.json'&&(bookReplies.length||bookOverride!==null)){const reply=bookReplies.shift()??{body:bookOverride};setTimeout(()=>{if(!res.destroyed)res.writeHead(reply.status||200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(typeof reply.body==='string'?reply.body:JSON.stringify(reply.body))},reply.delay||0);return}
+   if(rel==='recipes/sync-manifest.json'&&bookOverride!==null){res.writeHead(404).end();return}
    if(rel==='chef/chef.css'&&failInstall){res.writeHead(503).end();return}
    if(rel==='editor/'||rel==='online-editor/'){res.writeHead(200,{'Content-Type':'text/plain'}).end('isolated editor');return}
    if(rel==='index.html'){res.writeHead(200,{'Content-Type':'text/html'}).end('<html>root cookbook sentinel</html>');return}
    const file=path.resolve(root,rel);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404).end();return}
    let body=version==='legacy'&&oldShell.has(rel)?oldShell.get(rel):fs.readFileSync(file);
-   if(version==='next'&&rel==='chef/sw.js')body=Buffer.from(body.toString().replaceAll('-v14','-v15').replace("const OLD=[","const OLD=['gnome-chef-pwa-shell-v14','gnome-chef-pwa-public-v14',"));
+   if(version==='next'&&rel==='chef/sw.js')body=Buffer.from(body.toString().replaceAll('-v15','-v16').replace("const OLD=[","const OLD=['gnome-chef-pwa-shell-v15','gnome-chef-pwa-public-v15',"));
    res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-cache','Content-Security-Policy':"connect-src 'self'"}).end(body);
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));origin='http://127.0.0.1:'+server.address().port+'/GNOME-Recipes/chef/';
@@ -87,18 +89,18 @@ test(engine+' stage01 at real prefix', {timeout:180000}, async()=>{
  await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload({waitUntil:'domcontentloaded'});await wait(p,()=>!!navigator.serviceWorker.controller);
  assert.equal(await p.evaluate(()=>navigator.serviceWorker.controller.scriptURL.endsWith('/GNOME-Recipes/chef/sw.js')),true);
  console.log('offline reload');await ctx.setOffline(true);await p.goto(origin+'#/recipe/12');await p.reload({waitUntil:'domcontentloaded'});await p.locator('main h2').waitFor();assert.match(await p.locator('main h2').innerText(),/батон/i);await ctx.setOffline(false);
- const before=await p.evaluate(()=>caches.keys());assert.ok(before.includes('gnome-chef-pwa-shell-v14'));
+ const before=await p.evaluate(()=>caches.keys());assert.ok(before.includes('gnome-chef-pwa-shell-v15'));
  // A failed new install must leave the active shell; then successful install waits for existing clients.
  version='next';failInstall=true;await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;await r.update()}).catch(()=>{});
  await p.waitForTimeout(1000);
- assert.ok((await p.evaluate(()=>caches.keys())).includes('gnome-chef-pwa-shell-v14'));
+ assert.ok((await p.evaluate(()=>caches.keys())).includes('gnome-chef-pwa-shell-v15'));
  failInstall=false;await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;await r.update()});
  await wait(p,async()=>!!(await navigator.serviceWorker.getRegistration()).waiting);
  await p.locator('#pwa-update').waitFor({state:'visible'});
  await p.evaluate(()=>dialog('Тест редактирования',el('p','черновик')));
  await p.locator('#pwa-update').waitFor({state:'hidden'});await p.goBack();await wait(p,()=>!document.querySelector('dialog').open);
  const p2=await ctx.newPage();await p2.goto(origin+'#/shopping');await p2.locator('main h2').waitFor();
- assert.ok((await p.evaluate(()=>caches.keys())).includes('gnome-chef-pwa-shell-v14'));
+ assert.ok((await p.evaluate(()=>caches.keys())).includes('gnome-chef-pwa-shell-v15'));
  assert.equal(await p2.evaluate(()=>navigator.serviceWorker.controller.scriptURL.endsWith('/chef/sw.js')),true);
  const sentinel=await p.evaluate(async()=>{const r=await fetch('../editor/');return r.text()});assert.equal(sentinel,'isolated editor');
  const cacheKeys=await p.evaluate(async()=>{const all=[];for(const k of await caches.keys())for(const req of await (await caches.open(k)).keys())all.push(req.url);return all});
@@ -107,8 +109,8 @@ test(engine+' stage01 at real prefix', {timeout:180000}, async()=>{
  await p.close();await p2.close();
  // New shell is installed after old clients close; no forced reload was used.
  const p3=await ctx.newPage();await p3.goto(new URL('../editor/',origin).href);
- await p3.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration('/GNOME-Recipes/chef/');return r?.active?.state==='activated'&&!r.waiting&&(await caches.keys()).includes('gnome-chef-pwa-shell-v15')},{},{timeout:20000});
- await p3.goto(origin);await p3.locator('main h2').waitFor();assert.ok((await p3.evaluate(()=>caches.keys())).includes('gnome-chef-pwa-shell-v15'));
+ await p3.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration('/GNOME-Recipes/chef/');return r?.active?.state==='activated'&&!r.waiting&&(await caches.keys()).includes('gnome-chef-pwa-shell-v16')},{},{timeout:20000});
+ await p3.goto(origin);await p3.locator('main h2').waitFor();assert.ok((await p3.evaluate(()=>caches.keys())).includes('gnome-chef-pwa-shell-v16'));
  }finally{await ctx?.close();await b?.close();await new Promise(resolve=>server.close(resolve));}
 });
 
@@ -133,10 +135,64 @@ test(engine+' actual v3 -> new shell with old tab open', {timeout:180000}, async
   await during.close();await old.close();
   const next=await ctx.newPage();await next.goto(new URL('../editor/',origin).href);
   // Wait outside the app scope so no old client prevents activation.
-  await next.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration('/GNOME-Recipes/chef/');return r?.active?.state==='activated'&&!r.waiting&&(await caches.keys()).includes('gnome-chef-pwa-shell-v14')},{},{timeout:20000});
+  await next.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration('/GNOME-Recipes/chef/');return r?.active?.state==='activated'&&!r.waiting&&(await caches.keys()).includes('gnome-chef-pwa-shell-v15')},{},{timeout:20000});
   await next.goto(origin);await wait(next,()=>typeof store!=='undefined'&&store?.mode==='ready');
   assert.deepEqual(await next.evaluate(()=>store.get('favorites',[])),['1','12','999','321']);
-  assert.ok((await next.evaluate(()=>caches.keys())).includes('gnome-chef-pwa-shell-v14'));
+  assert.ok((await next.evaluate(()=>caches.keys())).includes('gnome-chef-pwa-shell-v15'));
   assert.equal(await next.evaluate(()=>localStorage.getItem('gnome-chef-web:favorites')),JSON.stringify(['1','12','999','321']));
  }finally{await ctx?.close();await b?.close();await new Promise(resolve=>server.close(resolve));}
+});
+
+test(engine+' stage03 ordered network snapshots, active recipe, safe text and retry',{timeout:150000},async()=>{
+ version='normal';failInstall=false;offlineData=false;bookReplies=[];
+ const full=JSON.parse(fs.readFileSync(path.join(root,'data.json'))),copy=x=>JSON.parse(JSON.stringify(x));
+ bookOverride=full;await listen();let b,ctx;
+ try{
+ b=await (engine==='webkit'?webkit:chromium).launch({headless:true});
+ ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'allow'});
+ const p=await ctx.newPage(),errors=[],external=[];p.on('pageerror',e=>errors.push(String(e)));p.on('request',req=>{if(/^https:\/\//.test(req.url()))external.push(req.url())});
+ await p.goto(origin);await wait(p,()=>typeof store!=='undefined'&&store?.book?.version&&bookState==='fresh'&&!syncing);
+ assert.equal(await p.evaluate(()=>recipes.length),12);assert.equal(await p.evaluate(()=>store.book.source),'same-origin');
+ const first=await p.evaluate(()=>store.book.version);
+ await p.evaluate(async()=>{await save('favorites',['12','999']);await save('plan',[{date:'2026-12-14',id:'12',title:'Тест'}]);await save('shopping',[{title:'Ручная покупка',checked:true}]);await save('steps:12',{'12-1-1':true})});
+ // Failed candidate never erases old book. Includes damaged JSON and one malformed recipe.
+ for(const bad of [[], '[broken', [...full,{id:903,title:'Bad',stepGroups:[{}]}]]){
+  bookOverride=bad;await p.evaluate(()=>sync());assert.equal(await p.evaluate(()=>store.book.version),first);
+  assert.equal(await p.evaluate(()=>bookState),'failed');
+ }
+ bookOverride=full;await p.locator('#book-retry').click();await wait(p,()=>bookState==='fresh'&&!syncing);
+ const q=await ctx.newPage();await q.goto(origin);await wait(q,()=>typeof store!=='undefined'&&store?.book?.version&&bookState==='fresh'&&!syncing);
+ const older=copy(full),newer=copy(full);older[0].title='Старый ответ';newer[0].title='Новый ответ';
+ bookOverride=newer;bookReplies.push({body:older,delay:1400},{body:newer});
+ const late=p.evaluate(()=>sync());await new Promise(r=>setTimeout(r,200));await q.evaluate(()=>sync());await late;
+ assert.equal(await p.evaluate(()=>recipes[0].title),'Новый ответ');assert.equal(await q.evaluate(()=>recipes[0].title),'Новый ответ');
+ // A failed transaction leaves both committed catalog and private revision untouched.
+ const tx=await p.evaluate(async()=>{
+  const n='chef-book-fault-'+Date.now(),s=ChefStore.createStore({name:n,local:null,fault:w=>{if(w==='book-before-commit')throw Error('abort')}});await s.init();
+  const ticket=await s.beginBook(),candidate={rows:recipes,hash:'a'.repeat(64),source:'same-origin'};
+  const result=await s.commitBook(ticket,candidate),after=s.get('catalog-cache',[]);s.close();
+  const reopened=ChefStore.createStore({name:n,local:null});await reopened.init();const retry=await reopened.commitBook(await reopened.beginBook(),candidate),saved=reopened.get('catalog-cache',[]);reopened.close();return {result,after,retry,len:saved.length}
+ });
+ assert.deepEqual(tx,{result:'failed',after:[],retry:'updated',len:12});
+ // Open actual recipe, start timer and keep its immutable original through deletion.
+ await p.evaluate(()=>openRecipe(recipes.find(x=>x.id===12)));await p.locator('main h2').waitFor();
+ await p.evaluate(()=>startTimer(activeRecipe,'12-1-1-qa',{minSeconds:120,label:'Проверка снимка'}));
+ await p.locator('dialog[open]').waitFor();await p.getByRole('button',{name:'Закрыть',exact:true}).click();await p.locator('dialog').waitFor({state:'hidden'});
+ const removed=newer.filter(x=>x.id!==12);removed[0].title='<img src=x onerror=alert(1)>Текст';
+ removed[0].dishImage='recipes/photos/does-not-exist.webp';bookOverride=removed;await p.evaluate(()=>sync());
+ assert.equal(await p.evaluate(()=>recipes.some(x=>x.id===12)),false);
+ assert.equal(await p.evaluate(()=>activeRecipe.id),12);assert.equal(await p.evaluate(()=>timers.size),1);
+ assert.equal(await p.evaluate(()=>[...timers.values()][0].snapshot.recipe.id),12);
+ await p.getByRole('button',{name:'Готовим',exact:false}).first().click();await p.locator('main .timer-name').waitFor();
+ await p.locator('main').getByRole('button',{name:'Открыть рецепт',exact:true}).click();
+ await wait(p,()=>activeRecipe?.id===12);assert.equal(await p.evaluate(()=>timers.size),1);
+ await p.evaluate(()=>show('catalog'));await wait(p,()=>location.hash==='#/catalog');await p.locator('.card').first().waitFor();
+ assert.equal(await p.locator('.card h3').first().innerText(),removed[0].title);assert.equal(await p.locator('img[src="x"]').count(),0);
+ await p.locator('.card .placeholder').first().waitFor({timeout:15000});
+ assert.deepEqual(await p.evaluate(()=>[store.get('favorites',[]),store.get('plan',[]).map(x=>x.id),store.get('shopping',[]),store.get('steps:12',{})]),[['12','999'],['12'],[{title:'Ручная покупка',checked:true}],{'12-1-1':true}]);
+ await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload({waitUntil:'domcontentloaded'});await wait(p,()=>typeof store!=='undefined'&&store?.book?.version&&!syncing);
+ await ctx.setOffline(true);await p.evaluate(()=>sync());assert.equal(await p.evaluate(()=>recipes.length),11);assert.equal(await p.evaluate(()=>bookState),'failed');await ctx.setOffline(false);
+ bookOverride=full;await p.locator('#book-retry').click();await wait(p,()=>bookState==='fresh'&&!syncing&&recipes.length===12);
+ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ }finally{bookOverride=null;bookReplies=[];await ctx?.close();await b?.close();await new Promise(resolve=>server.close(resolve))}
 });

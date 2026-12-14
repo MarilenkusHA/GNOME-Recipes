@@ -100,8 +100,8 @@ test('03 safe paths, legacy photo bindings by stable ID after rename, no evaluat
  assert.equal(book.legacyPhotos(fake,[{id,title:'Переименован'}]).get(String(id)),img);assert.equal(globalThis.__bad,undefined);
 });
 test('03 method condition references and active snapshot immutability',()=>{
- const x=cp(base);x.methods=[{id:'oven',title:'Духовка',routeStepIds:['903-1']}];x.methodGroups=[{id:'heat',required:true,defaultOptionId:'low',options:[{id:'low'},{id:'high'}]}];x.stepGroups[0].steps[0].conditions=[{heat:['low']}];
- assert.equal(book.catalogValid([x]),true);assert.deepEqual(book.methodSteps(x).map(s=>s.id),['903-1']);assert.equal(book.methodSteps(x,{heat:'high'}).length,0);
+ const x=cp(base);x.methods=[{id:'oven',title:'Духовка',routeStepIds:['903-1']}];x.methodGroups=[{id:'heat',required:true,defaultOptionId:'low',options:[{id:'low'},{id:'high'}]}];x.stepGroups[0].steps[0].conditions=[{heat:['low','high']}];
+ assert.equal(book.catalogValid([x]),true);assert.deepEqual(book.methodSteps(x).map(s=>s.id),['903-1']);assert.equal(book.methodSteps(x,{heat:'high'}).length,1);const bad=cp(x);bad.stepGroups[0].steps[0].conditions=[{heat:['low']}];assert.equal(book.catalogValid([bad]),false);
  const pin=book.pinRecipe(x,{stepId:'903-1',methods:{heat:'low'}});x.stepGroups[0].steps[0].text='Изменено';assert.equal(pin.recipe.stepGroups[0].steps[0].text,'Смешать');assert.equal(pin.stepId,'903-1');assert.equal(pin.methods.heat,'low');
 });
 test('03 manifest Git blob SHA vs SHA256, offline external manifest fallback, mismatch rejects',async()=>{
@@ -112,4 +112,12 @@ test('03 manifest Git blob SHA vs SHA256, offline external manifest fallback, mi
  const fallback=await book.fetchBook(async url=>url.endsWith('data.json')?response(bytes):response('',404),'https://test.invalid/chef/');assert.equal(fallback.source,'same-origin');assert.equal(fallback.hash,result.hash);
  manifest.files['data.json'].sha='b'.repeat(40);await assert.rejects(book.fetchBook(fetcher,'https://test.invalid/chef/'),/mismatch/);
  await assert.rejects(book.fetchBook(async()=>response('[null]'),'https://test.invalid/chef/'));
+});
+
+test('03 duration range, malformed fallback and exact original quantity at factor one',()=>{
+ assert.deepEqual(book.timeRange('≈ 40 мин'),{minMinutes:40,maxMinutes:40,estimated:true});
+ assert.deepEqual(book.timeRange('1 ч 30 мин'),{minMinutes:90,maxMinutes:90,estimated:false});
+ assert.deepEqual(book.timeRange('22–28 минут'),{minMinutes:22,maxMinutes:28,estimated:true});
+ assert.equal(book.timeRange('неизвестно'),null);assert.equal(book.scale('1/2 шт.',1),'1/2 шт.');
+ assert.equal(book.catalogValid([{id:1,title:'T',markdown:'## Приготовление\nСмешать',stepGroups:[{steps:'bad'}]}]),false);
 });
