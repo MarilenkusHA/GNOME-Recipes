@@ -1,0 +1,40 @@
+name: GNOME CHEF TEST package
+on:
+  push:
+    branches: [feature/chef-pwa-parity]
+    paths: ['chef-preview/**', 'netlify.toml', '.github/workflows/chef-preview-qa.yml']
+permissions:
+  contents: read
+concurrency:
+  group: chef-preview-package
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.ref == 'refs/heads/feature/chef-pwa-parity'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 -m pip install --disable-pip-version-check Pillow==11.3.0
+      - name: Build isolated package
+        env:
+          BRANCH: feature/chef-pwa-parity
+        run: |
+          python3 chef-preview/build.py
+          cat .chef-preview-dist/build.json
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GNOME-CHEF-TEST
+          path: .chef-preview-dist/
+          retention-days: 7
+          include-hidden-files: true
+          if-no-files-found: error

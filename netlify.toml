@@ -1,0 +1,10 @@
+# TEST origin only. Never change the existing production Pages setup.
+[build]
+  command = "python3 -m pip install --disable-pip-version-check Pillow==11.3.0 && python3 chef-preview/build.py"
+  publish = ".chef-preview-dist"
+
+[build.processing]
+  skip_processing = true
+
+[build.processing.html]
+  pretty_urls = false
