@@ -1,0 +1,102 @@
+name: GNOME CHEF Android-14.3 integration (COMPILE ONLY)
+on:
+  push:
+    branches: [feature/chef-android-14-3-integration]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: chef-android-14-3-integration-verify
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/feature/chef-android-14-3-integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Run catalog and existing dependency-free JVM tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/catalog-jvm
+          src=chef-android/app/src/main/java/home/gnome/chef
+          test=chef-android/tests
+          javac -encoding UTF-8 -d /tmp/catalog-jvm "$src/CatalogPageRules.java" "$test/CatalogPageRulesTest.java"
+          java -cp /tmp/catalog-jvm home.gnome.chef.CatalogPageRulesTest
+          for name in NotebookPagination FamilyFailure DeliveryGate Quantity ShoppingSelection CookingRoute PlanMath NavigationSection ChefDifficulty MealPlanRules MealPlanData CategoriesPageRules; do
+            javac -encoding UTF-8 -cp /tmp/catalog-jvm -d /tmp/catalog-jvm "$src/$name.java" "$test/${name}Test.java"
+            java -cp /tmp/catalog-jvm home.gnome.chef.${name}Test
+          done
+          javac -encoding UTF-8 -cp /tmp/catalog-jvm -d /tmp/catalog-jvm "$src/RecipePageRules.java" "$src/RecipePageIcons.java" "$test/RecipePageRulesTest.java"
+          java -cp /tmp/catalog-jvm home.gnome.chef.RecipePageRulesTest
+          python3 chef-android/tests/validate_categories.py
+          python3 chef-android/tests/validate_navigation.py
+          python3 chef-android/tests/validate_timers_page.py
+          python3 chef-android/tests/validate_cooking_panel.py
+          javac -encoding UTF-8 -d /tmp/catalog-jvm "$src/LiveRules.java" "$test/LiveRulesTest.java"
+          java -cp /tmp/catalog-jvm home.gnome.chef.LiveRulesTest
+          echo "5ff55588ff470c06a6c46310f76abb44b945eedf99cb5e9fb0be120796463691  chef-android/app/src/main/res/raw/bell.mp3" | sha256sum -c -
+      - name: Fetch unchanged canonical artwork for compile prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin b03d963e0ded6b8e675d6cf419588fcb02f8a24e
+          git show FETCH_HEAD:data.json > data.json
+          test "$(git hash-object data.json)" = "$(jq -er .sourceBlob chef-android/app/src/main/assets/recipes.json)"
+          for dir in images ingredients product-icons photos; do
+            if git cat-file -e FETCH_HEAD:recipes/"$dir" 2>/dev/null; then git archive FETCH_HEAD recipes/"$dir" | tar -x; fi
+          done
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+          cache-read-only: true
+      - name: Compile Android and run existing JSON-based JVM tests (no APK, no emulator)
+        working-directory: chef-android
+        env:
+          CI: "false"
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/legacy-ingredient"
+          git show e292920cc3c072d7817991b636ffb92e8f751cd5:chef-android/app/src/main/java/home/gnome/chef/IngredientChoices.java > "$RUNNER_TEMP/legacy-ingredient/IngredientChoices.java"
+          gradle --no-daemon -PlegacyIngredientChoices="$RUNNER_TEMP/legacy-ingredient/IngredientChoices.java" :app:verifyPersonalRecipeDelete :app:verifyRecipeLogic :app:verifyCookingLogic :app:verifyPhotoTimerLogic :app:verifyCookingPanelLogic :app:verifyCookingSessions :app:verifyTimersPageLogic :app:stageLiveTimerAtlas :app:verifyIngredientChoices :app:verifyIngredientCompatibility :app:verifyConditionalInstructionBaseline :app:verifyConditionalInstructions :app:verifyMultiFamilyProtocol :app:verifyMixedRouteBaseline :app:verifyCombinedCompatibility :app:compileReleaseJavaWithJavac :app:compileReviewJavaWithJavac 2>&1 | tee "$RUNNER_TEMP/android-14-3-gradle.log"
+      - name: Verify five approved timer bitmaps
+        run: python3 chef-android/tests/validate_photo_timer_art.py
+      - name: Check release source sets and no APK
+        run: |
+          set -euo pipefail
+          test ! -e chef-android/app/src/main/assets/recipe-ui-preview.json
+          test ! -e chef-android/app/src/release/assets/recipe-ui-preview.json
+          test -z "$(find chef-android/app/build/outputs -name '*.apk' -print 2>/dev/null || true)"
+          python3 chef-android/tests/validate_ingredient_choices.py
+          python3 chef-android/tests/validate_conditional_instructions.py
+      - name: Verify unchanged editor examples
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin e25574260e0e032e9c72716226e8e09e8dc5972e
+          for f in schema examples; do
+            git show FETCH_HEAD:online-editor/fixtures/choice-v1/$f.json | cmp - chef-android/tests/choice-v1-editor/$f.json
+          done
+      - name: Verify inherited task union, integration wiring and six nonempty reports
+        run: python3 chef-android/tests/validate_android_14_3.py "$RUNNER_TEMP/android-14-3-gradle.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-14-3-integration-report
+          path: |
+            chef-android/app/build/reports/ingredient-compatibility.json
+            chef-android/app/build/reports/conditional-baseline.json
+            chef-android/app/build/reports/conditional-instructions.json
+            chef-android/app/build/reports/multi-family-android.json
+            chef-android/app/build/reports/mixed-route-baseline.json
+            chef-android/app/build/reports/combined-compatibility.json
+            ${{ runner.temp }}/android-14-3-gradle.log
+          if-no-files-found: error
