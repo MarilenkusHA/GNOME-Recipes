@@ -82,3 +82,7 @@
 
 ## 04.0 R2 — актуальный результат
 [CI SUCCESS 49247343813](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49247343813), 92af2026a273988d8bbcaccad5e16acd6a7b47a3, 30/30 (20 unit, 4+4 browser, 1+1 visual), bundle exact, assets 75/32, TEST package 12/111 API disabled. [Снимки и JSON](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49247343813/artifacts/16732685927); [ресурсы](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49247343813/artifacts/16732935055); [отчёт](STAGE-04.0.md). Предыдущие ошибки footer и WebKit offline исправлены. Не считать headless проверкой реального iOS или точной художественной приёмкой. Непокрытые E2E/зависимости перечислены в отчёте и LIMITS L33–L38.
+
+
+## 04.1 — результат
+[CI SUCCESS 49260394306](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49260394306), 26e7b9b67668fd2ec46b1ddb95ad48e49059c73f, 38/38: 20 unit, 4+4 browser, 1+1 components, 3+3 home41, 1+1 packaged. [Снимки/JSON](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49260394306/artifacts/16738475384), [art](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49260394306/artifacts/16737482476), [отчёт](STAGE-04.1.md). До/после матрица 9 размеров × 2/3 масштаба × 2 движка, 14 art SHA/HTTP/DOM, v18→v20 staged/active/served digest, cold/offline, 12/111 TEST API disabled. Отдельно проверены day/TZ, empty/single/removed ID, long/404, gestures/back, два блюда, два таймера, manual без ID, expired, owner/late reply. Физические проверки и deferred dependencies открыты; история CI и откат в отчёте.

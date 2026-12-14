@@ -1,3 +1,9 @@
+# GNOME CHEF PWA — этап 04.1
+
+14.12.2026. **CI SUCCESS 38/38, доступная часть главной готова; независимая/физическая приёмка открыта.** Код 26e7b9b67668fd2ec46b1ddb95ad48e49059c73f; [CI](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49260394306); [снимки/JSON](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49260394306/artifacts/16738475384); [art](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49260394306/artifacts/16737482476); [отчёт Астре](STAGE-04.1.md). Shell v20; 79/36 art, TEST package 12/111 API disabled. TEST https://gnome-chef-test.netlify.app/GNOME-Recipes/chef/; сверить commit_ref после штатного deploy. Только feature/chef-pwa-parity. Ограничения L39–L42, предыдущие L33–L37 не закрыты автоматически. Следующий этап не начат.
+
+---
+
 # GNOME CHEF PWA — этап 03.1 / 04.0 R2
 
 14.12.2026. **CI SUCCESS 30/30; главная доступной части реализована, независимая и физическая приёмка открыты.**
