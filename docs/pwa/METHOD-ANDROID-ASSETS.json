@@ -1,0 +1,122 @@
+[
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/methods/knead_manual.webp",
+    "webPath": "chef/art/method-knead_manual.webp",
+    "sha256": "8315abae7ff422bd401deab28697752c5f41f9072d78d4ee264efc5594562c14",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/methods/knead_mixer.webp",
+    "webPath": "chef/art/method-knead_mixer.webp",
+    "sha256": "1689d1f7e3d751f4f291d7a517fb2d3fe7c947f23835be61653428a9832651f0",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/methods/breadmaker.webp",
+    "webPath": "chef/art/method-breadmaker.webp",
+    "sha256": "c425b52de011aec45338171ec374b46a61933375021510c16bf781ab60cf519e",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/methods/air_fryer.webp",
+    "webPath": "chef/art/method-air_fryer.webp",
+    "sha256": "6d668ab2fe47536fcc4e2f6a9b7f239e03f82f844d5ab1fb8edfc934fac02360",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/methods/oven.webp",
+    "webPath": "chef/art/method-oven.webp",
+    "sha256": "95b18b942a39b1e225d1700c4a6d726c1c6a6418b2ea8532b51fcd26ed24f79f",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/methods/frying_pan.webp",
+    "webPath": "chef/art/method-frying_pan.webp",
+    "sha256": "5418327ccaa5560c5cf093b7bbb74d4fba9adf3f726b90ad98013eafb5cf386b",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/methods/multicooker.webp",
+    "webPath": "chef/art/method-multicooker.webp",
+    "sha256": "853a3729719c94bb8ad70c5903d0e6099855ea68946575959f31eaf79168ea02",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/methods/steamer.webp",
+    "webPath": "chef/art/method-steamer.webp",
+    "sha256": "4b071ef62e8f8cd2351c070f946cdec2a39f89825126cdf03aae8e682912c1a2",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/methods/pot.webp",
+    "webPath": "chef/art/method-pot.webp",
+    "sha256": "874caf4ec6d555c634a14fc0a203d3f25f58c312c77bd3a00025c47b7caff70b",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/methods/grill.webp",
+    "webPath": "chef/art/method-grill.webp",
+    "sha256": "070a78c6d43d83c5d3c24dce37a4669c86d3dabf239dbf7ba8342556ef158ea3",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/methods/microwave.webp",
+    "webPath": "chef/art/method-microwave.webp",
+    "sha256": "e3b9d97bcb4fb109667b11f3a5fdf8bc59e8d2b95b5e8ca26626a12732920c90",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/methods/no_heat.webp",
+    "webPath": "chef/art/method-no_heat.webp",
+    "sha256": "f545724a018b7a26dadc637a26a75fcc2d83594a4675acaf73ed54f2953880a9",
+    "size": [
+      512,
+      512
+    ]
+  }
+]

@@ -1266,25 +1266,57 @@ function selectField(label,options,value,allowEmpty=false){
  for(const x of options){const o=el('option',x.title||x.name||x.id);o.value=x.id;sel.append(o)}
  sel.value=value??'';wrap.append(el('span',label),sel);return {wrap,sel}
 }
+
+const methodArtRows=[
+ ['knead_manual','Вручную','manual','hand','ручной замес','замес вручную'],
+ ['knead_mixer','В тестомесе','mixer','тестомес','замес в тестомесе'],
+ ['breadmaker','В хлебопечке','bread_maker','хлебопечка','замес в хлебопечке'],
+ ['air_fryer','В аэрогриле','airfryer','аэрогриль','аэрогриль (вариант)'],
+ ['oven','В духовке','духовка','духовка (вариант)'],
+ ['frying_pan','На сковороде','pan','skillet','сковорода'],
+ ['multicooker','В мультиварке','multi_cooker','мультиварка'],
+ ['steamer','На пару','steam','пароварка','в пароварке'],
+ ['pot','В кастрюле','boil','кастрюля'],
+ ['grill','На гриле','гриль'],
+ ['microwave','В микроволновке','микроволновка'],
+ ['no_heat','Без нагрева','noheat']
+];
+function methodArtwork(o){if(!o)return null;for(const value of [o.artworkKey,o.id,o.title]){const k=catalogKey(value);if(!k)continue;const row=methodArtRows.find(x=>x.some(t=>catalogKey(t)===k));if(row)return row}return null}
+function methodTitle(g){const keys=g.options.map(o=>methodArtwork(o)?.[0]);if(g.id==='kneading'||keys.length&&keys.every(k=>['knead_manual','knead_mixer','breadmaker'].includes(k)))return 'Как замесим тесто?';if(['baking','cooking'].includes(g.id)||keys.length&&keys.every(k=>['oven','air_fryer','frying_pan','multicooker','steamer','pot','grill','microwave','no_heat'].includes(k)))return 'Где приготовим?';return g.title||g.label||'Способ приготовления'}
+function methodOptionGroup(g,initial,onChange,allowEmpty=false){
+ const wrap=el('fieldset','','method-group'),legend=el('legend',methodTitle(g),'method-legend');wrap.append(legend);const list=el('div','','method-options'),inputs=[];const groupName='chef-method-'+g.id;
+ const options=[...g.options,...(allowEmpty?[null]:[])];
+ for(const o of options){const value=o?.id||'',art=methodArtwork(o),label=art?.[1]||o?.title||o?.name||o?.id||'Без выбора',row=el('label','','method-option'),radio=el('input');radio.type='radio';radio.name=groupName;radio.value=value;radio.checked=value===(initial??'');radio.setAttribute('aria-label',label);
+ const pic=el('span','','method-picture');if(art){const im=el('img');im.src='./art/method-'+art[0]+'.webp';im.alt='';im.onerror=()=>im.remove();pic.append(im)}
+ row.append(pic,el('span',label,'method-option-label'),radio,el('span','','method-radio'));list.append(row);inputs.push(radio);radio.onchange=()=>{if(radio.checked)onChange()}}
+ wrap.append(list);return {wrap,inputs,get value(){return inputs.find(x=>x.checked)?.value??null}}
+}
 function prepareCooking(r){
  if(!ChefStore.publicId(String(r.id))){toast('Сохранение закрытой семейной готовки пока недоступно.');return}
  const old=cookState.sessions.find(s=>s.recipe.id===r.id);if(old){openCook(old);return}
- const expected=cookStore.scope,form=el('div','','cook-setup'),portions=el('input');portions.type='number';portions.min='1';portions.max='10000';portions.step='1';portions.setAttribute('aria-label','Порции');
- if(r.basePortions>0){portions.value=String(recipePortions(r)||r.basePortions);form.append(add(el('label','','cook-field'),el('span','Порции'),portions))}
- const methods=[],choices=[];let legacy=null;
+ const expected=cookStore.scope,outer=el('section','','method-dialog'),head=el('div','','method-head'),title=el('h2','Как будем готовить?','method-title'),close=btn('×',closeDialog,'round-control method-close');
+ close.setAttribute('aria-label','Закрыть');const olive=stageArt('home-timer-olive-right');olive.classList.add('method-corner');head.append(olive,title,close,el('p',r.title,'method-dish'));outer.append(head);
+ const content=el('div','','method-scroll'),form=el('div','','method-choices'),extra=el('details','','method-extra'),fields=el('div','','method-extra-fields'),portions=el('input');portions.type='number';portions.min='1';portions.max='10000';portions.step='1';portions.setAttribute('aria-label','Порции');
+ if(r.basePortions>0){portions.value=String(recipePortions(r)||r.basePortions);fields.append(add(el('label','','cook-field'),el('span','Порции'),portions))}
+ const methods=[],choices=[];let legacy=null;const equipment=el('input');equipment.placeholder='Например, духовка или тестомес';equipment.setAttribute('aria-label','Прибор');
+ const explanation=el('p','','method-explanation');explanation.setAttribute('role','status');explanation.hidden=true;
+ const confirm=recipeAction('К первому шагу','hat',submit,true);confirm.classList.add('method-confirm');confirm.append(el('span','→','method-arrow'));confirm.setAttribute('aria-label','К первому шагу');
+ let submitting=false;
+ function values(){return {portions:r.basePortions>0?Number(portions.value):null,methods:Object.fromEntries(methods.map(([k,f])=>[k,f.value||null])),choices:Object.fromEntries(choices.map(([k,f])=>[k,f.value||null])),legacyRoute:legacy?.value||null,equipment:equipment.value.trim()?[equipment.value.trim()]:[]}}
+ function validate(){const s=values();let error='';try{if(s.portions!==null&&(!Number.isInteger(s.portions)||s.portions<1||s.portions>10000))throw Error('Укажите допустимое количество порций.');ChefBook.methodSelection(r,s.methods);ChefBook.choiceSelection(r,s.choices);if(!ChefCooking.steps(r,s.methods,s.legacyRoute).length)throw Error('Нет шагов для выбранного способа.')}catch(e){error='Уточните сочетание способов, продукты или количество порций.'}explanation.textContent=error;explanation.hidden=!error;confirm.disabled=submitting||!!error;return !error}
  try{
-  const routes=ChefCooking.legacyRoutes(r);if(routes.length){legacy=selectField('Способ замеса / прибор',routes,routes[0].id);form.append(legacy.wrap)}
-  for(const g of ChefBook.methodGroups(r)){const field=selectField(g.title||g.label||'Способ приготовления',g.options,g.defaultOptionId??null,!g.required);methods.push([g.id,field.sel]);form.append(field.wrap)}
-  for(const g of ChefBook.choiceGroups(r)){const field=selectField(g.title||'Продукты',g.options,g.default,g.mode==='optional');choices.push([g.id,field.sel]);form.append(field.wrap)}
+ const routes=ChefCooking.legacyRoutes(r);if(routes.length){legacy=methodOptionGroup({id:'legacy-route',title:'Способ приготовления',options:routes},routes[0].id,validate);form.append(legacy.wrap)}
+ for(const g of ChefBook.methodGroups(r)){const f=methodOptionGroup(g,g.defaultOptionId??(g.required&&g.options.length===1?g.options[0].id:null),validate,!g.required);methods.push([g.id,f]);if(g.options.length>1||!g.required)form.append(f.wrap);else f.wrap.hidden=true}
+ for(const g of ChefBook.choiceGroups(r)){const f=methodOptionGroup({id:'product-'+g.id,title:g.title||'Продукты',options:g.options},g.default,validate,g.mode==='optional');choices.push([g.id,f]);form.append(f.wrap)}
  }catch(e){toast('Рецепт несовместим.');return}
- const equipment=el('input');equipment.placeholder='Например, духовка или тестомес';equipment.setAttribute('aria-label','Прибор');form.append(add(el('label','','cook-field'),el('span','Прибор (по желанию)'),equipment));
- dialog('Начать готовить',form,btn('Начать',async()=>{
-   const p=r.basePortions>0?Number(portions.value):null;if(p!==null&&(!Number.isInteger(p)||p<1||p>10000)){toast('Укажите количество порций');return}
-   const chosen=Object.fromEntries(methods.map(([k,v])=>[k,v.value||null])),products=Object.fromEntries(choices.map(([k,v])=>[k,v.value||null]));
-   const s=await ensureCooking(r,{portions:p,methods:chosen,choices:products,legacyRoute:legacy?.sel.value??null,equipment:equipment.value.trim()?[equipment.value.trim()]:[]},expected);if(!s)return;
-   closeDialog();afterCookDialog(()=>openCook(s))
- },'primary'))
+ fields.append(add(el('label','','cook-field'),el('span','Прибор (по желанию)'),equipment));extra.append(el('summary','Дополнительные параметры'),fields);
+ portions.oninput=validate;
+ if(!form.childElementCount)form.append(el('p','Всё готово. Можно начинать приготовление.','method-ready'));
+ content.append(form,extra);outer.append(content,explanation,confirm);
+ async function submit(){if(submitting||!validate()||expected!==cookStore.scope)return;submitting=true;confirm.disabled=true;const settings=values();const s=await ensureCooking(r,settings,expected);if(!s){submitting=false;validate();return}if(!outer.isConnected||expected!==cookStore.scope)return;closeDialog();afterCookDialog(()=>openCook(s))}
+ dialog('Как будем готовить?',outer);validate()
 }
+
 function afterCookDialog(fn){const start=performance.now();function check(){if(!router?.pending&&!router?.state?.modal){fn();return}if(performance.now()-start<3000)setTimeout(check,40)}check()}
 function stopCooking(s,complete=false){
  const scope=cookStore.scope;
