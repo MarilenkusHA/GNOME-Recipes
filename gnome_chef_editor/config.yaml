@@ -30,7 +30,6 @@ options:
   owner: "elena-red01"
   password: null
   live_catalog: false
-  github_token: null
 schema:
   https_origin: url
   owner: "str(1,80)"

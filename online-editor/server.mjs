@@ -95,7 +95,7 @@ const all=(sql,...args)=>db.prepare(sql).all(...args);
 const saltFile=path.join(root,'auth-epoch-salt');if(!fs.existsSync(saltFile))fs.writeFileSync(saltFile,randomBytes(32),{mode:0o600,flag:'wx'});
 const fingerprint=scryptSync(JSON.stringify([owner,password,origin,haIngress]),fs.readFileSync(saltFile),32).toString('hex');const previousConfig=q('SELECT fingerprint FROM auth_config WHERE id=1');if(previousConfig?.fingerprint!==fingerprint){db.exec('DELETE FROM sessions; DELETE FROM login_attempts');run('INSERT OR REPLACE INTO auth_config VALUES(1,?)',fingerprint)}
 db.exec("CREATE TABLE IF NOT EXISTS author_drafts(id INTEGER PRIMARY KEY,revision INTEGER NOT NULL,source_base TEXT,legacy_revision INTEGER NOT NULL,source TEXT NOT NULL,doc TEXT NOT NULL,updated TEXT NOT NULL,create_key TEXT UNIQUE); CREATE TABLE IF NOT EXISTS author_assets(id TEXT PRIMARY KEY,recipe_id INTEGER NOT NULL,bytes BLOB NOT NULL)");
-db.exec('CREATE TABLE IF NOT EXISTS production_reviews(id INTEGER NOT NULL,revision INTEGER NOT NULL,real_id INTEGER NOT NULL,record_hash TEXT NOT NULL,number INTEGER NOT NULL,url TEXT NOT NULL,sha TEXT NOT NULL,PRIMARY KEY(id,revision)); CREATE TABLE IF NOT EXISTS author_archive(id INTEGER NOT NULL,revision INTEGER NOT NULL,source TEXT NOT NULL,doc TEXT NOT NULL,archived TEXT NOT NULL,PRIMARY KEY(id,revision))');
+db.exec('CREATE TABLE IF NOT EXISTS production_reviews(id INTEGER NOT NULL,revision INTEGER NOT NULL,real_id INTEGER NOT NULL,record_hash TEXT NOT NULL,number INTEGER NOT NULL,url TEXT NOT NULL,sha TEXT NOT NULL,PRIMARY KEY(id,revision)); CREATE TABLE IF NOT EXISTS author_archive(id INTEGER NOT NULL,revision INTEGER NOT NULL,source TEXT NOT NULL,doc TEXT NOT NULL,archived TEXT NOT NULL,PRIMARY KEY(id,revision)); CREATE TABLE IF NOT EXISTS author_archive_v2(archive_id INTEGER PRIMARY KEY,id INTEGER NOT NULL,revision INTEGER NOT NULL,source TEXT NOT NULL,doc TEXT NOT NULL,review TEXT NOT NULL,legacy TEXT NOT NULL,archived TEXT NOT NULL); CREATE TABLE IF NOT EXISTS production_review_history(archive_id INTEGER PRIMARY KEY,id INTEGER NOT NULL,review TEXT NOT NULL,archived TEXT NOT NULL)');
 const now=()=>new Date().toISOString();
 const draft=id=>{const d=q('SELECT * FROM drafts WHERE id=?',id);return d?{...d,payload:decode(d.payload)}:null};
 function authorRecord(id){
@@ -126,7 +126,7 @@ function productBytes(id,ref,saved=savedProductImages()){
  const row=q('SELECT recipe_id,bytes FROM author_assets WHERE id=?',ref.slice(6));
  return row&&(row.recipe_id===id||saved.has(ref))?row.bytes:null
 }
-function reviewFor(a){const r=q('SELECT * FROM production_reviews WHERE id=? AND revision=?',a.id,a.revision);if(!r)return null;const real=liveSnapshot?.catalog.find(x=>x.id===r.real_id);return {...r,merged:!!real&&recordHash(real)===r.record_hash}}
+function reviewFor(a){const r=q('SELECT * FROM production_reviews WHERE id=? ORDER BY revision DESC LIMIT 1',a.id);if(!r)return null;const real=liveSnapshot?.catalog.find(x=>x.id===r.real_id);return {...r,merged:!!real&&recordHash(real)===r.record_hash}}
 function authorView(a){return {doc:a.doc,revision:a.revision,sourceBase:a.source_base,legacyRevision:a.legacy_revision,existing:a.source_base!==null,original:a.source,updated:a.updated,productImages:productLibrary(),...(liveMode?{liveMode:true,canSubmit:!!githubToken,sourceRef:liveSnapshot?.ref,review:reviewFor(a)}:{})}}
 let submitBusy=false;
 async function submitAuthor(id,b){
@@ -134,7 +134,7 @@ async function submitAuthor(id,b){
  if(submitBusy)throw fail(409,'Другая публикация уже проверяется');submitBusy=true;
  try{
   await refreshLive(true);const a=authorRecord(id);if(b.revision!==a.revision||!a.revision)throw fail(409,'Сначала сохраните актуальный черновик');
-  const previous=reviewFor(a);if(previous)return previous;
+  const previous=reviewFor(a);if(previous){if(previous.revision!==a.revision)throw fail(409,'Предыдущий Pull Request ещё не закрыт');return previous;}
   ensureAuthorSource(a,b);const snap=liveSnapshot;
   const candidate=preparePublication({raw:snap.raw,doc:a.doc,source:a.source,assetFor:asset=>q('SELECT bytes FROM author_assets WHERE id=? AND recipe_id=?',asset,id)?.bytes,productFor:ref=>productBytes(id,ref),compose:composeProductCollage});
   await validateProduction(snap,candidate,github,work);
@@ -145,7 +145,8 @@ async function submitAuthor(id,b){
   return reviewFor(a)
  }catch(e){throw fail(e.status===409?409:422,e.message)}finally{submitBusy=false}
 }
-function archivePublished(id,b){if(!liveMode)throw fail(403,'Рабочий режим выключен');const a=authorRecord(id),r=reviewFor(a);if(!r?.merged||b.revision!==a.revision)throw fail(409,'Публикация ещё не подтверждена каталогом или черновик изменён');db.exec('BEGIN IMMEDIATE');try{run('INSERT OR IGNORE INTO author_archive VALUES(?,?,?,?,?)',id,a.revision,json(a.source),json(a.doc),now());run('DELETE FROM author_drafts WHERE id=? AND revision=?',id,a.revision);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}return {id:r.real_id}}
+function archivePublished(id,b){if(!liveMode||submitBusy)throw fail(403,'Рабочий режим выключен или выполняется публикация');const a=authorRecord(id),r=reviewFor(a);if(!r?.merged||b.revision!==a.revision||r.revision!==a.revision)throw fail(409,'Публикация ещё не подтверждена каталогом или черновик изменён');const legacy=draft(id);if(legacy&&(legacy.revision!==a.legacy_revision||legacy.base!==a.source_base))throw fail(409,'Обнаружен другой прежний черновик; требуется сверка');db.exec('BEGIN IMMEDIATE');try{run('INSERT INTO author_archive_v2(id,revision,source,doc,review,legacy,archived) VALUES(?,?,?,?,?,?,?)',id,a.revision,json(a.source),json(a.doc),json(r),json(legacy),now());run('DELETE FROM production_reviews WHERE id=? AND revision=?',id,r.revision);if(legacy)run('DELETE FROM drafts WHERE id=? AND revision=?',id,legacy.revision);run('DELETE FROM author_drafts WHERE id=? AND revision=?',id,a.revision);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}return {id:r.real_id}}
+async function releaseClosedReview(id,b){if(!liveMode||!githubToken||submitBusy)throw fail(403,'Рабочий режим недоступен');const a=authorRecord(id),r=reviewFor(a);if(!r||a.revision!==b.revision)throw fail(409,'Черновик изменён');const status=await github.pull(r.number);if(status.state!=='closed'||status.merged||status.sha!==r.sha)throw fail(409,'Сначала закройте Pull Request в GitHub без слияния');db.exec('BEGIN IMMEDIATE');try{run('INSERT INTO production_review_history(id,review,archived) VALUES(?,?,?)',id,json(r),now());run('DELETE FROM production_reviews WHERE id=? AND revision=?',id,r.revision);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}return authorView(authorRecord(id))}
 function ensureAuthorSource(a,b){
  if(b.sourceBase!==a.source_base||b.legacyRevision!==a.legacy_revision)throw fail(409,'Исходный черновик изменился; откройте актуальную версию');
  if(a.source_base!==null&&(current(a.id).base!==a.source_base||(draft(a.id)?.revision??0)!==a.legacy_revision))throw fail(409,'Исходная книга или прежний черновик изменились');
@@ -154,10 +155,11 @@ function newAuthor(b){
  if(typeof b?.key!=='string'||!/^[0-9a-f-]{36}$/.test(b.key))throw fail(422,'Неверный ключ создания');
  const prior=q('SELECT id FROM author_drafts WHERE create_key=?',b.key);if(prior)return authorView(authorRecord(prior.id));
  if(q('SELECT COUNT(*) AS n FROM author_drafts').n>=200)throw fail(422,'Лимит авторских черновиков');
- const used=new Set([...editorBook().map(r=>r.id),...all('SELECT id FROM author_drafts').map(r=>r.id)]);let id=1000;while(used.has(id))id++;if(id>9999)throw fail(422,'Нет временного номера');
+ const used=new Set([...editorBook().map(r=>r.id),...all('SELECT id FROM author_drafts').map(r=>r.id),...all('SELECT id FROM author_archive_v2').map(r=>r.id)]);let id=1000;while(used.has(id))id++;if(id>9999)throw fail(422,'Нет временного номера');
  const doc=emptyAuthor(id);run('INSERT INTO author_drafts VALUES(?,?,?,?,?,?,?,?)',id,1,null,0,json(null),json(doc),now(),b.key);return authorView(authorRecord(id))
 }
 function saveAuthor(id,b){
+ if(submitBusy||q('SELECT id FROM production_reviews WHERE id=?',id))throw fail(409,'Этот черновик отправлен на проверку. Сначала завершите или закройте Pull Request.');
  const a=authorRecord(id);ensureAuthorSource(a,b);
  if(!Number.isInteger(b.revision)||b.revision!==a.revision)throw fail(409,'Авторский черновик изменён в другой вкладке');
  const original=a.source===null?emptyAuthor(id):makeAuthor(a.source,draft(id)?.payload.groups??current(id).groups);
@@ -355,11 +357,12 @@ const server=http.createServer(async(req,res)=>{let stage='ingress';try{
   if(p.startsWith('/api/author/')){
    if(publicationEnabled)throw fail(403,'Авторская мастерская доступна только в режиме приватных черновиков');
    if(p==='/api/author/new'&&req.method==='POST')return respond(res,201,newAuthor(await body(req)));
-   const a=p.match(/^\/api\/author\/([1-9]\d{0,3})(?:\/(asset|image|product-image|submit|archive)(?:\/([0-9a-f]{32}))?)?$/);
+   const a=p.match(/^\/api\/author\/([1-9]\d{0,3})(?:\/(asset|image|product-image|submit|archive|release-review)(?:\/([0-9a-f]{32}))?)?$/);
    if(!a)throw fail(404,'Неизвестный адрес мастерской');const aid=Number(a[1]),action=a[2];
    if(!action&&req.method==='GET')return respond(res,200,authorView(authorRecord(aid)));
    if(!action&&req.method==='POST')return respond(res,200,saveAuthor(aid,await body(req)));
    if(action==='submit'&&!a[3]&&req.method==='POST'){const b=await body(req);requireOwner(req);return respond(res,200,await submitAuthor(aid,b))}
+   if(action==='release-review'&&!a[3]&&req.method==='POST'){const b=await body(req);requireOwner(req);return respond(res,200,await releaseClosedReview(aid,b))}
    if(action==='archive'&&!a[3]&&req.method==='POST'){const b=await body(req);requireOwner(req);await refreshLive(true);return respond(res,200,archivePublished(aid,b))}
    if(action==='product-image'&&!a[3]&&req.method==='GET'){authorRecord(aid);const bytes=productBytes(aid,url.searchParams.get('ref'));if(!bytes)throw fail(404,'Фотография ингредиента отсутствует');return sendWebP(res,bytes)}
    if(action==='asset'&&!a[3]&&req.method==='POST')return respond(res,201,uploadAuthor(aid,await body(req,3000000)));

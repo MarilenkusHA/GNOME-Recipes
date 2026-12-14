@@ -1,8 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {makeAuthor,emptyAuthor} from './authoring.mjs';
-import {preparePublication,makeGitHub,gitBlobSha} from './production.mjs';
+import {preparePublication,makeGitHub,gitBlobSha,validateProduction,composeProductCollage} from './production.mjs';
 const raw=readFileSync(new URL('../data.json',import.meta.url),'utf8'),book=JSON.parse(raw),recipe=book[0];
 const opts={raw,source:recipe,assetFor:()=>null,productFor:()=>null,compose:()=>null};
 test('publication preserves all other records, original notes and legacy markdown, and binds advice',()=>{
@@ -38,4 +40,24 @@ test('GitHub writes only a new review ref and PR, never main; stale head fails b
  assert.deepEqual(calls.filter(c=>c[1]==='POST').map(c=>c[0]),['/git/trees','/git/commits','/git/refs','/pulls']);assert.equal(calls.find(c=>c[0]==='/git/refs')[2].ref,'refs/heads/editor-review/recipe-1-'+'d'.repeat(24));
  calls.length=0;await assert.rejects(github.submit({ref:'f'.repeat(40),tree},candidate,'editor-review/recipe-1-'+'d'.repeat(24)),/изменилась/);assert.ok(calls.every(c=>c[1]==='GET'));
  assert.match(gitBlobSha(Buffer.from('x')),/^[a-f0-9]{40}$/)
+});
+
+test('real canonical validator runs on isolated complete catalog and leaves source untouched',async()=>{
+ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),entries=new Map();
+ for(const p of ['recipes/validate.py',...book.flatMap(r=>[...(r.id>10?[r.dishImage,r.ingredientImage]:[]),...r.stepGroups.flatMap(g=>g.steps.map(s=>s.image).filter(Boolean))])])entries.set(p,gitBlobSha(readFileSync(path.join(root,p))));
+ const d=makeAuthor(recipe);d.meta.recipeTip='Совет проверен';
+ const c=preparePublication({...opts,doc:d});
+ await validateProduction({entries,ref:'a'.repeat(40)},c,{readAt:()=>{throw Error('unexpected network')}},root);
+ assert.equal(readFileSync(path.join(root,'data.json'),'utf8'),raw);
+ await assert.rejects(validateProduction({entries:new Map(),ref:'a'.repeat(40)},c,{},root),/Валидатор основной книги изменился/);
+});
+test('real WebP collage and complete new recipe validate inside HA Docker', {skip:process.env.RED01_REQUIRE_PIL!=='1'},async()=>{
+ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),entries=new Map();
+ for(const p of ['recipes/validate.py',...book.flatMap(r=>[...(r.id>10?[r.dishImage,r.ingredientImage]:[]),...r.stepGroups.flatMap(g=>g.steps.map(s=>s.image).filter(Boolean))])])entries.set(p,gitBlobSha(readFileSync(path.join(root,p))));
+ const art=readFileSync(new URL('./product-images/ingredients-flour.webp',import.meta.url)),d=emptyAuthor(1000);
+ Object.assign(d.meta,{title:'CI private recipe',recipeTip:'Проверьте тесто',cookingTime:'30 мин',catalogLabel:'Хлеб',yieldLabel:'1 шт'});
+ d.ingredients[0]={name:'Мука',quantity:'100 г',group:'Ингредиенты'};Object.assign(d.stepGroups[0].steps[0],{title:'Замес',text:'Замесить тесто'});d.artwork.dish='a'.repeat(32);d.artwork['1000-1-1']='b'.repeat(32);
+ const c=preparePublication({...opts,source:null,doc:d,assetFor:()=>art,productFor:()=>art,compose:composeProductCollage});
+ await validateProduction({entries,ref:'a'.repeat(40)},c,{readAt:()=>{throw Error('unexpected network')}},root);
+ assert.equal(c.assets.size,3);
 });

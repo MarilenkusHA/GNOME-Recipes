@@ -59,6 +59,7 @@ export function preparePublication({raw,doc,source,assetFor,productFor,compose})
  // Existing clients do not consume per-row image fields. Preserve their current exact icon semantics.
  // A collage can safely use approved individual images without changing the global product icon registry.
  const changedProductImages=doc.ingredients.some(r=>r.image);
+ for(const r of doc.ingredients)if(r.image&&r.image!=='library:'+iconFor(r.name))throw Error('Индивидуальная фотография «'+r.name+'» сохранена в черновике. Для её публикации требуется поддержка нового поля в Android и PWA.');
  if(!existing||changedProductImages){
   const legacyImage=assign('ingredients',pathFor(id,'ingredients'));
   if(!legacyImage){
@@ -67,11 +68,9 @@ export function preparePublication({raw,doc,source,assetFor,productFor,compose})
   }
   recipe.ingredientImage=pathFor(id,'ingredients');
  }
- // Do not write an unsupported custom row-image field or silently promise it renders in old clients.
- for(const r of doc.ingredients)if(r.image&&r.image!=='library:'+iconFor(r.name))throw Error('Индивидуальная фотография «'+r.name+'» сохранена в черновике. Для её публикации требуется поддержка нового поля в Android и PWA.');
  if(existing&&doc.artwork.ingredients&&!changedProductImages){const dest=assign('ingredients',pathFor(id,'ingredients'));if(dest)recipe.ingredientImage=dest}
  requireThat(Array.isArray(recipe.ingredients)&&Array.isArray(recipe.notes),'Структурированные ингредиенты и заметки обязательны');
- const output=existing?replaceRecord(raw,id,recipe):raw.slice(0,raw.lastIndexOf(']')).trimEnd()+',\n  '+JSON.stringify(recipe,null,2).split('\n').join('\n  ')+'\n]\n';
+ const output=existing?replaceRecord(raw,id,recipe):raw.slice(0,raw.lastIndexOf(']')).trimEnd()+(catalog.length?',':'')+'\n  '+JSON.stringify(recipe,null,2).split('\n').join('\n  ')+'\n]\n';
  const after=JSON.parse(output);requireThat(after.filter(r=>r.id===id).length===1&&catalog.every(r=>r.id===id||equal(after.find(a=>a.id===r.id),r)),'Посторонние рецепты изменены');
  requireThat(output!==raw||assets.size,'Нет изменений для публикации');
  return {id,recipe,raw:output,assets};
@@ -106,17 +105,19 @@ export function makeGitHub({token='',fetcher=fetch}={}){
  }
  async function submit(snap,candidate,branch){
   requireThat(token&&/^editor-review\/recipe-[0-9]+-[0-9a-f]{24}$/.test(branch),'Публикация не настроена');
-  const previous=await request('/pulls?state=all&head=MarilenkusHA%3A'+encodeURIComponent(branch)+'&base=main');if(previous.length){const p=previous[0];return {number:p.number,url:p.html_url,sha:p.head.sha}}
+  const previous=await request('/pulls?state=open&head=MarilenkusHA%3A'+encodeURIComponent(branch)+'&base=main');
   requireThat(await head()===snap.ref,'Основная книга изменилась во время проверки; повторите с новой версией');
   const entries=[{path:'data.json',mode:'100644',type:'blob',content:candidate.raw}];
   for(const [p,bytes] of candidate.assets){requireThat(allowedAsset(p),'Недопустимый путь записи');const blob=await request('/git/blobs','POST',{content:bytes.toString('base64'),encoding:'base64'});requireThat(blob.sha===gitBlobSha(bytes),'GitHub вернул другой blob');entries.push({path:p,mode:'100644',type:'blob',sha:blob.sha})}
   const tree=await request('/git/trees','POST',{base_tree:snap.tree,tree:entries});requireThat(shaOk(tree.sha),'Неверное дерево публикации');
+  if(previous.length){const p=previous[0],c=await request('/git/commits/'+p.head.sha);requireThat(c.tree.sha===tree.sha&&c.parents.length===1&&c.parents[0].sha===snap.ref,'Предыдущий Pull Request имеет другую базу или содержимое; необходима сверка');return {number:p.number,url:p.html_url,sha:p.head.sha}}
   let existing;try{existing=await request('/git/ref/heads/'+branch)}catch(e){if(e.status!==404)throw e}
   let sha;if(existing){const c=await request('/git/commits/'+existing.object.sha);requireThat(c.tree.sha===tree.sha&&c.parents.length===1&&c.parents[0].sha===snap.ref,'Ветка публикации уже содержит другие изменения');sha=existing.object.sha}
   else{const c=await request('/git/commits','POST',{message:'GNOME CHEF: recipe '+candidate.id,tree:tree.sha,parents:[snap.ref]});sha=c.sha;requireThat(shaOk(sha),'Неверный коммит');requireThat(await head()===snap.ref,'Основная книга изменилась во время проверки');await request('/git/refs','POST',{ref:'refs/heads/'+branch,sha})}
   const pr=await request('/pulls','POST',{title:'GNOME CHEF — рецепт '+candidate.id+': '+candidate.recipe.title,head:branch,base:'main',body:'Подготовлено GNOME CHEF EDITOR. Проверьте изменения и CI перед слиянием. Основная книга не изменена автоматически.'});requireThat(Number.isInteger(pr.number)&&pr.head?.sha===sha,'Не удалось подтвердить Pull Request');return {number:pr.number,url:pr.html_url,sha}
  }
- return {head,readAt,snapshot,submit}
+ async function pull(number){requireThat(Number.isInteger(number)&&number>0,'Неверный номер Pull Request');const p=await request('/pulls/'+number);return {state:p.state,merged:p.merged===true,sha:p.head.sha}}
+ return {head,readAt,snapshot,submit,pull}
 }
 export async function validateProduction(snap,candidate,github,localRoot){
  const dir=mkdtempSync(path.join(tmpdir(),'red01-publish-'));

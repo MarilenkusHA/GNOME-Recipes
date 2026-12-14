@@ -73,16 +73,18 @@ jobs:
       - name: Build exact HAOS amd64 source
         run: |
           set -euo pipefail
-          docker build --platform linux/amd64 --build-arg BUILD_VERSION=0.1.12 --build-arg SOURCE_COMMIT="$GITHUB_SHA" \
+          docker build --platform linux/amd64 --build-arg BUILD_VERSION=0.1.13 --build-arg SOURCE_COMMIT="$GITHUB_SHA" \
             --label org.opencontainers.image.source=https://github.com/MarilenkusHA/GNOME-Recipes \
             --label org.opencontainers.image.revision="$GITHUB_SHA" \
             --label "io.hass.name=GNOME CHEF EDITOR — тест" \
             --label "io.hass.description=Private recipe authoring test stand" \
             --label io.hass.url=https://github.com/MarilenkusHA/GNOME-Recipes/tree/feature/chef-online-editor/gnome_chef_editor \
             --tag red01-ha:ci gnome_chef_editor
-          test "$(docker image inspect red01-ha:ci --format '{{index .Config.Labels "io.hass.version"}}')" = 0.1.12
+          test "$(docker image inspect red01-ha:ci --format '{{index .Config.Labels "io.hass.version"}}')" = 0.1.13
           test "$(docker image inspect red01-ha:ci --format '{{.Architecture}}')" = amd64
           test "$(docker run --rm --entrypoint sh red01-ha:ci -c 'test ! -e /data/options.json && test ! -e /data/red01-private && printf clean')" = clean
+      - name: Validate production candidate with real WebP inside Docker
+        run: docker run --rm -e RED01_REQUIRE_PIL=1 --entrypoint node red01-ha:ci --test /opt/red01/source/online-editor/production.test.mjs
       - name: HA ingress security and persistent state in Docker
         run: RED01_EXPECTED_SOURCE="$GITHUB_SHA" bash gnome_chef_editor/ci-draft-smoke.sh
       - name: Publish and verify anonymous pull before activation
@@ -91,11 +93,11 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          if ! grep -Fxq 'version: "0.1.11"' gnome_chef_editor/config.yaml; then
+          if ! grep -Fxq 'version: "0.1.12"' gnome_chef_editor/config.yaml; then
             echo publish=false >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          tag=ghcr.io/marilenkusha/gnome-chef-editor-test:0.1.12
+          tag=ghcr.io/marilenkusha/gnome-chef-editor-test:0.1.13
           export DOCKER_CONFIG="$(mktemp -d)"
           trap 'rm -rf "$DOCKER_CONFIG"' EXIT
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
@@ -134,15 +136,15 @@ jobs:
           set -euo pipefail
           test "$(git ls-remote origin refs/heads/feature/chef-online-editor | cut -f1)" = "$GITHUB_SHA"
           [[ "$IMAGE_DIGEST" =~ ^ghcr\.io/marilenkusha/gnome-chef-editor-test@sha256:[0-9a-f]{64}$ ]]
-          grep -Fx 'version: "0.1.11"' gnome_chef_editor/config.yaml
-          sed -i 's/^version: "0.1.11"$/version: "0.1.12"/' gnome_chef_editor/config.yaml
-          sed -i "s/^ARG SOURCE_COMMIT=.*/ARG SOURCE_COMMIT=$GITHUB_SHA/;s/^ARG BUILD_VERSION=.*/ARG BUILD_VERSION=0.1.12/" gnome_chef_editor/Dockerfile
-          sed -i "s/9ba84dd8a88aaf319ce331821eb6825f5836755d/$GITHUB_SHA/" gnome_chef_editor/ci-draft-smoke.sh
-          printf '# 0.1.12 — контур рабочей книги\n\n- Опциональное чтение актуального main и отправка совместимых черновиков через Pull Request.\n- Прямая запись в main запрещена; режим выключен по умолчанию.\n- Старые черновики и изоляция сохранены.\n- Source: %s\n- Image: %s\n\n' "$GITHUB_SHA" "$IMAGE_DIGEST" > /tmp/red01-changelog
+          grep -Fx 'version: "0.1.12"' gnome_chef_editor/config.yaml
+          sed -i 's/^version: "0.1.12"$/version: "0.1.13"/' gnome_chef_editor/config.yaml
+          sed -i "s/^ARG SOURCE_COMMIT=.*/ARG SOURCE_COMMIT=$GITHUB_SHA/;s/^ARG BUILD_VERSION=.*/ARG BUILD_VERSION=0.1.13/" gnome_chef_editor/Dockerfile
+          sed -i "s/2068f3e01575522c49c5f0649f991c55f16b52b9/$GITHUB_SHA/" gnome_chef_editor/ci-draft-smoke.sh
+          printf '# 0.1.13 — защита рабочего контура\n\n- Блокировка черновика во время проверки PR, проверка повторной отправки и архив опубликованных версий.\n- Реальный валидатор и проверка WebP в Docker.\n- Рабочий режим по-прежнему выключен по умолчанию.\n- Source: %s\n- Image: %s\n\n' "$GITHUB_SHA" "$IMAGE_DIGEST" > /tmp/red01-changelog
           cat gnome_chef_editor/CHANGELOG.md >> /tmp/red01-changelog
           cp /tmp/red01-changelog gnome_chef_editor/CHANGELOG.md
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add gnome_chef_editor/config.yaml gnome_chef_editor/Dockerfile gnome_chef_editor/ci-draft-smoke.sh gnome_chef_editor/CHANGELOG.md
-          git commit -m "RED-01 activate verified HA editor 0.1.12"
+          git commit -m "RED-01 activate verified HA editor 0.1.13"
           git push origin HEAD:refs/heads/feature/chef-online-editor
