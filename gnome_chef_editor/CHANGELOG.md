@@ -1,3 +1,10 @@
+# 0.1.3 — private drafts only
+
+- Exact source pin 4bd14a1fbe9498a0ffad9556f37b1a9eed360530.
+- Disable publish/retry and background publication worker for owner/HA.
+- Draft persistence, explicit network/session errors, two-tab conflict and reopen acceptance.
+- Keep existing legacy isolated regression tests; no actual deployment or production writes.
+
 # 0.1.2 — private test only
 
 - Exact source pin d31c959eaa81063a053f2310abcf63df2c950347.

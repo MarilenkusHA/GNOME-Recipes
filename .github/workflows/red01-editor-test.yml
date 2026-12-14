@@ -61,4 +61,4 @@ jobs:
       - name: Build HAOS amd64 app from fixed source
         run: docker build --platform linux/amd64 --tag red01-ha:ci gnome_chef_editor
       - name: HA ingress security and persistent state in Docker
-        run: bash gnome_chef_editor/ci-smoke.sh
+        run: bash gnome_chef_editor/ci-draft-smoke.sh
