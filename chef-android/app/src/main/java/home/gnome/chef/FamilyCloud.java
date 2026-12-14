@@ -172,6 +172,7 @@ final class FamilyCloud {
     private volatile JSONArray confirmed=new JSONArray();private volatile String confirmedAccount="";
     String familyName(String id,boolean common){if(!hasSession()||!account().equals(confirmedAccount))return "";JSONArray a=confirmed;for(int i=0;i<a.length();i++){JSONObject f=a.optJSONObject(i);if(f!=null&&id.equals(f.optString("id")))return common?f.optString("name"):label(f);}return "";}
     boolean multiple(){return hasSession()&&account().equals(confirmedAccount)&&confirmed.length()>1;}
+    String confirmedSignature(){return hasSession()&&account().equals(confirmedAccount)?confirmed.toString():"";}
     boolean supportsV2(){return lastV2;}
     private FamilyProtocol.Transport transport(){return new FamilyProtocol.Transport(){
         public String rpc(String name,JSONObject body)throws Exception{return FamilyCloud.this.rpc(name,body);}
@@ -179,14 +180,14 @@ final class FamilyCloud {
     };}
     private FamilyProtocol.Snapshot snapshot()throws Exception{
         FamilyProtocol.Snapshot snap=FamilyProtocol.list(transport(),account());lastV2=snap.v2;
-        selected(snap.rows);confirmed=snap.rows;confirmedAccount=account();return snap;
+        JSONObject choice=selected(snap.rows);String key=FamilySelection.key(account()),id=choice==null?"":choice.getString("id");if(!id.equals(prefs.getString(key,"")))prefs.edit().putString(key,id).apply();
+        confirmed=snap.rows;confirmedAccount=account();return snap;
     }
     JSONArray families()throws Exception{synchronized(LOCK){return snapshot().rows;}}
     private boolean v2(JSONArray rows){return lastV2;}
     JSONObject selected(JSONArray rows)throws JSONException{
         java.util.ArrayList<String> ids=new java.util.ArrayList<>();for(int i=0;i<rows.length();i++)ids.add(rows.getJSONObject(i).getString("id"));
         String key=FamilySelection.key(account()),old=prefs.getString(key,""),id=FamilySelection.selected(ids,old);
-        if(!id.equals(old))prefs.edit().putString(key,id).apply();
         for(int i=0;i<rows.length();i++)if(id.equals(rows.getJSONObject(i).getString("id")))return rows.getJSONObject(i);return null;
     }
     JSONObject require(JSONArray rows,String id)throws Exception{
