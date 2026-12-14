@@ -6,7 +6,8 @@ import {fileURLToPath} from 'node:url';
 import {createHash,randomBytes,timingSafeEqual,scryptSync} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {DatabaseSync} from 'node:sqlite';
-import {apply,rows,search,stepList,preview,replaceRecord} from './core.mjs';
+import {rows,search,stepList,preview,replaceRecord} from './core.mjs';
+import {candidate,checkAndroidFields} from './compat.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url));
 const root=path.resolve(process.env.RED01_STATE||'');
 if(!process.env.RED01_STATE||root===process.cwd()||root===path.resolve(here,'..'))throw Error('Set a dedicated RED01_STATE outside the source checkout');
@@ -58,14 +59,15 @@ const opView=o=>o?{key:o.key,id:o.id,status:o.status,created:o.created,error:o.e
 function validatePayload(id,p){
   const c=current(id);
   if(!p||typeof p.base!=='string'||c.base!==p.base)throw fail(409,'Рецепт изменился в книге',{current:c});
-  const recipe=apply(c.recipe,p.patch);
-  const groups=validateGroups(recipe,p.groups);
   if(p.restoreKey){
     const old=q("SELECT * FROM ops WHERE key=? AND id=? AND status='published'",p.restoreKey,id);
     if(!old)throw fail(404,'Версия не найдена');
     const snapshot=decode(old.old);
-    return {recipe:snapshot.recipe,groups:validateGroups(snapshot.recipe,snapshot.groups)};
+    const recipe=candidate(c.recipe,[],snapshot.recipe);checkAndroidFields(c.recipe,recipe);
+    return {recipe,groups:validateGroups(recipe,snapshot.groups)};
   }
+  const recipe=candidate(c.recipe,p.patch);checkAndroidFields(c.recipe,recipe);
+  const groups=validateGroups(recipe,p.groups);
   return {recipe,groups};
 }
 function saveDraft(id,p){
@@ -98,11 +100,17 @@ function verifyManifest(){
     if(git('rev-parse',m.ref+':'+name)!==v.sha||Number(git('cat-file','-s',m.ref+':'+name))!==v.size)throw Error('Файл манифеста не совпадает');
   }
   if(git('rev-parse','HEAD:data.json')!==m.files['data.json'].sha)throw Error('Устаревший манифест');
+  if(json(m.iconRules)!==json(decode(git('show',m.ref+':recipes/product-icons/index.json'))))throw Error('Правила иконок не совпадают');
   return m;
 }
 function python(script,...args){
   const env={...process.env};delete env.CHEF_FIREBASE_SERVICE_ACCOUNT;
   return execFileSync('python3',[script,...args],{cwd:work,env,encoding:'utf8',timeout:120000});
+}
+function fault(name){
+  if(process.env.RED01_TEST_FAULTS!=='1')return;
+  const file=path.join(root,'fault');
+  if(fs.existsSync(file)&&fs.readFileSync(file,'utf8').trim()===name){fs.unlinkSync(file);throw Error('Injected test fault '+name)}
 }
 function worker(){
   const o=q("SELECT * FROM ops WHERE status IN ('accepted','checking','recorded') ORDER BY created,key LIMIT 1");if(!o)return;
@@ -110,8 +118,6 @@ function worker(){
   try{
     // Recover exact operation after a process crash between Git commit and SQLite update.
     const msg='RED01 test publication '+o.key;
-    const commit=git('log','--format=%H','--fixed-strings','--grep=^'+msg+'$','-1');
-    // --fixed-strings treats anchors literally; use exact subject check independently.
     const found=git('log','--format=%H%x09%s').split('\n').find(l=>l.split('\t')[1]===msg)?.split('\t')[0];
     committed=!!found;
     if(!committed){
@@ -125,12 +131,12 @@ function worker(){
       const groups=choiceBook();groups[o.id]=candidate.groups;
       fs.writeFileSync(path.join(work,'data.json'),next);
       fs.writeFileSync(path.join(work,choicesPath),json(groups,null,2)+'\n');
-      python('recipes/validate.py');
+      fault('validation');python('recipes/validate.py');fault('transport');
       git('add','--','data.json',choicesPath);
       git('commit','-m',msg);committed=true;
     }
     run("UPDATE ops SET status='recorded' WHERE key=?",o.key);
-    python('recipes/publish_sync.py');
+    fault('manifest');python('recipes/publish_sync.py');
     git('add','--','recipes/sync-manifest.json');
     if(git('diff','--cached','--name-only'))git('commit','-m','RED01 test manifest '+o.key);
     const m=verifyManifest(),updated=current(o.id);
@@ -171,14 +177,24 @@ const server=http.createServer(async(req,res)=>{try{
   if(p==='/api/profile'&&req.method==='GET')return respond(res,200,{owner,testOnly:true});
   if(p==='/api/catalog'&&req.method==='GET')return respond(res,200,search(book(),url.searchParams.get('q')||''));
   if(p==='/api/operations'&&req.method==='GET')return respond(res,200,all('SELECT * FROM ops ORDER BY created DESC LIMIT 100').map(opView));
-  if(p==='/api/test-client'&&req.method==='GET'){const m=verifyManifest();return respond(res,200,{manifest:m,catalog:decode(git('show',m.ref+':data.json')),choices:choiceBook(),testOnly:true})}
+  if(p==='/api/test-client'&&req.method==='GET'){
+    const m=verifyManifest(),choicesRef=head(),tracked=git('ls-files',choicesPath),choices=tracked?decode(git('show',choicesRef+':'+choicesPath)):{};
+    const choiceBlob=tracked?{sha:git('rev-parse',choicesRef+':'+choicesPath),size:Number(git('cat-file','-s',choicesRef+':'+choicesPath))}:null;
+    return respond(res,200,{manifest:m,catalog:decode(git('show',m.ref+':data.json')),choices,choicesRef,choiceBlob,testOnly:true})
+  }
+  const photo=p.match(/^\/api\/photo\/([1-9]\d{0,3})$/);
+  if(photo&&req.method==='GET'){
+    const r=getRecipe(Number(photo[1])),asset=r.dishImage||r.stepGroups.flatMap(g=>g.steps).find(s=>s.image)?.image;
+    if(!asset||!/^recipes\/(?:photos|images)\/[a-zA-Z0-9_/-]+\.webp$/.test(asset)||asset.includes('..'))throw fail(404,'Иллюстрация отсутствует');
+    res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(path.join(work,asset)));
+  }
   const match=p.match(/^\/api\/recipe\/([1-9]\d{0,3})(?:\/(draft|publish|history|retry))?$/);
   if(!match)throw fail(404,'Неизвестный адрес');const id=Number(match[1]),action=match[2];
   if(req.method==='GET'&&!action){const c=current(id);return respond(res,200,{...c,rows:rows(c.recipe),steps:stepList(c.recipe),draft:draft(id)})}
   if(req.method==='POST'&&action==='draft')return respond(res,200,saveDraft(id,await body(req)));
   if(req.method==='POST'&&action==='publish')return respond(res,202,enqueue(id,await body(req)));
-  if(req.method==='GET'&&action==='history')return respond(res,200,all('SELECT * FROM ops WHERE id=? ORDER BY created DESC',id).map(opView));
-  if(req.method==='POST'&&action==='retry'){const b=await body(req),o=q("SELECT * FROM ops WHERE key=? AND id=? AND status='partial'",b.key,id);if(!o)throw fail(409,'Нет частичной операции');run("UPDATE ops SET status='recorded' WHERE key=?",o.key);return respond(res,202,{ok:true})}
+  if(req.method==='GET'&&action==='history')return respond(res,200,all('SELECT * FROM ops WHERE id=? ORDER BY created DESC',id).map(o=>({...opView(o),previous:decode(o.old)})));
+  if(req.method==='POST'&&action==='retry'){const b=await body(req),o=q("SELECT * FROM ops WHERE key=? AND id=? AND status IN ('partial','error')",b.key,id);if(!o)throw fail(409,'Нет операции для повтора');run("UPDATE ops SET status=?,error=NULL WHERE key=?",o.status==='partial'?'recorded':'accepted',o.key);return respond(res,202,{ok:true})}
   throw fail(405,'Недопустимый метод');
 }catch(e){respond(res,e.status||422,{error:e.status?e.message:'Операция отклонена',...e.extra})}});
 server.listen(Number(process.env.RED01_PORT||18789),'127.0.0.1',()=>console.log('RED01 isolated test server ready'));
