@@ -1,0 +1,25 @@
+/* TZ16: no reflow of the cooking photo, timer or instruction. */
+.cook-reading-photo{position:relative}
+.cook-reading-photo>.quick-ingredients-trigger{position:absolute;top:8px;right:8px;width:48px;height:48px;min-width:48px;min-height:48px;z-index:3;padding:0;display:grid;place-items:center}
+.quick-ingredients-trigger::before{inset:3px;border:1px solid #bf9147;border-radius:50%;background:radial-gradient(ellipse at 32% 19%,#ffffffbf,transparent 65%),linear-gradient(#fffff5,#fff5dc 25%,#ffeabe 82%,#dab071);box-shadow:inset 0 0 0 1px #fffef2dd,0 2px 4px #69380d50}
+.quick-ingredients-trigger img{position:relative;display:block;width:32px;height:32px;max-width:32px;max-height:32px;object-fit:contain;z-index:1}
+#dialog:has(.quick-ingredients-dialog){width:min(94%,660px);max-width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));max-height:calc(84dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:0;background:transparent;border:0;border-radius:16px;box-shadow:none;overflow:visible}
+#dialog:has(.quick-ingredients-dialog)::backdrop{background:#211b168c}
+#dialog:has(.quick-ingredients-dialog) #dialog-content>h2,#dialog:has(.quick-ingredients-dialog)>#dialog-close{display:none}
+.quick-ingredients-dialog{display:flex;flex-direction:column;min-width:0;max-height:calc(84dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:1px solid transparent;border-image:var(--android-frame-v11);padding:12px;background:transparent;color:#523d2e;filter:drop-shadow(0 6px 12px #30271f4a)}
+.quick-ingredients-head{display:flex;align-items:center;gap:3px;flex:none}
+.quick-ingredients-head .section-heading{flex:1;min-width:0;font-size:clamp(1.3rem,4.6vw,2.1rem);font-style:italic;line-height:1.13;grid-template-columns:clamp(16px,8vw,42px) minmax(0,1fr) clamp(16px,8vw,42px);gap:3px;margin:0;overflow-wrap:anywhere}
+.quick-ingredients-head .section-heading:focus{outline:none}
+.quick-ingredients-close{width:48px;height:48px;min-width:48px;min-height:48px;padding:0;flex:none;font:400 1.65rem/1 Georgia,serif;color:#5d4b37}
+.quick-ingredients-close::before{inset:3px}
+.quick-ingredients-dish{text-align:center;font-style:italic;font-size:clamp(1rem,3vw,1.3rem);margin:2px 0 3px;line-height:1.15;overflow-wrap:anywhere}
+.quick-ingredients-portions{text-align:center;color:#71862f;font-size:1rem;margin:0 0 6px;line-height:1.2}
+.quick-ingredients-scroll{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;border-top:1px solid #cbb88e;padding:4px 2px 3px}
+.quick-ingredients-scroll::-webkit-scrollbar{display:none}
+.quick-ingredients-scroll .recipe-ingredient-row{min-width:0}
+.quick-ingredients-scroll .recipe-product-icon{flex-basis:clamp(32px,8vw,54px);height:clamp(36px,7vw,49px)}
+.quick-ingredients-scroll .recipe-amount{max-width:48%}
+@media(max-height:500px){.quick-ingredients-dialog{padding:8px}.quick-ingredients-dish{font-size:.92rem}}
+
+.quick-ingredients-scroll{flex:0 1 auto}
+.quick-ingredients-dialog>.quick-ingredients-dish,.quick-ingredients-dialog>.quick-ingredients-portions{flex:none}
