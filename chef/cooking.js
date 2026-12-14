@@ -47,12 +47,41 @@
  }
  const left=(t,now=Date.now())=>t.status==='paused'?t.remaining:t.status==='done'?0:Math.max(0,Math.min(t.duration,t.end-now));
  const status=(t,now=Date.now())=>t.status==='running'&&left(t,now)===0?'done':t.status;
+
+ function ingredientSources(r,settings){
+  const base=B.ingredients(r),sel=B.methodSelection(r,settings.methods||{}),choices=B.choiceSelection(r,settings.choices||{}),matches=e=>!e.conditions?.length||e.conditions.some(c=>Object.entries(c).every(([k,vs])=>Array.isArray(vs)&&vs.includes(sel[k])));
+  const details=Array.isArray(r.ingredientDetails)&&r.ingredientDetails.length===base.length?r.ingredientDetails:null;
+  const rows=[];
+  for(const [i,p] of base.entries()){
+   const d=details?.[i],detail=d?.name===p.name?d:null;
+   if(!matches(p)||detail&&!matches(detail))continue;
+   const q=detail?B.methodQuantity(detail,sel):null;
+   rows.push({...p,quantity:q?.raw??p.quantity,scalable:q?.scalable!==false,group:p.group||'Ингредиенты'})
+  }
+  for(const g of B.choiceGroups(r)){const o=g.options.find(o=>o.id===choices[g.id]);if(o)rows.push({...o,scalable:true})}
+  return rows
+ }
+ function sessionProducts(r,settings){
+  const factor=r.basePortions>0&&settings.portions>0?settings.portions/r.basePortions:1;
+  return ingredientSources(r,settings).map(p=>({name:p.name,quantity:String(p.scalable===false?p.quantity:B.scale(p.quantity,factor)),group:p.group||'Ингредиенты',...(typeof p.iconKey==='string'?{iconKey:p.iconKey}:{})}))
+ }
+ // Legacy snapshots already hold final amounts. Recover labels only, never calculate quantities again.
+ function quickIngredients(s){
+  const rows=ingredientSources(s.recipe,s.settings),used=new Set();
+  return s.products.map(p=>{
+   const index=rows.findIndex((r,i)=>!used.has(i)&&r.name===p.name);
+   if(index>=0)used.add(index);
+   const meta=rows[index];
+   return {name:p.name,quantity:p.quantity,group:p.group??meta?.group??'Ингредиенты',iconKey:p.iconKey??meta?.iconKey??null}
+  })
+ }
+
  function newSession(recipe,settings,version,run,now){
   B.validateRecipe(recipe);
   const methods=B.methodSelection(recipe,settings.methods||{}),choices=B.choiceSelection(recipe,settings.choices||{}),legacyRoute=settings.legacyRoute??legacyRoutes(recipe)[0]?.id??null,route=steps(recipe,methods,legacyRoute);
   if(!route.length)throw Error('У рецепта нет доступных шагов');
   const portions=settings.portions??(recipe.basePortions>0?recipe.basePortions:null);
-  const products=B.projectIngredients(recipe,choices,portions).map(p=>({name:p.name,quantity:String(p.quantity??'')}));
+  const products=sessionProducts(recipe,{methods,choices,portions});
   const equipment=[...new Set([...B.methodProjection(recipe,methods).equipment,...(settings.equipment||[])])];
   const s={run,recipe:copy(recipe),version,created:now,updated:now,stepId:route.some(t=>t.id===settings.stepId)?settings.stepId:route[0].id,settings:{portions,methods:copy(methods),choices:copy(choices),equipment,legacyRoute},products,checked:{}};
   if(!validSession(s))throw Error('Некорректная сессия приготовления');return s
@@ -133,6 +162,6 @@
   function switchOwner(account){const who=owner(account);if(!who)return Promise.resolve(false);epoch++;scope=who;state=fresh();const g=epoch;return enqueue(async()=>{if(g!==epoch)return false;try{if(mode==='ready'){const next=await tx(who,null);if(g===epoch)state=next.state}else if(mode==='temporary')state=copy(temp.get(who)||fresh());else return false;return g===epoch}catch(e){problem=e;return false}})}
   return {init,refresh,change,switchOwner,snapshot:()=>copy(state),get scope(){return scope},get mode(){return mode},get problem(){return problem},close(){db?.close();db=null;mode='readonly'}}
  }
- root.ChefCooking={createStore,reduce,recover,fresh,newSession,validSession,validTimer,steps,legacyRoutes,left,status,owner};
+ root.ChefCooking={createStore,reduce,recover,fresh,newSession,quickIngredients,validSession,validTimer,steps,legacyRoutes,left,status,owner};
  if(typeof module!=='undefined')module.exports=root.ChefCooking;
 })(globalThis);
