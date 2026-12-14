@@ -1,0 +1,5 @@
+/* Exact original Android home NinePatch interiors. */
+:root {
+  --android-home-ribbon:url('./home-android-ribbon.png') 60 90 59 90 fill / 15px 22.5px 14.75px 22.5px / 0 stretch;
+  --android-home-time-plate:url('./home-android-time-plate.png') 96 112 95 112 fill / 24px 28px 23.75px 28px / 0 stretch;
+}
