@@ -1,0 +1,114 @@
+/* TZ 15-3: isolated family protocol and account-scoped state. No production configuration. */
+(function(root,factory){
+ const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.ChefFamilyV2=api;
+})(typeof globalThis==='object'?globalThis:this,function(){
+ 'use strict';
+ const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+ const fail=(kind,message)=>Object.assign(new Error(message),{kind});
+ const stale=()=>fail('stale','Семейный контекст изменился.');
+ function name(value){
+  if(typeof value!=='string'||/[\p{Cc}\p{Zl}\p{Zp}]/u.test(value))throw fail('input','Название не должно содержать управляющие символы или переносы строк.');
+  const n=value.trim();if(!n||Array.from(n).length>80)throw fail('input','Введите название от 1 до 80 символов.');return n;
+ }
+ function httpFailure(status,data){
+  const code=data?.code, message=String(data?.message||'');
+  // Never interpret authentication, an ordinary 404 or a network failure as missing v2.
+  if((status===404||status===400)&&['PGRST202','42883'].includes(code))return fail('missing-rpc','Функция семейного API отсутствует.');
+  if(status===401)return fail('session','Войдите снова.');
+  if(status===403||code==='42501')return fail('denied','Нет доступа или приглашение недействительно.');
+  if(code==='55000')return fail('gate',/update required/i.test(message)?'Необходимо обновить клиент.':'Сервер пока не разрешает это действие.');
+  if(code==='23505')return fail('owner','У вас уже есть своя семья.');
+  if(code==='22023')return fail('input','Сервер отклонил введённые данные.');
+  return fail('server','Сервер отклонил запрос.');
+ }
+ function transport({origin,access,apikey,fetcher=globalThis.fetch}){
+  const base=new URL(origin);
+  if(!['127.0.0.1','localhost','[::1]'].includes(base.hostname)||!['http:','https:'].includes(base.protocol)||base.username||base.password||base.pathname!=='/'||base.search||base.hash)throw fail('configuration','Разрешён только изолированный локальный API.');
+  if(typeof access!=='function'||typeof apikey!=='string'||!apikey)throw fail('configuration','Нет конфигурации локального API.');
+  async function request(path,body,options={}){
+   if(!/^\/rest\/v1\/(?:rpc\/[a-z0-9_]+|chef_[a-z0-9_]+)(?:\?[^#]*)?$/.test(path))throw fail('configuration','Недопустимый путь API.');
+   const token=await access();if(!token)throw fail('session','Войдите снова.');
+   let response;try{response=await fetcher(new URL(path,base),{method:options.method||(body===undefined?'GET':'POST'),headers:{apikey,Authorization:'Bearer '+token,Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json'}),...(options.prefer?{Prefer:options.prefer}:{})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',signal:options.signal})}catch(e){if(e?.name==='AbortError')throw stale();throw fail('network','Нет связи с семейным сервером.')}
+   let data=null;const raw=await response.text();if(raw){try{data=JSON.parse(raw)}catch{if(!response.ok)throw httpFailure(response.status,null);throw fail('protocol','Некорректный ответ семейного сервера.');}}
+   if(!response.ok)throw httpFailure(response.status,data);return data;
+  }
+  return {request,rpc:(n,p={},options={})=>request('/rest/v1/rpc/'+n,p,options)};
+ }
+ function rows(value,account,legacy=false){
+  if(!Array.isArray(value)||legacy&&value.length>1)throw fail('protocol','Невозможно подтвердить членства.');
+  const seen=new Set();let owners=0;
+  return value.map(r=>{
+   if(!r||!uuid(r.id)||seen.has(r.id)||typeof r.name!=='string'||!uuid(r.owner_id))throw fail('protocol','Некорректный список семей.');
+   seen.add(r.id);const role=legacy?(r.owner_id===account?'owner':'member'):r.role;
+   if(!['owner','member'].includes(role)||(role==='owner')!==(r.owner_id===account)||role==='owner'&&++owners>1)throw fail('protocol','Некорректная роль семьи.');
+   if(!legacy&&(!Number.isSafeInteger(r.member_count)||r.member_count<1||!Number.isSafeInteger(r.name_version)||r.name_version<1||!(r.alias===null&&r.alias_version===null||typeof r.alias==='string'&&Number.isSafeInteger(r.alias_version)&&r.alias_version>=1)))throw fail('protocol','Некорректные данные семьи.');
+   return Object.freeze({id:r.id,name:r.name,owner_id:r.owner_id,owner_name:typeof r.owner_name==='string'?r.owner_name:'',role,member_count:legacy?null:r.member_count,name_version:legacy?null:r.name_version,alias:legacy?null:r.alias,alias_version:legacy?null:r.alias_version});
+  });
+ }
+ const display=r=>r.alias||r.name;
+ function state({api,storage,onChange=()=>{},random=()=>globalThis.crypto.randomUUID()}){
+  let account=null,epoch=0,selectionEpoch=0,refreshEpoch=0,list=[],selected=null,status='signed-out',mode=null,pending=[],createReceipt=null;
+  const drafts=new Map();
+  const key=id=>'gnome-chef-family-v2:selected:'+id;
+  function saved(){try{return storage?.getItem(key(account))||null}catch{return null}}
+  function persist(){try{if(selected)storage?.setItem(key(account),selected);else storage?.removeItem(key(account))}catch{}}
+  const snapshot=()=>({account,epoch,selectionEpoch,status,mode,rows:[...list],selected:status==='ready'?list.find(r=>r.id===selected)||null:null,pending:[...pending],canCreate:status==='ready'&&!list.some(r=>r.role==='owner')&&(mode==='v2'||list.length===0)});
+  function emit(){onChange(snapshot());}
+  function bind(id){if(id!==null&&!uuid(id))throw fail('session','Некорректная учётная запись.');epoch++;selectionEpoch++;refreshEpoch++;account=id;list=[];selected=null;status=id?'loading':'signed-out';mode=null;pending=[];createReceipt=null;drafts.clear();emit();}
+  function scope(id=null){if(!account||status!=='ready'||id&&!list.some(r=>r.id===id))throw fail('denied','Членство не подтверждено.');return {account,epoch,selectionEpoch,id}}
+  function guard(c,selection=false){if(c.account!==account||c.epoch!==epoch||selection&&c.selectionEpoch!==selectionEpoch)throw stale();if(c.id&&(status!=='ready'||!list.some(r=>r.id===c.id)))throw fail('denied','Членство больше не подтверждено.');}
+  async function refresh(){
+   if(!account)throw fail('session','Войдите снова.');
+   const c={account,epoch}, ticket=++refreshEpoch;status='loading';pending=[];selectionEpoch++;emit();
+   try{
+    let next,kind='v2';
+    try{next=await api.rpc('chef_my_families_v2')}catch(e){if(e.kind!=='missing-rpc')throw e;kind='legacy';next=await api.request('/rest/v1/chef_families?select=id,name,owner_id');}
+    guard(c);if(ticket!==refreshEpoch)throw stale();
+    next=rows(next,account,kind==='legacy');
+    let invites=[];
+    if(kind==='v2'){invites=await api.rpc('chef_pending_invites_v2');guard(c);if(ticket!==refreshEpoch)throw stale();if(!Array.isArray(invites)||invites.some(i=>!i||!uuid(i.token)||typeof i.name!=='string'||!Number.isFinite(Date.parse(i.expires_at))))throw fail('protocol','Некорректный список приглашений.');invites=invites.filter(i=>Date.parse(i.expires_at)>Date.now());}
+    const previous=selected||saved();list=next;mode=kind;pending=invites;selected=next.some(r=>r.id===previous)?previous:next.length===1?next[0].id:null;status='ready';persist();emit();return snapshot();
+   }catch(e){if(c.account===account&&c.epoch===epoch&&ticket===refreshEpoch){list=[];pending=[];status=e.kind||'server';mode=null;emit();}throw e;}
+  }
+  function select(id){scope(id);if(!id)throw fail('input','Выберите семью.');if(selected!==id){selected=id;selectionEpoch++;persist();emit()}return snapshot();}
+  function item(id){scope(id);const r=list.find(r=>r.id===id);if(!r)throw fail('denied','Членство не подтверждено.');return r}
+  async function mutate(id,rpc,args){const c=scope(id);try{const result=await api.rpc(rpc,args);guard(c);return result}catch(e){if(e.kind==='denied'&&c.account===account&&c.epoch===epoch){try{await refresh()}catch{};}throw e}}
+  async function create(value){
+   const n=name(value),s=snapshot();if(!s.canCreate)throw fail('owner','Создание семьи сейчас недоступно.');
+   const c=scope();if(createReceipt&&createReceipt.name!==n)throw fail('conflict','Сначала проверьте результат предыдущего создания.');
+   if(!createReceipt)createReceipt={name:n,id:random()};
+   let id;
+   try{id=await mutate(null,s.mode==='v2'?'chef_create_family_v2':'chef_create_family',s.mode==='v2'?{p_name:n,p_request:createReceipt.id}:{p_name:n});guard(c);}
+   catch(e){if(!['network','server'].includes(e.kind))createReceipt=null;throw e}
+   await refresh();guard(c);if(!uuid(id)&&s.mode==='legacy'&&list.length===1)id=list[0].id;if(!uuid(id)||!list.some(r=>r.id===id&&r.role==='owner'))throw fail('denied','Создание не подтверждено списком членств.');createReceipt=null;return select(id);
+  }
+  async function preview(token){
+   if(!uuid(token))throw fail('input','Некорректный код приглашения.');
+   const c=scope();if(mode==='legacy'){if(list.length)throw fail('gate','Этот сервер поддерживает только одну семью.');return {token,name:null,legacy:true,account:c.account,epoch:c.epoch}}
+   const result=await api.rpc('chef_preview_invite_v2',{p_token:token});guard(c);
+   if(!result||typeof result.name!=='string'||typeof result.already_member!=='boolean'||result.already_member&&!uuid(result.family_id)||!result.already_member&&result.family_id!==null||!result.already_member&&!(Date.parse(result.expires_at)>Date.now()))throw fail('denied','Приглашение недействительно.');
+   return {...result,token,account:c.account,epoch:c.epoch};
+  }
+  async function join(invite){
+   if(!invite||invite.account!==account||invite.epoch!==epoch||!uuid(invite.token))throw stale();
+   const confirmed=await preview(invite.token),c=scope(),legacy=mode==='legacy';
+   if(confirmed.already_member){await refresh();guard(c);return select(confirmed.family_id)}
+   let id=await mutate(null,legacy?'chef_join':'chef_join_v2',{p_token:invite.token});guard(c);await refresh();guard(c);
+   if(!uuid(id)&&legacy&&list.length===1)id=list[0].id;
+   if(!uuid(id)||!list.some(r=>r.id===id))throw fail('denied','Вступление не подтверждено списком членств.');return select(id)
+  }
+  async function rename(id,value,{alias=false,reset=false,version}={}){
+   const row=item(id),c=scope(id);if(mode!=='v2')throw fail('gate','Переименование недоступно на старом сервере.');
+   if(!alias&&row.role!=='owner')throw fail('denied','Общее название изменяет только владелец.');
+   const args=alias?{p_family:id,p_version:version===undefined?row.alias_version:version,...(reset?{}:{p_alias:name(value)})}:{p_family:id,p_name:name(value),p_version:version===undefined?row.name_version:version};
+   const result=await mutate(id,alias?(reset?'chef_reset_family_alias_v2':'chef_set_family_alias_v2'):'chef_rename_family_v2',args);guard(c);
+   if(!result||!['ok','conflict'].includes(result.result))throw fail('protocol','Переименование не подтверждено.');
+   await refresh();guard(c);return result;
+  }
+  async function leave(id){const row=item(id),c=scope(id);if(row.role==='owner')throw fail('denied','Владелец пока не может выйти из своей семьи.');await mutate(id,mode==='v2'?'chef_leave_family_v2':'chef_leave_family',mode==='v2'?{p_family:id}:{});guard(c);list=list.filter(r=>r.id!==id);if(selected===id){selected=null;persist();selectionEpoch++;}for(const k of drafts.keys())if(k.startsWith(account+':'+id+':'))drafts.delete(k);emit();await refresh();return snapshot()}
+  async function scoped(id,rpc,args={},options={}){const c=scope(id);try{const result=await api.rpc(rpc,{...args,p_family:id});guard(c,options.selected===true);return result}catch(e){if(e.kind==='denied'&&c.account===account&&c.epoch===epoch){try{await refresh()}catch{}}throw e}}
+  function draft(id,object,value){scope(id);const k=account+':'+id+':'+object;if(value===undefined)return drafts.get(k);if(value===null)drafts.delete(k);else drafts.set(k,value);}
+  return {bind,refresh,select,snapshot,scope,guard,item,create,preview,join,rename,leave,scoped,draft};
+ }
+ return {uuid,name,httpFailure,transport,rows,display,state};
+});
