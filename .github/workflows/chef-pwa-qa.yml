@@ -118,6 +118,16 @@ jobs:
             chef/art/
             docs/pwa/ASSETS-02.csv
           if-no-files-found: error
+      - name: Package verified Beget TEST artifact
+        run: python3 chef-preview/package-beget.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chef-beget-test-package
+          path: .chef-beget-test.zip
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
       - name: Store verified original artwork in feature branch
         if: success()
         env:
@@ -131,3 +141,42 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "art(pwa): exact verified stage02 assets [skip netlify]"
           git -c credential.helper= -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin HEAD:refs/heads/feature/chef-pwa-parity
+
+  publish-test:
+    needs: verify
+    if: github.ref == 'refs/heads/feature/chef-pwa-parity'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    environment: beget-test
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: chef-beget-test-package
+      - name: Publish isolated TEST to Beget
+        shell: bash
+        env:
+          SSH_KEY: ${{ secrets.BEGET_TEST_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.BEGET_TEST_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$SSH_KEY" && test -n "$KNOWN_HOSTS"
+          umask 077
+          d="$(mktemp -d)"
+          trap 'rm -rf "$d"' EXIT
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > "$d/key"
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > "$d/known_hosts"
+          result="$(ssh -T -i "$d/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$d/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 p90013lu@p90013lu.beget.tech gnome-chef-deploy-test < .chef-beget-test.zip)"
+          printf '%s\n' "$result"
+          grep -Fxq 'GNOME CHEF TEST DEPLOY OK' <<< "$result"
+      - name: Verify published HTTPS build
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://test.gnome-chef.ru
+          curl -fsS --retry 4 --retry-delay 3 "$base/build.json?sha=$GITHUB_SHA" -o /tmp/chef-build.json
+          python3 -c 'import json,os; x=json.load(open("/tmp/chef-build.json")); assert x["test"] is True and x["production_api_enabled"] is False and x["sha"] == os.environ["GITHUB_SHA"]; print("Verified HTTPS TEST:", x["sha"])'
+          curl -fsS "$base/GNOME-Recipes/chef/" -o /tmp/chef-index.html
+          grep -Fq 'GNOME CHEF TEST' /tmp/chef-index.html
+          curl -fsS "$base/GNOME-Recipes/chef/art/home-android-ribbon.png" -o /tmp/chef-ribbon.png
