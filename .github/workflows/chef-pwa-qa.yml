@@ -26,7 +26,7 @@ jobs:
           python-version: '3.12'
       - name: Extract exact Android art from reference
         run: |
-          git fetch origin 53887689c1c110941d6d7b78e24469df6750d9b2
+          git fetch origin 53887689c1c110941d6d7b78e24469df6750d9b2 e292920cc3c072d7817991b636ffb92e8f751cd5
           python3 -m pip install --disable-pip-version-check Pillow==11.3.0
           python3 chef/tools/extract-art.py
       - name: Syntax and unit tests
@@ -35,11 +35,12 @@ jobs:
           node --check chef/chef.js
           node --check chef/app.js
           node --check chef/storage.js
+          node --check chef/cooking.js
           node --check chef/router.js
           node --check chef/update.js
           node --check chef/sw.js
           git fetch origin $(node -p "require('./chef/tests/book-sources.json').androidRef")
-          node --test chef/tests/unit.test.cjs chef/tests/choice-compat.test.cjs
+          node --test chef/tests/unit.test.cjs chef/tests/choice-compat.test.cjs chef/tests/cooking-unit.test.cjs
       - name: Install local browser testing tools
         working-directory: chef/tests
         run: |
@@ -70,6 +71,14 @@ jobs:
         env:
           CHEF_BROWSER: webkit
         run: node --test chef/tests/home41.test.cjs
+      - name: Chromium cooking 05
+        env:
+          CHEF_BROWSER: chromium
+        run: node --test chef/tests/cooking05.test.cjs
+      - name: WebKit cooking 05
+        env:
+          CHEF_BROWSER: webkit
+        run: node --test chef/tests/cooking05.test.cjs
       - name: Test-only deployment package
         env:
           BRANCH: feature/chef-pwa-parity

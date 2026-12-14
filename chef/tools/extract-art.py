@@ -103,6 +103,14 @@ copy("ui_v12/icons/icon_timer_small.webp","home-timer-small.png","Главная
 copy("ui_v12/decor/profile_family_olive_left.webp","home-timer-olive-left.png","Главная 04.1",True)
 copy("ui_v12/decor/timer_olive_corner.webp","home-timer-olive-right.png","Главная 04.1",True)
 copy("ui_v11/decor/family_olive_corner.webp","home-family-olive.png","Главная 04.1",True)
+# 05: exact quiet-kitchen gnome from pinned Android direct resource.
+REF='e292920cc3c072d7817991b636ffb92e8f751cd5'
+src=ANDROID+"app/src/main/assets/art/chef_guide/book.webp"
+raw=read(src);im=Image.open(io.BytesIO(raw)).convert("RGBA");box=im.getchannel("A").getbbox()
+assert box is not None
+im=im.crop(box);buf=io.BytesIO();im.save(buf,format="PNG");out=buf.getvalue()
+path=write("cook-quiet-gnome.png",out)
+row("chef_guide/book.webp",src,raw,path,out,f"{im.width}x{im.height}",str(box),"Готовим 05; только alpha trim")
 DOC.mkdir(parents=True,exist_ok=True)
 with (DOC/"ASSETS-02.csv").open("w",encoding="utf-8",newline="") as out:
     w=csv.writer(out,delimiter=";");w.writerow(["Android ID","Оригинал","Bytes","SHA256 оригинала","Web path","SHA256 web","Размер px","Alpha bbox","Экран","Лицензия","Android SHA"]);w.writerows(rows)

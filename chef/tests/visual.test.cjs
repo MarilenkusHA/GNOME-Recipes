@@ -53,7 +53,7 @@ test(engine+' stage02 component sizes, text enlargement and orientation',{timeou
  await p.evaluate(()=>startTimer(recipes[0],'visual-qa',{minSeconds:30,label:'QA таймер'}));
  await p.locator('dialog[open]').waitFor();await p.getByRole('button',{name:'Закрыть',exact:true}).click();await p.locator('dialog').waitFor({state:'hidden'});
  await p.locator('#nav-live').waitFor({state:'visible'});assert.equal(await p.locator('#nav-live').innerText(),'1 тайм.');
- await p.locator('nav button[data-page="timers"]').click();await p.locator('main .timer-name').getByText('QA таймер',{exact:true}).waitFor();await p.locator('main').getByRole('button',{name:'Остановить',exact:true}).click();await p.getByText('Нет активных таймеров.').waitFor();
+ await p.locator('nav button[data-page="timers"]').click();await p.locator('main[data-cooking]').waitFor();await p.locator('#masthead-bell').click();await p.locator('main .timer-name').getByText('QA таймер',{exact:true}).waitFor();await p.locator('main').getByRole('button',{name:'Остановить таймер QA таймер',exact:true}).click();await p.getByText('Нет активных таймеров.').waitFor();
  assert.equal(await p.locator('#nav-live').isVisible(),false);
  const levels=await p.evaluate(()=>['Легко','Средне','Сложно',''].map(x=>difficultyBadge(x).querySelectorAll('rect.is-filled').length));assert.deepEqual(levels,[1,2,3,0]);
  assert.deepEqual(errors,[]);
