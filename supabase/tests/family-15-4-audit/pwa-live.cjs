@@ -33,10 +33,15 @@ const make=(n,api=wire(n))=>{const m=new Map();const st=F.state({api,storage:{ge
    ok('ack real RPC',await ya.rpc('chef_ack',{p_delivery:inbox.delivery})===true);
    await x.leave(g);ok('leave preserves own',x.snapshot().rows.length===1);
    ok('v2 original account',(await a.refresh()).rows.length===2);
-   let fails=false,legacy=0;const actual=wire('a','http://127.0.0.1:1');
+   let fails=false,legacy=0,offline=false;const actual=F.transport({origin:'http://127.0.0.1:54331',access:async()=>jwt('a'),apikey:'synthetic-local-only',fetcher:(url,opts)=>fetch(offline?'http://127.0.0.1:1'+new URL(url).pathname:url,opts)});
    const off=make('a',{rpc:actual.rpc,request:async(...args)=>{legacy++;return actual.request(...args)}});
+   const online=await off.refresh();off.select(online.rows[0].id);
+   ok('confirmed selected family before actual network loss',off.snapshot().selected!==null);
+   offline=true;
    try{await off.refresh()}catch(e){fails=e.kind==='network'}
    ok('offline no downgrade, no confirmed state',fails&&legacy===0&&off.snapshot().rows.length===0&&off.snapshot().selected===null);
+   let blocked=false;try{F.transport({origin:'https://example.invalid',access:async()=>jwt('a'),apikey:'synthetic-local-only'})}catch(e){blocked=e.kind==='configuration'}
+   ok('real transport non-loopback rejected before network',blocked);
  }
  console.log(JSON.stringify(rows));
 })().catch(e=>{console.error(e.stack);process.exitCode=1});

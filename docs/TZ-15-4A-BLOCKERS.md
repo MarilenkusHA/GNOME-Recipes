@@ -21,3 +21,6 @@
 3. Только после QA обоих клиентов, JWT/session/FCM, проверки owner counts, legacy API и полного восстановления — отдельное разрешение на включение.
 4. Мониторинг: aggregate count ownership/membership, 55000 и 42501, PGRST202, CAS conflict, duplicate receipt, глобальные unread, queue age/attempts, claim/finish/token mismatch, ошибки Auth. Не писать токены, адреса, тела, ID пользователей в telemetry.
 5. Неразрушающий откат: отключить новые дополнительные членства gate=false, существующие не удалять; сохранить v2 и явные операции, остановить проблемный worker отдельно, исправлять forward-only. Не возвращать UNIQUE(user_id). Никаких DDL rollback без доказанного плана. 
+
+## Подтверждение на первом полном CI
+49283399306, SHA fc6a4c612fd9e756a2a4e742336a634dd6e66298: alias ABA, stale successful finish, device token transfer conflict и loopback-only PWA воспроизведены, зафиксированы BLOCKER. Коллизия токена — не утечка сама по себе (запрет чужой регистрации корректен); блокер — отсутствие доказанного безопасного восстановления после offline logout. Проверяется дополнительно сценарий законного handoff и позднего invalid finish на тот же device/token. Если новая регистрация удаляется, это отдельный дефект привязки поколения claim. Не выдавать результат аудита за готовность к публикации.

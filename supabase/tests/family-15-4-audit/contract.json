@@ -317,6 +317,138 @@
       "shape": "id,status",
       "android": "workshop fallback",
       "pwa": "not implemented"
+    },
+    {
+      "rpc": "chef_notebook_page",
+      "args": {
+        "p_family": "uuid",
+        "p_index": "integer",
+        "p_id": "uuid",
+        "p_kind": "text"
+      },
+      "returns": "jsonb",
+      "shape": "notebook page",
+      "android": "MainActivity",
+      "pwa": "notebook/scoped"
+    },
+    {
+      "rpc": "chef_notebook_contents",
+      "args": {
+        "p_family": "uuid",
+        "p_search": "text",
+        "p_offset": "integer"
+      },
+      "returns": "jsonb",
+      "shape": "notebook contents",
+      "android": "not applicable",
+      "pwa": "source only"
+    },
+    {
+      "rpc": "chef_notebook_save",
+      "args": {
+        "p_family": "uuid",
+        "p_id": "uuid",
+        "p_expected_updated": "timestamp with time zone",
+        "p_title": "text",
+        "p_ingredients": "text",
+        "p_preparation": "text",
+        "p_photo": "text"
+      },
+      "returns": "boolean",
+      "shape": "CAS boolean",
+      "android": "MainActivity",
+      "pwa": "notebook/scoped"
+    },
+    {
+      "rpc": "chef_own_notes",
+      "args": {
+        "p_family": "uuid",
+        "p_id": "uuid"
+      },
+      "returns": "jsonb",
+      "shape": "note array",
+      "android": "MainActivity",
+      "pwa": "source only"
+    },
+    {
+      "rpc": "chef_delete_own_note",
+      "args": {
+        "p_family": "uuid",
+        "p_id": "uuid"
+      },
+      "returns": "boolean",
+      "shape": "boolean",
+      "android": "MainActivity",
+      "pwa": "source only"
+    },
+    {
+      "rpc": "chef_family_results",
+      "args": {
+        "p_family": "uuid",
+        "p_offset": "integer",
+        "p_id": "uuid"
+      },
+      "returns": "jsonb",
+      "shape": "family results",
+      "android": "MainActivity",
+      "pwa": "source only"
+    },
+    {
+      "rpc": "chef_family_result_media",
+      "args": {
+        "p_family": "uuid",
+        "p_id": "uuid",
+        "p_slot": "text"
+      },
+      "returns": "jsonb",
+      "shape": "media",
+      "android": "MainActivity",
+      "pwa": "source only"
+    },
+    {
+      "rpc": "chef_member_recipes",
+      "args": {
+        "p_family": "uuid",
+        "p_member": "uuid",
+        "p_offset": "integer"
+      },
+      "returns": "jsonb",
+      "shape": "member recipes",
+      "android": "MainActivity",
+      "pwa": "source only"
+    },
+    {
+      "rpc": "chef_workshop_mine",
+      "args": {
+        "p_id": "uuid",
+        "p_offset": "integer"
+      },
+      "returns": "jsonb",
+      "shape": "submission list",
+      "android": "MainActivity",
+      "pwa": "not implemented"
+    },
+    {
+      "rpc": "chef_workshop_result",
+      "args": {
+        "p_id": "uuid"
+      },
+      "returns": "jsonb",
+      "shape": "submission result",
+      "android": "MainActivity",
+      "pwa": "not implemented"
+    },
+    {
+      "rpc": "chef_write_note",
+      "args": {
+        "p_family": "uuid",
+        "p_title": "text",
+        "p_body": "text"
+      },
+      "returns": "uuid",
+      "shape": "note UUID",
+      "android": "not applicable",
+      "pwa": "source only"
     }
   ]
 }

@@ -7,7 +7,7 @@ public final class AndroidLive {
     static final JSONArray report=new JSONArray();
     static void ok(String n,boolean v)throws Exception{if(!v)throw new AssertionError(n);report.put(new JSONObject().put("case",n).put("result","PASS"));}
     static final class Wire implements FamilyProtocol.Transport{
-        final String token,base;int legacy=0;Set<String> calls=new TreeSet<>();
+        final String token;String base;int legacy=0;Set<String> calls=new TreeSet<>();
         Wire(String token,String base){this.token=token;this.base=base;}
         String req(String path,JSONObject body)throws Exception{
             HttpRequest.Builder b=HttpRequest.newBuilder(URI.create(base+path)).timeout(java.time.Duration.ofSeconds(5)).header("Authorization","Bearer "+token).header("Content-Type","application/json");
@@ -60,9 +60,9 @@ public final class AndroidLive {
             ok("ack",FamilyProtocol.ack(y,inbox.getString("delivery")));
             FamilyProtocol.leave(x,two,g);ok("leave preserves own",list(x,"ja").rows.length()==1);
             ok("real v2 list original account",list(w,"a").rows.length()==2&&w.legacy==0);
-            Wire off=new Wire(System.getenv("AUDIT_JWT_a"),"http://127.0.0.1:1");
-            boolean denied=false;try{list(off,"a");}catch(FamilyFailure e){denied=e.kind==FamilyFailure.Kind.NETWORK;}
-            ok("offline no legacy downgrade",denied&&off.legacy==0);
+            w.base="http://127.0.0.1:1";
+            boolean denied=false;try{list(w,"a");}catch(FamilyFailure e){denied=e.kind==FamilyFailure.Kind.NETWORK;}
+            ok("offline after confirmed snapshot no legacy downgrade",denied&&w.legacy==0);
         }
         System.out.println(report.toString());
     }

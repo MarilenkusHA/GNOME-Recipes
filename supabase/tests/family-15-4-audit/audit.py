@@ -212,6 +212,9 @@ def scen():
     ok("next family allowed",send(b,B,"public","1")=="sent")
     ok("second family inbox",rpc("chef_inbox_v2",c)["family"]==B)
     rpc("chef_ack",c,{"p_delivery":rpc("chef_inbox_v2",c)["delivery"]})
+    simultaneous=race([("chef_send",t,dict(p_family=f,p_to=uid(names[2]),p_kind="public",p_id="1",p_request=rid())) for t,f in [(a,A),(b,B)]])
+    ok("concurrent sends across families global unread",sorted(v for st,v in simultaneous)==["busy","sent"])
+    rpc("chef_ack",c,{"p_delivery":rpc("chef_inbox_v2",c)["delivery"]})
     # dedicated worker login and synthetic sessions
     sc,sx=rid(),rid();dev,dev2=rid(),rid()
     sql("insert into auth.sessions values("+quote(sc)+","+quote(uid(names[2]))+"),("+quote(sx)+","+quote(uid(names[3]))+")")
@@ -244,8 +247,20 @@ def scen():
     sql("select chef_private.finish_push("+",".join(map(quote,[D,dev,token1]))+",false)",worker=True)
     ok("late finish after revoke cannot resurrect delivery",rpc("chef_inbox_v2",c,{"p_delivery":D}) is None)
     ok("remaining family access",member(c,B) and not member(c,A))
+    # A legitimate handoff after old session revocation may reuse the same physical device and FCM token.
+    ok("send in remaining family for token handoff",send(b,B,"public","1")=="sent")
+    handoff=rpc("chef_inbox_v2",c)["delivery"]
+    ok("worker claimed old account token before handoff",sql("select delivery_id::text from chef_private.claim_push()",worker=True)==handoff)
     sql("delete from auth.sessions where id="+quote(sc))
     ok("revoked session cannot register device",not rpc("chef_device",tc,{"p_device":dev,"p_token":token2}))
+    ok("token safely registered to new account after old session revoked",rpc("chef_device",tx,{"p_device":dev,"p_token":token2}))
+    ok("new device belongs only to new account",sql("select user_id::text from chef_private.devices where device="+quote(dev))==uid(names[3]))
+    sql("select chef_private.finish_push("+",".join(map(quote,[handoff,dev,token2]))+",true)",worker=True)
+    still_owned=sql("select count(*) from chef_private.devices where device="+quote(dev)+" and user_id="+quote(uid(names[3])))
+    if still_owned=="0":finding("stale invalid finish deletes newly reassigned device",expected="new owner device remains",actual="new owner's registration deleted",remedy="bind finish to unique claim generation, account and session, not device/token alone")
+    else:ok("stale invalid finish preserves new owner device")
+    rpc("chef_device",tx,{"p_device":dev,"p_token":None})
+    rpc("chef_ack",c,{"p_delivery":handoff})
     # Clear gate and verify actual multi membership remains across disabled state later in dedicated stage.
     join(c,invite(a,A,names[2]))
     (OUT/"audit-fixture.json").write_text(json.dumps({"A":A,"B":B,"common":names[2]},indent=2))
