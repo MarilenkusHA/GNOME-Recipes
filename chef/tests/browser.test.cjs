@@ -160,7 +160,7 @@ test(engine+' stage03 ordered network snapshots, active recipe, safe text and re
   bookOverride=bad;await p.evaluate(()=>sync());assert.equal(await p.evaluate(()=>store.book.version),first);
   assert.equal(await p.evaluate(()=>bookState),'failed');
  }
- bookOverride=full;if(!await p.locator('.catalog-book-tools').evaluate(x=>x.open))await p.locator('.catalog-book-tools summary').click();await p.locator('#book-retry').click();await wait(p,()=>bookState==='fresh'&&!syncing);
+ bookOverride=full;if(await p.locator('.catalog-book-tools').count()&&!await p.locator('.catalog-book-tools').evaluate(x=>x.open))await p.locator('.catalog-book-tools summary').click();await p.locator('#book-retry').click();await wait(p,()=>bookState==='fresh'&&!syncing);
  const q=await ctx.newPage();await q.goto(origin);await wait(q,()=>typeof store!=='undefined'&&store?.book?.version&&bookState==='fresh'&&!syncing);
  const older=copy(full),newer=copy(full);older[0].title='Старый ответ';newer[0].title='Новый ответ';
  bookOverride=newer;bookReplies.push({body:older,delay:1400},{body:newer});
