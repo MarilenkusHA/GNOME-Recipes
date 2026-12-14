@@ -13,3 +13,21 @@ test('existing recipe keeps original ID, photo and original data; linked groups 
  const bad=structuredClone(d);bad.stepGroups[0].steps[0].image='other';assert.throws(()=>validateAuthor(bad,a),/поле шага/);
  const locked=makeAuthor(r,[{}]),l=structuredClone(locked);l.ingredients.pop();assert.throws(()=>validateAuthor(l,locked),/условные группы/);
 });
+
+test('original recipe advice is loaded, can be edited or deleted without changing source; preview reflects current draft',()=>{
+ const r=JSON.parse(readFileSync(new URL('../data.json',import.meta.url)))[0],fixture=structuredClone(r);
+ fixture.stepGroups[0].steps[0].advice=[{type:'tip',text:'Исходный совет шага'},{type:'warning',text:'Исходное предупреждение'}];
+ const original=makeAuthor(fixture),d=structuredClone(original);
+ assert.equal(d.meta.recipeTip,r.recipeTip);assert.match(authorMarkdown(d),/Исходный совет шага/);
+ d.meta.recipeTip='Изменённый общий совет';d.stepGroups[0].steps[0].advice[0].text='Изменённый совет шага';
+ d.stepGroups[0].steps[0].advice.splice(1,1);
+ assert.deepEqual(validateAuthor(d,original),d);assert.match(authorMarkdown(d),/Изменённый общий совет/);assert.match(authorMarkdown(d),/Изменённый совет шага/);assert.doesNotMatch(authorMarkdown(d),/Исходное предупреждение/);
+ d.meta.recipeTip='';d.stepGroups[0].steps[0].advice=[];
+ assert.deepEqual(validateAuthor(d,original),d);assert.doesNotMatch(authorMarkdown(d),/Совет Гнома:|Предупреждение:/);
+ assert.equal(fixture.recipeTip,r.recipeTip);assert.equal(fixture.stepGroups[0].steps[0].advice.length,2);
+});
+test('linked recipe still allows clearing its general advice but protects conditional step structure',()=>{
+ const r=JSON.parse(readFileSync(new URL('../data.json',import.meta.url)))[0],original=makeAuthor(r,[{}]),d=structuredClone(original);
+ d.meta.recipeTip='';assert.deepEqual(validateAuthor(d,original),d);
+ d.stepGroups[0].steps[0].advice=[{type:'tip',text:'Недопустимая правка'}];assert.throws(()=>validateAuthor(d,original),/условные группы/);
+});

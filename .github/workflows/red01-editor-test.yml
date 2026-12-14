@@ -6,6 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: red01-editor-release-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   isolated:
     if: github.ref == 'refs/heads/feature/chef-online-editor'
@@ -55,25 +58,91 @@ jobs:
     needs: isolated
     permissions:
       contents: read
+      packages: write
     if: github.ref == 'refs/heads/feature/chef-online-editor'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      publish: ${{ steps.release.outputs.publish }}
+      digest: ${{ steps.release.outputs.digest }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Pull and verify exact published HAOS amd64 image
+      - name: Build exact HAOS amd64 source
         run: |
           set -euo pipefail
-          export DOCKER_CONFIG="$(mktemp -d)"
-          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
-          tag=ghcr.io/marilenkusha/gnome-chef-editor-test:0.1.7
-          docker pull --platform linux/amd64 "$tag"
-          docker image inspect "$tag" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep -Fx 'ghcr.io/marilenkusha/gnome-chef-editor-test@sha256:323e77c484cfe4a8153cb9e3e4395fdaf71afdeda38dc96502ddab9f78483422'
-          test "$(docker image inspect "$tag" --format '{{index .Config.Labels "io.hass.version"}}')" = 0.1.7
-          test "$(docker image inspect "$tag" --format '{{.Architecture}}')" = amd64
-          docker tag "$tag" red01-ha:ci
+          docker build --platform linux/amd64 --build-arg BUILD_VERSION=0.1.8 --build-arg SOURCE_COMMIT="$GITHUB_SHA" \
+            --label org.opencontainers.image.source=https://github.com/MarilenkusHA/GNOME-Recipes \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
+            --label "io.hass.name=GNOME CHEF EDITOR — тест" \
+            --label "io.hass.description=Private recipe authoring test stand" \
+            --label io.hass.url=https://github.com/MarilenkusHA/GNOME-Recipes/tree/feature/chef-online-editor/gnome_chef_editor \
+            --tag red01-ha:ci gnome_chef_editor
+          test "$(docker image inspect red01-ha:ci --format '{{index .Config.Labels "io.hass.version"}}')" = 0.1.8
+          test "$(docker image inspect red01-ha:ci --format '{{.Architecture}}')" = amd64
           test "$(docker run --rm --entrypoint sh red01-ha:ci -c 'test ! -e /data/options.json && test ! -e /data/red01-private && printf clean')" = clean
       - name: HA ingress security and persistent state in Docker
-        run: bash gnome_chef_editor/ci-draft-smoke.sh
+        run: RED01_EXPECTED_SOURCE="$GITHUB_SHA" bash gnome_chef_editor/ci-draft-smoke.sh
+      - name: Publish and verify anonymous pull before activation
+        id: release
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if ! grep -Fxq 'version: "0.1.7"' gnome_chef_editor/config.yaml; then
+            echo publish=false >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tag=ghcr.io/marilenkusha/gnome-chef-editor-test:0.1.8
+          export DOCKER_CONFIG="$(mktemp -d)"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          unset GHCR_TOKEN
+          if docker manifest inspect "$tag" >/dev/null 2>&1; then
+            echo "Refusing to overwrite an existing version tag"
+            exit 1
+          fi
+          docker tag red01-ha:ci "$tag"
+          image_id=$(docker image inspect red01-ha:ci --format '{{.Id}}')
+          docker push "$tag"
+          digest=$(docker image inspect "$tag" --format '{{index .RepoDigests 0}}')
+          docker logout ghcr.io
+          rm -rf "$DOCKER_CONFIG"
+          export DOCKER_CONFIG="$(mktemp -d)"
+          docker image rm "$tag"
+          docker pull --platform linux/amd64 "$tag"
+          test "$(docker image inspect "$tag" --format '{{.Id}}')" = "$image_id"
+          test "$(docker image inspect "$tag" --format '{{index .RepoDigests 0}}')" = "$digest"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo publish=true >> "$GITHUB_OUTPUT"
+  activate-ha:
+    needs: ha-app
+    if: needs.ha-app.outputs.publish == 'true' && github.ref == 'refs/heads/feature/chef-online-editor'
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Activate verified image for normal HA update
+        env:
+          IMAGE_DIGEST: ${{ needs.ha-app.outputs.digest }}
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin refs/heads/feature/chef-online-editor | cut -f1)" = "$GITHUB_SHA"
+          [[ "$IMAGE_DIGEST" =~ ^ghcr\.io/marilenkusha/gnome-chef-editor-test@sha256:[0-9a-f]{64}$ ]]
+          grep -Fx 'version: "0.1.7"' gnome_chef_editor/config.yaml
+          sed -i 's/^version: "0.1.7"$/version: "0.1.8"/' gnome_chef_editor/config.yaml
+          sed -i "s/^ARG SOURCE_COMMIT=.*/ARG SOURCE_COMMIT=$GITHUB_SHA/;s/^ARG BUILD_VERSION=.*/ARG BUILD_VERSION=0.1.8/" gnome_chef_editor/Dockerfile
+          sed -i "s/501b26c98f91fba42389d201e6af62696cd9db47/$GITHUB_SHA/" gnome_chef_editor/ci-draft-smoke.sh
+          printf '# 0.1.8 — управление советами Гнома\n\n- Общий совет и советы шагов в отдельном блоке: редактирование, удаление, выбор шага, сохранение черновика.\n- Защита условных шагов сохранена; канонические рецепты не изменены.\n- Source: %s\n- Image: %s\n\n' "$GITHUB_SHA" "$IMAGE_DIGEST" > /tmp/red01-changelog
+          cat gnome_chef_editor/CHANGELOG.md >> /tmp/red01-changelog
+          cp /tmp/red01-changelog gnome_chef_editor/CHANGELOG.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gnome_chef_editor/config.yaml gnome_chef_editor/Dockerfile gnome_chef_editor/ci-draft-smoke.sh gnome_chef_editor/CHANGELOG.md
+          git commit -m "RED-01 activate verified HA editor 0.1.8"
+          git push origin HEAD:refs/heads/feature/chef-online-editor

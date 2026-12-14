@@ -50,8 +50,9 @@ export function authorReadiness(d){
 }
 export function authorMarkdown(d){
  const parts=['# '+d.meta.title];
+ if(d.meta.recipeTip.trim())parts.push('','**Совет Гнома:** '+d.meta.recipeTip);
  let group=null;for(const r of d.ingredients){if(group!==r.group){group=r.group;parts.push('','## '+group,'','| Ингредиент | Количество |','| --- | --- |')}parts.push('| '+r.name+' | '+r.quantity+' |')}
- for(const g of d.stepGroups){parts.push('','## '+g.title,'');for(const [i,s] of g.steps.entries())parts.push((i+1)+'. '+s.text.replace(/\r?\n/g,' '))}
+ for(const g of d.stepGroups){parts.push('','## '+g.title,'');for(const [i,s] of g.steps.entries()){parts.push((i+1)+'. '+s.text.replace(/\r?\n/g,' '));for(const a of s.advice??[])if(a.text.trim())parts.push('   - '+(a.type==='warning'?'Предупреждение: ':'Совет Гнома: ')+a.text.replace(/\r?\n/g,' '))}}
  if(d.notes.trim())parts.push('','## Заметки','',d.notes);
  return parts.join('\n')+'\n';
 }
