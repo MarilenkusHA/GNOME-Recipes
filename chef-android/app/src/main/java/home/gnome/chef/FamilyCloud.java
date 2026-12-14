@@ -133,6 +133,7 @@ final class FamilyCloud {
     String callAs(String owner,String name,Object... args)throws Exception{
         synchronized(LOCK){
             if(owner.isEmpty()||!owner.equals(prefs.getString("cloud:owner",""))||!hasSession())throw new FamilyFailure(FamilyFailure.Kind.AUTH);
+            if("chef_workshop_personal_submit".equals(name)){JSONObject body=object(args);if("family".equals(body.getJSONObject("p_data").optString("visibility"))){families();if(lastV2)throw new FamilyFailure(FamilyFailure.Kind.UPDATE);}}
             return rpc(name,object(args));
         }
     }
