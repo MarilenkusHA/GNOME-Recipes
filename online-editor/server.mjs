@@ -224,9 +224,21 @@ async function body(req){let s='';for await(const chunk of req){s+=chunk;if(Buff
 function token(req){return /(?:^|;\s*)red01=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie||'')?.[1]}
 function requireOwner(req){const t=token(req);if(!t||!q('SELECT * FROM sessions WHERE token=? AND expires>?',hash(t),Date.now()))throw fail(401,'Необходим вход владельца');return t}
 const cookie=(t,age,cookiePath)=>'red01='+t+'; HttpOnly; SameSite=Strict; Path='+cookiePath+'; Max-Age='+age+(secure?'; Secure':'');
-const server=http.createServer(async(req,res)=>{try{
+const server=http.createServer(async(req,res)=>{let stage='ingress';try{
   const context=haIngress?ingressContext(req,origin):{cookiePath:'/',frameAncestors:"'none'"};
+  stage='request-target';
+  if(haIngress){
+    // Supervisor appends ingress_entry to a URL already ending in slash.
+    // Redirect legacy root-only // to the validated Ingress prefix, before URL parsing.
+    // Do not serve HTML at //: its relative asset URLs would also contain //.
+    const targetPath=String(req.url||'').split('?')[0];
+    if(req.method==='GET'&&/^\/{2,}$/.test(targetPath)){
+      res.writeHead(307,{'Location':context.cookiePath,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'});return res.end();
+    }
+    if(!targetPath.startsWith('/')||targetPath.startsWith('//')||targetPath.includes('\\'))throw fail(400,'Некорректный путь запроса');
+  }
   const url=new URL(req.url,origin),p=url.pathname;
+  stage='dispatch';
   if(req.method!=='GET'&&(req.headers.origin!==origin||!String(req.headers['content-type']||'').startsWith('application/json')))throw fail(403,'Недопустимый источник запроса');
   const staticFiles={'/':['index.html','text/html; charset=utf-8'],'/ui.mjs':['ui.mjs','text/javascript; charset=utf-8'],'/core.mjs':['core.mjs','text/javascript; charset=utf-8'],'/icons.mjs':['icons.mjs','text/javascript; charset=utf-8'],'/conditional.mjs':['conditional.mjs','text/javascript; charset=utf-8'],'/variant-form.mjs':['variant-form.mjs','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8']};
   if(req.method==='GET'&&Object.hasOwn(staticFiles,p)){const [name,type]=staticFiles[p];res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors "+context.frameAncestors+"; base-uri 'none'; form-action 'self'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});return res.end(fs.readFileSync(path.join(here,name)))}
@@ -263,5 +275,8 @@ const server=http.createServer(async(req,res)=>{try{
   if(req.method==='GET'&&action==='history')return respond(res,200,all('SELECT * FROM ops WHERE id=? ORDER BY created DESC',id).map(o=>({...opView(o),previous:decode(o.old)})));
   if(req.method==='POST'&&action==='retry'){const b=await body(req);requireOwner(req);requirePublication();const o=q("SELECT * FROM ops WHERE key=? AND id=? AND status IN ('partial','error')",b.key,id);if(!o)throw fail(409,'Нет операции для повтора');run("UPDATE ops SET status=?,error=NULL WHERE key=?",o.status==='partial'?'recorded':'accepted',o.key);return respond(res,202,{ok:true})}
   throw fail(405,'Недопустимый метод');
-}catch(e){if(res.headersSent){res.destroy();return}respond(res,e.status||422,{error:e.status?e.message:'Операция отклонена',...e.extra})}});
+}catch(e){
+  // Never emit headers, URLs, credentials, request bodies or raw exception messages.
+  if(!e.status)console.warn('RED01 unexpected request failure',JSON.stringify({stage,method:req.method==='GET'?'GET':req.method==='POST'?'POST':'OTHER',kind:e instanceof TypeError?'TypeError':e instanceof Error?'Error':'Unknown',code:['ERR_INVALID_URL','ENOENT','EACCES','ERR_INVALID_CHAR','ERR_HTTP_HEADERS_SENT','ERR_SQLITE_ERROR'].includes(e.code)?e.code:'OTHER'}));
+  if(res.headersSent){res.destroy();return}respond(res,e.status||422,{error:e.status?e.message:'Операция отклонена',...e.extra})}});
 server.listen(Number(process.env.RED01_PORT||18789),haIngress?'0.0.0.0':'127.0.0.1',()=>console.log('RED01 isolated test server ready'));
