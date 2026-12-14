@@ -6,7 +6,7 @@ root=Path(__file__).resolve().parents[1]
 src=root/"app/src/main/java/home/gnome/chef"
 main=(src/"MainActivity.java").read_text(encoding="utf-8")
 view=(src/"PhotoTimerView.java").read_text(encoding="utf-8")
-base=subprocess.check_output(["git","show","ac7056eea33876427376259e876c77915233ec0b:chef-android/app/src/main/java/home/gnome/chef/MainActivity.java"],cwd=root,text=True)
+base=subprocess.check_output(["git","show","3250edcabc1b212912f3189ee55a558564f363c1:chef-android/app/src/main/java/home/gnome/chef/MainActivity.java"],cwd=root,text=True)
 step=main.split("private void showActiveStep(",1)[1].split("private void cookingStepDetails(",1)[0]
 assert 'photo.addView(panel,new FrameLayout.LayoutParams(-1,dp(panelHeight),Gravity.BOTTOM))' in step
 assert 'photoStepTimer(recipe,definitions,progress)' in step

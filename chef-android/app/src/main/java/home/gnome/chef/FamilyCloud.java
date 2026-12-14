@@ -125,6 +125,12 @@ final class FamilyCloud {
     String call(String name,Object... args)throws Exception{
         synchronized(LOCK){return rpc(name,object(args));}
     }
+    String callAs(String owner,String name,Object... args)throws Exception{
+        synchronized(LOCK){
+            if(owner.isEmpty()||!owner.equals(prefs.getString("cloud:owner",""))||!hasSession())throw new FamilyFailure(FamilyFailure.Kind.AUTH);
+            return rpc(name,object(args));
+        }
+    }
     JSONObject incoming(String id)throws Exception{
         String raw=call("chef_inbox","p_delivery",id==null?JSONObject.NULL:id);
         return raw.isEmpty()||raw.equals("null")?null:new JSONObject(raw);

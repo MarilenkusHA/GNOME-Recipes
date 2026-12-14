@@ -6,8 +6,8 @@ android {
         applicationId 'home.gnome.chef'
         minSdk 24
         targetSdk 35
-        versionCode 88
-        versionName '0.1.87'
+        versionCode 89
+        versionName '0.1.88'
         manifestPlaceholders = [chefLabel: 'GNOME CHEF']
     }
     signingConfigs {
@@ -382,3 +382,21 @@ tasks.register('verifyCookingSessions', JavaExec) {
     classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
     mainClass = 'home.gnome.chef.CookingSessionsTest'
 }
+tasks.named('compileRecipeLogicTest') {
+    source files('src/main/java/home/gnome/chef/PersonalRecipeDelete.java', '../tests/PersonalRecipeDeleteTest.java')
+}
+tasks.register('verifyPersonalRecipeDelete', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.PersonalRecipeDeleteTest'
+}
+
+tasks.named('compileRecipeLogicTest') {
+    source files('src/main/java/home/gnome/chef/PersonalWorkshop.java', '../tests/PersonalWorkshopTest.java')
+}
+tasks.register('verifyPersonalWorkshop', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.PersonalWorkshopTest'
+}
+tasks.named('verifyPersonalRecipeDelete') { dependsOn 'verifyPersonalWorkshop' }
