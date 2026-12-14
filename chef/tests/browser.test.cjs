@@ -44,6 +44,8 @@ test(engine+' stage01 at real prefix', {timeout:180000}, async()=>{
  assert.equal(new URL(p.url()).hash,'#/recipe/12');
  await p.locator('#pwa-install').waitFor({state:'visible'});await p.locator('#pwa-install button').click();
  assert.equal(await p.locator('#pwa-install').isVisible(),false);
+ // The migrated legacy fixture is intentionally incomplete; do not enable recipe actions on it.
+ await wait(p,()=>bookState==='fresh'&&!syncing);await p.reload({waitUntil:'domcontentloaded'});await wait(p,()=>activeRecipe?.id===12&&(()=>{try{ChefBook.validateRecipe(activeRecipe);return true}catch{return false}})());
  await p.getByRole('button',{name:'В план',exact:true}).click();await p.locator('dialog[open]').waitFor();
  await p.goBack();await wait(p,()=>!document.querySelector('dialog').open);
  assert.equal(new URL(p.url()).hash,'#/recipe/12');
