@@ -7,10 +7,10 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 import java.io.InputStream;
 
-/** Approved body/button bitmaps; only display segments and control glyphs are drawn live. */
+/** Scalable native LCD bezel and live segments; no raster timer body or backdrop. */
 final class PhotoTimerView extends FrameLayout {
     private static final String DIR="art/photo_timers/";
-    private final Bitmap shortActive,shortExpired,longActive,longExpired,buttonArt;
+    private final Bitmap buttonArt;
     private final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Path path=new Path();
     private final View display,button;
@@ -27,8 +27,7 @@ final class PhotoTimerView extends FrameLayout {
         super(context);this.panel=panel;setWillNotDraw(false);setClipChildren(false);
         // Software layer is confined to this small view, for its soft drop shadow.
         setLayerType(View.LAYER_TYPE_SOFTWARE,null);
-        shortActive=load("timer_short_active.webp");shortExpired=load("timer_short_expired.webp");
-        longActive=load("timer_long_active.webp");longExpired=load("timer_long_expired.webp");buttonArt=load("timer_button.webp");
+        buttonArt=load("timer_button.webp");
         display=target(settings);button=target(control);
         addView(display,new LayoutParams(-1,-1));addView(button,new LayoutParams(-1,-1));
         display.setContentDescription("Настройки таймера");button.setContentDescription("Запустить таймер");
@@ -113,19 +112,10 @@ final class PhotoTimerView extends FrameLayout {
         super.onDraw(c);
         if(panel){drawPanel(c);return;}
         boolean ended=phase==CookingState.TimerPhase.EXPIRED;
-        Bitmap body=longBody?(ended?longExpired:longActive):(ended?shortExpired:shortActive);
         float ratio=longBody?907f/233:584f/230;
         float w=Math.min(getWidth(),getHeight()*ratio),h=w/ratio,x=(getWidth()-w)/2,y=(getHeight()-h)/2;
         if(w<=0||h<=0)return;
-        RectF frame=new RectF(x,y,x+w,y+h);
-        if(body!=null){
-            ink.setColor(0x27000000);ink.setShadowLayer(Math.max(1,h*.055f),0,h*.035f,0x64000000);
-            c.drawRoundRect(x+w*.025f,y+h*.06f,x+w*.975f,y+h*.94f,h*.23f,h*.23f,ink);ink.clearShadowLayer();
-            ink.setAlpha(255);c.drawBitmap(body,null,frame,ink);
-        }
-        int color=ended?0xffffca65:phase==CookingState.TimerPhase.PAUSED?0xffc8c0a3:0xfffff5d9;
-        RectF lcd=new RectF(x+w*(longBody?.080f:.105f),y+h*.275f,x+w*(longBody?.745f:.645f),y+h*.725f);
-        digits(c,lcd,color);
+        drawLcd(c,new RectF(x+w*.045f,y+h*.13f,x+w*(longBody?.78f:.69f),y+h*.87f),ended);
         float cx=x+w*(longBody?.861f:.800f),cy=y+h*.50f;
         float bh=h*.57f,bw=bh*190f/181;
         boolean pressed=button.isPressed();float inset=pressed?bh*.035f:0;
@@ -151,23 +141,28 @@ final class PhotoTimerView extends FrameLayout {
         }
     }
 
-    // The approved short/long artwork contains a separate golden LCD bezel.
-    // Crop only that complete bezel (not digits or the outer control recess), and scale uniformly.
+    // All pixels outside the rounded bezel remain transparent; width adapts to hours.
+    private void drawLcd(Canvas c,RectF frame,boolean ended){
+        float h=frame.height(),w=frame.width();if(h<=0||w<=0)return;
+        float radius=h*.16f;
+        ink.setShader(new LinearGradient(0,frame.top,0,frame.bottom,new int[]{0xfff7df99,0xffb18a3d,0xffefd28a,0xff927034},new float[]{0,.32f,.72f,1},Shader.TileMode.CLAMP));
+        c.drawRoundRect(frame,radius,radius,ink);ink.setShader(null);
+        RectF glass=new RectF(frame);glass.inset(h*.045f,h*.045f);
+        ink.setShader(new LinearGradient(0,glass.top,0,glass.bottom,ended?new int[]{0xff50351d,0xff77502d,0xff382518}:new int[]{0xff323b22,0xff505a31,0xff30391f},null,Shader.TileMode.CLAMP));
+        c.drawRoundRect(glass,radius*.78f,radius*.78f,ink);ink.setShader(null);
+        RectF highlight=new RectF(glass.left+h*.07f,glass.top+h*.055f,glass.right-h*.07f,glass.top+h*.15f);
+        if(highlight.width()>0){ink.setColor(0x24fff8c9);c.drawRoundRect(highlight,h*.05f,h*.05f,ink);}
+        RectF lcd=new RectF(frame.left+w*.055f,frame.top+h*.18f,frame.right-w*.055f,frame.bottom-h*.18f);
+        digits(c,lcd,ended?0xffffca65:phase==CookingState.TimerPhase.PAUSED?0xffc8c0a3:0xfffff5d9);
+    }
     private void drawPanel(Canvas c){
         float den=density(),w=getWidth(),h=getHeight(),action=touchWidth(getWidth()),split=w-action;
         boolean ended=phase==CookingState.TimerPhase.EXPIRED;
-        Bitmap body=longBody?(ended?longExpired:longActive):(ended?shortExpired:shortActive);
-        if(body!=null&&split>0&&h>0){
-            Rect source=longBody?new Rect(50,43,702,192):new Rect(45,42,395,190);
-            float scale=Math.min(Math.max(1,split-5*den)/source.width(),Math.max(1,h-8*den)/source.height());
-            float fw=source.width()*scale,fh=source.height()*scale;
+        if(split>0&&h>0){
+            float ratio=longBody?3.55f:2.36f;
+            float fw=Math.min(Math.max(1,split-5*den),Math.max(1,h-8*den)*ratio),fh=fw/ratio;
             RectF frame=new RectF((split-fw)/2,(h-fh)/2,(split+fw)/2,(h+fh)/2);
-            ink.setColor(0x25000000);ink.setShadowLayer(2*den,0,1.5f*den,0x70000000);
-            c.drawRoundRect(frame,fh*.14f,fh*.14f,ink);ink.clearShadowLayer();
-            ink.setAlpha(255);c.drawBitmap(body,source,frame,ink);
-            RectF lcd=new RectF(frame.left+fw*.045f,frame.top+fh*.19f,frame.right-fw*.045f,frame.bottom-fh*.18f);
-            digits(c,lcd,ended?0xffffca65:phase==CookingState.TimerPhase.PAUSED?0xffc8c0a3:0xfffff5d9);
-            // Retain the multi-timer count; the display remains the settings target.
+            drawLcd(c,frame,ended);
             if(count>1){
                 float radius=Math.min(8*den,Math.max(4*den,fh*.14f));
                 float cx=frame.left+radius*.85f,cy=frame.top+radius*.65f;
