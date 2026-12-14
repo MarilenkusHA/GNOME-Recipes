@@ -1,0 +1,44 @@
+// RED-01.2C: shared v1 wire validation; no legacy row indices.
+import {readFileSync} from 'node:fs';
+const fixture=JSON.parse(readFileSync(new URL('./fixtures/choice-v1/examples.json',import.meta.url),'utf8'));
+export const testRegistry=fixture.products;
+const own=(o,k)=>Object.hasOwn(o,k);
+const object=o=>o!==null&&typeof o==='object'&&!Array.isArray(o);
+const exact=(o,keys)=>object(o)&&Object.keys(o).length===keys.length&&keys.every(k=>own(o,k));
+const fail=(message,code='CHOICE_INVALID')=>{throw Object.assign(Error(message),{code})};
+const check=(v,m)=>{if(!v)fail(m)};
+export const validChoiceId=s=>typeof s==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(s)&&!/[^\w-]/.test(s)&&s!=='constructor'&&s!=='prototype';
+const validIcon=s=>typeof s==='string'&&/^[a-z][a-z0-9_]{0,63}$/.test(s)&&! /[^a-z0-9_]/.test(s);
+const validText=s=>typeof s==='string'&&s.trim().length>0&&[...s].length<=200;
+const bare=s=>typeof s==='string'?s.trim().toLowerCase().replace(/ё/g,'е').replace(/\s*\([^)]*\)\s*$/u,'').replace(/\s+/g,' ').trim():'';
+export function validateIngredientChoices(recipe,registry=testRegistry){
+ check(object(recipe),'Некорректный рецепт');
+ if(!own(recipe,'ingredientChoices'))return [];
+ const c=recipe.ingredientChoices;
+ check(exact(c,['version','recipeId','groups']),'Неверные поля ingredientChoices v1');
+ check(Number.isSafeInteger(recipe.id)&&recipe.id>0&&c.version===1&&c.recipeId===recipe.id,'Неверная версия или recipeId');
+ check(Number.isSafeInteger(recipe.basePortions)&&recipe.basePortions>0,'Неверные базовые порции');
+ check(Array.isArray(c.groups)&&c.groups.length>=1&&c.groups.length<=40,'Требуется 1–40 групп');
+ check(Array.isArray(registry),'Нет проверенного справочника');
+ const gs=new Set(),os=new Set(),ps=new Set();
+ for(const g of c.groups){
+  check(exact(g,['id','mode','default','options'])&&validChoiceId(g.id)&&!gs.has(g.id),'Неверный или повторный ID группы');gs.add(g.id);
+  check(Array.isArray(g.options),'Неверные варианты');
+  check(g.mode==='optional'?g.options.length===1&&g.default===null:g.mode==='one'&&g.options.length>=2&&g.options.length<=20&&validChoiceId(g.default),'Неверный режим, default или число вариантов');
+  for(const o of g.options){
+   check(exact(o,['id','productId','iconKey','name','quantity','group','shopping']),'Неутверждённое или отсутствующее поле варианта');
+   check(validChoiceId(o.id)&&validChoiceId(o.productId)&&!os.has(o.id)&&!ps.has(o.productId),'Неверный или повторный ID варианта/продукта');
+   os.add(o.id);ps.add(o.productId);
+   check(validIcon(o.iconKey)&&registry.some(p=>p.id===o.productId&&p.iconKey===o.iconKey),'Неизвестный productId/iconKey');
+   check([o.name,o.quantity,o.group].every(validText)&&typeof o.shopping==='boolean','Неверные текстовые поля или shopping');
+  }
+  check(g.mode==='optional'||g.options.some(o=>o.id===g.default),'default не входит в варианты группы');
+ }
+ check(Array.isArray(recipe.ingredients)&&recipe.ingredients.every(object),'Неверные обычные ингредиенты');
+ const base=[...recipe.ingredients,...(Array.isArray(recipe.ingredientDetails)?recipe.ingredientDetails:[])];
+ for(const o of c.groups.flatMap(g=>g.options)){
+  if(base.some(x=>x.productId===o.productId||x.id===o.productId||bare(x.name)===bare(o.name)))fail('Конфликт со старой строкой: требуется однозначная привязка. Только черновик.','CHOICE_LEGACY_CONFLICT');
+ }
+ if(['methodGroups','methods'].some(k=>Array.isArray(recipe[k])&&recipe[k].length))fail('Связь выбора со способом приготовления не согласована. Только черновик.','CHOICE_LEGACY_CONFLICT');
+ return c.groups;
+}

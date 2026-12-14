@@ -1,34 +1,18 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {validateIngredientChoices} from './choice-validator.mjs';
 import {rows,existingGroups} from './core.mjs';
 const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'));
 const f=read('./fixtures/choice-v1/examples.json'),schema=read('./fixtures/choice-v1/schema.json'),book=read('../data.json');
 const byId=id=>structuredClone(f.recipes.find(r=>r.id===id));
 // Reference oracle for shared fixtures ONLY. Not a client implementation or publication permission.
-const validId=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(s);
-function validate(r){
- const c=r.ingredientChoices;if(c===undefined)return;
- assert.equal(c.version,schema.properties.ingredientChoices.properties.version.const);
- assert.equal(c.recipeId,r.id);assert.ok(Array.isArray(c.groups)&&c.groups.length<=40);
- const groups=new Set(),options=new Set();
- for(const g of c.groups){
-  assert.ok(validId(g.id)&&!groups.has(g.id));groups.add(g.id);
-  assert.ok(Array.isArray(g.options));
-  if(g.mode==='optional'){assert.equal(g.default,null);assert.equal(g.options.length,1)}
-  else{assert.equal(g.mode,'one');assert.ok(g.options.length>=2&&g.options.length<=20);assert.ok(g.options.some(o=>o.id===g.default))}
-  for(const o of g.options){
-   assert.ok(validId(o.id)&&!options.has(o.id));options.add(o.id);
-   assert.ok(f.products.some(p=>p.id===o.productId&&p.iconKey===o.iconKey));
-   assert.ok([o.name,o.quantity,o.group].every(s=>typeof s==='string'&&s.length>0));assert.equal(typeof o.shopping,'boolean');
-   assert.ok(!r.ingredients.some(x=>x.id===o.productId),'no duplicated canonical row');
-  }
- }
-}
+const validate=r=>validateIngredientChoices(r);
 function quantity(q,ratio){const m=/^(\d+)(?:–(\d+))? г$/.exec(q);return m?String(Number(m[1])*ratio)+(m[2]?'–'+Number(m[2])*ratio:'')+' г':q}
 function contribution(r,selection={},portions=r.basePortions){
  validate(r);
  const c=r.ingredientChoices;if(!c)return [];
+ assert.ok(Object.keys(selection).every(k=>c.groups.some(g=>g.id===k)),'unknown selected group');
  return c.groups.flatMap(g=>{
   const selected=Object.hasOwn(selection,g.id)?selection[g.id]:g.default;
   if(selected===null){assert.equal(g.mode,'optional');return []}
@@ -64,4 +48,19 @@ test('machine-readable variant vectors and local product images',()=>{
  for(const c of f.variants){if(!c.expected.valid){assert.throws(()=>validate(c.recipe),c.id);continue}validate(c.recipe);assert.deepEqual(contribution(c.recipe,c.expected.selection),c.expected.purchases,c.id)}
  for(const p of f.products)assert.match(readFileSync(new URL('./fixtures/choice-v1/'+p.image,import.meta.url),'utf8'),/<svg/);
  const s=f.stateCases.manualPurchases;assert.deepEqual([...s.manual,...contribution(byId(s.recipeId),s.after)],s.expected);
+});
+
+test('RED-01.2C shared boundary vectors with real validator and machine-readable report',()=>{
+ const vectors=read('./fixtures/choice-v1/boundaries.json'), report=[];
+ const base=byId(903),previous=JSON.stringify(base);
+ for(const c of vectors.cases){
+  let actual=true,error=null;try{validateIngredientChoices(c.recipe,vectors.products)}catch(e){actual=false;error=e.message}
+  report.push({id:c.id,input:c.recipe,expected:c.valid,result:actual,error});
+  assert.equal(actual,c.valid,c.id);assert.equal(JSON.stringify(base),previous);
+ }
+ for(const c of f.cases)report.push({id:c.id,input:{recipe:byId(c.recipeId),selection:c.selection,portions:c.portions},expected:c.expected,result:contribution(byId(c.recipeId),c.selection,c.portions)});
+ const manual=f.stateCases.manualPurchases;
+ report.push({id:'manual-purchases',input:manual,expected:manual.expected,result:[...manual.manual,...contribution(byId(manual.recipeId),manual.after)]});
+ for(const c of report)assert.deepEqual(c.result,c.expected,c.id);
+ if(process.env.RED01_CHOICE_REPORT)writeFileSync(process.env.RED01_CHOICE_REPORT,JSON.stringify(report,null,2)+'\n');
 });

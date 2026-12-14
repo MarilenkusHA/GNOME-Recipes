@@ -23,6 +23,15 @@ jobs:
       - run: node --check online-editor/server.mjs
       - run: node --check online-editor/ui.mjs
       - run: node --test online-editor/editor.test.mjs online-editor/ha-ingress.test.mjs online-editor/choice-contract.test.mjs
+        env:
+          RED01_CHOICE_REPORT: ${{ runner.temp }}/red01-choice-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: red01-choice-report
+          path: ${{ runner.temp }}/red01-choice-report.json
+          if-no-files-found: warn
+          retention-days: 7
       - name: Install pinned browser QA dependency
         run: |
           npm install --prefix "$RUNNER_TEMP/red01-browser" --no-save --ignore-scripts playwright@1.56.1

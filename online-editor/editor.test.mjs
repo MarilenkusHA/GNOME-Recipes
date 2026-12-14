@@ -63,7 +63,18 @@ test('isolated HTTP API, private draft, restart, publication, manifest and resto
  const restored=(await req('test-client')).value.catalog;for(const rec of book)assert.deepEqual(restored.find(x=>x.id===rec.id),rec.id===3?androidFields(rec):rec);
  const fresh=(await req('recipe/4')).value, row=rows(fresh.recipe).find(x=>x.name==='Грецкие орехи');const p4=[{kind:'row',index:row.index,oldName:row.name,oldQuantity:row.quantity,name:row.name,quantity:'41 г'}];const d4=await req('recipe/4/draft',{base:fresh.base,revision:0,patch:p4,groups:[]});assert.equal(d4.status,200);const k4=randomUUID();writeFileSync(path.join(state,'fault'),'validation');const before=git('rev-parse','HEAD');assert.equal((await req('recipe/4/publish',{revision:d4.value.revision,key:k4})).status,202);let failed;for(let i=0;i<100;i++){failed=(await req('recipe/4/history')).value.find(x=>x.key===k4);if(failed?.status==='error')break;await delay(200)}assert.equal(failed.status,'error');assert.equal(git('rev-parse','HEAD'),before);writeFileSync(path.join(state,'fault'),'transport');assert.equal((await req('recipe/4/retry',{key:k4})).status,202);await delay(2500);assert.equal(git('rev-parse','HEAD'),before);assert.equal((await req('recipe/4/retry',{key:k4})).status,202);await published(4,k4);
  assert.equal(readFileSync(path.join(source,'data.json'),'utf8'),raw);
- const oldCookie=cookie;assert.equal((await req('logout',{})).status,200);cookie=oldCookie;assert.equal((await req('recipe/3')).status,401);assert.equal((await req('recipe/3/draft',{base:current.base,revision:0,patch,groups})).status,401);
+ // Actual API: retain conflicting wire draft, refuse publication, retain revision on malformed input.
+  const wireCurrent=(await req('recipe/4')).value;
+  const wire=structuredClone(JSON.parse(readFileSync(path.join(source,'online-editor/fixtures/choice-v1/examples.json'),'utf8')).recipes[0].ingredientChoices);wire.recipeId=4;
+  const wirePayload={base:wireCurrent.base,revision:0,patch:[],groups:wireCurrent.groups,ingredientChoices:wire};
+  const wireHead=git('rev-parse','HEAD'),wireDraft=await req('recipe/4/draft',wirePayload);
+  assert.equal(wireDraft.status,200);assert.match(wireDraft.value.blocked,/Конфликт со старой строкой/);
+  assert.equal((await req('recipe/4/publish',{revision:wireDraft.value.revision,key:randomUUID()})).status,422);
+  assert.equal((await req('recipe/4/draft',{...wirePayload,revision:wireDraft.value.revision,ingredientChoices:null})).status,422);
+  assert.deepEqual((await req('recipe/4')).value.draft.payload.ingredientChoices,wire);
+  assert.equal(git('rev-parse','HEAD'),wireHead);
+  await stop();await start();assert.deepEqual((await req('recipe/4')).value.draft.payload.ingredientChoices,wire);
+  const oldCookie=cookie;assert.equal((await req('logout',{})).status,200);cookie=oldCookie;assert.equal((await req('recipe/3')).status,401);assert.equal((await req('recipe/3/draft',{base:current.base,revision:0,patch,groups})).status,401);
  const login2=await req('login',{owner:'test-owner',password},false);assert.equal(login2.status,200);cookie=login2.cookie.split(';')[0];const revoked=cookie;await stop();env.RED01_PASSWORD=randomBytes(24).toString('hex');await start();assert.equal((await req('recipe/3')).status,401);assert.equal((await req('login',{owner:'test-owner',password},false)).status,401);const freshLogin=await req('login',{owner:'test-owner',password:env.RED01_PASSWORD},false);assert.equal(freshLogin.status,200);
  // Exercise real server expiry and origin change on the same isolated state.
  cookie=freshLogin.cookie.split(';')[0];

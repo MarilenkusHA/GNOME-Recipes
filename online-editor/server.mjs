@@ -8,6 +8,7 @@ import {execFileSync} from 'node:child_process';
 import {DatabaseSync} from 'node:sqlite';
 import {rows,search,stepList,preview,replaceRecord,draftRecipe,existingGroups} from './core.mjs';
 import {candidate,checkAndroidFields,publicationBlock} from './compat.mjs';
+import {validateIngredientChoices,validChoiceId} from './choice-validator.mjs';
 import {ingressContext} from './ha-ingress.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url));
 const root=path.resolve(process.env.RED01_STATE||'');
@@ -17,7 +18,7 @@ const work=path.join(root,'repo'),marker=path.join(root,'RED01_ISOLATED');
 const childEnv={PATH:process.env.PATH||'/usr/bin:/bin',HOME:root,LANG:'C.UTF-8',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_TERMINAL_PROMPT:'0'};
 const git=(...args)=>execFileSync('git',['-c','core.hooksPath=/dev/null','-C',work,...args],{env:childEnv,encoding:'utf8',maxBuffer:32*1024*1024}).trim();
 const read=(p)=>fs.readFileSync(path.join(work,p),'utf8');
-const book=()=>JSON.parse(read('data.json'));
+const book=()=>{const catalog=JSON.parse(read('data.json'));for(const recipe of catalog)validateIngredientChoices(recipe);return catalog};
 const choicesPath='.red01-test-choices.json';
 const BASE='5ba51a6a2fefc7072ac063ef32a089cb81bc48db';
 const hash=x=>createHash('sha256').update(x).digest('hex');
@@ -28,7 +29,7 @@ const idRegex=/^[1-9]\d{0,3}$/;
 const fail=(status,message,extra={})=>Object.assign(Error(message),{status,extra});
 const getRecipe=id=>{const r=book().find(x=>x.id===id);if(!r)throw fail(404,'Рецепт не найден');return r};
 const current=id=>{const recipe=getRecipe(id),groups=existingGroups(recipe);return {recipe,groups,base:rev(recipe,groups)}};
-const validateGroups=(recipe,groups)=>{if(!Array.isArray(groups)||groups.length>40||groups.some(g=>!g||typeof g.id!=='string'||!/^[a-zA-Z0-9_-]{1,60}$/.test(g.id))||new Set(groups.map(g=>g.id)).size!==groups.length)throw fail(422,'Неверные группы');const canonical=groups.map(({id,mode,indices})=>({id,mode,indices}));preview(recipe,canonical);return canonical};
+const validateGroups=(recipe,groups)=>{if(!Array.isArray(groups)||groups.length>40||groups.some(g=>!g||!validChoiceId(g.id))||new Set(groups.map(g=>g.id)).size!==groups.length)throw fail(422,'Неверные группы');const canonical=groups.map(({id,mode,indices})=>({id,mode,indices}));preview(recipe,canonical);return canonical};
 const head=()=>git('rev-parse','HEAD');
 function preflight(directory){
   const g=(...args)=>execFileSync('git',['-c','core.hooksPath=/dev/null','-C',directory,...args],{env:childEnv,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
@@ -92,7 +93,14 @@ function validatePayload(id,p,publish=false){
   }
   const draft=restore??draftRecipe(c.recipe,p.patch);
   const groups=validateGroups(draft,p.groups);
-  const blocked=publicationBlock(c.recipe,c.groups,p.patch,groups,restore);
+  let wireBlock=null;
+  if(Object.hasOwn(p,'ingredientChoices')){
+    const wire={...draft,ingredientChoices:p.ingredientChoices};
+    try{validateIngredientChoices(wire)}catch(e){if(e.code!=='CHOICE_LEGACY_CONFLICT')throw fail(422,e.message);wireBlock=e.message}
+    wireBlock??='Не согласована привязка условного шага и старой строки к ID варианта. Только черновик; публикация v1 не поддержана.';
+  }
+  if(Object.hasOwn(draft,'ingredientChoices'))wireBlock??='Публикация v1 не поддержана текущими клиентами. Только черновик.';
+  const blocked=wireBlock||publicationBlock(c.recipe,c.groups,p.patch,groups,restore);
   if(publish&&blocked)throw fail(422,blocked,{draftOnly:true});
   const recipe=publish?candidate(c.recipe,p.patch,restore):draft;
   if(publish)checkAndroidFields(c.recipe,recipe);
@@ -103,7 +111,7 @@ function saveDraft(id,p){
   const checked=validatePayload(id,p);
   const prior=draft(id);
   if((prior?.revision||0)!==p.revision)throw fail(409,'Черновик изменён в другой вкладке',{draft:prior});
-  const payload={base:p.base,patch:p.patch,groups:p.groups,restoreKey:p.restoreKey||null};
+  const payload={base:p.base,patch:p.patch,groups:p.groups,restoreKey:p.restoreKey||null,...(Object.hasOwn(p,'ingredientChoices')?{ingredientChoices:p.ingredientChoices}:{})};
   run('INSERT INTO drafts VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET base=excluded.base,revision=excluded.revision,payload=excluded.payload,updated=excluded.updated',id,p.base,p.revision+1,json(payload),now());
   return {...draft(id),blocked:checked.blocked};
 }

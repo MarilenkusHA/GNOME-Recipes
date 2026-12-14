@@ -2,9 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Proposed ingredientChoices v1 (test only)",
   "type": "object",
-  "required": [
-    "ingredientChoices"
-  ],
   "additionalProperties": false,
   "properties": {
     "ingredientChoices": {
@@ -28,7 +25,8 @@
           "maxItems": 40,
           "items": {
             "$ref": "#/$defs/group"
-          }
+          },
+          "minItems": 1
         }
       }
     }
@@ -50,32 +48,67 @@
         "id": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 80,
-          "pattern": "^[A-Za-z0-9_-]+$"
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+          "not": {
+            "anyOf": [
+              {
+                "enum": [
+                  "constructor",
+                  "prototype"
+                ]
+              },
+              {
+                "pattern": "[^A-Za-z0-9_-]"
+              }
+            ]
+          }
         },
         "productId": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 80,
-          "pattern": "^[A-Za-z0-9_-]+$"
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+          "not": {
+            "anyOf": [
+              {
+                "enum": [
+                  "constructor",
+                  "prototype"
+                ]
+              },
+              {
+                "pattern": "[^A-Za-z0-9_-]"
+              }
+            ]
+          }
         },
         "iconKey": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 80,
-          "pattern": "^[A-Za-z0-9_-]+$"
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "not": {
+            "pattern": "[^a-z0-9_]"
+          }
         },
         "name": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "[^\\s\\uFEFF]"
         },
         "quantity": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "[^\\s\\uFEFF]"
         },
         "group": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "[^\\s\\uFEFF]"
         },
         "shopping": {
           "type": "boolean"
@@ -95,8 +128,21 @@
         "id": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 80,
-          "pattern": "^[A-Za-z0-9_-]+$"
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+          "not": {
+            "anyOf": [
+              {
+                "enum": [
+                  "constructor",
+                  "prototype"
+                ]
+              },
+              {
+                "pattern": "[^A-Za-z0-9_-]"
+              }
+            ]
+          }
         },
         "mode": {
           "enum": [
@@ -142,8 +188,21 @@
               "default": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 80,
-                "pattern": "^[A-Za-z0-9_-]+$"
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+                "not": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "constructor",
+                        "prototype"
+                      ]
+                    },
+                    {
+                      "pattern": "[^A-Za-z0-9_-]"
+                    }
+                  ]
+                }
               },
               "options": {
                 "minItems": 2,
