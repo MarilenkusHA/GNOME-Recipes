@@ -24,7 +24,12 @@ const decode=JSON.parse;
 const idRegex=/^[1-9]\d{0,3}$/;
 const fail=(status,message,extra={})=>Object.assign(Error(message),{status,extra});
 const getRecipe=id=>{const r=book().find(x=>x.id===id);if(!r)throw fail(404,'Рецепт не найден');return r};
-const current=id=>{const recipe=getRecipe(id),groups=choiceBook()[id]||[];return {recipe,groups,base:rev(recipe,groups)}};
+function existingGroups(recipe){
+  if(recipe.id!==11||!recipe.ingredients?.some(x=>x.name==='Крабовые палочки или красная рыба'&&x.quantity.includes('(один вариант)')))return [];
+  const indices=rows(recipe).filter(x=>/^(Крабовые палочки|Красная рыба)$/.test(x.name)).map(x=>x.index);
+  return indices.length===2?[{id:'filling',mode:'one',indices}]:[];
+}
+const current=id=>{const recipe=getRecipe(id),groups=choiceBook()[id]??existingGroups(recipe);return {recipe,groups,base:rev(recipe,groups)}};
 const validateGroups=(recipe,groups)=>{if(!Array.isArray(groups)||groups.length>40||groups.some(g=>!g||typeof g.id!=='string'||!/^[a-zA-Z0-9_-]{1,60}$/.test(g.id))||new Set(groups.map(g=>g.id)).size!==groups.length)throw fail(422,'Неверные группы');const canonical=groups.map(({id,mode,indices})=>({id,mode,indices}));preview(recipe,canonical);return canonical};
 const head=()=>git('rev-parse','HEAD');
 if(process.argv[2]==='init'){

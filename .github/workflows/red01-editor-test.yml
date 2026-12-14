@@ -23,4 +23,20 @@ jobs:
       - run: node --check online-editor/server.mjs
       - run: node --check online-editor/ui.mjs
       - run: node --test online-editor/editor.test.mjs
+      - name: Install pinned browser QA dependency
+        run: |
+          npm install --prefix "$RUNNER_TEMP/red01-browser" --no-save --ignore-scripts playwright@1.56.1
+          "$RUNNER_TEMP/red01-browser/node_modules/.bin/playwright" install chromium
+      - name: Real browser test and desktop/mobile screenshots
+        env:
+          RED01_PLAYWRIGHT_MODULE: ${{ runner.temp }}/red01-browser/node_modules/playwright/index.mjs
+          RED01_SCREENSHOTS: ${{ runner.temp }}/red01-screenshots
+        run: node --test online-editor/browser.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: red01-editor-screenshots
+          path: ${{ runner.temp }}/red01-screenshots/
+          if-no-files-found: warn
+          retention-days: 7
       - run: git diff --exit-code -- data.json recipes

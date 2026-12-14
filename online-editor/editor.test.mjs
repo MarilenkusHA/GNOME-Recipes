@@ -39,6 +39,7 @@ test('isolated HTTP API, private draft, restart, publication, manifest and resto
  assert.equal((await req('recipe/3',undefined,false)).status,401);
  assert.equal((await req('login',{owner:'family',password},false)).status,401);
  const login=await req('login',{owner:'test-owner',password},false);assert.equal(login.status,200);cookie=login.cookie.split(';')[0];
+ const roll=(await req('recipe/11')).value;assert.equal(roll.groups[0].mode,'one');assert.equal(roll.groups[0].indices.length,2);
  const current=(await req('recipe/3')).value;
  const save=await req('recipe/3/draft',{base:current.base,revision:0,patch,groups});assert.equal(save.status,200);
  assert.equal((await req('recipe/3/draft',{base:current.base,revision:0,patch,groups})).status,409);
