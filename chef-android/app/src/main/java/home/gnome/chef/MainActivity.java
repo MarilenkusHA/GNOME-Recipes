@@ -1717,55 +1717,106 @@ public final class MainActivity extends Activity {
         for(int i=0;options!=null&&i<options.length();i++){String a=MethodArtwork.file(options.optJSONObject(i));knead&=Arrays.asList("knead_manual","knead_mixer","breadmaker").contains(a);heat&=Arrays.asList("oven","air_fryer","frying_pan","multicooker","steamer","pot","grill","microwave","no_heat").contains(a);}
         return knead?"Как замесим тесто?":heat?"Где приготовим?":group.optString("title",id);
     }
+    private ImageView methodLeaves(boolean right,int width){
+        ImageView sprig=recipePageSprig(right,width);
+        sprig.setPadding(0,0,0,0);sprig.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        return sprig;
+    }
+    private android.graphics.drawable.Drawable methodSurface(boolean selected){
+        GradientDrawable paper=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            selected?new int[]{0xffe6e9a6,0xfff4f4ce,0xffe1e59d}:
+                     new int[]{0xffffedc6,0xfffff8e9,0xffffe6b6});
+        paper.setCornerRadius(dp(14));paper.setStroke(dp(selected?1.6f:1f),selected?0xff697d0a:0xffc48a21);
+        GradientDrawable light=new GradientDrawable();light.setCornerRadius(dp(12));
+        light.setStroke(dp(.85f),0xdfffffef);
+        android.graphics.drawable.LayerDrawable result=new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[]{paper,light});
+        int gap=dp(1.8f);result.setLayerInset(1,gap,gap,gap,gap);
+        return result;
+    }
+    private View methodRadio(boolean selected){
+        FrameLayout ring=new FrameLayout(this);
+        GradientDrawable edge=new GradientDrawable();edge.setShape(GradientDrawable.OVAL);
+        edge.setStroke(dp(1.5f),selected?0xff526807:0xff64350f);edge.setColor(selected?Color.WHITE:0xfffff6dc);
+        View face=new View(this);face.setBackground(edge);face.setElevation(dp(1));
+        ring.addView(face,new FrameLayout.LayoutParams(dp(23),dp(23),Gravity.CENTER));
+        if(selected){
+            GradientDrawable fill=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff83990a,0xff435b03});
+            fill.setShape(GradientDrawable.OVAL);
+            View dot=new View(this);dot.setBackground(fill);dot.setElevation(dp(2));
+            ring.addView(dot,new FrameLayout.LayoutParams(dp(14),dp(14),Gravity.CENTER));
+        }
+        return ring;
+    }
     private void showMethodDialog(JSONObject recipe,JSONObject initial,boolean shopping,MethodConfirmation confirmation){
         if(activeMethodDialog!=null&&activeMethodDialog.isShowing())return;
         JSONObject model=methodModel(recipe);String original=recipe.toString(),account=methodAccount();int id=recipe.optInt("id");
         JSONObject[] draft={MethodDialogRules.initial(model,initial)};boolean[] submitting={false};
         Dialog dialog=new Dialog(this);activeMethodDialog=dialog;dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setOnDismissListener(d->{if(activeMethodDialog==dialog)activeMethodDialog=null;});
-        LinearLayout outer=column();reviewFrame(outer,10,10);outer.setElevation(dp(8));
-        FrameLayout top=new FrameLayout(this);LinearLayout titles=column();titles.setPadding(dp(36),dp(4),dp(36),0);
-        top.addView(recipePageSprig(false,36),new FrameLayout.LayoutParams(dp(36),dp(38),Gravity.TOP|Gravity.LEFT));
-        TextView title=methodDialogText("Как будем готовить?",largeLayout()?27:22,Typeface.BOLD,RECIPE_INK);title.setGravity(Gravity.CENTER);add(titles,title,0);
-        TextView dish=methodDialogText(recipe.optString("title"),largeLayout()?19:15,Typeface.ITALIC,RECIPE_INK);dish.setGravity(Gravity.CENTER);add(titles,dish,4);
-        top.addView(titles,new FrameLayout.LayoutParams(-1,-2));top.addView(recipePageRound("planClose","Закрыть",false,dialog::dismiss),new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.RIGHT));add(outer,top,0);
-        recipePageDivider(outer,5);
-        ScrollView viewport=new ScrollView(this);viewport.setFillViewport(false);LinearLayout content=column();content.setPadding(dp(2),dp(3),dp(2),dp(5));viewport.addView(content);outer.addView(viewport,new LinearLayout.LayoutParams(-1,0,1));
+        int width=MethodDialogRules.dialogWidth(getResources().getConfiguration().screenWidthDp);
+        int leaf=Math.min(64,width/7), artHeight=Math.min(77,Math.max(46,width/7));
+        LinearLayout outer=column();reviewFrame(outer,12,12);outer.setElevation(dp(8));
+        FrameLayout top=new FrameLayout(this);
+        ImageView olive=recipeIllustration("ui_v12/decor/timer_olive_corner",dp(leaf*2));
+        olive.setScaleType(ImageView.ScaleType.FIT_CENTER);olive.setRotation(180);
+        top.addView(olive,new FrameLayout.LayoutParams(dp(leaf),dp(leaf),Gravity.TOP|Gravity.LEFT));
+        LinearLayout titles=column();
+        TextView title=recipeHeading("Как будем готовить?",largeLayout()?28:22,Typeface.BOLD);
+        title.setGravity(Gravity.CENTER);title.setPadding(dp(leaf),dp(6),dp(44),0);add(titles,title,0);
+        TextView dish=methodDialogText(recipe.optString("title"),largeLayout()?21:17,Typeface.ITALIC,RECIPE_INK);
+        dish.setPadding(dp(leaf-8),0,dp(leaf-8),0);dish.setGravity(Gravity.CENTER);add(titles,dish,4);
+        top.addView(titles,new FrameLayout.LayoutParams(-1,-2));
+        top.addView(recipePageRound("planClose","Закрыть",false,dialog::dismiss),new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.RIGHT));add(outer,top,0);
+        View rule=new View(this);rule.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0x22b57414,0xffbb8118,0x22b57414}));
+        LinearLayout.LayoutParams line=new LinearLayout.LayoutParams(-1,dp(1.2f));line.topMargin=dp(8);outer.addView(rule,line);
+        // Measure natural content first. Only the options shrink if the window runs out of space.
+        ScrollView viewport=new ScrollView(this);viewport.setVerticalScrollBarEnabled(false);
+        viewport.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        LinearLayout content=column();content.setPadding(dp(4),dp(2),dp(4),dp(6));viewport.addView(content);
+        outer.addView(viewport,new LinearLayout.LayoutParams(-1,-2,1));
         TextView explanation=methodDialogText("",14,Typeface.NORMAL,RECIPE_INK);explanation.setGravity(Gravity.CENTER);explanation.setVisibility(View.GONE);add(outer,explanation,4);
-        recipePageDivider(outer,4);LinearLayout confirm=horizontal();confirm.setGravity(Gravity.CENTER);confirm.setMinimumHeight(dp(52));confirm.setPadding(dp(8),dp(5),dp(8),dp(5));confirm.setBackground(vintageAction(true));confirm.setElevation(dp(2));
+        LinearLayout confirm=horizontal();confirm.setGravity(Gravity.CENTER);confirm.setMinimumHeight(dp(52));confirm.setPadding(dp(19),dp(6),dp(19),dp(6));confirm.setBackground(vintageAction(true));confirm.setElevation(dp(2));
         if(art.exists("ui_v11/icons/chef_hat")){ImageView hat=art.view("ui_v11/icons/chef_hat",dp(60));hat.setScaleType(ImageView.ScaleType.FIT_CENTER);hat.setColorFilter(Color.WHITE);confirm.addView(hat,new LinearLayout.LayoutParams(dp(30),dp(30)));}
         String caption=shopping?"Добавить в покупки":"К первому шагу";
-        TextView confirmLabel=methodDialogText(caption,largeLayout()?22:18,Typeface.BOLD,Color.WHITE);confirmLabel.setGravity(Gravity.CENTER);confirm.addView(confirmLabel,new LinearLayout.LayoutParams(0,-2,1));addIcon(confirm,"arrowRight",Color.WHITE,23);add(outer,confirm,5);
+        TextView confirmLabel=methodDialogText(caption,largeLayout()?24:20,Typeface.BOLD,Color.WHITE);confirmLabel.setGravity(Gravity.CENTER);confirm.addView(confirmLabel,new LinearLayout.LayoutParams(0,-2,1));addIcon(confirm,"arrowRight",Color.WHITE,23);add(outer,confirm,5);
         Runnable[] redraw=new Runnable[1];
         redraw[0]=()->{
             int y=viewport.getScrollY();content.removeAllViews();JSONArray groups=RecipeMethodGroups.groups(model);int displayed=0;
             for(int i=0;i<groups.length();i++){
                 JSONObject group=groups.optJSONObject(i);JSONArray options=group==null?null:group.optJSONArray("options");if(options==null||options.length()<2)continue;
-                if(displayed++>0)recipePageDivider(content,7);String groupId=group.optString("id");
-                LinearLayout captionRow=horizontal();
-                int leaf=largeLayout()?51:Math.min(39,homeWidth()/10);
-                captionRow.addView(recipePageSprig(false,leaf),new LinearLayout.LayoutParams(dp(leaf),dp(30)));
-                TextView heading=methodDialogText(methodGroupTitle(group),largeLayout()?24:20,Typeface.BOLD_ITALIC,RECIPE_INK);
-                heading.setGravity(Gravity.CENTER);
-                captionRow.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
-                captionRow.addView(recipePageSprig(true,leaf),new LinearLayout.LayoutParams(dp(leaf),dp(30)));
-                add(content,captionRow,7);
+                String groupId=group.optString("id");
+                LinearLayout captionRow=horizontal();captionRow.setGravity(Gravity.CENTER);
+                TextView heading=recipeHeading(methodGroupTitle(group),largeLayout()?25:21,Typeface.BOLD_ITALIC);
+                heading.setGravity(Gravity.CENTER);heading.setPadding(dp(4),0,dp(4),0);
+                captionRow.addView(methodLeaves(false,leaf),new LinearLayout.LayoutParams(dp(leaf),dp(leaf*.55f)));
+                heading.setMaxWidth(dp(Math.max(80,width-34-2*leaf)));
+                captionRow.addView(heading,new LinearLayout.LayoutParams(-2,-2));
+                captionRow.addView(methodLeaves(true,leaf),new LinearLayout.LayoutParams(dp(leaf),dp(leaf*.55f)));
+                add(content,captionRow,displayed++==0?7:10);
                 int count=options.length()+(group.optBoolean("required")?0:1);
                 for(int j=0;j<count;j++){
                     JSONObject option=options.optJSONObject(j);if(option==null&&j<options.length())continue;
                     String choice=option==null?null:option.optString("id"),label=MethodArtwork.label(option);
                     boolean selected=Objects.equals(draft[0].opt(groupId),choice==null?JSONObject.NULL:choice);JSONObject candidate=MethodDialogRules.change(draft[0],groupId,choice);boolean compatible=RecipeMethodGroups.compatible(model,candidate);
-                    LinearLayout row=horizontal();row.setPadding(dp(6),dp(4),dp(8),dp(4));row.setMinimumHeight(dp(66));row.setBackground(shoppingSurface(selected?0xfff0f3d9:0xfffff8e6,selected?0xffd5e0a9:0xfff2e4c3,selected?RECIPE_GREEN:0xffbe9854,12));row.setElevation(dp(3));row.setSelected(selected);
-                    int size=MethodDialogRules.imageWidth(getResources().getConfiguration().screenWidthDp);
+                    LinearLayout row=horizontal();
+                    row.setBackground(methodSurface(selected));row.setPadding(dp(4),dp(3),dp(8),dp(3));
+                    row.setMinimumHeight(dp(52));row.setElevation(dp(3));row.setSelected(selected);
+                    int size=Math.min(150,Math.round((width-44)*.33f));
                     String asset=MethodArtwork.path(option);if(asset.isEmpty()||!art.exists(asset))asset=MethodArtwork.existing(option);
-                    View illustration=new View(this);if(!asset.isEmpty()&&art.exists(asset)){ImageView pic=art.view(asset,dp(size*2));pic.setScaleType(ImageView.ScaleType.FIT_CENTER);illustration=pic;}row.addView(illustration,new LinearLayout.LayoutParams(dp(size),dp(size)));
-                    TextView name=methodDialogText(label,largeLayout()?20:17,Typeface.NORMAL,RECIPE_INK);name.setGravity(Gravity.CENTER);name.setPadding(dp(4),0,dp(5),0);row.addView(name,new LinearLayout.LayoutParams(0,-2,1));row.addView(recipePageRadio(selected),new LinearLayout.LayoutParams(dp(30),dp(36)));row.setAlpha(compatible?1f:.46f);
+                    View illustration=new View(this);if(!asset.isEmpty()&&art.exists(asset)){ImageView pic=art.view(asset,dp(size*2));pic.setScaleType(ImageView.ScaleType.FIT_CENTER);illustration=pic;}row.addView(illustration,new LinearLayout.LayoutParams(dp(size),dp(artHeight)));
+                    TextView name=recipeHeading(label,largeLayout()?22:18,Typeface.BOLD);
+                    name.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);name.setPadding(dp(5),0,dp(3),0);
+                    row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+                    row.addView(methodRadio(selected),new LinearLayout.LayoutParams(dp(32),dp(36)));
+                    row.setAlpha(compatible?1f:.46f);
                     click(row,label+(selected?", выбрано":", не выбрано")+(compatible?"":", несовместимо"),()->{
                         if(submitting[0])return;if(compatible){draft[0]=candidate;explanation.setVisibility(View.GONE);redraw[0].run();return;}
                         List<JSONObject> alternatives=MethodDialogRules.transitions(model,draft[0],groupId,choice);
                         explanation.setText(alternatives.isEmpty()?"Этот способ несовместим с другими вариантами.":"Необходимо изменить другое сочетание. Выберите его явно.");explanation.setVisibility(View.VISIBLE);redraw[0].run();
                         for(JSONObject proposed:alternatives){String text=TextUtils.join(" · ",RecipeMethodGroups.labels(model,proposed));add(content,recipePageButton(text,"",false,()->{draft[0]=proposed;explanation.setVisibility(View.GONE);redraw[0].run();}),3);}viewport.post(()->viewport.fullScroll(View.FOCUS_DOWN));
-                    });add(content,row,5);
+                    });add(content,row,7);
                 }
             }
             boolean ready=MethodDialogRules.valid(recipe,model,draft[0]);confirm.setEnabled(ready&&!submitting[0]);confirm.setAlpha(ready?1f:.5f);viewport.post(()->viewport.scrollTo(0,y));
@@ -1777,9 +1828,7 @@ public final class MainActivity extends Activity {
         });
         dialog.setContentView(outer);dialog.setCanceledOnTouchOutside(true);redraw[0].run();dialog.show();Window w=dialog.getWindow();
         if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);w.setDimAmount(.62f);
-            int width=dp(MethodDialogRules.dialogWidth(getResources().getConfiguration().screenWidthDp)),available=Math.max(dp(200),getResources().getDisplayMetrics().heightPixels-dp(72)),options=0;
-            JSONArray groups=RecipeMethodGroups.groups(model);for(int i=0;i<groups.length();i++){JSONObject g=groups.optJSONObject(i);JSONArray o=g==null?null:g.optJSONArray("options");if(o!=null&&o.length()>1)options+=o.length();}
-            w.setLayout(width,Math.min(available,dp(Math.max(320,180+options*88))));
+            w.setLayout(dp(width),WindowManager.LayoutParams.WRAP_CONTENT);
         }
     }
     private boolean validMethodChoice(JSONObject recipe,JSONObject selection){
