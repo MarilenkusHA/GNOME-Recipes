@@ -2,7 +2,8 @@
 const $=s=>document.querySelector(s), main=$('#main'), dlg=$('#dialog'), dc=$('#dialog-content');
 const BASE='https://xekbzeeiohkuboxveezn.supabase.co', KEY='sb_publishable_35ANz4qnpr5UTEhANCrF8A_gy8_hOTs';
 let recipes=[],photos=new Map(),page='home',session=null,family=null,activeRecipe=null,query='',category='',busy=false,toastTimer,photoLoaded=false,photoLoading=false;
-const timers=new Map();
+const timers=new Map(); // Projection of the durable owner state; no persisted data in history.
+let cookStore,cookState=ChefCooking.fresh(),cookRefreshing=false,cookAccountEpoch=0,cookSignature='',cookStorageWarning='';
 let homePage=0,homeDate=0,homeOrderDay=0,homeOrder=[],homeInbox=null,familyGeneration=0,homeTimerSignature='';
 let bookState='cached',pendingRecipe=null,bookMessage='';
 let store,router,ready=false,syncing=false,privateRecipe=null,privateReturn=null;
@@ -24,15 +25,16 @@ function read(k,d){return store?store.get(k,d):d}
 async function saveMany(entries){const ok=await store.write(entries);if(!ok)toast('Не удалось сохранить данные. Исходные записи сохранены; откройте приложение снова.');return ok}
 function save(k,v){return saveMany({[k]:v})}
 async function bindSession(next){
-  const verified=await request('/auth/v1/user',{token:next.access_token});
+  const epoch=++cookAccountEpoch,verified=await request('/auth/v1/user',{token:next.access_token});
+  if(epoch!==cookAccountEpoch)throw Error('Аккаунт изменился');
   if(!ChefStore.uuid(verified?.id)||!verified.email_confirmed_at||next.user?.id&&next.user.id!==verified.id)throw Error('Подтвердите электронную почту и войдите снова');
-  if(timers.size)throw Error('Сначала завершите активные таймеры.');
-  if(!await store.switchOwner(verified.id))throw Error('Не удалось открыть хранилище аккаунта');
+  if(!await store.switchOwner(verified.id)||epoch!==cookAccountEpoch)throw Error('Не удалось открыть хранилище аккаунта');
+  timers.clear();cookState=ChefCooking.fresh();const switched=await cookStore.switchOwner(verified.id);if(epoch!==cookAccountEpoch)throw Error('Аккаунт изменился');if(!switched)cookStorageWarning='Хранилище готовки недоступно.';applyCookingState();
   session={...next,user:verified};familyGeneration++;family=null;homeInbox=null;privateRecipe=null;privateReturn=null;query='';category='';router?.clearView();
 }
 async function dropSession(){
-  session=null;familyGeneration++;family=null;homeInbox=null;privateRecipe=null;privateReturn=null;timers.clear();
-  if(page==='home')redraw();await store.switchOwner(null);query='';category='';router?.clearView();
+  const epoch=++cookAccountEpoch;session=null;familyGeneration++;family=null;homeInbox=null;privateRecipe=null;privateReturn=null;activeRecipe=null;timers.clear();cookState=ChefCooking.fresh();
+  const switching=cookStore.switchOwner(null);if(page==='home'||page==='cookRun'||page==='cooking'||page==='timers')redraw();await store.switchOwner(null);await switching;if(epoch!==cookAccountEpoch)return;applyCookingState();query='';category='';router?.clearView();
   if(page!=='family')redraw();
 }
 function el(tag,txt='',cls=''){const e=document.createElement(tag);if(txt!=='')e.textContent=String(txt);if(cls)e.className=cls;return e}
@@ -65,7 +67,7 @@ function backRecipe(){
 }
 function applyRoute(route,view,source){
   privateRecipe=null;activeRecipe=null;page=route.page;query=view?.query||'';category=view?.category||'';if(page==='home')homePage=view?.homePage||0;
-  const selected=page==='recipe'||page==='favorites'?'catalog':page==='shopping'?(source==='plan'?'plan':source==='catalog'||source==='favorites'||source==='recipe'?'catalog':source==='family'?'family':source==='timers'?'timers':'home'):page;
+  const selected=page==='cookRun'||page==='cooking'?'timers':page==='recipe'||page==='favorites'?'catalog':page==='shopping'?(source==='plan'?'plan':source==='catalog'||source==='favorites'||source==='recipe'?'catalog':source==='family'?'family':source==='timers'?'timers':'home'):page;
   document.querySelectorAll('nav button').forEach(b=>b.dataset.page===selected?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   $('#masthead-art').src=page==='family'?'./art/header-profile.webp':'./art/header-home.webp';
   $('#masthead-back').hidden=page==='home';$('#masthead-settings').hidden=page!=='home';updateLiveNav();
@@ -73,7 +75,7 @@ function applyRoute(route,view,source){
   requestAnimationFrame(()=>window.scrollTo(0,view?.scroll||0));
 }
 function redraw(){const y=window.scrollY;render();window.scrollTo(0,y)}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(privateRecipe&&b.dataset.page===page){router.back();return}show(b.dataset.page)});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(privateRecipe&&b.dataset.page===page){router.back();return}if(b.dataset.page==='timers')goCooking();else show(b.dataset.page)});
 
 $('#masthead-back').onclick=()=>{if(page==='catalog'&&!router?.state?.depth)show('home');else router?.back()};
 $('#masthead-bell').onclick=()=>show('timers');
@@ -129,17 +131,18 @@ function openHomeCategory(key){if(!ready||busy)return;router.go({page:'catalog'}
 function homeInboxCard(inbox,owner){if(!inbox||!owner||inbox.owner!==owner)return null;const p=panel(heading('Входящее','h3'),el('strong',inbox.title),el('p',inbox.text||''));p.classList.add('home-inbox');return p}
 function timerCount(n){const k=n%10,h=n%100;return n+' '+(h>=11&&h<=14?'активных таймеров':k===1?'активный таймер':k>=2&&k<=4?'активных таймера':'активных таймеров')}
 function timerRecipe(v){return v.rid==null?null:v.snapshot?.recipe??recipes.find(r=>String(r.id)===String(v.rid))}
-function homeResume(v){const r=timerRecipe(v);if(!r){show('timers');return}openRecipe(r);const id=v.snapshot?.stepId;if(id)requestAnimationFrame(()=>{if(page!=='recipe'||String(activeRecipe?.id)!==String(r.id))return;for(const x of main.querySelectorAll('.step'))if(x.dataset.stepId===id){x.scrollIntoView({block:'start'});break}})}
+function homeResume(v){if(v.durable){const s=cookRun(v.session);if(s)openCook(s);else show('timers');return}const r=timerRecipe(v);if(!r){show('timers');return}openRecipe(r);const id=v.snapshot?.stepId;if(id)requestAnimationFrame(()=>{if(page!=='recipe'||String(activeRecipe?.id)!==String(r.id))return;for(const x of main.querySelectorAll('.step'))if(x.dataset.stepId===id){x.scrollIntoView({block:'start'});break}})}
 function homeCookingCard(){
+  if(cookState.sessions.length)return add(el('div','','cook-home-sessions'),...cookState.sessions.map(sessionCard));
   const entry=activeTimerList().filter(([,v])=>timerRecipe(v)).at(-1);if(!entry)return null;
   const [id,v]=entry,r=timerRecipe(v),steps=groupList(r).flatMap(g=>g.steps||[]),pos=steps.findIndex(s=>String(s.id)===v.snapshot?.stepId),cancel=btn('×',()=>{dialog('Отменить приготовление?',el('p','Будут остановлены таймеры только этого блюда.'),btn('Отменить приготовление',()=>{for(const [k,t] of timers)if(t.rid===v.rid)timers.delete(k);closeDialog();redraw()},'primary'))},'small');cancel.setAttribute('aria-label','Отменить приготовление');
   return add(el('section','','panel home-resume'),add(el('div','','home-resume-head'),el('h3','Продолжить готовить'),btn('К рецепту',()=>openRecipe(r),'small'),cancel),add(el('div','','home-resume-row'),homeCover(r),add(el('div'),el('strong',homeTitle(r)),el('p',pos>=0?'Шаг '+(pos+1)+' из '+steps.length+' · '+(steps[pos].title||''):'Активный таймер','muted'),el('p',r.cookingTime||'','muted')),btn(pos>=0?'К шагу':'К таймерам',()=>pos>=0?homeResume(v):show('timers'),'primary')))
 }
 function homeTimers(){
-  const active=activeTimerList();homeTimerSignature=active.map(([id])=>id).join('|');if(!active.length)return null;
+  const active=activeTimerList();homeTimerSignature=active.map(([id,v])=>id+(v.durable?':'+ChefCooking.status(v)+':'+v.rev:'')).join('|');if(!active.length)return null;
   const sec=el('section','','panel home-timers'),pic=stageArt('home-timer-main');pic.className='home-timer-art';
   const content=el('div','','home-timer-content'),title=heading('Таймеры','h3');title.classList.add('home-timer-heading');content.append(title,el('p',timerCount(active.length),'home-ribbon'));
-  for(const [id,v] of active.slice(0,2)){const r=timerRecipe(v),clock=el('strong',timerText(v.end),'home-clock');clock.dataset.homeEnd=String(v.end);const progress=el('progress');progress.setAttribute('aria-label','Оставшееся время: '+v.title);progress.max=Math.max(1,v.duration||v.end-Date.now());progress.value=Math.min(progress.max,Math.max(0,v.end-Date.now()));progress.dataset.homeEnd=String(v.end);
+  for(const [id,v] of active.slice(0,2)){const r=timerRecipe(v);if(v.durable){const b=btn('',()=>homeResume(v),'home-timer-row');b.setAttribute('aria-label',(r?r.title+', ':'')+v.title+', '+(r?'открыть рецепт':'открыть таймеры'));b.append(r?homeCover(r):stageArt('home-timer'),add(el('div'),el('strong',r?homeTitle(r):v.title),cookClock(v,'home-clock')));content.append(add(el('div','','home-durable-timer'),b,timerControls(v,{stop:false})));continue}const clock=el('strong',timerText(v.end),'home-clock');clock.dataset.homeEnd=String(v.end);const progress=el('progress');progress.setAttribute('aria-label','Оставшееся время: '+v.title);progress.max=Math.max(1,v.duration||v.end-Date.now());progress.value=Math.min(progress.max,Math.max(0,v.end-Date.now()));progress.dataset.homeEnd=String(v.end);
     const b=btn('',()=>homeResume(v),'home-timer-row');b.setAttribute('aria-label',(r?r.title+', ':'')+v.title+', '+(r?'открыть рецепт':'открыть таймеры'));b.append(r?homeCover(r):stageArt('home-timer'),add(el('div'),add(el('div','','home-timer-line'),el('strong',r?homeTitle(r):v.title),add(el('span','','home-clock-face'),stageArt('home-timer-small'),clock)),progress));content.append(b)}
   if(active.length>2){const more=btn('Ещё '+(active.length-2)+' · Все таймеры',()=>show('timers'),'small');more.setAttribute('aria-label','Все таймеры');content.append(more)}
   sec.append(pic,content);return sec
@@ -162,7 +165,7 @@ function homeBridge(){
   const list=chooseHomeRecipes();main.replaceChildren();main.dataset.home='true';
   const feature=list[0];if(feature){const badge=add(el('div','','home-day-badge'),stageArt('chef_hat'),el('span','Рецепт дня'),stageArt('home-featured-olive')),next=btn('',()=>openRecipe(feature),'home-next');next.setAttribute('aria-label','Открыть рецепт дня');next.append(stageArt('home-next'));const card=add(el('section','','panel home-featured'),homeCover(feature),add(el('div','','home-featured-copy'),badge,el('h2',homeTitle(feature)),add(el('div','','home-featured-bottom'),el('p',feature.cookingTime||'—'),next)));card.dataset.recipeId=String(feature.id);card.addEventListener('click',e=>{if(!e.target.closest('button'))openRecipe(feature)});main.append(card)}else{const empty=panel(el('p',bookState==='loading'?'Загружаем рецепты…':'Рецепты пока недоступны. Обновите книгу.'));empty.classList.add('home-empty');main.append(empty)}
   const inbox=homeInboxCard(homeInbox,session?.user?.id);if(inbox)main.append(inbox);
-  const resume=homeCookingCard();if(resume)main.append(resume);const timer=homeTimers();if(timer)main.append(timer);
+  const warning=cookWarning();if(warning)main.append(warning);const resume=homeCookingCard();if(resume)main.append(resume);const timer=homeTimers();if(timer)main.append(timer);
   main.append(heading('Категории рецептов'));
   const categories=el('div','','home-categories');for(const [label,key,icon] of [['Первые блюда','Супы','soups'],['Основные блюда','Основные блюда','main-dishes'],['Салаты','Салаты','salads'],['Выпечка','Выпечка','baking'],['Десерты','Десерты','desserts'],['Все категории','','cookbook']])categories.append(homeTile(label,'home-'+icon,()=>openHomeCategory(key)));main.append(categories);
   const familyCard=homeFamilyCard();if(familyCard)main.append(familyCard);const suggestions=homeSuggestions(list);if(suggestions)main.append(suggestions);
@@ -170,21 +173,152 @@ function homeBridge(){
   const note=el('p','Продукты дома и калькулятор будут доступны на следующих этапах.','muted home-deferred-note');note.id='home-deferred-note';main.append(note);
   const status=el('p','','muted');status.id='book-status';status.setAttribute('role','status');const retry=btn('Обновить книгу',sync,'small');retry.id='book-retry';main.append(add(el('div','','home-book-status'),status,retry));const divider=stageArt('home-footer');divider.className='divider-art home-footer';main.append(divider);updateBookStatus()
 }
-function activeTimerList(){return [...timers.entries()].filter(([,v])=>v.end>Date.now())}
+function activeTimerList(){return [...timers.entries()].filter(([,v])=>v.durable||v.end>Date.now())}
 function updateLiveNav(){const n=activeTimerList().length,live=$('#nav-live'),label=n?n+' тайм.':'',bell=$('#masthead-bell'),name=n?'Таймеры, активных: '+n:'Таймеры';if(live.textContent!==label)live.textContent=label;live.hidden=!n;$('#masthead-bell .timer-dot').hidden=!n;if(bell.getAttribute('aria-label')!==name)bell.setAttribute('aria-label',name)}
 function timerText(end){const sec=Math.max(0,Math.ceil((end-Date.now())/1000));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
-function timerBridge(){
-  main.replaceChildren(heading('Готовим'));
-  const active=activeTimerList();
-  if(!active.length)main.append(panel(el('p','Нет активных таймеров.'),btn('Выбрать рецепт',()=>show('catalog'),'primary')));
-  for(const [id,v] of active){const clock=el('p',timerText(v.end),'timer');clock.dataset.end=String(v.end);const r=timerRecipe(v);
-    const row=add(el('div','','timer-row'),el('strong',v.title,'timer-name'),clock,btn('Остановить',()=>{timers.delete(id);updateLiveNav();timerBridge()},'secondary'));
-    if(r)row.append(btn('Открыть рецепт',()=>openRecipe(r)));
-    main.append(panel(row))
+
+function cookRun(id){return cookState.sessions.find(s=>s.run===id)}
+function currentRun(){return page==='cookRun'?cookRun(router?.state?.route.id):null}
+function applyCookingState(){
+  cookState=cookStore.snapshot();
+  for(const [id,t] of timers)if(t.durable)timers.delete(id);
+  for(const t of cookState.timers){const s=cookRun(t.session);timers.set(t.run,{...t,durable:true,rid:s?String(s.recipe.id):null,snapshot:s?ChefBook.pinRecipe(s.recipe,{stepId:t.stepId,methods:s.settings.methods,choices:s.settings.choices}):null})}
+}
+function cookWarning(){const msg=cookStorageWarning||(cookStore?.mode==='temporary'?'Временный режим: приготовление не сохранится после закрытия.':cookStore?.mode==='readonly'?'Хранилище готовки только для чтения.':cookState.quarantine.length?'Повреждённые записи готовки изолированы; остальные сохранены.':'');return msg?el('p',msg,'cook-storage-warning'):null}
+function cookStamp(){return JSON.stringify([cookStore?.scope,cookState.rev,cookState.timers.map(t=>[t.run,ChefCooking.status(t),t.rev]),cookState.sessions.map(s=>[s.run,s.stepId])])}
+function repaintCooking(){cookSignature=cookStamp();if(!dlg.open&&['home','cookRun','cooking','timers'].includes(page))redraw();updateLiveNav()}
+async function cookChange(c,expected=cookStore.scope,{paint=true}={}){
+ const result=await cookStore.change(c,expected);
+ applyCookingState();if(!result.ok){cookStorageWarning=/storage/.test(result.reason)?'Не удалось сохранить готовку. Предыдущая запись сохранена.':cookStorageWarning;toast(result.reason==='timer-decision'?'Выберите, что делать с таймером.':result.reason==='owner-changed'?'Аккаунт изменился.':/storage/.test(result.reason)?'Не удалось сохранить готовку.':'Состояние уже изменилось. Обновлено.')}
+ if(paint)repaintCooking();return result
+}
+async function refreshCooking(){
+ if(!cookStore||cookRefreshing)return;cookRefreshing=true;
+ try{
+  if(!await cookStore.refresh()){if(cookStore.mode!=='temporary')cookStorageWarning='Не удалось прочитать хранилище готовки.';return}
+  const before=cookStamp();applyCookingState();
+  // Only a visible tab may claim a completion. Claim is an atomic IDB mutation.
+  if(document.visibilityState==='visible'&&cookState.timers.some(t=>ChefCooking.status(t)==='done'&&!t.notified)){
+   const result=await cookStore.change({type:'claim'},cookStore.scope);applyCookingState();
+   if(result.ok&&result.claimed?.length)toast('Время вышло: '+result.claimed.map(t=>t.title).join(', '))
   }
+  if(before!==cookStamp()||cookSignature!==cookStamp())repaintCooking()
+ }finally{cookRefreshing=false}
+}
+function openCook(s){if(!s)return;router.go({page:'cookRun',id:s.run})}
+function goCooking(){if(!ready||busy)return;const ss=cookState.sessions;if(ss.length===1){openCook(ss[0]);return}if(ss.length>1){show('cooking');return}show('timers')}
+async function ensureCooking(r,settings={},expected=cookStore.scope){
+ if(!ChefStore.publicId(String(r.id))){toast('Закрытые семейные рецепты пока нельзя сохранять для готовки.');return null}
+ const existing=cookState.sessions.find(s=>s.recipe.id===r.id);if(existing)return existing;
+ try{
+  const version=await ChefBook.digest('SHA-256',new TextEncoder().encode(JSON.stringify(r)));
+  if(expected!==cookStore.scope)return null;
+  const s=ChefCooking.newSession(r,settings,version,crypto.randomUUID(),Date.now());
+  const result=await cookChange({type:'start',value:s},expected,{paint:false});return result.ok?cookRun(result.run):null
+ }catch(e){toast(e.message||'Не удалось начать приготовление');return null}
+}
+function selectField(label,options,value,allowEmpty=false){
+ const wrap=el('label','','cook-field'),sel=el('select');sel.setAttribute('aria-label',label);
+ if(allowEmpty){const o=el('option','Не выбрано');o.value='';sel.append(o)}
+ for(const x of options){const o=el('option',x.title||x.name||x.id);o.value=x.id;sel.append(o)}
+ sel.value=value??'';wrap.append(el('span',label),sel);return {wrap,sel}
+}
+function prepareCooking(r){
+ if(!ChefStore.publicId(String(r.id))){toast('Сохранение закрытой семейной готовки пока недоступно.');return}
+ const old=cookState.sessions.find(s=>s.recipe.id===r.id);if(old){openCook(old);return}
+ const expected=cookStore.scope,form=el('div','','cook-setup'),portions=el('input');portions.type='number';portions.min='1';portions.max='10000';portions.step='1';portions.setAttribute('aria-label','Порции');
+ if(r.basePortions>0){portions.value=String(r.basePortions);form.append(add(el('label','','cook-field'),el('span','Порции'),portions))}
+ const methods=[],choices=[];
+ try{
+  for(const g of ChefBook.methodGroups(r)){const field=selectField(g.title||g.label||'Способ приготовления',g.options,g.defaultOptionId??null,!g.required);methods.push([g.id,field.sel]);form.append(field.wrap)}
+  for(const g of ChefBook.choiceGroups(r)){const field=selectField(g.title||'Продукты',g.options,g.default,g.mode==='optional');choices.push([g.id,field.sel]);form.append(field.wrap)}
+ }catch(e){toast('Рецепт несовместим.');return}
+ const equipment=el('input');equipment.placeholder='Например, духовка или тестомес';equipment.setAttribute('aria-label','Прибор');form.append(add(el('label','','cook-field'),el('span','Прибор (по желанию)'),equipment));
+ dialog('Начать готовить',form,btn('Начать',async()=>{
+   const p=r.basePortions>0?Number(portions.value):null;if(p!==null&&(!Number.isInteger(p)||p<1||p>10000)){toast('Укажите количество порций');return}
+   const chosen=Object.fromEntries(methods.map(([k,v])=>[k,v.value||null])),products=Object.fromEntries(choices.map(([k,v])=>[k,v.value||null]));
+   const s=await ensureCooking(r,{portions:p,methods:chosen,choices:products,equipment:equipment.value.trim()?[equipment.value.trim()]:[]},expected);if(!s)return;
+   closeDialog();afterCookDialog(()=>openCook(s))
+ },'primary'))
+}
+function afterCookDialog(fn){const start=Date.now();function check(){if(!router?.pending&&!router?.state?.modal){fn();return}if(Date.now()-start<3000)setTimeout(check,40)}check()}
+function stopCooking(s,complete=false){
+ const scope=cookStore.scope;
+ dialog(complete?'Завершить приготовление?':'Отменить приготовление?',el('p','Будут остановлены только таймеры этого приготовления. Другие блюда продолжат готовиться.'),btn(complete?'Завершить':'Отменить приготовление',async()=>{
+  const result=await cookChange({type:'finish',session:s.run},scope,{paint:false});if(!result.ok)return;
+  closeDialog();afterCookDialog(()=>{if(page==='cookRun')goCooking();else repaintCooking();toast(complete?'Приготовление завершено.':'Приготовление отменено.')})
+ },'primary'))
+}
+async function launchCookTimer(s,key,definition,stepId=s?.stepId,expected=cookStore.scope){
+ const duration=Number(definition.minSeconds)*1000;if(!Number.isFinite(duration)||duration<=0||duration>86400000*7){toast('Недопустимое время таймера');return null}
+ const t={run:crypto.randomUUID(),session:s?.run??null,stepId:s?stepId:null,slot:String(key),title:definition.label||'Таймер',duration,end:Date.now()+duration,remaining:duration,status:'running',notified:false,rev:0};
+ const result=await cookChange({type:'timer',session:t.session,value:t},expected,{paint:false});if(result.ok){repaintCooking();return timers.get(result.run)}return null
+}
+function cookTimerText(t){const secs=Math.ceil(ChefCooking.left(t)/1000);return Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')}
+function cookClock(t,cls='cook-clock'){const x=el('strong',ChefCooking.status(t)==='done'?'Готово!':cookTimerText(t),cls);x.dataset.cookClock=t.run;return x}
+function timerControls(t,{stop=true}={}){
+ const scope=cookStore.scope,run=t.run,rev=t.rev,st=ChefCooking.status(t),wrap=el('div','','cook-timer-controls');
+ const action=(title,type,cls='small')=>btn(title,()=>cookChange({type,run,rev},scope),cls);
+ if(st==='done'){const ack=action('✓','ack','primary');ack.setAttribute('aria-label','Подтвердить таймер '+t.title);wrap.append(ack)}
+ else wrap.append(action(st==='paused'?'Продолжить':'Пауза',st==='paused'?'resume':'pause'));
+ if(stop){const b=action('×','stop');b.setAttribute('aria-label','Остановить таймер '+t.title);wrap.append(b)}
+ return wrap
+}
+function timerCard(id,v){
+ const r=timerRecipe(v),row=el('article','','panel cook-timer-card'),clock=v.durable?cookClock(v,'timer'):el('p',timerText(v.end),'timer');
+ if(!v.durable)clock.dataset.end=String(v.end);
+ const info=add(el('div','','cook-timer-info'),el('strong',v.title,'timer-name'),r?el('p',homeTitle(r),'muted'):el('p','Независимый таймер','muted'),clock);
+ row.append(r?homeCover(r):stageArt('home-timer'),info);
+ if(v.durable)row.append(timerControls(v));else row.append(btn('Остановить',()=>{timers.delete(id);updateLiveNav();timerBridge()},'secondary'));
+ if(r)row.append(btn('Открыть рецепт',()=>homeResume(v),'small'));return row
+}
+function manualTimer(){
+ const input=el('input');input.type='number';input.min='1';input.max='10080';input.value='5';input.setAttribute('aria-label','Минуты');
+ const name=el('input');name.placeholder='Название';name.setAttribute('aria-label','Название таймера');
+ const scope=cookStore.scope;
+ dialog('Кухонный таймер',add(el('label','','cook-field'),el('span','Минуты'),input),name,btn('Запустить',async()=>{const min=Number(input.value);if(!Number.isFinite(min)||min<=0||min>10080){toast('Укажите время от 1 до 10080 минут');return}const t=await launchCookTimer(null,crypto.randomUUID(),{minSeconds:min*60,label:name.value.trim()||'Кухонный таймер'},null,scope);if(t){closeDialog();afterCookDialog(repaintCooking)}},'primary'))
+}
+function sessionCard(s){
+ const route=ChefCooking.steps(s.recipe,s.settings.methods),i=route.findIndex(x=>x.id===s.stepId),count=cookState.timers.filter(t=>t.session===s.run).length;
+ const row=add(el('article','','panel home-resume cook-session-card'),add(el('div','','home-resume-head'),el('h3','Продолжить готовить'),btn('К рецепту',()=>openRecipe(s.recipe),'small'),btn('×',()=>stopCooking(s),'small')),add(el('div','','home-resume-row'),homeCover(s.recipe),add(el('div'),el('strong',homeTitle(s.recipe)),el('p','Шаг '+(i+1)+' из '+route.length+' · '+(route[i]?.title||''),'muted'),el('p',count?timerCount(count):'Без таймеров','muted')),btn('Продолжить',()=>openCook(s),'primary')));
+ row.querySelector('.home-resume-head button:last-child').setAttribute('aria-label','Отменить приготовление '+s.recipe.title);return row
+}
+function cookingChooser(){main.replaceChildren(heading('Готовим'));const warning=cookWarning();if(warning)main.append(warning);for(const s of cookState.sessions)main.append(sessionCard(s));main.append(btn('Все таймеры',()=>show('timers'),'secondary'));if(!cookState.sessions.length)main.append(quietKitchen())}
+function quietKitchen(){return add(el('section','','panel cook-quiet'),stageArt('home-cookbook'),heading('Что сегодня приготовим?','h3'),el('p','Нет активных таймеров.'),el('p','Загляните в книгу и выберите блюдо по душе.'),btn('К рецептам',()=>show('catalog'),'primary'))}
+function moveStep(s,target){
+ const active=cookState.timers.filter(t=>t.session===s.run&&t.stepId===s.stepId),scope=cookStore.scope;
+ const move=decision=>cookChange({type:'step',session:s.run,from:s.stepId,to:target,decision},scope);
+ if(!active.length)return move(null);
+ dialog('Таймер ещё не подтверждён',el('p','Вы можете оставить таймер работать или остановить таймеры текущего шага.'),btn('Оставить таймеры',async()=>{const result=await move('keep');if(result.ok){closeDialog();afterCookDialog(repaintCooking)}},'primary'),btn('Остановить и перейти',async()=>{const result=await move('stop');if(result.ok){closeDialog();afterCookDialog(repaintCooking)}},'secondary'))
+}
+function cookScreen(){
+ const s=currentRun();main.dataset.cooking='true';
+ if(!s){activeRecipe=null;main.replaceChildren(heading('Готовим'),panel(el('p','Приготовление недоступно для текущего профиля.'),btn('К рецептам',()=>show('catalog'),'primary')));return}
+ activeRecipe=s.recipe;const route=ChefCooking.steps(s.recipe,s.settings.methods),i=route.findIndex(x=>x.id===s.stepId),step=route[i],scope=cookStore.scope;
+ main.replaceChildren(btn('← К списку',backRecipe,'secondary'),heading(s.recipe.title));const warning=cookWarning();if(warning)main.append(warning);
+ const picture=el('div','','cook-photo'),src=asset(step.image);if(src){const img=el('img');img.src=src;img.alt=step.title||'Шаг приготовления';img.onerror=()=>img.replaceWith(el('div','','placeholder'));picture.append(img)}else picture.append(el('div','','placeholder'));
+ const bar=el('div','','cook-photo-bar'),active=cookState.timers.filter(t=>t.session===s.run&&t.stepId===s.stepId);
+ if(active.length)for(const t of active)bar.append(add(el('div','','cook-photo-timer'),el('span',t.title),cookClock(t),timerControls(t)));
+ else{const progress=el('progress');progress.max=route.length;progress.value=i+1;progress.setAttribute('aria-label','Прогресс приготовления');bar.append(el('strong','Шаг '+(i+1)+' из '+route.length),progress)}
+ picture.append(bar);main.append(picture,heading(step.title||'Шаг '+(i+1),'h3'),panel(el('p',ChefBook.instruction(step))));
+ const tip=step.tip||step.recipeTip||s.recipe.recipeTip||s.recipe.tip;if(tip)main.append(add(el('aside','','tip'),el('h3','Совет Гнома'),el('p',tip)));
+ const timersForStep=el('div','','cook-step-actions');
+ for(const [j,t] of (step.timers||[]).entries()){if(Number(t?.minSeconds)>0&&!active.some(x=>x.slot===step.id+':'+j))timersForStep.append(btn('Запустить · '+(t.label||'Таймер')+' · '+Math.ceil(t.minSeconds/60)+' мин',()=>launchCookTimer(s,step.id+':'+j,t,step.id,scope),'primary'))}
+ if(timersForStep.childElementCount)main.append(timersForStep);
+ const settings=el('details','','panel cook-products');settings.append(el('summary','Продукты и настройки'),el('p',s.settings.portions===null?'Исходное количество':'Порции: '+s.settings.portions),el('p',s.settings.equipment.length?'Приборы: '+s.settings.equipment.join(', '):'Прибор не указан'));
+ for(const g of ChefBook.methodGroups(s.recipe)){const selected=g.options.find(o=>o.id===s.settings.methods[g.id]);if(selected)settings.append(el('p',(g.title||g.label||'Способ')+': '+(selected.title||selected.id)))}
+ for(const [j,p] of s.products.entries()){const check=el('input');check.type='checkbox';check.checked=!!s.checked[j];check.onchange=()=>cookChange({type:'product',session:s.run,index:j,checked:check.checked},scope,{paint:false});settings.append(add(el('label','','ingredient'),check,el('span',p.name),el('strong',p.quantity)))}
+ main.append(settings);const buttons=el('div','','cook-step-actions');if(i>0)buttons.append(btn('Предыдущий шаг',()=>moveStep(s,route[i-1].id),'secondary'));if(i+1<route.length)buttons.append(btn('Следующий шаг',()=>moveStep(s,route[i+1].id),'primary'));else buttons.append(btn('Завершить готовку',()=>stopCooking(s,true),'primary'));
+ main.append(buttons,btn('Отменить приготовление',()=>stopCooking(s),'secondary'))
+}
+
+function timerBridge(){
+  main.replaceChildren(heading('Готовим'));const warning=cookWarning();if(warning)main.append(warning);
+  const active=activeTimerList();if(!active.length)main.append(quietKitchen());else for(const [id,v] of active)main.append(timerCard(id,v));
+  main.append(btn('Новый таймер',manualTimer,'secondary'))
 }
 const navSize=()=>document.documentElement.style.setProperty('--nav-space',document.querySelector('nav').getBoundingClientRect().height+'px');if(typeof ResizeObserver==='function')new ResizeObserver(navSize).observe(document.querySelector('nav'));navSize();
-setInterval(()=>{if(!ready)return;if(!dlg.open){for(const [id,v] of timers)if(v.end<=Date.now()){timers.delete(id);toast('Время вышло: '+v.title)}}updateLiveNav();if(page==='home'&&!dlg.open){const sig=activeTimerList().map(([id])=>id).join('|');if(homeDate!==localDay()||sig!==homeTimerSignature)redraw();else for(const x of main.querySelectorAll('[data-home-end]')){const end=Number(x.dataset.homeEnd);if(x.tagName==='PROGRESS')x.value=Math.min(x.max,Math.max(0,end-Date.now()));else{const t=timerText(end);if(x.textContent!==t)x.textContent=t}}}if(page==='timers'&&!dlg.open){const old=main.querySelectorAll('[data-end]');if(old.length!==activeTimerList().length)timerBridge();else old.forEach(x=>x.textContent=timerText(Number(x.dataset.end)))}},1000);
+setInterval(()=>{if(!ready)return;refreshCooking();for(const x of document.querySelectorAll('[data-cook-clock]')){const t=timers.get(x.dataset.cookClock);if(t){const value=ChefCooking.status(t)==='done'?'Готово!':cookTimerText(t);if(x.textContent!==value)x.textContent=value}}if(!dlg.open){for(const [id,v] of timers)if(!v.durable&&v.end<=Date.now()){timers.delete(id);toast('Время вышло: '+v.title)}}updateLiveNav();if(page==='home'&&!dlg.open){const sig=activeTimerList().map(([id,v])=>id+(v.durable?':'+ChefCooking.status(v)+':'+v.rev:'')).join('|');if(homeDate!==localDay()||sig!==homeTimerSignature)redraw();else for(const x of main.querySelectorAll('[data-home-end]')){const end=Number(x.dataset.homeEnd);if(x.tagName==='PROGRESS')x.value=Math.min(x.max,Math.max(0,end-Date.now()));else{const t=timerText(end);if(x.textContent!==t)x.textContent=t}}}if(page==='timers'&&!dlg.open){const old=main.querySelectorAll('[data-end]');if(old.length!==activeTimerList().filter(([,v])=>!v.durable).length)timerBridge();else old.forEach(x=>x.textContent=timerText(Number(x.dataset.end)))}},1000);
 function favorites(){return read('favorites',[])}
 function isFavorite(r){return favorites().includes(String(r.id))}
 async function favorite(r){const k=String(r.id),a=favorites();if(await save('favorites',a.includes(k)?a.filter(x=>x!==k):[...a,k])){if(activeRecipe)detail(r);else redraw()}}
@@ -195,10 +329,15 @@ function catalog(fav=false){main.replaceChildren(heading(fav?'Любимые р�
 function fill(grid,list){grid.replaceChildren(...list.map(card));if(!list.length)grid.append(el('p','Рецептов пока нет.','muted'))}
 function ingredients(r){let rows;try{rows=Object.hasOwn(r,'ingredientChoices')?ChefBook.projectIngredients(r):ChefBook.ingredients(r)}catch{rows=ChefBook.ingredients(r)}return rows.filter(i=>typeof i.name==='string').map(i=>[i.name,typeof i.quantity==='string'?i.quantity:''])}
 function groupList(r){return ChefBook.groups(r)}
-function detail(r){activeRecipe=r;let usable=true;try{ChefBook.validateRecipe(r)}catch{usable=false}main.replaceChildren(btn('← К списку',backRecipe,'secondary'),heading(r.title),cover(r,'detail-cover'),recipeMeta(r));const a=actions(btn(isFavorite(r)?'♥ В избранном':'♡ В избранное',()=>favorite(r)),btn('В план',()=>addPlan(r)),btn('В покупки',()=>addShopping(r)));if(family&&session)a.append(btn('Поделиться с семьёй',()=>shareRecipe(r)));if(!usable&&ChefStore.publicId(String(r.id))){a.querySelectorAll('button').forEach((b,i)=>{if(i>1)b.disabled=true});main.append(el('p','Сохранённая запись неполная или несовместима. Обновите книгу; исходные данные сохранены.','muted'))}main.append(a);
+function detail(r){activeRecipe=r;let usable=true;try{ChefBook.validateRecipe(r)}catch{usable=false}main.replaceChildren(btn('← К списку',backRecipe,'secondary'),heading(r.title),cover(r,'detail-cover'),recipeMeta(r));const a=actions(btn(isFavorite(r)?'♥ В избранном':'♡ В избранное',()=>favorite(r)),btn('В план',()=>addPlan(r)),btn('В покупки',()=>addShopping(r)));if(family&&session)a.append(btn('Поделиться с семьёй',()=>shareRecipe(r)));if(!usable&&ChefStore.publicId(String(r.id))){a.querySelectorAll('button').forEach((b,i)=>{if(i>1)b.disabled=true});main.append(el('p','Сохранённая запись неполная или несовместима. Обновите книгу; исходные данные сохранены.','muted'))}main.append(a);if(usable&&ChefStore.publicId(String(r.id))&&groupList(r).some(g=>g.steps?.length))main.append(btn(cookState.sessions.some(s=>s.recipe.id===r.id)?'Продолжить готовить':'Начать готовить',()=>prepareCooking(r),'primary'));
  const ing=ingredients(r),ip=panel(heading('Ингредиенты','h3'));const state=read('ingredients:'+r.id,{});ing.forEach(([n,q],i)=>{const label=el('label','','ingredient'),check=el('input');check.type='checkbox';check.checked=!!state[i];check.onchange=async()=>{const before=!!state[i];state[i]=check.checked;if(!await save('ingredients:'+r.id,state)){state[i]=before;check.checked=before}};label.append(check,el('span',n),el('strong',q));ip.append(label)});if(!ing.length)ip.append(el('p','Смотрите исходный рецепт ниже.','muted'));main.append(ip);
- const key='steps:'+r.id,done=read(key,{}),sp=panel(heading('Приготовление','h3'));for(const group of groupList(r)){const groupTitle=el('h3',(group.title||'Приготовление')+(group.alternative?' (вариант)':''));sp.append(groupTitle);(group.steps||[]).forEach((s,i)=>{const sid=String(s.id||group.title+'-'+i),block=el('section','','step'+(done[sid]?' done':'')),ch=el('input');block.dataset.stepId=sid;ch.type='checkbox';ch.checked=!!done[sid];ch.setAttribute('aria-label','Отметить шаг');ch.onchange=async()=>{const before=!!done[sid];done[sid]=ch.checked;if(!await save(key,done)){done[sid]=before;ch.checked=before}block.classList.toggle('done',ch.checked)};block.append(add(el('div','','step-heading'),ch,el('h3',s.title||'Шаг '+(i+1),'step-text')));const img=asset(s.image);if(img){const im=el('img','','step-img');im.src=img;im.alt=s.title||'Шаг приготовления';im.loading='lazy';im.onerror=()=>im.remove();block.append(im)}block.append(el('p',ChefBook.instruction(s),'step-text'));(Array.isArray(s.timers)?s.timers:[]).filter(t=>t&&typeof t==='object').forEach((t,j)=>{if((usable||!ChefStore.publicId(String(r.id)))&&ChefBook.instruction(s)&&Number(t.minSeconds)>0)block.append(btn('◷ '+(t.label||'Таймер')+' · '+Math.ceil(t.minSeconds/60)+' мин',()=>startTimer(r,sid+'-'+j,t,sid))) });sp.append(block)})}sp.append(btn('Сбросить прогресс',()=>dialog('Сбросить отметки?',el('p','Отметки шагов и ингредиентов этого рецепта будут очищены.'),btn('Сбросить',async()=>{if(!await saveMany({[key]:{},['ingredients:'+r.id]:{}}))return;for(const [k,v] of timers)if(v.rid===String(r.id))timers.delete(k);closeDialog();detail(r)},'primary')),'secondary'));main.append(sp);if(r.recipeTip||r.tip)main.append(add(el('aside','','tip'),el('h3','Совет Гнома'),el('p',r.recipeTip||r.tip)));const original=el('details');if(!groupList(r).some(g=>(g.steps||[]).some(s=>ChefBook.instruction(s)))){original.open=true;main.append(el('p',ChefBook.markdownRoute(r)?'Используйте исходную инструкцию ниже.':'Инструкция неполная; дождитесь обновления книги.','muted'))}original.append(el('summary','Исходный рецепт'),el('div',r.markdown||r.sourceMarkdown||'','original'));main.append(panel(original))}
-function startTimer(r,key,t,stepId=key){if(router?.state?.modal)return;const id=String(r.id)+':'+key,end=Date.now()+Number(t.minSeconds)*1000;if(!timers.has(id))timers.set(id,{rid:String(r.id),end,duration:Number(t.minSeconds)*1000,title:t.label||'Таймер',snapshot:ChefBook.pinRecipe(r,{stepId})});updateLiveNav();const label=el('p','','timer');function tick(){if(!label.isConnected)return;const v=timers.get(id);if(!v){label.textContent='Таймер остановлен';return}const left=Math.max(0,Math.ceil((v.end-Date.now())/1000));label.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(left)setTimeout(tick,250);else{timers.delete(id);label.textContent='Готово!';toast('Время вышло: '+v.title)}}dialog(t.label||'Таймер',label,btn('Остановить',()=>{timers.delete(id);closeDialog()}));tick()}
+ const key='steps:'+r.id,done=read(key,{}),sp=panel(heading('Приготовление','h3'));for(const group of groupList(r)){const groupTitle=el('h3',(group.title||'Приготовление')+(group.alternative?' (вариант)':''));sp.append(groupTitle);(group.steps||[]).forEach((s,i)=>{const sid=String(s.id||group.title+'-'+i),block=el('section','','step'+(done[sid]?' done':'')),ch=el('input');block.dataset.stepId=sid;ch.type='checkbox';ch.checked=!!done[sid];ch.setAttribute('aria-label','Отметить шаг');ch.onchange=async()=>{const before=!!done[sid];done[sid]=ch.checked;if(!await save(key,done)){done[sid]=before;ch.checked=before}block.classList.toggle('done',ch.checked)};block.append(add(el('div','','step-heading'),ch,el('h3',s.title||'Шаг '+(i+1),'step-text')));const img=asset(s.image);if(img){const im=el('img','','step-img');im.src=img;im.alt=s.title||'Шаг приготовления';im.loading='lazy';im.onerror=()=>im.remove();block.append(im)}block.append(el('p',ChefBook.instruction(s),'step-text'));(Array.isArray(s.timers)?s.timers:[]).filter(t=>t&&typeof t==='object').forEach((t,j)=>{if((usable||!ChefStore.publicId(String(r.id)))&&ChefBook.instruction(s)&&Number(t.minSeconds)>0)block.append(btn('◷ '+(t.label||'Таймер')+' · '+Math.ceil(t.minSeconds/60)+' мин',()=>startTimer(r,sid+'-'+j,t,sid))) });sp.append(block)})}sp.append(btn('Сбросить прогресс',()=>dialog('Сбросить отметки?',el('p','Отметки шагов и ингредиентов этого рецепта будут очищены.'),btn('Сбросить',async()=>{if(!await saveMany({[key]:{},['ingredients:'+r.id]:{}}))return;for(const [k,v] of timers)if(!v.durable&&v.rid===String(r.id))timers.delete(k);closeDialog();detail(r)},'primary')),'secondary'));main.append(sp);if(r.recipeTip||r.tip)main.append(add(el('aside','','tip'),el('h3','Совет Гнома'),el('p',r.recipeTip||r.tip)));const original=el('details');if(!groupList(r).some(g=>(g.steps||[]).some(s=>ChefBook.instruction(s)))){original.open=true;main.append(el('p',ChefBook.markdownRoute(r)?'Используйте исходную инструкцию ниже.':'Инструкция неполная; дождитесь обновления книги.','muted'))}original.append(el('summary','Исходный рецепт'),el('div',r.markdown||r.sourceMarkdown||'','original'));main.append(panel(original))}
+async function startTimer(r,key,t,stepId=key){
+ if(router?.state?.modal)return;const scope=cookStore.scope,s=await ensureCooking(r,{stepId},scope);if(!s)return;
+ const actual=s.stepId;if(stepId!==key&&stepId!==actual){toast('Откройте сохранённый шаг приготовления.');openCook(s);return}
+ const v=await launchCookTimer(s,key,t,actual,scope);if(!v)return;
+ const label=cookClock(v,'timer');dialog(t.label||'Таймер',label,btn('Остановить',async()=>{const current=timers.get(v.run);if(current&&current.rev===v.rev){const result=await cookChange({type:'stop',run:v.run,rev:v.rev},scope,{paint:false});if(result.ok){closeDialog();afterCookDialog(repaintCooking)}}}));
+}
 function addPlan(r){const d=el('input');d.type='date';d.value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);dialog('Добавить в план',d,btn('Сохранить',async()=>{if(!d.value)return;const p=read('plan',[]);if(!p.some(i=>i.date===d.value&&i.id===String(r.id)))p.push({date:d.value,id:String(r.id),title:r.title});if(await save('plan',p)){closeDialog();toast('Добавлено в план')}},'primary'))}
 function plan(){main.replaceChildren(heading('План питания'),el('p','Локальный план на этом устройстве.','muted'),btn('Выбрать рецепт',()=>show('catalog'),'primary'));const p=read('plan',[]).sort((a,b)=>a.date.localeCompare(b.date));if(!p.length)main.append(panel(el('p','План пока пуст.')));for(const item of p)main.append(panel(el('div',item.date,'meta'),el('h3',item.title),actions(btn('Открыть',()=>{const r=recipes.find(r=>String(r.id)===item.id);if(r)openRecipe(r);else toast('Рецепт недоступен')}),btn('Убрать',async()=>{if(await save('plan',p.filter(x=>x!==item)))plan()},'secondary'))))}
 async function addShopping(r){if(ChefStore.publicId(String(r.id))){try{ChefBook.validateRecipe(r)}catch{toast('Рецепт несовместим; обновите книгу.');return}}if(Object.hasOwn(r,'ingredientChoices')){if(await save('shopping',ChefBook.replaceContribution(read('shopping',[]),r)))toast('Список покупок обновлён');return}const p=read('shopping',[]);for(const [name,quantity] of ingredients(r)){const title=[name,quantity].filter(Boolean).join(' — ');if(!p.some(i=>i.title===title))p.push({title,checked:false})}if(await save('shopping',p))toast('Список покупок обновлён')}
@@ -219,7 +358,7 @@ function familyPage(){if(page!=='family')return;main.replaceChildren(el('h2','М
  const id=family.id,owner=family.owner_id===session.user?.id;const tools=panel(el('h3','Семейная книга'),btn('Общие рецепты',()=>cloud(async()=>{const rows=await request('/rest/v1/chef_shared_recipes?select=id,title,recipe&order=created_at.desc&limit=100&family_id=eq.'+encodeURIComponent(id),{token:await access()});const list=panel(el('h3','Общие рецепты семьи'));if(!rows.length)list.append(el('p','Пока нет общих рецептов.'));for(const row of rows)list.append(btn(row.title,()=>openRecipe({...row.recipe,id:'family-'+row.id})));main.append(list)}),'primary'),btn('Участники семьи',()=>cloud(async()=>{const rows=await request('/rest/v1/chef_members?select=user_id,role&family_id=eq.'+encodeURIComponent(id),{token:await access()});dialog('Участники семьи',...rows.map(r=>el('p',(r.user_id===session.user?.id?'Вы · ':'')+(r.role==='owner'?'Владелец':'Участник'))),el('p','Имена участников пока не синхронизируются.','muted'))})));if(owner){const f=el('div','','form'),mail=field(f,'Почта родственника','email');f.append(btn('Пригласить',()=>cloud(async()=>{const token=await rpc('chef_invite',{p_family:id,p_email:mail.value.trim()});const v=el('input');v.value=inviteLink(String(token));v.readOnly=true;dialog('Приглашение в семью',el('p','Отправьте ссылку родственнику. Действует 48 часов и привязана к его почте.'),v,btn('Поделиться',async()=>{try{if(navigator.share){await navigator.share({title:'GNOME CHEF — приглашение в семью',url:v.value});return}await navigator.clipboard.writeText(v.value);toast('Ссылка скопирована')}catch{v.select()}}),btn('Копировать ссылку',async()=>{try{await navigator.clipboard.writeText(v.value);toast('Ссылка скопирована')}catch{v.select();toast('Скопируйте выделенную ссылку')}}))})));tools.append(f)}main.append(tools)}
 async function rpc(name,body){return request('/rest/v1/rpc/'+name,{method:'POST',body,token:await access()})}
 function shareRecipe(r){if(!family||!session)return;dialog('Поделиться рецептом?',el('p','Рецепт будет доступен участникам вашей семьи.'),btn('Поделиться',()=>cloud(async()=>{await request('/rest/v1/chef_shared_recipes',{method:'POST',token:await access(),prefer:'return=minimal',body:{family_id:family.id,title:r.title,recipe:{...r,groups:groupList(r),sourceMarkdown:r.markdown||r.sourceMarkdown||''}}});closeDialog();toast('Рецепт добавлен в семейную книгу')}),'primary'))}
-function render(){delete main.dataset.home;if(privateRecipe){detail(privateRecipe);return}if(page==='recipe'){const rid=router?.state?.route.id,pinned=pendingRecipe&&String(pendingRecipe.id)===rid?pendingRecipe:null;pendingRecipe=null;const r=pinned||(activeRecipe&&String(activeRecipe.id)===rid?activeRecipe:null)||activeTimerList().find(([,v])=>v.rid===rid)?.[1]?.snapshot?.recipe||recipes.find(x=>String(x.id)===rid);if(r){detail(r);return}main.replaceChildren(btn('← К списку',backRecipe,'secondary'),el('p','Рецепт пока недоступен. Проверьте подключение.'));return}if(page==='home')homeBridge();else if(page==='timers')timerBridge();else if(page==='catalog')catalog();else if(page==='favorites')catalog(true);else if(page==='plan')plan();else if(page==='shopping')shopping();else familyPage()}
+function render(){delete main.dataset.home;delete main.dataset.cooking;if(page==='cookRun'){cookScreen();return}if(page==='cooking'){cookingChooser();return}if(privateRecipe){detail(privateRecipe);return}if(page==='recipe'){const rid=router?.state?.route.id,pinned=pendingRecipe&&String(pendingRecipe.id)===rid?pendingRecipe:null;pendingRecipe=null;const r=pinned||(activeRecipe&&String(activeRecipe.id)===rid?activeRecipe:null)||activeTimerList().find(([,v])=>v.rid===rid)?.[1]?.snapshot?.recipe||recipes.find(x=>String(x.id)===rid);if(r){detail(r);return}main.replaceChildren(btn('← К списку',backRecipe,'secondary'),el('p','Рецепт пока недоступен. Проверьте подключение.'));return}if(page==='home')homeBridge();else if(page==='timers')timerBridge();else if(page==='catalog')catalog();else if(page==='favorites')catalog(true);else if(page==='plan')plan();else if(page==='shopping')shopping();else familyPage()}
 function updateBookStatus(){
   const target=$('#book-status'),retry=$('#book-retry');if(!target)return;
   const meta=store?.book,when=meta?.checkedAt?new Date(meta.checkedAt).toLocaleString('ru-RU'):'не подтверждена';
@@ -248,9 +387,10 @@ async function boot(){
   const oldController=await ChefUpdate.legacyController();
   try{store=ChefStore.createStore(oldController?{idb:null}:{});await store.init()}catch{store=ChefStore.createStore({idb:null,local:null});await store.init()}
   recipes=read('catalog-cache',[]);bookState='cached';
+  cookStore=ChefCooking.createStore(oldController?{idb:null}:{});await cookStore.init();applyCookingState();cookSignature=cookStamp();
   router=ChefRouter.createRouter({render:applyRoute,readView:stateView,notice:toast,closeWindows:()=>restoreWindows(0),restoreWindows});
   ready=true;
-  const testMarker=document.querySelector('.test-marker small');if(testMarker)testMarker.textContent=testMarker.textContent.replace(/этап 0[23]/,'этап 04.1');
+  const testMarker=document.querySelector('.test-marker small');if(testMarker)testMarker.textContent=testMarker.textContent.replace(/этап 0[23]/,'этап 05');
   router.start(pendingInvite()?{page:'family'}:null);
   if(oldController)toast('Открыта старая версия. Завершите работу и закройте все окна GNOME CHEF для обновления. Данные пока доступны только для чтения.');
   else if(store.mode!=='ready')toast('Хранилище недоступно. Данные не очищены; открыт режим чтения.');
@@ -258,7 +398,7 @@ async function boot(){
   window.addEventListener('scroll',()=>{clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>router.record(),120)},{passive:true});
   window.addEventListener('pagehide',()=>router.record());
   async function resume(){
-    router.resume();
+    router.resume();await refreshCooking();
     if(!dlg.open&&!busy&&!activeRecipe&&document.activeElement?.tagName!=='INPUT'){
       if(await store.refresh()){recipes=read('catalog-cache',recipes);if(['home','catalog','favorites','shopping','plan'].includes(page))redraw()}
     }
@@ -267,7 +407,7 @@ async function boot(){
   window.addEventListener('pageshow',resume);
   window.addEventListener('online',sync);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resume();else router.record()});
-  ChefUpdate.init({safe:()=>ChefUpdate.canOfferUpdate({modal:dlg.open,busy:busy||syncing,timers:[...timers.values()].filter(t=>t.end>Date.now()).length,editing:['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName),cooking:false}),notice:toast,installHost:$('#pwa-install')});
+  ChefUpdate.init({safe:()=>ChefUpdate.canOfferUpdate({modal:dlg.open,busy:busy||syncing,timers:[...timers.values()].filter(t=>t.end>Date.now()).length,editing:['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName),cooking:cookState.sessions.length>0}),notice:toast,installHost:$('#pwa-install')});
   sync();
 }
 boot();

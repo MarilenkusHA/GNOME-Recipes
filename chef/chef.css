@@ -265,3 +265,37 @@ main[data-home]{container-type:inline-size}
  .home-book-status p{width:100%;font-size:.8rem}
  .home-book-status button{width:100%}
 }
+
+/* PWA-05: cooking state presentation, no changes to guest home composition. */
+.cook-home-sessions{display:grid;gap:7px;min-width:0}
+.cook-storage-warning{background:#ffefd0;border:1px solid #b98c46;border-radius:10px;padding:8px;overflow-wrap:anywhere;margin:4px 0}
+.cook-field{display:flex;flex-direction:column;gap:4px;margin:6px 0;min-width:0}
+.cook-field select,.cook-field input{width:100%;min-width:0}
+.cook-quiet{text-align:center;display:grid;justify-items:center;gap:6px}
+.cook-quiet img{width:min(150px,55%);height:105px;object-fit:contain}
+.cook-quiet p,.cook-quiet h3{margin:2px 0}
+.cook-timer-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:center;gap:7px}
+.cook-timer-card>.home-picture{min-height:64px;aspect-ratio:1.55}
+.cook-timer-card>img{width:100%;height:72px;object-fit:contain}
+.cook-timer-info{min-width:0;overflow-wrap:anywhere}
+.cook-timer-info p{margin:2px 0}
+.cook-timer-controls{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:0}
+.cook-timer-controls button{min-width:44px;min-height:44px;white-space:normal;padding:5px 8px;max-width:100%}
+.home-durable-timer{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+.home-durable-timer .home-timer-row>div{display:grid;gap:2px;min-width:0}
+.home-durable-timer .home-timer-row .home-picture{min-height:40px}
+.home-durable-timer .home-clock{justify-self:start}
+.cook-photo{position:relative;border:1px solid #c7b477;border-radius:12px;overflow:hidden;background:var(--glaze)}
+.cook-photo>img,.cook-photo>.placeholder{display:block;width:100%;height:auto;aspect-ratio:2/1;object-fit:cover}
+.cook-photo-bar{display:grid;gap:4px;padding:6px;background:var(--ceramic);border-top:1px solid #c7b477}
+.cook-photo-bar progress{width:100%;accent-color:#61791f;height:12px}
+.cook-photo-timer{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}
+.cook-photo-timer>span{flex:1 1 6rem;min-width:0;font-weight:bold}
+.cook-clock{font-size:clamp(1.6rem,6vw,2.4rem);font-variant-numeric:tabular-nums;color:#4b2b18}
+.cook-step-actions{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
+.cook-step-actions button{flex:1 1 10rem;min-width:44px;min-height:44px;max-width:100%;overflow-wrap:anywhere}
+main[data-cooking]{padding-bottom:calc(var(--nav-space) + 18px);overflow-wrap:anywhere}
+.cook-products summary{min-height:44px;display:flex;align-items:center;font-weight:bold;cursor:pointer}
+.cook-products .ingredient{min-height:44px}
+@media(min-width:650px){.cook-photo>img,.cook-photo>.placeholder{max-height:360px}.cook-timer-card{grid-template-columns:minmax(0,120px) minmax(0,1fr) auto}}
+@media(max-width:350px){.cook-timer-card{grid-template-columns:minmax(0,1fr)}.cook-timer-card>.home-picture{max-height:100px}}

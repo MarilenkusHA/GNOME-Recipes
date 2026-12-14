@@ -3,7 +3,7 @@
    Commands are reapplied to the latest committed owner state, never a stale UI copy. */
 (function(root){
  const B=typeof module!=='undefined'?require('./book.js'):root.ChefBook;
- const copy=x=>JSON.parse(JSON.stringify(x)),obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ const copy=x=>x===undefined?null:JSON.parse(JSON.stringify(x)),obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
  const id=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
  const owner=x=>x===null?'guest':id(x)?'user:'+x.toLowerCase():null;
  const fresh=()=>({schema:1,rev:0,sessions:[],timers:[],quarantine:[]});
@@ -39,7 +39,7 @@
   const portions=settings.portions??(recipe.basePortions>0?recipe.basePortions:null);
   const products=B.projectIngredients(recipe,choices,portions).map(p=>({name:p.name,quantity:String(p.quantity??'')}));
   const equipment=[...new Set([...B.methodProjection(recipe,methods).equipment,...(settings.equipment||[])])];
-  const s={run,recipe:copy(recipe),version,created:now,updated:now,stepId:route[0].id,settings:{portions,methods:copy(methods),choices:copy(choices),equipment},products,checked:{}};
+  const s={run,recipe:copy(recipe),version,created:now,updated:now,stepId:route.some(t=>t.id===settings.stepId)?settings.stepId:route[0].id,settings:{portions,methods:copy(methods),choices:copy(choices),equipment},products,checked:{}};
   if(!validSession(s))throw Error('Некорректная сессия приготовления');return s
  }
  function reduce(state,c,now){
