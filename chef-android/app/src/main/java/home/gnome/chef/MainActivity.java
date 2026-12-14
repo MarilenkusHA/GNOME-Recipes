@@ -4305,6 +4305,11 @@ public final class MainActivity extends Activity {
         final View[] banner={null};final String[] last={""};final long[] next={0};
         item.setOnClickListener(v->{
             if(SystemClock.uptimeMillis()-lastBellTap<350)return;
+            List<TimerAlarm.Entry> current=TimerAlarm.list(this);
+            if(!current.isEmpty()&&current.get(0).state<=LiveRules.QUIET){
+                silence(current.get(0));
+                return;
+            }
             openCentralCooking();
         });
         Runnable update=()->{
@@ -4322,7 +4327,7 @@ public final class MainActivity extends Activity {
             hat.setVisibility(e==null?View.VISIBLE:View.GONE);lcd.setVisibility(e==null?View.GONE:View.VISIBLE);
             String action=e==null||e.state>1?"Готовим":"Готово";
             boolean fullAlarm=e!=null&&e.state<=1;
-            // Expired timers still use the full-height bell; tapping navigates, never silences it.
+            // Expired timers use the full-height bell; tapping acknowledges the displayed alarm.
             label.setText(action);
             // Give the alarm the exact space of the ordinary icon and caption.
             label.measure(View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED),
@@ -4332,7 +4337,7 @@ public final class MainActivity extends Activity {
             label.setVisibility(fullAlarm?View.GONE:View.VISIBLE);
             LinearLayout.LayoutParams clockSlot=(LinearLayout.LayoutParams)lcd.getLayoutParams();
             if(clockSlot.height!=clockHeight){clockSlot.height=clockHeight;lcd.setLayoutParams(clockSlot);}
-            item.setContentDescription(e==null?"Готовим":(cookingList().size()>1?"Открыть таймеры":"Готовим")+", "+e.title+", "+e.label+", "+all.size());
+            item.setContentDescription(fullAlarm?"Выключить звонок и подтвердить таймер "+e.title:e==null?"Готовим":(cookingList().size()>1?"Открыть таймеры":"Готовим")+", "+e.title+", "+e.label+", "+all.size());
             if(banner[0]!=null){host.removeView(banner[0]);banner[0]=null;}
             if(ringing>0)TimerAlarm.sync(this);
             if(show){
