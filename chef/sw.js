@@ -1,8 +1,8 @@
 'use strict';
 // A version identifies the complete shell. Never reuse this cache name for changed shell bytes.
 const ROOT=new URL('./',self.location.href);
-const CACHE='gnome-chef-pwa-shell-v5', PUBLIC='gnome-chef-pwa-public-v5';
-const OLD=['gnome-chef-pwa-v3','gnome-chef-pwa-shell-v4','gnome-chef-pwa-public-v4'];
+const CACHE='gnome-chef-pwa-shell-v6', PUBLIC='gnome-chef-pwa-public-v6';
+const OLD=['gnome-chef-pwa-v3','gnome-chef-pwa-shell-v4','gnome-chef-pwa-public-v4','gnome-chef-pwa-shell-v5','gnome-chef-pwa-public-v5'];
 const CORE=['./index.html','./chef.css','./storage.js','./router.js','./update.js','./chef.js','./manifest.webmanifest'];
 const urlFor=x=>new URL(x,ROOT).href;
 const shell=new Set(CORE.map(urlFor));
@@ -19,6 +19,9 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
   for(const name of OLD)await caches.delete(name);
   // No clients.claim: do not switch a running page to another version.
 })()));
+self.addEventListener('message',e=>{
+  if(e.data?.type==='CHEF_SHELL_VERSION'&&e.ports?.[0])e.ports[0].postMessage({chefShell:1});
+});
 function publicAsset(u){
   const prefix=new URL('../recipes/',ROOT).pathname;
   return u.href===urlFor('./family-dinner.webp')||u.href===urlFor('../download/chef.webp')||u.href===urlFor('../download/family-cooking.webp')||

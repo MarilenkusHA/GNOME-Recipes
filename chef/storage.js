@@ -81,7 +81,14 @@
         raw=scanLegacy(local);
         await openDB();
         state=await transact('readwrite',(old,os,done,fail)=>{
-          if(old!==undefined){if(!snapshotValid(old))throw Error('invalid existing snapshot');done(old);return}
+          if(old!==undefined){
+            if(!snapshotValid(old))throw Error('invalid existing snapshot');
+            // A legacy tab might have written after the first migration. Keep both copies.
+            if(JSON.stringify(old.legacy)!==JSON.stringify(raw)&&JSON.stringify(old.legacyAfterMigration||{})!==JSON.stringify(raw)){
+              old.legacyAfterMigration=copy(raw);old.migration.legacyChanged=true;os.put(old,KEY);
+            }
+            done(old);return
+          }
           const draft=prepare(raw),expected=JSON.stringify(draft);
           os.put(draft,KEY);
           const verify=os.get(KEY);

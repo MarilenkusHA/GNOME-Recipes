@@ -52,7 +52,7 @@ function restoreWindows(depth){
 function closeDialog(){if(router?.state?.modal)router.back();else restoreWindows(0)}
 $('#dialog-close').onclick=closeDialog;
 dlg.addEventListener('cancel',e=>{e.preventDefault();closeDialog()});
-function show(p){if(ready)router.go({page:p})}
+function show(p){if(ready&&!busy)router.go({page:p})}
 function openRecipe(r){
   if(!ready)return;
   if(ChefStore.publicId(String(r.id))){privateRecipe=null;router.go({page:'recipe',id:String(r.id)})}
@@ -93,7 +93,7 @@ async function access(){if(!session)throw Error('Войдите в аккаун�
 async function cloud(fn){if(busy)return;busy=true;try{await fn()}catch(e){toast(e instanceof TypeError?'Нет связи с сервером.':e.message||'Ошибка сервера')}finally{busy=false}}
 function field(form,label,type='text'){const i=el('input');i.type=type;i.autocomplete=type==='password'?'current-password':type==='email'?'email':'off';add(form,add(el('label',label),i));return i}
 async function loadFamily(){const arr=await request('/rest/v1/chef_families?select=id,name,owner_id',{token:await access()});family=arr[0]||null}
-function familyPage(){main.replaceChildren(el('h2','Моя семья'));const invite=pendingInvite();if(!session){const form=el('div','','form'),name=field(form,'Ваше имя'),mail=field(form,'Электронная почта','email'),pass=field(form,'Пароль','password');name.autocomplete='name';pass.autocomplete='current-password';
+function familyPage(){if(page!=='family')return;main.replaceChildren(el('h2','Моя семья'));const invite=pendingInvite();if(!session){const form=el('div','','form'),name=field(form,'Ваше имя'),mail=field(form,'Электронная почта','email'),pass=field(form,'Пароль','password');name.autocomplete='name';pass.autocomplete='current-password';
  const login=async()=>{if(!mail.value.trim()||!pass.value)throw Error('Введите почту и пароль');const s=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email:mail.value.trim(),password:pass.value}});const u=await request('/auth/v1/user',{token:s.access_token});if(!u.email_confirmed_at)throw Error('Подтвердите электронную почту');await bindSession(s);pass.value='';await loadFamily();try{await acceptPending()}finally{familyPage()}};
  form.append(btn(invite?'Войти и присоединиться':'Войти',()=>cloud(login),'primary'),btn(invite?'Зарегистрироваться и присоединиться':'Создать аккаунт',()=>cloud(async()=>{if(!name.value.trim()||!mail.value.trim()||pass.value.length<8)throw Error('Введите имя, почту и пароль не короче 8 символов');const result=await request('/auth/v1/signup',{method:'POST',body:{email:mail.value.trim(),password:pass.value,data:{display_name:name.value.trim()}}});if(result?.access_token){await bindSession(result);await loadFamily();try{await acceptPending()}finally{familyPage()}}else{pass.value='';showConfirm(mail.value.trim())}})));
  const banner=el('section','','invite-banner'),art=el('img');art.src=invite?'./family-dinner.webp':'../download/family-cooking.webp';art.alt=invite?'Семья гномов за обеденным столом':'Семья гномов готовит вместе';art.onerror=()=>art.remove();banner.append(art,el('h3',invite?'Вас пригласили в семью!':'Семейная кулинарная книга'),el('p','Готовим вместе. С любовью к семье.'));main.append(banner);main.append(panel(el('p',invite?'Используйте почту, на которую оформлено приглашение. После входа вы автоматически присоединитесь к семье.':'Создайте свою семью или войдите в существующий аккаунт.','muted'),form));if(invite){const download=el('a','Скачать GNOME CHEF для Android','invite-app-link');download.href='../download/';main.append(panel(inviteAndroidLink(invite),download,el('p','Если приложение ещё не установлено, скачайте его, затем вернитесь к исходной ссылке и откройте приглашение. Можно также зарегистрироваться здесь и войти в приложении.','muted')))}if(invite)main.append(btn('Отменить приглашение',()=>{clearInvite();familyPage()},'secondary'));return}
@@ -122,12 +122,15 @@ async function sync(){
 }
 let scrollTimer;
 async function boot(){
-  try{store=ChefStore.createStore();await store.init()}catch{store=ChefStore.createStore({idb:null,local:null});await store.init()}
+  const oldController=await ChefUpdate.legacyController();
+  try{store=ChefStore.createStore(oldController?{idb:null}:{});await store.init()}catch{store=ChefStore.createStore({idb:null,local:null});await store.init()}
   recipes=read('catalog-cache',[]);
   router=ChefRouter.createRouter({render:applyRoute,readView:stateView,notice:toast,closeWindows:()=>restoreWindows(0),restoreWindows});
   ready=true;
   router.start(pendingInvite()?{page:'family'}:null);
-  if(store.mode!=='ready')toast('Хранилище недоступно. Данные не очищены; открыт режим чтения.');
+  if(oldController)toast('Открыта старая версия. Завершите работу и закройте все окна GNOME CHEF для обновления. Данные пока доступны только для чтения.');
+  else if(store.mode!=='ready')toast('Хранилище недоступно. Данные не очищены; открыт режим чтения.');
+  else if(store.report?.legacyChanged)toast('Старое хранилище изменилось после переноса. Обе копии сохранены.');
   window.addEventListener('scroll',()=>{clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>router.record(),120)},{passive:true});
   window.addEventListener('pagehide',()=>router.record());
   async function resume(){

@@ -5,6 +5,17 @@
     return !modal&&!busy&&!timers&&!editing&&!cooking;
   }
   function inScope(url){return new URL(url).pathname===EXPECTED}
+  async function legacyController(){
+    const controller=root.navigator?.serviceWorker?.controller;
+    if(!controller)return false;
+    return new Promise(resolve=>{
+      const channel=new MessageChannel();
+      const finish=value=>{clearTimeout(timer);channel.port1.close();resolve(value)};
+      const timer=setTimeout(()=>finish(true),700);
+      channel.port1.onmessage=e=>finish(e.data?.chefShell!==1);
+      try{controller.postMessage({type:'CHEF_SHELL_VERSION'},[channel.port2])}catch{finish(true)}
+    });
+  }
   function init({safe,notice,installHost}){
     const ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/.test(ua)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
     const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
@@ -33,6 +44,6 @@
     root.addEventListener('pageshow',evaluate);
     root.setInterval(evaluate,1000);
   }
-  root.ChefUpdate={canOfferUpdate,inScope,init};
+  root.ChefUpdate={canOfferUpdate,inScope,legacyController,init};
   if(typeof module!=='undefined')module.exports=root.ChefUpdate;
 })(globalThis);

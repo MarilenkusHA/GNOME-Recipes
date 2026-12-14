@@ -21,7 +21,7 @@
     const view=()=>{const v=readView();return {query:typeof v.query==='string'?v.query.slice(0,500):'',category:typeof v.category==='string'?v.category.slice(0,200):'',scroll:Number.isFinite(v.scroll)?Math.max(0,v.scroll):0}};
     const entry=(route,depth=0,source='catalog')=>({chefRoute:1,route,depth,source,modal:0,view:{query:'',category:'',scroll:0}});
     function replace(s){hist.replaceState(s,'',routeHash(s.route));current=s}
-    function record(){if(!current||popping||current.modal)return;replace({...current,view:view()})}
+    function record(){if(!current||popping||current.modal||current.transient)return;replace({...current,view:view()})}
     function apply(s){current=s;render(s.route,s.view,s.source)}
     function go(route){
       if(!current||popping||current.modal)return false;
@@ -68,6 +68,7 @@
       const old=hist.state;
       if(!preferred&&validState(old)&&routeHash(old.route)===routeHash(parsed.route)){
         replace({...old,modal:0,transient:false});apply(current);
+        if(old.modal>0&&old.modal<hist.length){popping=true;hist.go(-old.modal)}
       }else{
         const route=preferred||parsed.route,base=entry({page:'catalog'});
         replace(base);
@@ -80,7 +81,7 @@
     function resume(){
       if(!current)return;
       const s=hist.state;
-      if(validState(s)&&routeHash(s.route)!==routeHash(current.route))pop({state:s});
+      if(validState(s)&&(routeHash(s.route)!==routeHash(current.route)||s.depth!==current.depth||s.modal!==current.modal))pop({state:s});
     }
     function clearView(){if(current){replace({...current,view:{query:'',category:'',scroll:0}})}}
     return {start,go,back,openModal,openTransient,record,resume,clearView,get state(){return current},get pending(){return popping}};
