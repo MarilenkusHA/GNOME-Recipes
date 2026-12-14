@@ -455,3 +455,5 @@ tasks.register('verifyMultiFamilyProtocol', JavaExec) {
     mainClass = 'home.gnome.chef.FamilyProtocolTest'
     args layout.buildDirectory.file('reports/multi-family-android.json').get().asFile.absolutePath
 }
+
+tasks.named('compileRecipeLogicTest') { source files('src/main/java/home/gnome/chef/CombinedRecipeRules.java') }

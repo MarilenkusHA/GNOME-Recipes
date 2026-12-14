@@ -31,6 +31,7 @@ final class RecipeCatalogNormalize {
             IngredientChoices.validateTransition(old,r);
             ConditionalInstructions.validate(r);
             ConditionalInstructions.validateTransition(old,r);
+            CombinedRecipeRules.validateTransition(old,r);
             JSONArray notes=src.optJSONArray("notes");
             if(notes==null&&unchanged)notes=old.optJSONArray("notes");
             if(notes==null)notes=new JSONArray();

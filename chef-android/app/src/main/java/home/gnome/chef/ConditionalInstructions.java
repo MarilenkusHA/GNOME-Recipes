@@ -103,7 +103,7 @@ final class ConditionalInstructions {
             return true;
         }catch(Exception invalid){return false;}
     }
-    static JSONObject branch(JSONObject r,String stepId,IngredientChoices.Selection selection)throws JSONException{
+    private static JSONObject branchInternal(JSONObject r,String stepId,IngredientChoices.Selection selection)throws JSONException{
         if(!present(r))return null;
         if(!validSelection(r,selection))throw new JSONException("Unresolved conditional selection");
         JSONArray rules=r.getJSONObject(FIELD).getJSONArray("steps");
@@ -126,24 +126,35 @@ final class ConditionalInstructions {
         }
         return null;
     }
-    static String overview(JSONObject r,JSONObject step,IngredientChoices.Selection selection)throws JSONException{
-        JSONObject b=branch(r,step.getString("id"),selection);
+    static JSONObject branch(JSONObject r,String stepId,IngredientChoices.Selection selection)throws JSONException{
+        if(CombinedRecipeRules.mixed(r))throw new JSONException("Explicit method route required");
+        return branchInternal(r,stepId,selection);
+    }
+    private static JSONObject branchForStep(JSONObject r,JSONObject step,JSONObject methods,IngredientChoices.Selection selection)throws JSONException{
+        CombinedRecipeRules.requireStep(r,step,methods);return branchInternal(r,step.getString("id"),selection);
+    }
+    static String overview(JSONObject r,JSONObject step,IngredientChoices.Selection selection)throws JSONException{return overview(r,step,null,selection);}
+    static String overview(JSONObject r,JSONObject step,JSONObject methods,IngredientChoices.Selection selection)throws JSONException{
+        JSONObject b=branchForStep(r,step,methods,selection);
         return b==null?step.optString("title"):b.getString("overview");
     }
-    static JSONObject step(JSONObject r,JSONObject original,IngredientChoices.Selection selection)throws JSONException{
-        JSONObject b=branch(r,original.getString("id"),selection);
+    static JSONObject step(JSONObject r,JSONObject original,IngredientChoices.Selection selection)throws JSONException{return step(r,original,null,selection);}
+    static JSONObject step(JSONObject r,JSONObject original,JSONObject methods,IngredientChoices.Selection selection)throws JSONException{
+        JSONObject b=branchForStep(r,original,methods,selection);
         if(b==null)return original;
         JSONObject projected=new JSONObject(original.toString());
         // Mandatory base text is always present. Append a whole author-written fragment.
         projected.put("text",original.getString("text")+"\n\n"+b.getString("text"));
         return projected;
     }
-    static String tip(JSONObject r,JSONObject step,IngredientChoices.Selection selection)throws JSONException{
-        JSONObject b=branch(r,step.getString("id"),selection);
+    static String tip(JSONObject r,JSONObject step,IngredientChoices.Selection selection)throws JSONException{return tip(r,step,null,selection);}
+    static String tip(JSONObject r,JSONObject step,JSONObject methods,IngredientChoices.Selection selection)throws JSONException{
+        JSONObject b=branchForStep(r,step,methods,selection);
         return b==null||b.isNull("tip")?"":b.getString("tip");
     }
-    static JSONObject adviceStep(JSONObject r,JSONObject step,IngredientChoices.Selection selection)throws JSONException{
-        String tip=tip(r,step,selection);
+    static JSONObject adviceStep(JSONObject r,JSONObject step,IngredientChoices.Selection selection)throws JSONException{return adviceStep(r,step,null,selection);}
+    static JSONObject adviceStep(JSONObject r,JSONObject step,JSONObject methods,IngredientChoices.Selection selection)throws JSONException{
+        String tip=tip(r,step,methods,selection);
         if(tip.isEmpty())return step;
         JSONObject projected=new JSONObject(step.toString());
         JSONArray advice=new JSONArray();
@@ -157,7 +168,7 @@ final class ConditionalInstructions {
         return projected;
     }
     static List<CookingState.Advice> advice(JSONObject r,JSONObject step,JSONObject methods,IngredientChoices.Selection selection)throws JSONException{
-        return CookingState.advice(r,adviceStep(r,step,selection),methods);
+        return CookingState.advice(r,adviceStep(r,step,methods,selection),methods);
     }
     /** Preserve unknown raw selection for explicit repair; never persist a guessed default. */
     static String planChoice(JSONObject r,JSONObject group,String value){

@@ -38,7 +38,8 @@ final class IngredientChoices {
             throw new JSONException("Missing or invalid basePortions");
         for(String field:new String[]{"methodGroups","methods"}){
             JSONArray method=recipe.optJSONArray(field);
-            if(method!=null&&method.length()>0)throw new JSONException("Choice groups with methods need explicit compatibility");
+            if(recipe.has(field)&&!recipe.isNull(field)&&method==null)throw new JSONException("Invalid structured methods");
+            if(method!=null&&method.length()>0&&!ConditionalInstructions.present(recipe))throw new JSONException("Choice groups with methods need explicit compatibility");
         }
         JSONArray base=recipe.getJSONArray("ingredients"),details=recipe.optJSONArray("ingredientDetails");
         if(recipe.has("ingredientDetails")&&!recipe.isNull("ingredientDetails")&&details==null)throw new JSONException("Invalid ingredientDetails");
@@ -90,6 +91,7 @@ final class IngredientChoices {
             }
             if(!optional&&!local.contains(def))throw new JSONException("Unknown default");
         }
+        CombinedRecipeRules.validate(recipe);
     }
     static String collisionName(String name){
         return RecipePageRules.normalized(name).replaceFirst("\\s*\\([^)]*\\)\\s*$","").trim();
@@ -169,16 +171,20 @@ final class IngredientChoices {
         }
         return result;
     }
-    static JSONArray ordinary(JSONObject recipe,double factor,boolean shopping)throws JSONException{
+    static JSONArray ordinary(JSONObject recipe,double factor,boolean shopping)throws JSONException{return ordinary(recipe,null,factor,shopping);}
+    static JSONArray ordinary(JSONObject recipe,JSONObject methods,double factor,boolean shopping)throws JSONException{
+        boolean mixed=CombinedRecipeRules.mixed(recipe);
+        if(mixed)CombinedRecipeRules.requireRoute(recipe,methods);
         JSONArray result=new JSONArray(),base=recipe.getJSONArray("ingredients"),details=recipe.optJSONArray("ingredientDetails");
         for(int i=0;i<base.length();i++){
             JSONObject row=base.getJSONObject(i),detail=details==null?null:details.getJSONObject(i);
+            if(mixed&&(!RecipeMethodGroups.matches(row,methods)||detail!=null&&!RecipeMethodGroups.matches(detail,methods)))continue;
             if(shopping&&(!row.optBoolean("shopping",true)||detail!=null&&detail.has("shopping")&&!detail.optBoolean("shopping",false)))continue;
             String name=row.getString("name");
             if(shopping&&RecipePageRules.normalized(name).equals("вода от варки пасты"))continue;
-            JSONObject q=detail==null?null:detail.optJSONObject("quantity");
+            JSONObject q=detail==null?null:mixed?RecipeMethodGroups.quantity(detail,methods):detail.optJSONObject("quantity");
             boolean scalable=q==null||q.optBoolean("scalable",true);
-            String raw=row.getString("quantity"),amount=MealPlanData.amount(raw,factor,scalable);
+            String raw=mixed&&q!=null?q.optString("raw",row.getString("quantity")):row.getString("quantity"),amount=MealPlanData.amount(raw,factor,scalable);
             String[] names=RecipePageRules.ingredientNames(name,amount);
             for(int part=0;part<names.length;part++){
                 String rowId=row.optString("id","");
@@ -193,8 +199,9 @@ final class IngredientChoices {
         }
         return result;
     }
-    static JSONArray projectRecipe(JSONObject recipe,Selection state,double factor,boolean shopping)throws JSONException{
-        JSONArray result=ordinary(recipe,factor,shopping),options=project(recipe,state,factor,shopping);
+    static JSONArray projectRecipe(JSONObject recipe,Selection state,double factor,boolean shopping)throws JSONException{return projectRecipe(recipe,null,state,factor,shopping);}
+    static JSONArray projectRecipe(JSONObject recipe,JSONObject methods,Selection state,double factor,boolean shopping)throws JSONException{
+        JSONArray result=ordinary(recipe,methods,factor,shopping),options=project(recipe,state,factor,shopping);
         for(int i=0;i<options.length();i++)result.put(options.getJSONObject(i));
         return result;
     }

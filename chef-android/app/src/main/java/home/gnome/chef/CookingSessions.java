@@ -117,9 +117,11 @@ final class CookingSessions {
                         }))return false;
                         settings.put("ingredientChoicesOwner",IngredientChoices.owner(account));
                         settings.put("ingredientChoicesV1",IngredientChoices.freeze(saved,account,p,plan));
+                        if(CombinedRecipeRules.mixed(saved))settings.put("combinedRouteV1",CombinedRecipeRules.freeze(saved,json(fields.opt("cooking:selectedMethods")),settings.getJSONObject("ingredientChoicesV1"),settings.getString("ingredientChoicesOwner")));
                     }
                 }
             }
+            if(CombinedRecipeRules.mixed(saved)&&!CombinedRecipeRules.frozenValid(saved,settings,json(fields.opt("cooking:selectedMethods"))))return false;
             for(String step:stepIds(saved))steps.put(step,Boolean.TRUE.equals(p.get("step:"+step)));
             JSONObject r=new JSONObject().put("version",1).put("recipe",recipe).put("id",id).put("fields",fields).put("settings",settings).put("steps",steps);
             p.put("cooking:recipeSnapshot",saved.toString());p.put(ID,id);p.put(LAST,last);p.put(key(recipe),r.toString());
@@ -150,7 +152,7 @@ final class CookingSessions {
     }
     static boolean activate(Map<String,Object> p,int recipe,JSONObject currentFallback,long now,String newId){
         if(!checkpoint(p,currentFallback,now,newId,false,false))return false;
-        JSONObject target=record(p,recipe);if(target==null)return false;
+        JSONObject target=record(p,recipe);if(target==null||!CombinedRecipeRules.sessionAccessible(target,string(p.get("cloud:owner"),"")))return false;
         restore(p,target,now,true);return checkpoint(p,snapshot(target),now,newId,true,false);
     }
     static boolean prepareNew(Map<String,Object> p,int recipe,JSONObject currentFallback,long now,String newId){
