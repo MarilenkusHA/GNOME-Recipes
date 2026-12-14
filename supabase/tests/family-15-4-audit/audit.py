@@ -1,5 +1,6 @@
 """TZ15-4A. All requests are restricted to the disposable loopback test service."""
-import base64, concurrent.futures, hashlib, hmac, http.server, json, os, pathlib, subprocess, sys, threading, time, urllib.error, urllib.request, uuid
+import base64, concurrent.futures, hashlib, hmac, json, os, pathlib, subprocess, sys, threading, time, urllib.error, urllib.request, uuid
+from http import server as http_server
 ROOT=pathlib.Path(__file__).resolve().parent
 OUT=pathlib.Path(os.environ["AUDIT_REPORTS"])
 SRC=pathlib.Path(os.environ["AUDIT_SOURCES"])
@@ -54,7 +55,7 @@ def ready():
         except (OSError,ValueError):pass
         time.sleep(.5)
     raise RuntimeError("local PostgREST not ready")
-class Proxy(http.server.BaseHTTPRequestHandler):
+class Proxy(http_server.BaseHTTPRequestHandler):
     def log_message(self,*a):pass
     def forward(self):
         if not self.path.startswith("/rest/v1/"):
@@ -76,7 +77,7 @@ def clients(phase):
     env=os.environ.copy()
     for alias,name in {"a":"a","ja":"audit-ja","jb":"audit-jb","pa":"audit-pa","pb":"audit-pb"}.items():
         env["AUDIT_UID_"+alias]=uid(name);env["AUDIT_JWT_"+alias]=jwt(name)
-    proxy=http.server.ThreadingHTTPServer(("127.0.0.1",54331),Proxy)
+    proxy=http_server.ThreadingHTTPServer(("127.0.0.1",54331),Proxy)
     thread=threading.Thread(target=proxy.serve_forever,daemon=True);thread.start()
     try:
         for name,cmd in [
