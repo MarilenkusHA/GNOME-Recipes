@@ -54,3 +54,8 @@ main[data-cooking]{display:block;padding-top:3px;padding-bottom:calc(var(--nav-s
 .cook-reading-photo:has(>img) .cook-reading-bar:has(.cook-photo-timer:only-child){margin-top:-22px}
 .cook-reading-bar .cook-voice{align-self:stretch}
 @media(max-width:350px){.cook-reading-photo:has(>img) .cook-reading-bar:has(.cook-segments),.cook-reading-photo:has(>img) .cook-reading-bar:has(.cook-photo-timer:only-child){margin-top:-16px}}
+
+/* Text-only cancellation immediately above the step controls. */
+.cook-reading-cancel{display:block;width:100%;min-height:44px;margin:6px 0;padding:5px 4px;background:none;border:0;border-radius:0;box-shadow:none;color:#71862f;font:inherit;font-weight:bold;font-style:italic;text-decoration:underline;text-align:center;line-height:1.2}
+.cook-reading-cancel:active{background:none;color:#526c20}
+.cook-reading-repeat{font-size:.9em}

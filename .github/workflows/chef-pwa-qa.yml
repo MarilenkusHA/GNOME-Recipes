@@ -79,6 +79,14 @@ jobs:
         env:
           CHEF_BROWSER: webkit
         run: node --test chef/tests/cooking05.test.cjs
+      - name: Quick ingredients and recipe choice parity (Chromium)
+        env:
+          CHEF_BROWSER: chromium
+        run: node --test chef/tests/quick-ingredients-unit.test.cjs chef/tests/quick-ingredients.test.cjs
+      - name: Quick ingredients and recipe choice parity (WebKit)
+        env:
+          CHEF_BROWSER: webkit
+        run: node --test chef/tests/quick-ingredients.test.cjs
       - name: Test-only deployment package
         env:
           BRANCH: feature/chef-pwa-parity

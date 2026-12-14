@@ -50,3 +50,15 @@ main[data-recipe]{display:block;padding-top:3px;color:#523d2e}
 #dialog textarea{width:100%;font:inherit;padding:9px;border:1px solid #c4ae7c;border-radius:9px;background:#fffdf4;color:#523d2e;resize:vertical}
 @media(max-width:350px){.recipe-ingredient-head{flex-wrap:wrap}.recipe-ingredient-head .recipe-link{margin-left:auto;border:0}.recipe-fact{flex-basis:30%;padding:2px 3px;font-size:.8rem}.recipe-fact>.catalog-icon,.recipe-fact>.recipe-line-icon,.recipe-fact .difficulty svg{width:16px;height:16px}.recipe-ingredient-row{gap:3px}.recipe-amount{max-width:48%}}
 @media(min-width:650px){.recipe-ingredient-row{min-height:53px}.recipe-hero .detail-cover{border-radius:18px}.recipe-ingredient-title{gap:8px}}
+
+/* Android ingredient alternatives: native controls, no method-dialog rows. */
+.recipe-choice-group{min-width:0;margin:6px 0 8px;padding:2px 6px 4px;border:1px solid #c5b68f;border-radius:12px}
+.recipe-choice-title{padding:0 12px;color:#74844b;font-style:italic;font-weight:bold;text-align:center;font-size:clamp(1.05rem,3vw,1.4rem)}
+.recipe-choice-row{cursor:pointer;min-height:44px}
+.recipe-choice-row>input{appearance:none;display:grid;place-content:center;flex:0 0 22px;width:22px;height:22px;min-height:22px;margin:0 2px 0 0;padding:0;border:1.5px solid #887b62;background:#fffcf0;box-shadow:none;border-radius:50%}
+.recipe-choice-row>input[type=checkbox]{border-radius:5px}
+.recipe-choice-row>input:checked{border-color:#71862f;background:#fffdf0}
+.recipe-choice-row>input[type=radio]:checked::after{content:"";width:13px;height:13px;border-radius:50%;background:#849938}
+.recipe-choice-row>input[type=checkbox]:checked::after{border-color:#74862e}
+.recipe-choice-row>input:focus-visible{outline:2px solid #71862f;outline-offset:3px}
+@media(max-width:350px){.recipe-choice-group{padding-inline:3px}.recipe-choice-row>input{flex-basis:19px;width:19px;height:19px;min-height:19px}.recipe-choice-row .recipe-product-icon{flex-basis:32px}}
