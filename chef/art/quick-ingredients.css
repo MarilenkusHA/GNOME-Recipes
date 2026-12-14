@@ -20,3 +20,6 @@
 .quick-ingredients-scroll .recipe-product-icon{flex-basis:clamp(32px,8vw,54px);height:clamp(36px,7vw,49px)}
 .quick-ingredients-scroll .recipe-amount{max-width:48%}
 @media(max-height:500px){.quick-ingredients-dialog{padding:8px}.quick-ingredients-dish{font-size:.92rem}}
+
+.quick-ingredients-scroll{flex:0 1 auto}
+.quick-ingredients-dialog>.quick-ingredients-dish,.quick-ingredients-dialog>.quick-ingredients-portions{flex:none}

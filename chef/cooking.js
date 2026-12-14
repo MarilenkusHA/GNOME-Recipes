@@ -30,7 +30,7 @@
  function validSession(s){
   try{
    if(!obj(s)||!id(s.run)||!obj(s.recipe)||!Number.isSafeInteger(s.recipe.id)||s.recipe.id<=0||!hash(s.version)||!finite(s.created)||!finite(s.updated)||!obj(s.settings)||!obj(s.settings.methods)||!obj(s.settings.choices)||!Array.isArray(s.products)||!Array.isArray(s.settings.equipment)||!s.settings.equipment.every(text)||!obj(s.checked)||!Object.values(s.checked).every(v=>typeof v==='boolean')||!(s.settings.portions===null||Number.isFinite(s.settings.portions)&&s.settings.portions>0&&s.settings.portions<=10000))return false;
-   B.validateRecipe(s.recipe);const route=steps(s.recipe,s.settings.methods,s.settings.legacyRoute);B.choiceSelection(s.recipe,s.settings.choices);
+   B.validateRecipe(s.recipe);const route=steps(s.recipe,s.settings.methods,s.settings.legacyRoute);B.choiceSelection(s.recipe,s.settings.choices);legacyIngredientSelection(s.recipe,s.settings.legacyProducts||{});
    return route.length>0&&route.some(t=>t.id===s.stepId)&&s.products.every(p=>obj(p)&&text(p.name)&&typeof p.quantity==='string')&&Object.keys(s.checked).every(k=>/^\d+$/.test(k)&&Number(k)<s.products.length)
   }catch{return false}
  }
@@ -48,22 +48,43 @@
  const left=(t,now=Date.now())=>t.status==='paused'?t.remaining:t.status==='done'?0:Math.max(0,Math.min(t.duration,t.end-now));
  const status=(t,now=Date.now())=>t.status==='running'&&left(t,now)===0?'done':t.status;
 
+
+ // Android-compatible explicit legacy alternatives; do not infer options from prose.
+ function legacyIngredientGroups(r){
+  return B.ingredients(r).flatMap((p,i)=>{
+   const name=String(p.name),q=String(p.quantity??'');
+   if(/\(один вариант\)\s*$/iu.test(q)&&!/по вкусу/iu.test(q)){
+    const parts=name.split(/\s+или\s+/iu).map(x=>x.trim()).filter(Boolean);
+    if(parts.length>=2&&new Set(parts.map(x=>x.toLocaleLowerCase('ru'))).size===parts.length)return [{id:'legacy-'+i,title:'Выберите продукт',index:i,mode:'one',options:parts.map((n,j)=>({id:String(j),name:n[0].toLocaleUpperCase('ru')+n.slice(1)}))}]
+   }
+   if(/\(по желанию\)\s*$/iu.test(name))return [{id:'legacy-'+i,title:'Дополнительный продукт',index:i,mode:'optional',options:[{id:'include',name:name.replace(/\s*\(по желанию\)\s*$/iu,'')}]}];
+   return []
+  })
+ }
+ function legacyIngredientSelection(r,saved={}){
+  if(!obj(saved))throw Error('Некорректный выбор продукта');
+  const groups=legacyIngredientGroups(r),out={};
+  for(const [k,value] of Object.entries(saved)){const g=groups.find(g=>g.id===k);if(!g||!(value===null&&g.mode==='optional'||g.options.some(o=>o.id===value)))throw Error('Некорректный вариант продукта');out[k]=value}
+  return out
+ }
+ function scaleSessionAmount(q,factor){if(typeof q!=='string')return String(q??'');if(/^≈\s*/u.test(q)){const raw=q.replace(/^≈\s*/u,'');return '≈ '+B.scale(raw,factor)}return B.scale(q,factor)}
+
  function ingredientSources(r,settings){
   const base=B.ingredients(r),sel=B.methodSelection(r,settings.methods||{}),choices=B.choiceSelection(r,settings.choices||{}),matches=e=>!e.conditions?.length||e.conditions.some(c=>Object.entries(c).every(([k,vs])=>Array.isArray(vs)&&vs.includes(sel[k])));
   const details=Array.isArray(r.ingredientDetails)&&r.ingredientDetails.length===base.length?r.ingredientDetails:null;
-  const rows=[];
+  const rows=[],legacy=legacyIngredientSelection(r,settings.legacyProducts||{}),legacyGroups=legacyIngredientGroups(r);
   for(const [i,p] of base.entries()){
    const d=details?.[i],detail=d?.name===p.name?d:null;
    if(!matches(p)||detail&&!matches(detail))continue;
    const q=detail?B.methodQuantity(detail,sel):null;
-   rows.push({...p,quantity:q?.raw??p.quantity,scalable:q?.scalable!==false,group:p.group||'Ингредиенты'})
+   let name=p.name,quantity=q?.raw??p.quantity;const g=legacyGroups.find(g=>g.index===i);if(g&&Object.hasOwn(legacy,g.id)){const chosen=legacy[g.id];if(chosen===null)continue;name=g.options.find(o=>o.id===chosen).name;if(g.mode==='one')quantity=String(quantity).replace(/\s*\(один вариант\)\s*$/iu,'').trim()}rows.push({...p,name,quantity,scalable:q?.scalable!==false,group:p.group||'Ингредиенты'})
   }
   for(const g of B.choiceGroups(r)){const o=g.options.find(o=>o.id===choices[g.id]);if(o)rows.push({...o,scalable:true})}
   return rows
  }
  function sessionProducts(r,settings){
   const factor=r.basePortions>0&&settings.portions>0?settings.portions/r.basePortions:1;
-  return ingredientSources(r,settings).map(p=>({name:p.name,quantity:String(p.scalable===false?p.quantity:B.scale(p.quantity,factor)),group:p.group||'Ингредиенты',...(typeof p.iconKey==='string'?{iconKey:p.iconKey}:{})}))
+  return ingredientSources(r,settings).map(p=>({name:p.name,quantity:String(p.scalable===false?p.quantity:scaleSessionAmount(p.quantity,factor)),group:p.group||'Ингредиенты',...(typeof p.iconKey==='string'?{iconKey:p.iconKey}:{})}))
  }
  // Legacy snapshots already hold final amounts. Recover labels only, never calculate quantities again.
  function quickIngredients(s){
@@ -81,9 +102,9 @@
   const methods=B.methodSelection(recipe,settings.methods||{}),choices=B.choiceSelection(recipe,settings.choices||{}),legacyRoute=settings.legacyRoute??legacyRoutes(recipe)[0]?.id??null,route=steps(recipe,methods,legacyRoute);
   if(!route.length)throw Error('У рецепта нет доступных шагов');
   const portions=settings.portions??(recipe.basePortions>0?recipe.basePortions:null);
-  const products=sessionProducts(recipe,{methods,choices,portions});
+  const legacyProducts=legacyIngredientSelection(recipe,settings.legacyProducts||{}),products=sessionProducts(recipe,{methods,choices,portions,legacyProducts});
   const equipment=[...new Set([...B.methodProjection(recipe,methods).equipment,...(settings.equipment||[])])];
-  const s={run,recipe:copy(recipe),version,created:now,updated:now,stepId:route.some(t=>t.id===settings.stepId)?settings.stepId:route[0].id,settings:{portions,methods:copy(methods),choices:copy(choices),equipment,legacyRoute},products,checked:{}};
+  const s={run,recipe:copy(recipe),version,created:now,updated:now,stepId:route.some(t=>t.id===settings.stepId)?settings.stepId:route[0].id,settings:{portions,methods:copy(methods),choices:copy(choices),legacyProducts:copy(legacyProducts),equipment,legacyRoute},products,checked:{}};
   if(!validSession(s))throw Error('Некорректная сессия приготовления');return s
  }
  function reduce(state,c,now){
@@ -162,6 +183,6 @@
   function switchOwner(account){const who=owner(account);if(!who)return Promise.resolve(false);epoch++;scope=who;state=fresh();const g=epoch;return enqueue(async()=>{if(g!==epoch)return false;try{if(mode==='ready'){const next=await tx(who,null);if(g===epoch)state=next.state}else if(mode==='temporary')state=copy(temp.get(who)||fresh());else return false;return g===epoch}catch(e){problem=e;return false}})}
   return {init,refresh,change,switchOwner,snapshot:()=>copy(state),get scope(){return scope},get mode(){return mode},get problem(){return problem},close(){db?.close();db=null;mode='readonly'}}
  }
- root.ChefCooking={createStore,reduce,recover,fresh,newSession,quickIngredients,validSession,validTimer,steps,legacyRoutes,left,status,owner};
+ root.ChefCooking={createStore,reduce,recover,fresh,newSession,quickIngredients,legacyIngredientGroups,legacyIngredientSelection,validSession,validTimer,steps,legacyRoutes,left,status,owner};
  if(typeof module!=='undefined')module.exports=root.ChefCooking;
 })(globalThis);

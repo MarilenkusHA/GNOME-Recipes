@@ -28,7 +28,7 @@ jobs:
           python3 -m pip install --disable-pip-version-check Pillow==11.3.0
           python3 chef/tools/extract-quick-ingredients.py
           node chef/tests/bundle.cjs
-          git add chef/art/quick-basket.webp docs/pwa/QUICK-INGREDIENTS-ASSETS.json chef/chef.js
+          git add chef/art/quick-bell.mp3 chef/art/quick-basket.webp docs/pwa/QUICK-INGREDIENTS-ASSETS.json chef/chef.js
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if ! git diff --cached --quiet; then git commit -m "art(pwa): original Android method icons and deterministic bundle [skip netlify]"; fi
