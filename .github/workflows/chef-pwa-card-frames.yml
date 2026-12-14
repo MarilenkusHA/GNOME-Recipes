@@ -172,3 +172,16 @@ jobs:
           path: .chef-visual/
           include-hidden-files: true
           if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chef-card-frames-selected
+          path: |
+            .chef-visual/card-frames/
+            .chef-visual/family-v2/*/3-families-duplicate.png
+            .chef-visual/family-v2/*/integration-home-cooking-family.png
+            chef/art/card-frame*.png
+            chef/art/card-frames.css
+            docs/pwa/CARD-FRAMES-ANDROID.json
+          include-hidden-files: true
+          if-no-files-found: warn

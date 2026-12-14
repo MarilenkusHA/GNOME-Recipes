@@ -138,7 +138,7 @@
     async function save(){const ticket=serial;capture();if(!data.title.trim()||!data.preparation.trim()||data.ingredients.length+data.preparation.length+40>30000)throw Error('Заполните название и текст.');const ok=await state.scoped(id,'chef_notebook_save',{p_id:data.id,p_expected_updated:data.expected,p_title:data.title,p_ingredients:data.ingredients,p_preparation:data.preparation,p_photo:data.photo});if(ok!==true)throw Error('Записка изменена или недоступна. Черновик сохранён.');state.draft(id,draftKey,null);if(ticket===serial)editing=null;}
     editing={id,name:row.name,save,discard:()=>{state.draft(id,draftKey,null);editing=null},reopen:()=>note(id,item)};
     foot.append(b('Сохранить для семьи',async()=>{const ticket=serial;await save();if(ticket===serial)await notebook(id,{id:data.id,kind:'note',index:0})},'primary'),b('Сменить семью',()=>confirmDraft(()=>picker(next=>notebook(next)))));
-   },{privateId:id});
+   },{privateId:id,frame:'paper'});
   }
   function confirmDraft(next){
    const draft=editing;if(!draft){next();return}

@@ -50,6 +50,7 @@ css="""/* Generated from active Android NinePatch PNGs; original inner pixels ar
   main[data-home] .home-tile,
   main[data-home] .home-actions .home-tile:disabled,
   .family-v2-card,
+  .cook-quiet,
   body:has(nav button[data-page="family"][aria-current="page"]) main:has(> .family-v2-card) > .panel {
     background:transparent;
     border-color:transparent;
