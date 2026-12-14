@@ -27,10 +27,10 @@ test('Android audited baseline, note preservation and taste rules',()=>{
 test('isolated HTTP API, private draft, restart, publication, manifest and restoration',{timeout:240000},async()=>{
  const dir=mkdtempSync(path.join(tmpdir(),'red01-')),state=path.join(dir,'state'),origin='http://127.0.0.1:18789',password=randomBytes(24).toString('hex');
  const env={...process.env,RED01_STATE:state,RED01_OWNER:'test-owner',RED01_PASSWORD:password,RED01_LOOPBACK_HTTP:'1',RED01_ORIGIN:origin,RED01_PORT:'18789',RED01_TEST_FAULTS:'1'};
- const command=path.join(source,'online-editor/server.mjs');let child,cookie='';
+ const command=path.join(source,'online-editor/server.mjs');let child,cookie='',logs='';
  const git=(...args)=>execFileSync('git',['-C',path.join(state,'repo'),...args],{encoding:'utf8'}).trim();
  async function req(p,data,auth=true){const headers={...(auth&&cookie?{cookie}:{}),...(data===undefined?{}:{origin,'content-type':'application/json'})};const res=await fetch(origin+'/api/'+p,{headers,...(data===undefined?{}:{method:'POST',body:JSON.stringify(data)})});const value=await res.json();return {status:res.status,value,cookie:res.headers.get('set-cookie')}}
- async function start(){child=spawn(process.execPath,[command],{env,stdio:'inherit'});for(let i=0;i<100;i++){try{const r=await req('profile');if([200,401].includes(r.status))return}catch{}await delay(100)}throw Error('server not ready')}
+ async function start(){child=spawn(process.execPath,[command],{env,stdio:['ignore','pipe','pipe']});for(const stream of [child.stdout,child.stderr])stream.on('data',x=>{logs+=String(x)});for(let i=0;i<100;i++){try{const r=await req('profile');if([200,401].includes(r.status))return}catch{}await delay(100)}throw Error('server not ready')}
  async function stop(){if(!child||child.exitCode!==null)return;const exited=new Promise(resolve=>child.once('exit',resolve));child.kill();await exited}
  async function published(id,key){for(let i=0;i<100;i++){const r=await req('recipe/'+id+'/history');const o=r.value.find(x=>x.key===key);if(o&&['published','error','partial','conflict'].includes(o.status)){assert.equal(o.status,'published',JSON.stringify(o));return o}await delay(500)}throw Error('queue did not finish')}
  try{
@@ -63,6 +63,7 @@ test('isolated HTTP API, private draft, restart, publication, manifest and resto
  const fresh=(await req('recipe/4')).value, row=rows(fresh.recipe).find(x=>x.name==='Грецкие орехи');const p4=[{kind:'row',index:row.index,oldName:row.name,oldQuantity:row.quantity,name:row.name,quantity:'41 г'}];const d4=await req('recipe/4/draft',{base:fresh.base,revision:0,patch:p4,groups:[]});assert.equal(d4.status,200);const k4=randomUUID();writeFileSync(path.join(state,'fault'),'validation');const before=git('rev-parse','HEAD');assert.equal((await req('recipe/4/publish',{revision:d4.value.revision,key:k4})).status,202);let failed;for(let i=0;i<100;i++){failed=(await req('recipe/4/history')).value.find(x=>x.key===k4);if(failed?.status==='error')break;await delay(200)}assert.equal(failed.status,'error');assert.equal(git('rev-parse','HEAD'),before);writeFileSync(path.join(state,'fault'),'transport');assert.equal((await req('recipe/4/retry',{key:k4})).status,202);await delay(2500);assert.equal(git('rev-parse','HEAD'),before);assert.equal((await req('recipe/4/retry',{key:k4})).status,202);await published(4,k4);
  assert.equal(readFileSync(path.join(source,'data.json'),'utf8'),raw);
  const oldCookie=cookie;assert.equal((await req('logout',{})).status,200);cookie=oldCookie;assert.equal((await req('recipe/3')).status,401);assert.equal((await req('recipe/3/draft',{base:current.base,revision:0,patch,groups})).status,401);
+ const login2=await req('login',{owner:'test-owner',password},false);assert.equal(login2.status,200);cookie=login2.cookie.split(';')[0];const revoked=cookie;await stop();env.RED01_PASSWORD=randomBytes(24).toString('hex');await start();assert.equal((await req('recipe/3')).status,401);assert.equal((await req('login',{owner:'test-owner',password},false)).status,401);const freshLogin=await req('login',{owner:'test-owner',password:env.RED01_PASSWORD},false);assert.equal(freshLogin.status,200);assert.ok(!logs.includes(password)&&!logs.includes(env.RED01_PASSWORD)&&!logs.includes(revoked.split('=')[1]));
  }finally{await stop();rmSync(dir,{recursive:true,force:true})}
 });
 
@@ -109,7 +110,6 @@ test('fixed source history diagnostics before initialization (full and shallow)'
  const dir=mkdtempSync(path.join(tmpdir(),'red01-history-')),command=path.join(source,'online-editor/server.mjs');
  try{
   const shallow=path.join(dir,'shallow');execFileSync('git',['clone','--depth','1','file://'+source,shallow],{stdio:'pipe'});
-  const check=spawn;
   assert.throws(()=>execFileSync(process.execPath,[command,'init',shallow],{env:{...process.env,RED01_STATE:path.join(dir,'blocked')},stdio:'pipe'}),e=>String(e.stderr).includes('RED01_HISTORY')&&String(e.stderr).includes('fetch-depth: 0'));
   assert.throws(()=>execFileSync(process.execPath,[command,'init',source,'0'.repeat(40)],{env:{...process.env,RED01_STATE:path.join(dir,'wrong')},stdio:'pipe'}),e=>String(e.stderr).includes('only the fixed base'));
   const shallowBase=path.join(dir,'shallow-base');execFileSync('git',['init',shallowBase],{stdio:'pipe'});execFileSync('git',['-C',shallowBase,'fetch','--depth','1','file://'+source,'5ba51a6a2fefc7072ac063ef32a089cb81bc48db'],{stdio:'pipe'});execFileSync('git',['-C',shallowBase,'checkout','--detach','FETCH_HEAD'],{stdio:'pipe'});

@@ -23,7 +23,7 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
  async function stop(){if(processChild&&processChild.exitCode===null){const exited=new Promise(resolve=>processChild.once('exit',resolve));processChild.kill();await exited}}
  async function stateOf(page,id,key,wanted){for(let i=0;i<100;i++){const res=await page.request.get(origin+'/api/recipe/'+id+'/history');const item=(await res.json()).find(x=>x.key===key);if(item?.status===wanted)return item;if(item&&['error','conflict'].includes(item.status))throw Error(JSON.stringify(item));await delay(200)}throw Error('Expected state '+wanted)}
  async function open(page,id){const target=origin+'/#/recipe/'+id+'/ingredients';if(page.url()===target)await page.reload();else await page.goto(target);await page.locator('h1').filter({hasText:new RegExp(String(id).padStart(3,'0')+' ·')}).waitFor()}
- async function saved(page){await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Черновик сохранён'))}
+ async function saved(page){try{await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Черновик сохранён'),{},{timeout:12000})}catch(e){throw Error('Draft not saved: '+await page.locator('#status').textContent())}}
  try{
   execFileSync(process.execPath,[command,'init',source],{env,stdio:'inherit'});
   await start();
@@ -79,8 +79,8 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   assert.equal(data.find(r=>r.id===4).ingredients.find(i=>i.name==='Грецкие орехи').quantity,'42 г');
   for(const rec of original.filter(x=>x.id!==4))assert.deepEqual(data.find(x=>x.id===rec.id),rec);
   assert.equal(git('log','--format=%s',before+'..HEAD').split('\n').filter(x=>x==='RED01 test publication '+opKey).length,1);
-  // Reload current revision before preparing an exact restoration.
-  await open(newPage,4);await newPage.getByRole('button',{name:'Восстановить эту версию'}).first().click();await saved(newPage);
+  // Restore from the currently open card; the editor itself reloads the authoritative revision.
+  await newPage.getByRole('button',{name:'Восстановить эту версию'}).first().click();await saved(newPage);
   const restoreResponse=newPage.waitForResponse(r=>r.url().endsWith('/api/recipe/4/publish')&&r.status()===202);
   await newPage.locator('#publish').click();const restoration=await (await restoreResponse).json();await stateOf(newPage,4,restoration.key,'published');
   const restored=JSON.parse(await (await newPage.request.get(origin+'/api/test-client/catalog')).body());assert.equal(restored.find(r=>r.id===4).ingredients.find(i=>i.name==='Грецкие орехи').quantity,'40 г');
