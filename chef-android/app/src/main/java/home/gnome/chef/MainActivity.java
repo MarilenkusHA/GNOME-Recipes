@@ -1441,7 +1441,91 @@ public final class MainActivity extends Activity {
         if(r>=l)v.setImageBitmap(android.graphics.Bitmap.createBitmap(b,l,t,r-l+1,bottom-t+1));
         return v;
     }
+
+    // TZ16: use the same frozen settings and authoritative projection as the recipe/plan.
+    // No preferences are changed and no network request is made by this viewer.
+    private Dialog quickIngredientsDialog;
+    private JSONArray quickCookingIngredients(JSONObject recipe)throws JSONException{
+        int rid=recipe.optInt("id");
+        if(!savedCookingAvailable(recipe)||!CombinedRecipeRules.sessionAccessible(cookingSessions.record(rid),ingredientAccount()))
+            throw new JSONException("Недоступный сеанс");
+        if(IngredientChoices.present(recipe)){
+            if(!ingredientSessionOwned(rid))throw new JSONException("Недоступный выбор");
+            return IngredientChoices.projectRecipe(recipe,choiceMethods(recipe),g->ingredientV1Selection(recipe,g),ingredientV1Factor(recipe),false);
+        }
+        JSONArray result=new JSONArray(),items=recipe.optJSONArray("ingredients");
+        for(int i=0;items!=null&&i<items.length();i++){
+            JSONObject item=items.optJSONObject(i);
+            if(item==null||!recipeIngredientVisible(recipe,i,item))continue;
+            JSONObject detail=recipePageDetail(recipe,i);
+            ArrayList<JSONObject> options=recipePageChoices(recipe,item,detail);
+            JSONObject choice=recipePageSelected(recipe,i,item,detail,options);
+            if(!options.isEmpty()&&choice==null)throw new JSONException("Не подтверждён вариант продукта");
+            String name=choice==null?item.optString("name"):choice.optString("name");
+            String amount=recipePageAmount(recipe,item,detail,choice);
+            for(String product:RecipePageRules.ingredientNames(name,amount))
+                result.put(QuickIngredients.row(item.optString("group","Ингредиенты"),product,amount));
+        }
+        return result;
+    }
+    private FrameLayout quickIngredientButton(JSONObject recipe){
+        FrameLayout touch=new FrameLayout(this),disc=new FrameLayout(this);
+        ChefRelief.disc(disc,false);
+        ImageView basket=art.view("kitchen/vegetable_basket",dp(32));basket.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        disc.addView(basket,new FrameLayout.LayoutParams(dp(32),dp(32),Gravity.CENTER));
+        touch.addView(disc,new FrameLayout.LayoutParams(dp(42),dp(42),Gravity.CENTER));
+        click(touch,"Ингредиенты",()->showQuickIngredients(recipe.optInt("id")));
+        return touch;
+    }
+    private void showQuickIngredients(int rid){
+        if(quickIngredientsDialog!=null&&quickIngredientsDialog.isShowing())return;
+        if(!screen.equals("cook")||prefs.getInt("cooking:recipe",-1)!=rid)return;
+        JSONObject snapshot=cookingSessions.recipe(rid);if(snapshot==null||!savedCookingAvailable(snapshot))return;
+        JSONArray rows;
+        try{rows=quickCookingIngredients(snapshot);}catch(JSONException|RuntimeException invalid){Toast.makeText(this,"Список ингредиентов недоступен. Приготовление сохранено.",Toast.LENGTH_SHORT).show();return;}
+        Dialog d=new Dialog(this);d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout outer=column();reviewFrame(outer,12,12);
+        LinearLayout header=horizontal();header.setGravity(Gravity.CENTER_VERTICAL);
+        View left=art.view("decor/olive",dp(32));header.addView(left,new LinearLayout.LayoutParams(dp(32),dp(28)));
+        TextView title=recipeHeading("Ингредиенты",largeLayout()?26:20,Typeface.BOLD_ITALIC);title.setGravity(Gravity.CENTER);
+        header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        View right=art.view("decor/olive",dp(32));right.setScaleX(-1);header.addView(right,new LinearLayout.LayoutParams(dp(32),dp(28)));
+        FrameLayout close=recipePageRound("close","Закрыть",false,d::dismiss);
+        header.addView(close,new LinearLayout.LayoutParams(dp(48),dp(48)));outer.addView(header);
+        TextView dish=recipePageText(snapshot.optString("title"),largeLayout()?19:16,Typeface.ITALIC,RECIPE_INK);dish.setGravity(Gravity.CENTER);outer.addView(dish);
+        int portions=recipePortionCount(snapshot);
+        TextView count=recipePageText(portions>0?"Порции: "+portions:QuickIngredients.originalYield(snapshot),15,Typeface.NORMAL,RECIPE_GREEN);count.setGravity(Gravity.CENTER);outer.addView(count);
+        recipePageDivider(outer,5);
+        ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.setHorizontalScrollBarEnabled(false);scroll.setFillViewport(false);
+        LinearLayout list=column();String group=null;
+        for(int i=0;i<rows.length();i++){
+            JSONObject row=rows.optJSONObject(i);if(row==null)continue;String next=row.optString("group");
+            if(!next.equals(group)&&!next.isEmpty()&&!next.equalsIgnoreCase("Ингредиенты"))add(list,recipePageText(next,17,Typeface.BOLD_ITALIC,RECIPE_GREEN),5);
+            group=next;add(list,recipePageIngredient(row.optString("name"),row.optString("quantity"),true),0);
+        }
+        if(rows.length()==0)add(list,recipePageText("Ингредиенты не указаны",16,Typeface.NORMAL,RECIPE_INK),5);
+        scroll.addView(list,new ScrollView.LayoutParams(-1,-2));outer.addView(scroll,new LinearLayout.LayoutParams(-1,-2));
+        d.setContentView(outer);d.setCancelable(true);d.setCanceledOnTouchOutside(true);
+        quickIngredientsDialog=d;d.setOnDismissListener(dialog->{if(quickIngredientsDialog==d)quickIngredientsDialog=null;});
+        d.show();Window w=d.getWindow();if(w==null)return;
+        w.setBackgroundDrawableResource(android.R.color.transparent);w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);w.setDimAmount(.52f);
+        android.graphics.Rect visible=new android.graphics.Rect();getWindow().getDecorView().getWindowVisibleDisplayFrame(visible);
+        int availableWidth=visible.width()>0?visible.width():getResources().getDisplayMetrics().widthPixels;
+        int availableHeight=visible.height()>0?visible.height():getResources().getDisplayMetrics().heightPixels;
+        int width=Math.min(dp(660),Math.round(availableWidth*.94f)),height=Math.round(availableHeight*.84f);
+        w.setLayout(width,-2);
+        // Keep the header fixed; only ingredient rows scroll.
+        outer.post(()->{if(!d.isShowing())return;int fixed=outer.getHeight()-scroll.getHeight();
+            int allowed=Math.max(dp(48),height-fixed);
+            if(scroll.getHeight()>allowed){scroll.getLayoutParams().height=allowed;scroll.requestLayout();}
+            w.setLayout(width,-2);
+        });
+    }
+
     private View recipePageIngredient(String name,String quantity){
+        return recipePageIngredient(name,quantity,false);
+    }
+    private View recipePageIngredient(String name,String quantity,boolean readOnly){
         LinearLayout row=new IngredientRow();row.setMinimumHeight(dp(largeLayout()?52:33));
         int iconWidth=largeLayout()?68:59;
         String asset=RecipePageIcons.path(name);
@@ -1452,7 +1536,7 @@ public final class MainActivity extends Activity {
         product.setPadding(dp(5),dp(3),dp(4),dp(3));
         row.addView(product,new LinearLayout.LayoutParams(-2,-2));
         row.addView(ingredientLeader(),new LinearLayout.LayoutParams(dp(12),dp(16)));
-        String compact=RecipePageRules.compactAmount(quantity);
+        String compact=readOnly?quantity:RecipePageRules.compactAmount(quantity);
         TextView amount=recipePageText(compact,largeLayout()?19:15,Typeface.NORMAL,RECIPE_INK);
         if(!compact.equals(quantity)){
             android.text.SpannableString info=new android.text.SpannableString(compact+" ⓘ");
@@ -8517,6 +8601,17 @@ public final class MainActivity extends Activity {
                 fallback.removeView(panel);photo.addView(panel,new FrameLayout.LayoutParams(-1,dp(panelHeight),Gravity.BOTTOM));
                 stepVisual=photo;
             }
+        }
+        FrameLayout quick=quickIngredientButton(recipe);
+        if(stepVisual==fallback){
+            // No photo: use a narrow header above the existing panel, never cover its controls.
+            LinearLayout emptyPhoto=column();FrameLayout strip=new FrameLayout(this);
+            FrameLayout.LayoutParams qp=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.RIGHT|Gravity.TOP);
+            qp.rightMargin=dp(8);strip.addView(quick,qp);emptyPhoto.addView(strip,new LinearLayout.LayoutParams(-1,dp(50)));
+            emptyPhoto.addView(stepVisual,new LinearLayout.LayoutParams(-1,-2));stepVisual=emptyPhoto;
+        }else{
+            FrameLayout.LayoutParams qp=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.RIGHT);
+            qp.topMargin=dp(8);qp.rightMargin=dp(8);((FrameLayout)stepVisual).addView(quick,qp);
         }
         add(body,stepVisual,0);
         TextView heading=recipeHeading(title,largeLayout()?32:26,Typeface.BOLD);heading.setGravity(Gravity.CENTER);add(body,heading,6);

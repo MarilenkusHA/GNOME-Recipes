@@ -518,3 +518,12 @@ tasks.register('verifyStableUpgrade', JavaExec) {
         rootProject.file('tests/combined-route/fixtures.json').absolutePath,
         layout.buildDirectory.file('reports/stable-upgrade.json').get().asFile.absolutePath
 }
+
+tasks.named('compileRecipeLogicTest') {
+    source files('src/main/java/home/gnome/chef/QuickIngredients.java', '../tests/QuickIngredientsTest.java')
+}
+tasks.register('verifyQuickIngredients', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.QuickIngredientsTest'
+}
