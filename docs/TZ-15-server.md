@@ -1,0 +1,42 @@
+# TZ 15.0 / 15.1 — server candidate, not approved for deployment
+
+## Evidence / base
+* Repository: MarilenkusHA/GNOME-Recipes. Branch feature/chef-multi-family-server, base ed4ab19b9edb92109078c48b8dfa709e6211fba7 (feature/chef-088-release). Integrated ca3710b53eb4ef60e794fa4b7a57421c281ca511, PWA parity 82599b67b75182028117d53b27114f5596cc4fc5, main 5ba51a6a2fefc7072ac063ef32a089cb81bc48db, invite links 2476c92775c812eb07a763f88756314288a2ec23. Main has no ops or supabase/migrations directories.
+* Read-only live catalog and migration metadata: 20261211061159 admin roster; 20261211103042 installation analytics; 20261211141308 revoke pending invite; 20261212102709 delivery bundle; 20261212110730 own notes; 20261212121915 workshop; 20261212123124 panel; 20261212130934 notebook; 20261212141738 family results; 20261212143636 member recipes; 20261214013506 personal withdraw. Local history is NOT identical to live history.
+* Live constraints: chef_members PK(family_id,user_id), UNIQUE(user_id). Deliveries reference composite PK for sender/recipient and note/recipe composite family keys. No FK referencing user_id alone found. chef_one_unread unique by recipient WHERE read_at IS NULL. All inspected public chef_* and chef_private tables have RLS; public family/member/read policies were checked. Live aggregate ownership discrepancies: duplicate owner accounts 0, missing owner membership 0, mismatched owner role 0. No user rows, addresses or tokens read.
+* Live function definitions verified for create/join/leave/people/invite/revoke/remove/send/inbox/ack and membership checks. Private function inventory and role EXECUTE ACL checked. All inspected security-definer functions use fixed empty search_path, anon cannot execute private functions. Installation analytics public anon privileges intentionally unchanged.
+* Existing repo SQL: family/admin/inbox/push/catalog and all seven 087/088 ops scanned. Critical implicit family selection in workshop_submit and personal_submit also addressed, not only people/leave. Family result, media, member recipes, notes/notebook are explicitly scoped. Push worker payload contains only type and delivery UUID. Device session FK cascades on session revocation.
+* Android FamilyCloud.java lines 139,164–169: legacy people, REST list, create/join/leave, explicit roster. MainActivity.java lines 2764,6351,6429,6694 chooses first family; workshop 7184 submits without family. PWA chef/app.js 21,204,211–212: join and arr[0], implicit legacy actions. New clients MUST use v2 list, never use legacy REST families. Legacy family REST now rejects accounts with >1 membership, not empty array. Legacy people, leave, inbox and implicit workshop submissions reject ambiguous membership. Old create/join cannot add additional membership even if gate enabled. Old explicit family APIs retain signature. No Android/PWA files modified.
+* Other app files and subsequent HEADs must be audited by client stages; current live deployment of exact clients not established. No production migration, write, secrets or notification sent.
+
+## RPC contract (authenticated)
+All UUID parameters are actual IDs; account from auth.uid(), never user parameter for caller. JSON names are shared names unless alias explicitly provided. HTTP mapping is standard PostgREST; 42501 denied, 55000 update required or gate disabled (distinguish message), 22023 invalid input/request conflict, 23505 owner already exists. Conflict CAS returns result=conflict plus current value/version, not a write. No overloads.
+
+| RPC | Arguments | Returns |
+|---|---|---|
+| chef_my_families_v2 | none | array {id,name,name_version,alias,alias_version,role,owner_id,owner_name,member_count}; alias/version null when absent |
+| chef_create_family_v2 | p_name text,p_request uuid | family UUID; reuse request for same input |
+| chef_rename_family_v2 | p_family uuid,p_name text,p_version bigint | {result,name,name_version} |
+| chef_set_family_alias_v2 | p_family uuid,p_alias text,p_version bigint/null | {result,alias,alias_version}; null version only when absent |
+| chef_reset_family_alias_v2 | p_family uuid,p_version bigint/null | {result,alias,alias_version} |
+| chef_pending_invites_v2 | none | array {token,name,expires_at} for confirmed addressed account only |
+| chef_preview_invite_v2 | p_token uuid | {name,expires_at,already_member} or null |
+| chef_join_v2 | p_token uuid | family UUID, successful replay same membership |
+| chef_leave_family_v2 | p_family uuid | void; owner cannot leave |
+| chef_people_v2 | p_family uuid | {family,people:[{id,name}]} excluding caller |
+| chef_inbox_v2 | p_delivery uuid/null | null or existing delivery shape plus family_name; global, independent of selected family |
+| chef_workshop_submit_v2 | p_family uuid/null,p_request uuid,p_data jsonb | {id,status}; null family only for public |
+| chef_workshop_personal_submit_v2 | p_family uuid/null,p_source uuid,p_request uuid,p_data jsonb | {id,status} |
+
+Reused explicit APIs: chef_admin_roster(p_family), chef_invite(p_family,p_email), chef_revoke_invite(p_family,p_email,p_expires_at) (live only, verify deployment), chef_remove_member(p_family,p_user), chef_book(p_family,p_kind,p_id), chef_write_note(p_family,p_title,p_body), chef_notebook_page/contents/save, chef_own_notes/delete_own_note, chef_member_recipes, chef_family_results/media, chef_send(p_family,p_to,p_kind,p_id,p_request), chef_ack(p_delivery), chef_device(p_device,p_token). chef_send returns sent/busy/conflict/membership/missing; replay now binds family and object even after delivery removal. Private notes/recipes cannot be shared outside source family. Unread index unchanged. Membership deletion cascades deliveries and aliases only, not notes or families. Existing editorial personal API retained; family author content filtered on membership in workshop_mine. Direct shared recipe writes require active membership and author/owner. Legacy standalone personal/public workshop remains usable.
+
+## Deployment guard / rollback (not authorized)
+1. Review exact live pg_catalog definitions, grants, dependency graph, triggers, migration history and source differences again. Take encrypted backup with restricted access; restore in isolated environment and compare aggregate counts/constraints, not user data. Check long transactions and locks; schedule short maintenance. Migration lock timeout 5s, owner inconsistency aborts atomically. No automatic data repair.
+2. Apply only after Astra review and explicit approval, gate remains false. Verify owner counts, legacy single client paths, permissions, absence of duplicate rows, note/photo availability, no change to global unread constraint. Verify API schema reload and existing app compatibility on a safe stand. No deployment from CI.
+3. Ship and validate compatible Android/PWA first (separate tasks). Need explicit version rollout/old client policy: direct old family REST rejected for multi accounts; cached old UI not validated; active stale sessions and REST/PostgREST tests on safe stand remain required. Do not enable until client QA, end-to-end/real auth and session validation are signed off.
+4. Only with separate permission enable server-only flag chef_private.multi_family_gate.enabled=true. Recheck all gates and synthetic scenarios. Client-selected family remains per device and not server authorization.
+5. Disable additional membership creation by setting flag false under reviewed maintenance transaction. Existing memberships remain, v2 APIs and scoped operations still work, never re-add UNIQUE(user_id) or delete rows. Roll forward if defect. First membership remains supported. Preserve user data, do not roll back with destructive DDL.
+6. CI uses isolated PostgreSQL with synthetic Auth shim; not equivalent to actual GoTrue/PostgREST, push delivery, real device UI or production restore. Validate actual Supabase API, RLS in REST, JWT expiration/revocation, push retry and stale cache on separately approved safe stand. No production test accounts created, no paid services. Migration filename manually versioned because local Supabase CLI unavailable. Pending full acceptance, no production approval.
+
+## Test status
+See branch workflow GNOME CHEF TZ15 isolated multi-family (NO DEPLOY). No assertion of success until a real workflow run completes. Client scenarios (switching, cache, drafts, push navigation, mobile UI, duplicate names presentation) are explicitly not tested here.

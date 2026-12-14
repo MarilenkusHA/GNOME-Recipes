@@ -1,0 +1,69 @@
+name: GNOME CHEF TZ15 isolated multi-family (NO DEPLOY)
+on:
+  push:
+    branches: [feature/chef-multi-family-server]
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/tests/multi-family/**'
+      - '.github/workflows/chef-multi-family-server.yml'
+      - 'docs/TZ-15-server.md'
+permissions:
+  contents: read
+concurrency:
+  group: chef-multi-family-server
+  cancel-in-progress: false
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGDATABASE: postgres
+      PGPASSWORD: local-test-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Load pre-existing repository SQL with synthetic Auth
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/multi-family/setup.sql
+          for file in supabase/migrations/20261210*.sql supabase/migrations/20261211*.sql supabase/migrations/20261212*.sql; do
+            psql -X -v ON_ERROR_STOP=1 -f "$file"
+          done
+          for name in chef087-own-notes chef087-workshop chef087-workshop-panel chef087-notebook chef087-family-results chef087-member-recipes chef088-personal-withdraw; do
+            psql -X -1 -v ON_ERROR_STOP=1 -f "ops/$name.sql"
+          done
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/multi-family/legacy.sql
+      - name: Apply TZ15 migration to synthetic DB
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261214120000_multi_family_v2.sql
+      - name: Verify legacy single-member path
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/family_access.sql
+      - name: Verify multi-family permissions, aliases, invitations and deliveries
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/multi-family/test.sql
+      - name: Concurrent requests
+        run: python3 supabase/tests/multi-family/race.py
+      - name: Disable and verify existing data
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/multi-family/disable.sql
+      - name: Restore synthetic backup and check membership count
+        run: |
+          set -euo pipefail
+          pg_dump -Fc -f "$RUNNER_TEMP/chef15.dump"
+          createdb chef15_restore
+          pg_restore --exit-on-error -d chef15_restore "$RUNNER_TEMP/chef15.dump"
+          test "$(psql -XAt -c 'select count(*) from public.chef_members')" = "$(psql -XAt -d chef15_restore -c 'select count(*) from public.chef_members')"
+          test "$(psql -XAt -d chef15_restore -c 'select enabled from chef_private.multi_family_gate')" = f
