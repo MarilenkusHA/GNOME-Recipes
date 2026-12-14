@@ -130,7 +130,10 @@
             if(isCatalog)old.catalog=target;else old.scopes[who]=target;
             os.put(old,KEY);fault('write-before-commit');done(old);
           });
-          state=next;return true;
+          // Catalog writes must not silently advance the observed private-data revision.
+          if(isCatalog)state={...state,catalog:next.catalog};
+          else state={...state,scopes:{...state.scopes,[who]:next.scopes[who]}};
+          return true;
         }catch(e){problem=e;return false}
       });
     }

@@ -1,9 +1,9 @@
 'use strict';
 // A version identifies the complete shell. Never reuse this cache name for changed shell bytes.
 const ROOT=new URL('./',self.location.href);
-const CACHE='gnome-chef-pwa-shell-v6', PUBLIC='gnome-chef-pwa-public-v6';
-const OLD=['gnome-chef-pwa-v3','gnome-chef-pwa-shell-v4','gnome-chef-pwa-public-v4','gnome-chef-pwa-shell-v5','gnome-chef-pwa-public-v5'];
-const CORE=['./index.html','./chef.css','./storage.js','./router.js','./update.js','./chef.js','./manifest.webmanifest'];
+const CACHE='gnome-chef-pwa-shell-v7', PUBLIC='gnome-chef-pwa-public-v7';
+const OLD=['gnome-chef-pwa-v3','gnome-chef-pwa-shell-v4','gnome-chef-pwa-public-v4','gnome-chef-pwa-shell-v5','gnome-chef-pwa-public-v5','gnome-chef-pwa-shell-v6','gnome-chef-pwa-public-v6'];
+const CORE=['./index.html','./chef.css','./chef.js','./manifest.webmanifest'];
 const urlFor=x=>new URL(x,ROOT).href;
 const shell=new Set(CORE.map(urlFor));
 const rootOK=ROOT.pathname==='/GNOME-Recipes/chef/';
@@ -29,7 +29,10 @@ function publicAsset(u){
 }
 self.addEventListener('fetch',e=>{
   const r=e.request,u=new URL(r.url);
-  if(!rootOK||r.method!=='GET'||u.origin!==ROOT.origin||r.headers.has('Authorization')||r.headers.has('apikey')||u.search||u.hash)return;
+  if(!rootOK||r.method!=='GET'||u.origin!==ROOT.origin||r.headers.has('Authorization')||r.headers.has('apikey')||u.search)return;
+  // Some browser engines preserve a navigation fragment in Request.url.
+  // Route fragments never select a cache key; signed/query URLs still bypass us.
+  u.hash='';
   const navigation=r.mode==='navigate'&&(u.href===ROOT.href||u.href===urlFor('./index.html'));
   const core=shell.has(u.href);
   // Root cookbook, editor, auth and arbitrary URLs are never intercepted.

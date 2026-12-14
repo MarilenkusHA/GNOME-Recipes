@@ -23,7 +23,9 @@ jobs:
           node-version: '22'
       - name: Syntax and unit tests
         run: |
+          node chef/tests/bundle.cjs --check
           node --check chef/chef.js
+          node --check chef/app.js
           node --check chef/storage.js
           node --check chef/router.js
           node --check chef/update.js

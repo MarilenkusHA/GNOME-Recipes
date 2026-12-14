@@ -14,31 +14,34 @@ async function listen(){
    if(!u.pathname.startsWith(prefix)){res.writeHead(404).end();return}
    let rel=u.pathname.slice(prefix.length);if(rel==='chef/')rel='chef/index.html';
    if(rel==='data.json'&&offlineData){res.writeHead(503).end();return}
-   if(rel==='chef/router.js'&&failInstall){res.writeHead(503).end();return}
+   if(rel==='chef/chef.css'&&failInstall){res.writeHead(503).end();return}
    if(rel==='editor/'||rel==='online-editor/'){res.writeHead(200,{'Content-Type':'text/plain'}).end('isolated editor');return}
    if(rel==='index.html'){res.writeHead(200,{'Content-Type':'text/html'}).end('<html>root cookbook sentinel</html>');return}
    const file=path.resolve(root,rel);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404).end();return}
    let body=version==='legacy'&&oldShell.has(rel)?oldShell.get(rel):fs.readFileSync(file);
-   if(version==='next'&&rel==='chef/sw.js')body=Buffer.from(body.toString().replaceAll('-v6','-v7').replace("const OLD=[","const OLD=['gnome-chef-pwa-shell-v6','gnome-chef-pwa-public-v6',"));
+   if(version==='next'&&rel==='chef/sw.js')body=Buffer.from(body.toString().replaceAll('-v7','-v8').replace("const OLD=[","const OLD=['gnome-chef-pwa-shell-v7','gnome-chef-pwa-public-v7',"));
    res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-cache'}).end(body);
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));origin='http://127.0.0.1:'+server.address().port+'/GNOME-Recipes/chef/';
 }
 const wait=async(page,fn)=>page.waitForFunction(fn,{},{timeout:20000});
 const seed=async context=>context.addInitScript(raw=>{
- if(!sessionStorage.getItem('seeded')){for(const [k,v] of Object.entries(raw))localStorage.setItem(k,v);sessionStorage.setItem('seeded','1')}
+ if(!localStorage.getItem('__chef_test_seeded')){for(const [k,v] of Object.entries(raw))localStorage.setItem(k,v);localStorage.setItem('__chef_test_seeded','1')}
 },raw);
 const engine=process.env.CHEF_BROWSER||'chromium';
+const iphoneUA='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 test(engine+' stage01 at real prefix', {timeout:180000}, async()=>{
  await listen();let b,ctx;
  try{
  b=await (engine==='webkit'?webkit:chromium).launch({headless:true});
- ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'allow'});
+ ctx=await b.newContext({viewport:{width:390,height:844},userAgent:iphoneUA,serviceWorkers:'allow'});
  await ctx.route('https://**/*',route=>route.abort()); // no production API/notifications
  await seed(ctx);const p=await ctx.newPage();const errors=[];p.on('pageerror',e=>errors.push(String(e)));
  await p.goto(origin+'#/recipe/12');await p.locator('main h2').waitFor();
  assert.match(await p.locator('main h2').innerText(),/батон/i);
  assert.equal(new URL(p.url()).hash,'#/recipe/12');
+ await p.locator('#pwa-install').waitFor({state:'visible'});await p.locator('#pwa-install button').click();
+ assert.equal(await p.locator('#pwa-install').isVisible(),false);
  await p.getByRole('button',{name:'В план',exact:true}).click();await p.locator('dialog[open]').waitFor();
  await p.goBack();await wait(p,()=>!document.querySelector('dialog').open);
  assert.equal(new URL(p.url()).hash,'#/recipe/12');
@@ -64,6 +67,18 @@ test(engine+' stage01 at real prefix', {timeout:180000}, async()=>{
  },raw);
  assert.deepEqual(results,{abort:'readonly',fallback:['1','12','999'],retry:'ready',initial:['1','12','999'],saved:true,second:'ready',twice:['12','999'],account:true,accountEmpty:[],guest:['12','999'],other:[],writeAbort:false,unchanged:['1','12','999']});
  assert.equal(await p.evaluate(()=>localStorage.getItem('gnome-chef-web:favorites')),raw['gnome-chef-web:favorites']);
+ assert.deepEqual(await p.evaluate(()=>[store.get('plan',[]).map(x=>x.id),store.get('shopping',[]),store.get('ingredients:12',{}),store.get('steps:1',{})]),[['12'],[{title:'Тестовая мука',checked:true}],{'0':true,'1':false},{'1-1':true}]);
+ const extra=await p.evaluate(async(raw)=>{
+   const n='chef-extra-'+Date.now(),local={length:Object.keys(raw).length,key:i=>Object.keys(raw)[i],getItem:k=>raw[k]};
+   const a=ChefStore.createStore({name:n,local}),b=ChefStore.createStore({name:n,local});
+   await a.init();await b.init();const ok=await a.write({favorites:['1']});
+   const catalog=a.get('catalog-cache',[]);catalog[0].title='Проверка каталога';
+   const cat=await b.write({'catalog-cache':catalog});const stale=await b.write({favorites:['12']});
+   await b.refresh();const kept=b.get('favorites',[]);a.close();b.close();
+   const empty=ChefStore.createStore({name:n+'-empty',local:null});const emptyMode=await empty.init();
+   const noData=empty.get('favorites',[]);empty.close();return {ok,cat,stale,kept,emptyMode,noData};
+ },raw);
+ assert.deepEqual(extra,{ok:true,cat:true,stale:false,kept:['1'],emptyMode:'ready',noData:[]});
  // Exercise nested history windows directly via actual app dialog API, no private data.
  await p.evaluate(()=>{dialog('Первое окно',el('p','первое'));dialog('Второе окно',el('p','второе'))});
  assert.equal(await p.locator('dialog h2').innerText(),'Второе окно');await p.goBack();assert.equal(await p.locator('dialog h2').innerText(),'Первое окно');
@@ -71,15 +86,18 @@ test(engine+' stage01 at real prefix', {timeout:180000}, async()=>{
  await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload();await wait(p,()=>!!navigator.serviceWorker.controller);
  assert.equal(await p.evaluate(()=>navigator.serviceWorker.controller.scriptURL.endsWith('/GNOME-Recipes/chef/sw.js')),true);
  await ctx.setOffline(true);await p.goto(origin+'#/recipe/12');await p.reload();await p.locator('main h2').waitFor();assert.match(await p.locator('main h2').innerText(),/батон/i);await ctx.setOffline(false);
- const before=await p.evaluate(()=>caches.keys());assert.ok(before.includes('gnome-chef-pwa-shell-v6'));
+ const before=await p.evaluate(()=>caches.keys());assert.ok(before.includes('gnome-chef-pwa-shell-v7'));
  // A failed new install must leave the active shell; then successful install waits for existing clients.
  version='next';failInstall=true;await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;await r.update()}).catch(()=>{});
  await p.waitForTimeout(1000);
- assert.ok((await p.evaluate(()=>caches.keys())).includes('gnome-chef-pwa-shell-v6'));
+ assert.ok((await p.evaluate(()=>caches.keys())).includes('gnome-chef-pwa-shell-v7'));
  failInstall=false;await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;await r.update()});
  await wait(p,async()=>!!(await navigator.serviceWorker.getRegistration()).waiting);
+ await p.locator('#pwa-update').waitFor({state:'visible'});
+ await p.evaluate(()=>dialog('Тест редактирования',el('p','черновик')));
+ await p.locator('#pwa-update').waitFor({state:'hidden'});await p.goBack();await wait(p,()=>!document.querySelector('dialog').open);
  const p2=await ctx.newPage();await p2.goto(origin+'#/shopping');await p2.locator('main h2').waitFor();
- assert.ok((await p.evaluate(()=>caches.keys())).includes('gnome-chef-pwa-shell-v6'));
+ assert.ok((await p.evaluate(()=>caches.keys())).includes('gnome-chef-pwa-shell-v7'));
  assert.equal(await p2.evaluate(()=>navigator.serviceWorker.controller.scriptURL.endsWith('/chef/sw.js')),true);
  const sentinel=await p.evaluate(async()=>{const r=await fetch('../editor/');return r.text()});assert.equal(sentinel,'isolated editor');
  const cacheKeys=await p.evaluate(async()=>{const all=[];for(const k of await caches.keys())for(const req of await (await caches.open(k)).keys())all.push(req.url);return all});
@@ -87,7 +105,9 @@ test(engine+' stage01 at real prefix', {timeout:180000}, async()=>{
  assert.deepEqual(errors,[]);
  await p.close();await p2.close();
  // New shell is installed after old clients close; no forced reload was used.
- const p3=await ctx.newPage();await p3.goto(origin);await p3.locator('main h2').waitFor();assert.ok((await p3.evaluate(()=>caches.keys())).includes('gnome-chef-pwa-shell-v7'));
+ const p3=await ctx.newPage();await p3.goto(new URL('../editor/',origin).href);
+ await p3.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration('/GNOME-Recipes/chef/');return r?.active?.state==='activated'&&!r.waiting&&(await caches.keys()).includes('gnome-chef-pwa-shell-v8')},{},{timeout:20000});
+ await p3.goto(origin);await p3.locator('main h2').waitFor();assert.ok((await p3.evaluate(()=>caches.keys())).includes('gnome-chef-pwa-shell-v8'));
  }finally{await ctx?.close();await b?.close();await new Promise(resolve=>server.close(resolve));}
 });
 
@@ -110,13 +130,12 @@ test(engine+' actual v3 -> new shell with old tab open', {timeout:180000}, async
   await wait(during,()=>typeof store!=='undefined'&&store?.mode==='readonly');
   await old.evaluate(()=>localStorage.setItem('gnome-chef-web:favorites',JSON.stringify(['1','12','999','321'])));
   await during.close();await old.close();
-  const next=await ctx.newPage();await next.goto(origin);
-  // Activation may be asynchronous immediately after close. Wait for new worker and reload if needed.
-  await next.evaluate(()=>navigator.serviceWorker.ready);
-  await wait(next,async()=>{const r=await navigator.serviceWorker.getRegistration();return !r.waiting&&!!r.active});
-  await next.reload();await wait(next,()=>typeof store!=='undefined'&&store?.mode==='ready');
+  const next=await ctx.newPage();await next.goto(new URL('../editor/',origin).href);
+  // Wait outside the app scope so no old client prevents activation.
+  await next.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration('/GNOME-Recipes/chef/');return r?.active?.state==='activated'&&!r.waiting&&(await caches.keys()).includes('gnome-chef-pwa-shell-v7')},{},{timeout:20000});
+  await next.goto(origin);await wait(next,()=>typeof store!=='undefined'&&store?.mode==='ready');
   assert.deepEqual(await next.evaluate(()=>store.get('favorites',[])),['1','12','999','321']);
-  assert.ok((await next.evaluate(()=>caches.keys())).includes('gnome-chef-pwa-shell-v6'));
+  assert.ok((await next.evaluate(()=>caches.keys())).includes('gnome-chef-pwa-shell-v7'));
   assert.equal(await next.evaluate(()=>localStorage.getItem('gnome-chef-web:favorites')),JSON.stringify(['1','12','999','321']));
  }finally{await ctx?.close();await b?.close();await new Promise(resolve=>server.close(resolve));}
 });
