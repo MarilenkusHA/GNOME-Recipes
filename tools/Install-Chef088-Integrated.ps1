@@ -4,9 +4,9 @@ $ErrorActionPreference='Stop'
 $adb='C:\GnomeHomeTV\sdk\platform-tools\adb.exe'
 $ip='192.168.31.144'
 $package='home.gnome.chef.review.home'
-$run='49192566676'
-$id='16709605040'
-$expected='54d680cfd605783c79662492fc6d14c31a3c317e240eacc7b6a81faa3ff1633c'
+$run='49196107608'
+$id='16710551539'
+$expected='c9bb563d7ccd8ad90f52855a645d55092ed2c2478e1232dd1119f22edd5ce3e1'
 $repo='MarilenkusHA/GNOME-Recipes'
 $web="https://github.com/$repo/actions/runs/$run/artifacts/$id"
 $work=Join-Path (Split-Path (Split-Path (Split-Path $adb))) ("Chef088-"+[guid]::NewGuid())
@@ -52,13 +52,13 @@ try {
     Expand-Archive -LiteralPath $zip -DestinationPath $work
     $apk=Join-Path $work 'app-review.apk'
     if(!(Test-Path -LiteralPath $apk)){throw 'Missing review APK.'}
-    if((Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash -ne '9f3542a3813105892ad665e3db3d143bb1e8181414b3cebd012227fcba1daf7d'){throw 'APK SHA-256 mismatch.'}
+    if((Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash -ne '32f993a4254a950c86a8d7b1db5113ee4882bb161ad9b6b206d3a9590204f478'){throw 'APK SHA-256 mismatch.'}
     $build=Join-Path (Split-Path (Split-Path $adb)) 'build-tools'
     $aapt=Get-ChildItem $build -Recurse -Filter aapt.exe -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
     if($aapt){
         $info=& $aapt.FullName dump badging $apk
         if($LASTEXITCODE -ne 0){throw "aapt could not read the verified APK at $apk"}
-        if(!($info -match "^package: name='home\.gnome\.chef\.review\.home' versionCode='89' versionName='0.1.88-review'")){throw 'Wrong package.'}
+        if(!($info -match "^package: name='home\.gnome\.chef\.review\.home' versionCode='90' versionName='0.1.88-review'")){throw 'Wrong package.'}
     }
     Write-Host "ZIP and APK verification passed."
     & $adb start-server
