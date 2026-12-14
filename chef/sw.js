@@ -1,37 +1,45 @@
 'use strict';
-const CACHE='gnome-chef-pwa-v3', ROOT=new URL('./',self.location.href);
-const REQUIRED=['./','./index.html','./chef.css','./chef.js','./manifest.webmanifest','../data.json'];
-const OPTIONAL=['../download/chef.webp','./family-dinner.webp','../download/family-cooking.webp','../index.html'];
-const SHELL=[...REQUIRED,...OPTIONAL];
+// A version identifies the complete shell. Never reuse this cache name for changed shell bytes.
+const ROOT=new URL('./',self.location.href);
+const CACHE='gnome-chef-pwa-shell-v4', PUBLIC='gnome-chef-pwa-public-v4';
+const OLD=['gnome-chef-pwa-v3'];
+const CORE=['./index.html','./chef.css','./storage.js','./router.js','./update.js','./chef.js','./manifest.webmanifest'];
 const urlFor=x=>new URL(x,ROOT).href;
+const shell=new Set(CORE.map(urlFor));
+const rootOK=ROOT.pathname==='/GNOME-Recipes/chef/';
 self.addEventListener('install',e=>e.waitUntil((async()=>{
-  const c=await caches.open(CACHE);
-  await c.addAll(REQUIRED.map(x=>new Request(urlFor(x),{cache:'reload'})));
-  // A missing photo archive or icon must not prevent the core app from installing.
-  await Promise.allSettled(OPTIONAL.map(x=>c.add(new Request(urlFor(x),{cache:'reload'}))));
-  await self.skipWaiting();
+  if(!rootOK)throw Error('Unexpected PWA scope');
+  try{const c=await caches.open(CACHE);await c.addAll(CORE.map(x=>new Request(urlFor(x),{cache:'reload',credentials:'omit',redirect:'error'})))}
+  catch(e){await caches.delete(CACHE);throw e}
+  // No skipWaiting: active clients keep the old complete shell until they close.
 })()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
-  for(const k of await caches.keys())if(k.startsWith('gnome-chef-pwa-')&&k!==CACHE)await caches.delete(k);
-  await self.clients.claim();
+  if(!rootOK)return;
+  // Only explicitly known obsolete GNOME CHEF caches. Never remove unrelated caches or a waiting version.
+  for(const name of OLD)await caches.delete(name);
+  // No clients.claim: do not switch a running page to another version.
 })()));
+function publicAsset(u){
+  const prefix=new URL('../recipes/',ROOT).pathname;
+  return u.href===urlFor('./family-dinner.webp')||u.href===urlFor('../download/chef.webp')||u.href===urlFor('../download/family-cooking.webp')||
+    u.pathname.startsWith(prefix)&&/^(photos|ingredients|images|product-icons)\/[a-zA-Z0-9_/-]+\.(webp|png|jpe?g)$/.test(u.pathname.slice(prefix.length));
+}
 self.addEventListener('fetch',e=>{
   const r=e.request,u=new URL(r.url);
-  if(r.method!=='GET'||u.origin!==ROOT.origin||r.headers.has('Authorization'))return;
-  const publicRecipe=u.pathname.startsWith(new URL('../recipes/',ROOT).pathname)&&/\.(webp|png|jpe?g)$/.test(u.pathname);
-  const known=SHELL.find(x=>new URL(x,ROOT).pathname===u.pathname);
-  if(!publicRecipe&&!known)return;
-  // Normalize query strings for the public application shell only.
-  const key=known?urlFor(known):r;
+  if(!rootOK||r.method!=='GET'||u.origin!==ROOT.origin||r.headers.has('Authorization')||r.headers.has('apikey')||u.search||u.hash)return;
+  const navigation=r.mode==='navigate'&&(u.href===ROOT.href||u.href===urlFor('./index.html'));
+  const core=shell.has(u.href);
+  // Root cookbook, editor, auth and arbitrary URLs are never intercepted.
+  if(navigation||core){
+    e.respondWith((async()=>{const c=await caches.open(CACHE);return await c.match(navigation?urlFor('./index.html'):u.href)||Response.error()})());
+    return;
+  }
+  if(r.destination!=='image'||!publicAsset(u))return;
   e.respondWith((async()=>{
-    const c=await caches.open(CACHE);
-    try{
-      const res=await fetch(r);
-      if(res.ok){
-        if(res.type==='basic')try{await c.put(key,res.clone())}catch{}
-        return res;
-      }
-    }catch{}
-    return await c.match(key)||Response.error();
+    const c=await caches.open(PUBLIC);const old=await c.match(r);if(old)return old;
+    const res=await fetch(r);
+    const cc=res.headers.get('Cache-Control')||'';
+    if(res.ok&&res.type==='basic'&&!res.redirected&&!/\b(private|no-store)\b/i.test(cc))try{await c.put(r,res.clone())}catch{}
+    return res;
   })());
 });
