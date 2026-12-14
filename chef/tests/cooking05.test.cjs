@@ -11,7 +11,7 @@ async function listen(initial='after'){
   let rel=u.pathname.slice(prefix.length);if(rel==='outside/'){res.writeHead(200,{'Content-Type':'text/html'}).end('<!doctype html><title>QA outside SW scope</title>');return}if(rel==='chef/')rel='chef/index.html';
   const file=path.resolve(root,rel);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404).end();return}
   let bytes=mode==='before'&&before.has(rel)?before.get(rel):fs.readFileSync(file);
-  if(mode==='next'&&rel==='chef/sw.js')bytes=Buffer.from(bytes.toString().replaceAll('-v38','-v39').replace('const OLD=[',"const OLD=['gnome-chef-pwa-shell-v38','gnome-chef-pwa-public-v38',"));
+  if(mode==='next'&&rel==='chef/sw.js')bytes=Buffer.from(bytes.toString().replaceAll('-v40','-v41').replace('const OLD=[',"const OLD=['gnome-chef-pwa-shell-v40','gnome-chef-pwa-public-v40',"));
   res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-cache','Content-Security-Policy':"connect-src 'self'"}).end(bytes)
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));return {url:'http://127.0.0.1:'+server.address().port+'/GNOME-Recipes/chef/',setMode:v=>mode=v,close:()=>new Promise(r=>server.close(r))}
@@ -48,7 +48,7 @@ test(engine+' 05 before home and durable run, timers, reload/offline, 0/1/2 navi
  const run=await setup(p,3,8);assert.equal(await p.evaluate(()=>currentRun().settings.portions),8);assert.equal(await p.evaluate(()=>currentRun().settings.legacyRoute),'3-oven');assert.equal(await p.evaluate(()=>currentRun().settings.equipment.includes('QA тестомес')),true);
  await p.locator('.cook-products summary').click();await p.locator('.cook-products input[type=checkbox]').first().check();await wait(p,()=>currentRun().checked[0]===true);
  await p.getByRole('button',{name:/Запустить · Замачивание/}).click();await p.locator('.cook-photo-timer').waitFor();
- await p.evaluate(()=>launchCookTimer(currentRun(),'qa-extra',{label:'QA второй',minSeconds:120}));await wait(p,()=>cookState.timers.length===2);assert.equal(await p.locator('.cook-photo-bar progress').count(),0);
+ await p.evaluate(()=>launchCookTimer(currentRun(),'qa-extra',{label:'QA второй',minSeconds:120}));await wait(p,()=>cookState.timers.length===2);assert.equal(await p.locator('.cook-segments').count(),0);
  await p.locator('nav button[data-page="timers"]').click();assert.equal(await p.evaluate(()=>currentRun().run),run);
  await p.locator('.cook-photo-timer').first().getByRole('button',{name:'Пауза'}).click();await wait(p,()=>cookState.timers[0].status==='paused');const remaining=await p.evaluate(()=>cookState.timers[0].remaining);
  await p.evaluate(()=>window.__qaNow+=60000);await p.locator('.cook-photo-timer').first().getByRole('button',{name:'Продолжить'}).click();await wait(p,()=>cookState.timers[0].status==='running');assert.equal(await p.evaluate(()=>cookState.timers[0].end-Date.now()),remaining);
@@ -61,7 +61,7 @@ test(engine+' 05 before home and durable run, timers, reload/offline, 0/1/2 navi
  await p.locator('nav button[data-page="home"]').click();await p.locator('.cook-session-card').first().waitFor();await matrix(p,'after-home-two');
  await p.evaluate(()=>openCook(cookRun(cookState.sessions.find(s=>s.recipe.id===3).run)));await p.getByRole('button',{name:'Предыдущий шаг'}).click();await wait(p,()=>currentRun().stepId==='3-1-1');await matrix(p,'after-cook-two-timers');
  await p.locator('#masthead-bell').click();await p.locator('.cook-timer-card').first().waitFor();assert.equal(await p.locator('.cook-timer-card').count(),2);await matrix(p,'after-timers');
- await p.evaluate(()=>openCook(cookRun(cookState.sessions.find(s=>s.recipe.id===11).run)));await p.evaluate(()=>launchCookTimer(currentRun(),'qa-other',{label:'QA другое блюдо',minSeconds:120}));await wait(p,()=>cookState.timers.length===3);await p.getByRole('button',{name:'Отменить приготовление',exact:true}).click();await p.locator('dialog[open]').getByRole('button',{name:'Отменить приготовление',exact:true}).click();await wait(p,()=>cookState.sessions.length===1);assert.equal(await p.evaluate(()=>cookState.sessions[0].run),run);assert.equal(await p.evaluate(()=>cookState.timers.length),2);assert.notEqual(second,run);
+ await p.evaluate(()=>openCook(cookRun(cookState.sessions.find(s=>s.recipe.id===11).run)));await p.evaluate(()=>launchCookTimer(currentRun(),'qa-other',{label:'QA другое блюдо',minSeconds:120}));await wait(p,()=>cookState.timers.length===3);await p.locator('.cook-products summary').click();await p.getByRole('button',{name:'Отменить приготовление',exact:true}).click();await p.locator('dialog[open]').getByRole('button',{name:'Отменить приготовление',exact:true}).click();await wait(p,()=>cookState.sessions.length===1);assert.equal(await p.evaluate(()=>cookState.sessions[0].run),run);assert.equal(await p.evaluate(()=>cookState.timers.length),2);assert.notEqual(second,run);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }finally{await ctx?.close();await b.close();await server.close()}
 });
@@ -75,7 +75,7 @@ test(engine+' 05 two tabs atomic timer claim/ack, expiry, stale action and verif
  // Claim from two independent IDB handles, with no reliance on a single tab lock.
  await Promise.all([advance(p),advance(q)]);const claims=await Promise.all([p.evaluate(()=>cookStore.change({type:'claim'})),q.evaluate(()=>cookStore.change({type:'claim'}))]);assert.ok(claims.every(x=>x.ok));assert.ok(claims.flatMap(x=>x.claimed).length<=1);
  await Promise.all([p.evaluate(()=>refreshCooking()),q.evaluate(()=>refreshCooking())]);await wait(p,()=>cookState.timers[0].notified);await wait(q,()=>cookState.timers[0].notified);
- await p.locator('.cook-photo-timer').getByRole('button',{name:'Подтвердить таймер QA гонка'}).waitFor();const cmds=await Promise.all([p.evaluate(t=>cookStore.change({type:'ack',run:t.run,rev:t.rev}),timer),q.evaluate(t=>cookStore.change({type:'ack',run:t.run,rev:t.rev}),timer)]);assert.equal(cmds.filter(x=>x.ok).length,1);await p.evaluate(()=>refreshCooking());await wait(p,()=>cookState.timers.length===0);await p.locator('.cook-photo-bar progress').waitFor();
+ await p.locator('.cook-photo-timer').getByRole('button',{name:'Подтвердить таймер QA гонка'}).waitFor();const cmds=await Promise.all([p.evaluate(t=>cookStore.change({type:'ack',run:t.run,rev:t.rev}),timer),q.evaluate(t=>cookStore.change({type:'ack',run:t.run,rev:t.rev}),timer)]);assert.equal(cmds.filter(x=>x.ok).length,1);await p.evaluate(()=>refreshCooking());await wait(p,()=>cookState.timers.length===0);await p.locator('.cook-photo-bar').waitFor();
  const next=await p.evaluate(()=>launchCookTimer(currentRun(),'qa-race',{label:'QA новый',minSeconds:30}));assert.notEqual(next.run,timer.run);const stale=await q.evaluate(t=>cookStore.change({type:'stop',run:t.run,rev:t.rev}),timer);assert.equal(stale.ok,false);
  const owner='11111111-1111-4111-8111-111111111111',owner2='22222222-2222-4222-8222-222222222222';
  // No real auth endpoint: verify the existing bindSession gate with synthetic user response.
@@ -107,7 +107,7 @@ test(engine+' 05 IDB abort, damaged row isolation, temporary mode and no private
 });
 
 async function pollResult(page,predicate,arg,timeout=30000){const limit=Date.now()+timeout;do{const value=await page.evaluate(predicate,arg);if(value)return value;await new Promise(r=>setTimeout(r,150))}while(Date.now()<limit);throw Error('SW did not reach expected state')}
-test(engine+' 05 saved session and active timer survive actual v38→v39 shell activation, home ack does not navigate',{timeout:120000},async()=>{
+test(engine+' 05 saved session and active timer survive actual v40→v41 shell activation, home ack does not navigate',{timeout:120000},async()=>{
  const server=await listen(),b=await driver.launch({headless:true});let ctx;
  try{
  ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'allow'});await clock(ctx);
@@ -116,10 +116,10 @@ test(engine+' 05 saved session and active timer survive actual v38→v39 shell a
  await p.getByRole('button',{name:'Следующий шаг'}).click();await p.getByRole('button',{name:'Оставить таймеры'}).click();await p.locator('dialog').waitFor({state:'hidden'});await wait(p,()=>currentRun().stepId==='3-1-2');
  const before=await p.evaluate(()=>({sessions:cookState.sessions,timers:cookState.timers}));server.setMode('next');await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;await r.update()});
  const scope=new URL(server.url).pathname;
- await pollResult(p,async scope=>{const r=await navigator.serviceWorker.getRegistration(scope),keys=await caches.keys();return r?.waiting?.state==='installed'&&keys.includes('gnome-chef-pwa-shell-v38')&&keys.includes('gnome-chef-pwa-shell-v39')},scope);
+ await pollResult(p,async scope=>{const r=await navigator.serviceWorker.getRegistration(scope),keys=await caches.keys();return r?.waiting?.state==='installed'&&keys.includes('gnome-chef-pwa-shell-v40')&&keys.includes('gnome-chef-pwa-shell-v41')},scope);
  assert.deepEqual(await p.evaluate(()=>({sessions:cookState.sessions,timers:cookState.timers})),before);await p.close();
  const q=await ctx.newPage();await q.goto(new URL('../outside/',server.url).href);
- await pollResult(q,async scope=>{const r=await navigator.serviceWorker.getRegistration(scope),keys=await caches.keys();return r?.active?.state==='activated'&&!r.waiting&&!r.installing&&keys.includes('gnome-chef-pwa-shell-v39')&&!keys.includes('gnome-chef-pwa-shell-v38')},scope);
+ await pollResult(q,async scope=>{const r=await navigator.serviceWorker.getRegistration(scope),keys=await caches.keys();return r?.active?.state==='activated'&&!r.waiting&&!r.installing&&keys.includes('gnome-chef-pwa-shell-v41')&&!keys.includes('gnome-chef-pwa-shell-v40')},scope);
  await q.goto(server.url);await ready(q);await wait(q,()=>!!navigator.serviceWorker.controller);assert.deepEqual(await q.evaluate(()=>({sessions:cookState.sessions,timers:cookState.timers})),before);
  await q.locator('.cook-session-card').getByRole('button',{name:'Продолжить'}).click();assert.equal(await q.evaluate(()=>currentRun().run),run);assert.equal(await q.evaluate(()=>currentRun().stepId),'3-1-2');
  await q.locator('nav button[data-page="home"]').click();await q.evaluate(()=>window.__qaNow+=121000);await q.locator('.home-durable-timer').getByRole('button',{name:'Подтвердить таймер QA обновление'}).waitFor();await q.locator('.home-durable-timer').getByRole('button',{name:'Подтвердить таймер QA обновление'}).click();await wait(q,()=>cookState.timers.length===0);assert.equal(await q.evaluate(()=>page),'home');assert.equal(await q.evaluate(()=>cookState.sessions[0].run),run);assert.ok(timer.run);

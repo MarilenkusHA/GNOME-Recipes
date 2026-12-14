@@ -133,13 +133,13 @@ async function pollResult(page,predicate,arg,timeout=30000){
  do{result=await page.evaluate(predicate,arg);if(result)return result;await new Promise(r=>setTimeout(r,150))}while(Date.now()<until);
  throw Error('Timed out waiting for actual worker state: '+JSON.stringify(result));
 }
-test(engine+' 04.1 actual v18 to v38 SW, cold and offline reopen without mixing shell',{timeout:120000},async()=>{
+test(engine+' 04.1 actual v18 to v40 SW, cold and offline reopen without mixing shell',{timeout:120000},async()=>{
  const server=await listen('before'),b=await driver.launch({headless:true});let ctx;
  try{
  ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'allow'});const p=await ctx.newPage();await p.goto(server.url);await ready(p);await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload();await ready(p);await wait(p,()=>!!navigator.serviceWorker.controller);
  const old=await p.evaluate(()=>caches.keys());assert.ok(old.includes('gnome-chef-pwa-shell-v18'));const id=await p.locator('.home-featured').getAttribute('data-recipe-id');
  const exact=crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'chef/chef.js'))).digest('hex');
- const target={scope:new URL(server.url).pathname,js:new URL('chef.js',server.url).href,cache:'gnome-chef-pwa-shell-v38',old:'gnome-chef-pwa-shell-v18',hash:exact};
+ const target={scope:new URL(server.url).pathname,js:new URL('chef.js',server.url).href,cache:'gnome-chef-pwa-shell-v40',old:'gnome-chef-pwa-shell-v18',hash:exact};
  server.setMode('after');await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;await r.update()});
  const staged=await pollResult(p,async v=>{const r=await navigator.serviceWorker.getRegistration(v.scope),keys=await caches.keys();if(r?.waiting?.state!=='installed'||!keys.includes(v.cache)||!keys.includes(v.old))return false;const res=await (await caches.open(v.cache)).match(v.js);if(!res)return false;const d=await crypto.subtle.digest('SHA-256',await res.arrayBuffer());return [...new Uint8Array(d)].map(n=>n.toString(16).padStart(2,'0')).join('')},target);
  assert.equal(staged,exact,'waiting worker must have complete new bundle');
