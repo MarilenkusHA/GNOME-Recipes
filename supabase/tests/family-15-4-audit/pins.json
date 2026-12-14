@@ -1,0 +1,10 @@
+{
+  "server": "6c9c96e5f423747297f156bf2d190accd7b78e8e",
+  "android": "8a90fc9f23b62d98deaea9dda0330bc6058739f6",
+  "pwa": "6067b9b5f35191f0867742c40c03824c9093e6dd",
+  "legacy": "ed4ab19b9edb92109078c48b8dfa709e6211fba7",
+  "pwaHeadAtStart": "5dadc17891e02d47fb5b7ae40d9df902ea0d63b7",
+  "mainAtStart": "5ba51a6a2fefc7072ac063ef32a089cb81bc48db",
+  "postgrest": "postgrest/postgrest:v12.2.12",
+  "postgres": "postgres:16"
+}

@@ -1,0 +1,2 @@
+# TZ 15-4A audit harness
+Only synthetic accounts and loopback. CI uses pinned real PostgREST v12.2.12, PostgreSQL 16, actual unmodified 14.3 FamilyProtocol/FamilyFailure/FamilySelection and PWA transport/state/inbox module. The Java HTTP shim replicates FamilyCloud scalar decoding and error mapping; Android platform auth/storage/UI are source-only. The Python proxy strips /rest/v1 for stock PostgREST; no Supabase gateway/GoTrue. No FCM. No credentials from production.
