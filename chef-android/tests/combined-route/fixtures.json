@@ -1,0 +1,1591 @@
+{
+  "status": "synthetic_test_only_not_publishable",
+  "recipes": [
+    {
+      "schemaVersion": "1.0",
+      "id": 906,
+      "title": "SYNTHETIC ANDROID-14.3 906",
+      "shortTitle": "ДЕМО маршрутов",
+      "description": "TEST ONLY — not a cooking recipe",
+      "category": "Домашняя выпечка",
+      "additionalCategories": [],
+      "tags": [],
+      "markdown": "Synthetic safe fallback; not a cooking instruction.",
+      "cookingTime": "Тестовые значения",
+      "time": {
+        "totalMinutes": null,
+        "activeMinutes": null,
+        "minMinutes": null,
+        "maxMinutes": null,
+        "estimated": true
+      },
+      "catalogLabel": "ДЕМО",
+      "catalogIcon": "test",
+      "yieldLabel": "Условный выход",
+      "basePortions": 2,
+      "yield": {
+        "amount": null,
+        "unit": null
+      },
+      "difficulty": "easy",
+      "equipment": [],
+      "dishImage": "recipes/photos/906.webp",
+      "ingredientImage": "recipes/ingredients/906.webp",
+      "recipeTip": "Synthetic invariant.",
+      "advice": null,
+      "successAdvice": {
+        "type": "success",
+        "text": "Демонстрационный маршрут завершён."
+      },
+      "provenance": {
+        "source": "Изолированная техническая демонстрация; не рецептура",
+        "author": null,
+        "createdAt": null,
+        "updatedAt": null,
+        "contentVersion": null,
+        "visibility": "public",
+        "missing": []
+      },
+      "status": "draft",
+      "ingredients": [
+        {
+          "group": "Демо",
+          "name": "Вода (тестовая позиция)",
+          "quantity": "100 мл",
+          "id": "demo-i-water"
+        },
+        {
+          "group": "Демо",
+          "name": "Мука (тестовая позиция)",
+          "quantity": "200 г",
+          "id": "demo-i-flour"
+        },
+        {
+          "group": "Демо",
+          "name": "Масло (только тестомес, тест)",
+          "quantity": "10 мл",
+          "id": "demo-i-oil"
+        }
+      ],
+      "ingredientDetails": [
+        {
+          "id": "demo-i-water",
+          "productId": "water",
+          "name": "Вода (тестовая позиция)",
+          "group": "Демо",
+          "quantity": {
+            "kind": "exact",
+            "raw": "100 мл",
+            "unit": "ml",
+            "value": 100,
+            "min": null,
+            "max": null,
+            "qualifier": null,
+            "scalable": true
+          },
+          "required": true,
+          "shopping": true,
+          "alternatives": [],
+          "note32": "Условное количество"
+        },
+        {
+          "id": "demo-i-flour",
+          "productId": "wheat_flour",
+          "name": "Мука (тестовая позиция)",
+          "group": "Демо",
+          "quantity": {
+            "kind": "exact",
+            "raw": "200 г",
+            "unit": "g",
+            "value": 200,
+            "min": null,
+            "max": null,
+            "qualifier": null,
+            "scalable": true
+          },
+          "required": true,
+          "shopping": true,
+          "alternatives": [],
+          "note32": "Условное количество",
+          "quantityVariants": [
+            {
+              "conditions": [
+                {
+                  "baking": [
+                    "airfryer"
+                  ]
+                }
+              ],
+              "quantity": {
+                "kind": "exact",
+                "raw": "150 г",
+                "unit": "g",
+                "value": 150,
+                "min": null,
+                "max": null,
+                "qualifier": null,
+                "scalable": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "demo-i-oil",
+          "productId": "vegetable_oil",
+          "name": "Масло (только тестомес, тест)",
+          "group": "Демо",
+          "quantity": {
+            "kind": "exact",
+            "raw": "10 мл",
+            "unit": "ml",
+            "value": 10,
+            "min": null,
+            "max": null,
+            "qualifier": null,
+            "scalable": true
+          },
+          "required": true,
+          "shopping": true,
+          "alternatives": [],
+          "conditions": [
+            {
+              "kneading": [
+                "mixer"
+              ]
+            }
+          ]
+        }
+      ],
+      "overview": [
+        {
+          "id": "demo-o-prep",
+          "text": "Подготовка продуктов",
+          "stepIds": [
+            "906-prep"
+          ],
+          "methodId": null,
+          "conditions": []
+        },
+        {
+          "id": "demo-o-manual",
+          "text": "Ручной замес",
+          "stepIds": [
+            "906-manual"
+          ],
+          "methodId": null,
+          "conditions": [
+            {
+              "kneading": [
+                "manual"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "demo-o-mixer",
+          "text": "Замес тестомесом",
+          "stepIds": [
+            "906-mixer"
+          ],
+          "methodId": null,
+          "conditions": [
+            {
+              "kneading": [
+                "mixer"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "demo-o-breadmaker",
+          "text": "Условная программа с первой расстойкой",
+          "stepIds": [
+            "906-breadmaker"
+          ],
+          "methodId": null,
+          "conditions": [
+            {
+              "kneading": [
+                "breadmaker"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "demo-o-included-rise",
+          "text": "Первая расстойка уже включена в тестовую программу",
+          "stepIds": [
+            "906-included-rise"
+          ],
+          "methodId": null,
+          "conditions": [
+            {
+              "kneading": [
+                "breadmaker"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "demo-o-rise",
+          "text": "Отдельная первая расстойка",
+          "stepIds": [
+            "906-rise"
+          ],
+          "methodId": null,
+          "conditions": [
+            {
+              "kneading": [
+                "manual",
+                "mixer"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "demo-o-shape",
+          "text": "Формовка",
+          "stepIds": [
+            "906-shape"
+          ],
+          "methodId": null,
+          "conditions": []
+        },
+        {
+          "id": "demo-o-proof",
+          "text": "Вторая расстойка",
+          "stepIds": [
+            "906-proof"
+          ],
+          "methodId": null,
+          "conditions": []
+        },
+        {
+          "id": "demo-o-oven",
+          "text": "Выпекание в духовке",
+          "stepIds": [
+            "906-oven"
+          ],
+          "methodId": null,
+          "conditions": [
+            {
+              "baking": [
+                "oven"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "demo-o-airfryer",
+          "text": "Выпекание в аэрогриле",
+          "stepIds": [
+            "906-airfryer"
+          ],
+          "methodId": null,
+          "conditions": [
+            {
+              "baking": [
+                "airfryer"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "demo-o-cool",
+          "text": "Остывание",
+          "stepIds": [
+            "906-cool"
+          ],
+          "methodId": null,
+          "conditions": []
+        }
+      ],
+      "stepGroups": [
+        {
+          "id": "demo-method-stage",
+          "title": "Последовательность операций",
+          "order": 1,
+          "methodId": null,
+          "alternative": false,
+          "steps": [
+            {
+              "id": "906-prep",
+              "title": "Подготовка продуктов",
+              "text": "Техническая операция «Подготовка продуктов». Условный сценарий, не инструкция к приготовлению.",
+              "image": "recipes/images/906/906-prep.webp",
+              "timers": [
+                {
+                  "id": "demo-prep-timer",
+                  "label": "Тестовый таймер",
+                  "minSeconds": 120,
+                  "maxSeconds": 120
+                }
+              ],
+              "order": 1,
+              "groupId": "demo-method-stage",
+              "ingredientIds": [
+                "demo-i-water",
+                "demo-i-flour"
+              ],
+              "equipment": [],
+              "temperatureC": null,
+              "mode": null,
+              "durationSeconds": null,
+              "readiness": null,
+              "advice": [
+                {
+                  "type": "warning",
+                  "text": "SYNTHETIC mandatory warning"
+                },
+                {
+                  "type": "tip",
+                  "text": "SYNTHETIC base advice"
+                }
+              ],
+              "methodId": null,
+              "voice": true,
+              "operationKey": "prep",
+              "conditions": [],
+              "timing": {
+                "mode": "sequential",
+                "elapsedSeconds": {
+                  "min": 120,
+                  "max": 120
+                },
+                "activeSeconds": {
+                  "min": 120,
+                  "max": 120
+                }
+              }
+            },
+            {
+              "id": "906-manual",
+              "title": "Ручной замес",
+              "text": "Техническая операция «Ручной замес». Условный сценарий, не инструкция к приготовлению.",
+              "image": "recipes/images/906/906-manual.webp",
+              "timers": [
+                {
+                  "id": "demo-manual-timer",
+                  "label": "Тестовый таймер",
+                  "minSeconds": 300,
+                  "maxSeconds": 300
+                }
+              ],
+              "order": 2,
+              "groupId": "demo-method-stage",
+              "ingredientIds": [],
+              "equipment": [],
+              "temperatureC": null,
+              "mode": null,
+              "durationSeconds": null,
+              "readiness": null,
+              "advice": null,
+              "methodId": null,
+              "voice": true,
+              "operationKey": "knead",
+              "conditions": [
+                {
+                  "kneading": [
+                    "manual"
+                  ]
+                }
+              ],
+              "timing": {
+                "mode": "sequential",
+                "elapsedSeconds": {
+                  "min": 300,
+                  "max": 300
+                },
+                "activeSeconds": {
+                  "min": 300,
+                  "max": 300
+                }
+              }
+            },
+            {
+              "id": "906-mixer",
+              "title": "Замес тестомесом",
+              "text": "Техническая операция «Замес тестомесом». Условный сценарий, не инструкция к приготовлению.",
+              "image": "recipes/images/906/906-mixer.webp",
+              "timers": [
+                {
+                  "id": "demo-mixer-timer",
+                  "label": "Тестовый таймер",
+                  "minSeconds": 240,
+                  "maxSeconds": 240
+                }
+              ],
+              "order": 3,
+              "groupId": "demo-method-stage",
+              "ingredientIds": [
+                "demo-i-oil"
+              ],
+              "equipment": [],
+              "temperatureC": null,
+              "mode": null,
+              "durationSeconds": null,
+              "readiness": null,
+              "advice": null,
+              "methodId": null,
+              "voice": true,
+              "operationKey": "knead",
+              "conditions": [
+                {
+                  "kneading": [
+                    "mixer"
+                  ]
+                }
+              ],
+              "timing": {
+                "mode": "sequential",
+                "elapsedSeconds": {
+                  "min": 240,
+                  "max": 240
+                },
+                "activeSeconds": {
+                  "min": 120,
+                  "max": 120
+                }
+              }
+            },
+            {
+              "id": "906-breadmaker",
+              "title": "Условная программа с первой расстойкой",
+              "text": "Техническая операция «Условная программа с первой расстойкой». Условный сценарий, не инструкция к приготовлению.",
+              "image": "recipes/images/906/906-breadmaker.webp",
+              "timers": [
+                {
+                  "id": "demo-breadmaker-timer",
+                  "label": "Тестовый таймер",
+                  "minSeconds": 900,
+                  "maxSeconds": 900
+                }
+              ],
+              "order": 4,
+              "groupId": "demo-method-stage",
+              "ingredientIds": [],
+              "equipment": [],
+              "temperatureC": null,
+              "mode": null,
+              "durationSeconds": null,
+              "readiness": null,
+              "advice": null,
+              "methodId": null,
+              "voice": true,
+              "operationKey": "knead",
+              "conditions": [
+                {
+                  "kneading": [
+                    "breadmaker"
+                  ]
+                }
+              ],
+              "timing": {
+                "mode": "sequential",
+                "elapsedSeconds": {
+                  "min": 900,
+                  "max": 900
+                },
+                "activeSeconds": {
+                  "min": 60,
+                  "max": 60
+                }
+              }
+            },
+            {
+              "id": "906-included-rise",
+              "title": "Первая расстойка уже включена в тестовую программу",
+              "text": "Техническая операция «Первая расстойка уже включена в тестовую программу». Условный сценарий, не инструкция к приготовлению.",
+              "image": "recipes/images/906/906-included-rise.webp",
+              "timers": [],
+              "order": 5,
+              "groupId": "demo-method-stage",
+              "ingredientIds": [],
+              "equipment": [],
+              "temperatureC": null,
+              "mode": null,
+              "durationSeconds": null,
+              "readiness": null,
+              "advice": null,
+              "methodId": null,
+              "voice": true,
+              "operationKey": "first-rise",
+              "conditions": [
+                {
+                  "kneading": [
+                    "breadmaker"
+                  ]
+                }
+              ],
+              "timing": {
+                "mode": "included",
+                "includedIn": "906-breadmaker"
+              }
+            },
+            {
+              "id": "906-rise",
+              "title": "Отдельная первая расстойка",
+              "text": "Техническая операция «Отдельная первая расстойка». Условный сценарий, не инструкция к приготовлению.",
+              "image": "recipes/images/906/906-rise.webp",
+              "timers": [
+                {
+                  "id": "demo-rise-timer",
+                  "label": "Тестовый таймер",
+                  "minSeconds": 600,
+                  "maxSeconds": 600
+                }
+              ],
+              "order": 6,
+              "groupId": "demo-method-stage",
+              "ingredientIds": [],
+              "equipment": [],
+              "temperatureC": null,
+              "mode": null,
+              "durationSeconds": null,
+              "readiness": null,
+              "advice": null,
+              "methodId": null,
+              "voice": true,
+              "operationKey": "first-rise",
+              "conditions": [
+                {
+                  "kneading": [
+                    "manual",
+                    "mixer"
+                  ]
+                }
+              ],
+              "timing": {
+                "mode": "sequential",
+                "elapsedSeconds": {
+                  "min": 600,
+                  "max": 600
+                },
+                "activeSeconds": {
+                  "min": 0,
+                  "max": 0
+                }
+              }
+            },
+            {
+              "id": "906-shape",
+              "title": "Формовка",
+              "text": "Техническая операция «Формовка». Условный сценарий, не инструкция к приготовлению.",
+              "image": "recipes/images/906/906-shape.webp",
+              "timers": [
+                {
+                  "id": "demo-shape-timer",
+                  "label": "Тестовый таймер",
+                  "minSeconds": 180,
+                  "maxSeconds": 180
+                }
+              ],
+              "order": 7,
+              "groupId": "demo-method-stage",
+              "ingredientIds": [],
+              "equipment": [],
+              "temperatureC": null,
+              "mode": null,
+              "durationSeconds": null,
+              "readiness": null,
+              "advice": null,
+              "methodId": null,
+              "voice": true,
+              "operationKey": "shape",
+              "conditions": [],
+              "timing": {
+                "mode": "sequential",
+                "elapsedSeconds": {
+                  "min": 180,
+                  "max": 180
+                },
+                "activeSeconds": {
+                  "min": 180,
+                  "max": 180
+                }
+              }
+            },
+            {
+              "id": "906-proof",
+              "title": "Вторая расстойка",
+              "text": "Техническая операция «Вторая расстойка». Условный сценарий, не инструкция к приготовлению.",
+              "image": "recipes/images/906/906-proof.webp",
+              "timers": [
+                {
+                  "id": "demo-proof-timer",
+                  "label": "Тестовый таймер",
+                  "minSeconds": 300,
+                  "maxSeconds": 300
+                }
+              ],
+              "order": 8,
+              "groupId": "demo-method-stage",
+              "ingredientIds": [],
+              "equipment": [],
+              "temperatureC": null,
+              "mode": null,
+              "durationSeconds": null,
+              "readiness": null,
+              "advice": null,
+              "methodId": null,
+              "voice": true,
+              "operationKey": "proof",
+              "conditions": [],
+              "timing": {
+                "mode": "sequential",
+                "elapsedSeconds": {
+                  "min": 300,
+                  "max": 300
+                },
+                "activeSeconds": {
+                  "min": 0,
+                  "max": 0
+                }
+              }
+            },
+            {
+              "id": "906-oven",
+              "title": "Выпекание в духовке",
+              "text": "Техническая операция «Выпекание в духовке». Условный сценарий, не инструкция к приготовлению.",
+              "image": "recipes/images/906/906-oven.webp",
+              "timers": [
+                {
+                  "id": "demo-oven-timer",
+                  "label": "Тестовый таймер",
+                  "minSeconds": 480,
+                  "maxSeconds": 480
+                }
+              ],
+              "order": 9,
+              "groupId": "demo-method-stage",
+              "ingredientIds": [],
+              "equipment": [],
+              "temperatureC": null,
+              "mode": null,
+              "durationSeconds": null,
+              "readiness": null,
+              "advice": null,
+              "methodId": null,
+              "voice": true,
+              "operationKey": "bake",
+              "conditions": [
+                {
+                  "baking": [
+                    "oven"
+                  ]
+                }
+              ],
+              "timing": {
+                "mode": "sequential",
+                "elapsedSeconds": {
+                  "min": 480,
+                  "max": 480
+                },
+                "activeSeconds": {
+                  "min": 60,
+                  "max": 60
+                }
+              }
+            },
+            {
+              "id": "906-airfryer",
+              "title": "Выпекание в аэрогриле",
+              "text": "Техническая операция «Выпекание в аэрогриле». Условный сценарий, не инструкция к приготовлению.",
+              "image": "recipes/images/906/906-airfryer.webp",
+              "timers": [
+                {
+                  "id": "demo-airfryer-timer",
+                  "label": "Тестовый таймер",
+                  "minSeconds": 360,
+                  "maxSeconds": 360
+                }
+              ],
+              "order": 10,
+              "groupId": "demo-method-stage",
+              "ingredientIds": [],
+              "equipment": [],
+              "temperatureC": null,
+              "mode": null,
+              "durationSeconds": null,
+              "readiness": null,
+              "advice": null,
+              "methodId": null,
+              "voice": true,
+              "operationKey": "bake",
+              "conditions": [
+                {
+                  "baking": [
+                    "airfryer"
+                  ]
+                }
+              ],
+              "timing": {
+                "mode": "sequential",
+                "elapsedSeconds": {
+                  "min": 360,
+                  "max": 360
+                },
+                "activeSeconds": {
+                  "min": 60,
+                  "max": 60
+                }
+              }
+            },
+            {
+              "id": "906-cool",
+              "title": "Остывание",
+              "text": "Техническая операция «Остывание». Условный сценарий, не инструкция к приготовлению.",
+              "image": "recipes/images/906/906-cool.webp",
+              "timers": [
+                {
+                  "id": "demo-cool-timer",
+                  "label": "Тестовый таймер",
+                  "minSeconds": 240,
+                  "maxSeconds": 240
+                }
+              ],
+              "order": 11,
+              "groupId": "demo-method-stage",
+              "ingredientIds": [],
+              "equipment": [],
+              "temperatureC": null,
+              "mode": null,
+              "durationSeconds": null,
+              "readiness": null,
+              "advice": null,
+              "methodId": null,
+              "voice": true,
+              "operationKey": "cool",
+              "conditions": [],
+              "timing": {
+                "mode": "sequential",
+                "elapsedSeconds": {
+                  "min": 240,
+                  "max": 240
+                },
+                "activeSeconds": {
+                  "min": 0,
+                  "max": 0
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "methods": [],
+      "notes": [],
+      "storage": null,
+      "estimates32": [],
+      "methodGroups": [
+        {
+          "id": "kneading",
+          "title": "Замес теста",
+          "required": true,
+          "defaultOptionId": "manual",
+          "options": [
+            {
+              "id": "manual",
+              "title": "Вручную",
+              "equipment": [
+                "Миска"
+              ],
+              "excludes": []
+            },
+            {
+              "id": "mixer",
+              "title": "Тестомес",
+              "equipment": [
+                "Тестомес"
+              ],
+              "excludes": []
+            },
+            {
+              "id": "breadmaker",
+              "title": "Хлебопечка",
+              "equipment": [
+                "Хлебопечка"
+              ],
+              "excludes": []
+            }
+          ]
+        },
+        {
+          "id": "baking",
+          "title": "Выпечка",
+          "required": true,
+          "defaultOptionId": "oven",
+          "options": [
+            {
+              "id": "oven",
+              "title": "Духовка",
+              "equipment": [
+                "Духовка"
+              ],
+              "excludes": []
+            },
+            {
+              "id": "airfryer",
+              "title": "Аэрогриль",
+              "equipment": [
+                "Аэрогриль"
+              ],
+              "excludes": []
+            }
+          ]
+        }
+      ],
+      "commonEquipment32": [
+        "Кухонные весы"
+      ],
+      "requiredOperations": [
+        {
+          "key": "prep",
+          "conditions": []
+        },
+        {
+          "key": "knead",
+          "conditions": []
+        },
+        {
+          "key": "first-rise",
+          "conditions": []
+        },
+        {
+          "key": "shape",
+          "conditions": []
+        },
+        {
+          "key": "proof",
+          "conditions": []
+        },
+        {
+          "key": "bake",
+          "conditions": []
+        },
+        {
+          "key": "cool",
+          "conditions": []
+        }
+      ],
+      "routeEstimates32": [],
+      "demoOnly32": true,
+      "ingredientChoices": {
+        "version": 1,
+        "recipeId": 906,
+        "groups": [
+          {
+            "id": "extras",
+            "mode": "optional",
+            "default": null,
+            "options": [
+              {
+                "id": "walnut",
+                "productId": "walnut",
+                "iconKey": "walnut",
+                "name": "Грецкие орехи",
+                "quantity": "30–40 г",
+                "group": "Начинка",
+                "shopping": true
+              }
+            ]
+          }
+        ]
+      },
+      "conditionalInstructions": {
+        "version": 1,
+        "recipeId": 906,
+        "safeBase": true,
+        "steps": [
+          {
+            "stepId": "906-prep",
+            "groups": [
+              "extras"
+            ],
+            "branches": [
+              {
+                "when": {
+                  "extras": null
+                },
+                "overview": "TEST 906-prep OFF",
+                "text": "TEST 906-prep OFF text.",
+                "tip": null
+              },
+              {
+                "when": {
+                  "extras": "walnut"
+                },
+                "overview": "TEST 906-prep ON",
+                "text": "TEST 906-prep ON text.",
+                "tip": "TEST 906-prep ON tip."
+              }
+            ]
+          },
+          {
+            "stepId": "906-manual",
+            "groups": [
+              "extras"
+            ],
+            "branches": [
+              {
+                "when": {
+                  "extras": null
+                },
+                "overview": "TEST 906-manual OFF",
+                "text": "TEST 906-manual OFF text.",
+                "tip": null
+              },
+              {
+                "when": {
+                  "extras": "walnut"
+                },
+                "overview": "TEST 906-manual ON",
+                "text": "TEST 906-manual ON text.",
+                "tip": "TEST 906-manual ON tip."
+              }
+            ]
+          },
+          {
+            "stepId": "906-mixer",
+            "groups": [
+              "extras"
+            ],
+            "branches": [
+              {
+                "when": {
+                  "extras": null
+                },
+                "overview": "TEST 906-mixer OFF",
+                "text": "TEST 906-mixer OFF text.",
+                "tip": null
+              },
+              {
+                "when": {
+                  "extras": "walnut"
+                },
+                "overview": "TEST 906-mixer ON",
+                "text": "TEST 906-mixer ON text.",
+                "tip": "TEST 906-mixer ON tip."
+              }
+            ]
+          },
+          {
+            "stepId": "906-breadmaker",
+            "groups": [
+              "extras"
+            ],
+            "branches": [
+              {
+                "when": {
+                  "extras": null
+                },
+                "overview": "TEST 906-breadmaker OFF",
+                "text": "TEST 906-breadmaker OFF text.",
+                "tip": null
+              },
+              {
+                "when": {
+                  "extras": "walnut"
+                },
+                "overview": "TEST 906-breadmaker ON",
+                "text": "TEST 906-breadmaker ON text.",
+                "tip": "TEST 906-breadmaker ON tip."
+              }
+            ]
+          },
+          {
+            "stepId": "906-rise",
+            "groups": [
+              "extras"
+            ],
+            "branches": [
+              {
+                "when": {
+                  "extras": null
+                },
+                "overview": "TEST 906-rise OFF",
+                "text": "TEST 906-rise OFF text.",
+                "tip": null
+              },
+              {
+                "when": {
+                  "extras": "walnut"
+                },
+                "overview": "TEST 906-rise ON",
+                "text": "TEST 906-rise ON text.",
+                "tip": "TEST 906-rise ON tip."
+              }
+            ]
+          },
+          {
+            "stepId": "906-shape",
+            "groups": [
+              "extras"
+            ],
+            "branches": [
+              {
+                "when": {
+                  "extras": null
+                },
+                "overview": "TEST 906-shape OFF",
+                "text": "TEST 906-shape OFF text.",
+                "tip": null
+              },
+              {
+                "when": {
+                  "extras": "walnut"
+                },
+                "overview": "TEST 906-shape ON",
+                "text": "TEST 906-shape ON text.",
+                "tip": "TEST 906-shape ON tip."
+              }
+            ]
+          },
+          {
+            "stepId": "906-proof",
+            "groups": [
+              "extras"
+            ],
+            "branches": [
+              {
+                "when": {
+                  "extras": null
+                },
+                "overview": "TEST 906-proof OFF",
+                "text": "TEST 906-proof OFF text.",
+                "tip": null
+              },
+              {
+                "when": {
+                  "extras": "walnut"
+                },
+                "overview": "TEST 906-proof ON",
+                "text": "TEST 906-proof ON text.",
+                "tip": "TEST 906-proof ON tip."
+              }
+            ]
+          },
+          {
+            "stepId": "906-oven",
+            "groups": [
+              "extras"
+            ],
+            "branches": [
+              {
+                "when": {
+                  "extras": null
+                },
+                "overview": "TEST 906-oven OFF",
+                "text": "TEST 906-oven OFF text.",
+                "tip": null
+              },
+              {
+                "when": {
+                  "extras": "walnut"
+                },
+                "overview": "TEST 906-oven ON",
+                "text": "TEST 906-oven ON text.",
+                "tip": "TEST 906-oven ON tip."
+              }
+            ]
+          },
+          {
+            "stepId": "906-airfryer",
+            "groups": [
+              "extras"
+            ],
+            "branches": [
+              {
+                "when": {
+                  "extras": null
+                },
+                "overview": "TEST 906-airfryer OFF",
+                "text": "TEST 906-airfryer OFF text.",
+                "tip": null
+              },
+              {
+                "when": {
+                  "extras": "walnut"
+                },
+                "overview": "TEST 906-airfryer ON",
+                "text": "TEST 906-airfryer ON text.",
+                "tip": "TEST 906-airfryer ON tip."
+              }
+            ]
+          },
+          {
+            "stepId": "906-cool",
+            "groups": [
+              "extras"
+            ],
+            "branches": [
+              {
+                "when": {
+                  "extras": null
+                },
+                "overview": "TEST 906-cool OFF",
+                "text": "TEST 906-cool OFF text.",
+                "tip": null
+              },
+              {
+                "when": {
+                  "extras": "walnut"
+                },
+                "overview": "TEST 906-cool ON",
+                "text": "TEST 906-cool ON text.",
+                "tip": "TEST 906-cool ON tip."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": "1.0",
+      "id": 907,
+      "title": "SYNTHETIC ANDROID-14.3 907",
+      "shortTitle": "ДЕМО маршрутов",
+      "description": "TEST ONLY — not a cooking recipe",
+      "category": "Домашняя выпечка",
+      "additionalCategories": [],
+      "tags": [],
+      "markdown": "Synthetic safe fallback; not a cooking instruction.",
+      "cookingTime": "Тестовые значения",
+      "time": {
+        "totalMinutes": null,
+        "activeMinutes": null,
+        "minMinutes": null,
+        "maxMinutes": null,
+        "estimated": true
+      },
+      "catalogLabel": "ДЕМО",
+      "catalogIcon": "test",
+      "yieldLabel": "Условный выход",
+      "basePortions": 2,
+      "yield": {
+        "amount": null,
+        "unit": null
+      },
+      "difficulty": "easy",
+      "equipment": [],
+      "dishImage": "recipes/photos/907.webp",
+      "ingredientImage": "recipes/ingredients/907.webp",
+      "recipeTip": "Synthetic invariant.",
+      "advice": null,
+      "successAdvice": {
+        "type": "success",
+        "text": "Демонстрационный маршрут завершён."
+      },
+      "provenance": {
+        "source": "Изолированная техническая демонстрация; не рецептура",
+        "author": null,
+        "createdAt": null,
+        "updatedAt": null,
+        "contentVersion": null,
+        "visibility": "public",
+        "missing": []
+      },
+      "status": "draft",
+      "ingredients": [
+        {
+          "group": "Демо",
+          "name": "Вода (тестовая позиция)",
+          "quantity": "100 мл",
+          "id": "demo-i-water"
+        },
+        {
+          "group": "Демо",
+          "name": "Мука (тестовая позиция)",
+          "quantity": "200 г",
+          "id": "demo-i-flour"
+        }
+      ],
+      "ingredientDetails": [
+        {
+          "id": "demo-i-water",
+          "productId": "water",
+          "name": "Вода (тестовая позиция)",
+          "group": "Демо",
+          "quantity": {
+            "kind": "exact",
+            "raw": "100 мл",
+            "unit": "ml",
+            "value": 100,
+            "min": null,
+            "max": null,
+            "qualifier": null,
+            "scalable": true
+          },
+          "required": true,
+          "shopping": true,
+          "alternatives": [],
+          "note32": "Условное количество"
+        },
+        {
+          "id": "demo-i-flour",
+          "productId": "wheat_flour",
+          "name": "Мука (тестовая позиция)",
+          "group": "Демо",
+          "quantity": {
+            "kind": "exact",
+            "raw": "200 г",
+            "unit": "g",
+            "value": 200,
+            "min": null,
+            "max": null,
+            "qualifier": null,
+            "scalable": true
+          },
+          "required": true,
+          "shopping": true,
+          "alternatives": [],
+          "note32": "Условное количество"
+        }
+      ],
+      "overview": [
+        {
+          "id": "demo-o-prep",
+          "text": "Подготовка продуктов",
+          "stepIds": [
+            "907-prep"
+          ],
+          "methodId": null,
+          "conditions": []
+        },
+        {
+          "id": "demo-o-breadmaker",
+          "text": "Условная программа с первой расстойкой",
+          "stepIds": [
+            "907-breadmaker"
+          ],
+          "methodId": null,
+          "conditions": []
+        },
+        {
+          "id": "demo-o-included-rise",
+          "text": "Первая расстойка уже включена в тестовую программу",
+          "stepIds": [
+            "907-included-rise"
+          ],
+          "methodId": null,
+          "conditions": []
+        },
+        {
+          "id": "demo-o-cool",
+          "text": "Остывание",
+          "stepIds": [
+            "907-cool"
+          ],
+          "methodId": null,
+          "conditions": []
+        }
+      ],
+      "stepGroups": [
+        {
+          "id": "demo-method-stage",
+          "title": "Последовательность операций",
+          "order": 1,
+          "methodId": null,
+          "alternative": false,
+          "steps": [
+            {
+              "id": "907-prep",
+              "title": "Подготовка продуктов",
+              "text": "Техническая операция «Подготовка продуктов». Условный сценарий, не инструкция к приготовлению.",
+              "image": "recipes/images/907/907-prep.webp",
+              "timers": [
+                {
+                  "id": "demo-prep-timer",
+                  "label": "Тестовый таймер",
+                  "minSeconds": 120,
+                  "maxSeconds": 120
+                }
+              ],
+              "order": 1,
+              "groupId": "demo-method-stage",
+              "ingredientIds": [
+                "demo-i-water",
+                "demo-i-flour"
+              ],
+              "equipment": [],
+              "temperatureC": null,
+              "mode": null,
+              "durationSeconds": null,
+              "readiness": null,
+              "advice": [
+                {
+                  "type": "warning",
+                  "text": "SYNTHETIC mandatory warning"
+                },
+                {
+                  "type": "tip",
+                  "text": "SYNTHETIC base advice"
+                }
+              ],
+              "methodId": null,
+              "voice": true,
+              "operationKey": "prep",
+              "conditions": [],
+              "timing": {
+                "mode": "sequential",
+                "elapsedSeconds": {
+                  "min": 120,
+                  "max": 120
+                },
+                "activeSeconds": {
+                  "min": 120,
+                  "max": 120
+                }
+              }
+            },
+            {
+              "id": "907-breadmaker",
+              "title": "Условная программа с первой расстойкой",
+              "text": "Техническая операция «Условная программа с первой расстойкой». Условный сценарий, не инструкция к приготовлению.",
+              "image": "recipes/images/907/907-breadmaker.webp",
+              "timers": [
+                {
+                  "id": "demo-breadmaker-timer",
+                  "label": "Тестовый таймер",
+                  "minSeconds": 900,
+                  "maxSeconds": 900
+                }
+              ],
+              "order": 4,
+              "groupId": "demo-method-stage",
+              "ingredientIds": [],
+              "equipment": [],
+              "temperatureC": null,
+              "mode": null,
+              "durationSeconds": null,
+              "readiness": null,
+              "advice": null,
+              "methodId": null,
+              "voice": true,
+              "operationKey": "knead",
+              "conditions": [],
+              "timing": {
+                "mode": "sequential",
+                "elapsedSeconds": {
+                  "min": 900,
+                  "max": 900
+                },
+                "activeSeconds": {
+                  "min": 60,
+                  "max": 60
+                }
+              }
+            },
+            {
+              "id": "907-included-rise",
+              "title": "Первая расстойка уже включена в тестовую программу",
+              "text": "Техническая операция «Первая расстойка уже включена в тестовую программу». Условный сценарий, не инструкция к приготовлению.",
+              "image": "recipes/images/907/907-included-rise.webp",
+              "timers": [],
+              "order": 5,
+              "groupId": "demo-method-stage",
+              "ingredientIds": [],
+              "equipment": [],
+              "temperatureC": null,
+              "mode": null,
+              "durationSeconds": null,
+              "readiness": null,
+              "advice": null,
+              "methodId": null,
+              "voice": true,
+              "operationKey": "first-rise",
+              "conditions": [],
+              "timing": {
+                "mode": "included",
+                "includedIn": "907-breadmaker"
+              }
+            },
+            {
+              "id": "907-cool",
+              "title": "Остывание",
+              "text": "Техническая операция «Остывание». Условный сценарий, не инструкция к приготовлению.",
+              "image": "recipes/images/907/907-cool.webp",
+              "timers": [
+                {
+                  "id": "demo-cool-timer",
+                  "label": "Тестовый таймер",
+                  "minSeconds": 240,
+                  "maxSeconds": 240
+                }
+              ],
+              "order": 11,
+              "groupId": "demo-method-stage",
+              "ingredientIds": [],
+              "equipment": [],
+              "temperatureC": null,
+              "mode": null,
+              "durationSeconds": null,
+              "readiness": null,
+              "advice": null,
+              "methodId": null,
+              "voice": true,
+              "operationKey": "cool",
+              "conditions": [],
+              "timing": {
+                "mode": "sequential",
+                "elapsedSeconds": {
+                  "min": 240,
+                  "max": 240
+                },
+                "activeSeconds": {
+                  "min": 0,
+                  "max": 0
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "methods": [],
+      "notes": [],
+      "storage": null,
+      "estimates32": [],
+      "methodGroups": [
+        {
+          "id": "kneading",
+          "title": "Замес теста",
+          "required": true,
+          "defaultOptionId": "breadmaker",
+          "options": [
+            {
+              "id": "breadmaker",
+              "title": "Хлебопечка",
+              "equipment": [
+                "Хлебопечка"
+              ],
+              "excludes": []
+            }
+          ]
+        }
+      ],
+      "commonEquipment32": [
+        "Кухонные весы"
+      ],
+      "requiredOperations": [
+        {
+          "key": "prep",
+          "conditions": []
+        },
+        {
+          "key": "knead",
+          "conditions": []
+        },
+        {
+          "key": "first-rise",
+          "conditions": []
+        },
+        {
+          "key": "cool",
+          "conditions": []
+        }
+      ],
+      "routeEstimates32": [],
+      "demoOnly32": true,
+      "ingredientChoices": {
+        "version": 1,
+        "recipeId": 907,
+        "groups": [
+          {
+            "id": "extras",
+            "mode": "optional",
+            "default": null,
+            "options": [
+              {
+                "id": "walnut",
+                "productId": "walnut",
+                "iconKey": "walnut",
+                "name": "Грецкие орехи",
+                "quantity": "30–40 г",
+                "group": "Начинка",
+                "shopping": true
+              }
+            ]
+          }
+        ]
+      },
+      "conditionalInstructions": {
+        "version": 1,
+        "recipeId": 907,
+        "safeBase": true,
+        "steps": [
+          {
+            "stepId": "907-prep",
+            "groups": [
+              "extras"
+            ],
+            "branches": [
+              {
+                "when": {
+                  "extras": null
+                },
+                "overview": "TEST 907-prep OFF",
+                "text": "TEST 907-prep OFF text.",
+                "tip": null
+              },
+              {
+                "when": {
+                  "extras": "walnut"
+                },
+                "overview": "TEST 907-prep ON",
+                "text": "TEST 907-prep ON text.",
+                "tip": "TEST 907-prep ON tip."
+              }
+            ]
+          },
+          {
+            "stepId": "907-breadmaker",
+            "groups": [
+              "extras"
+            ],
+            "branches": [
+              {
+                "when": {
+                  "extras": null
+                },
+                "overview": "TEST 907-breadmaker OFF",
+                "text": "TEST 907-breadmaker OFF text.",
+                "tip": null
+              },
+              {
+                "when": {
+                  "extras": "walnut"
+                },
+                "overview": "TEST 907-breadmaker ON",
+                "text": "TEST 907-breadmaker ON text.",
+                "tip": "TEST 907-breadmaker ON tip."
+              }
+            ]
+          },
+          {
+            "stepId": "907-cool",
+            "groups": [
+              "extras"
+            ],
+            "branches": [
+              {
+                "when": {
+                  "extras": null
+                },
+                "overview": "TEST 907-cool OFF",
+                "text": "TEST 907-cool OFF text.",
+                "tip": null
+              },
+              {
+                "when": {
+                  "extras": "walnut"
+                },
+                "overview": "TEST 907-cool ON",
+                "text": "TEST 907-cool ON text.",
+                "tip": "TEST 907-cool ON tip."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

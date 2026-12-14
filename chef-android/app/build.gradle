@@ -432,7 +432,8 @@ tasks.register('verifyConditionalInstructionBaseline', JavaExec) {
     dependsOn 'compileRecipeLogicTest'
     classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
     mainClass = 'home.gnome.chef.ConditionalInstructionBaseline'
-    args rootProject.file('tests/choice-v1-editor/examples.json').absolutePath
+    args rootProject.file('tests/choice-v1-editor/examples.json').absolutePath,
+        layout.buildDirectory.file('reports/conditional-baseline.json').get().asFile.absolutePath
 }
 
 tasks.named('compileRecipeLogicTest') { source files('src/main/java/home/gnome/chef/ConditionalInstructions.java','../tests/ConditionalInstructionsTest.java') }
@@ -459,3 +460,30 @@ tasks.register('verifyMultiFamilyProtocol', JavaExec) {
 tasks.named('compileRecipeLogicTest') { source files('src/main/java/home/gnome/chef/CombinedRecipeRules.java') }
 
 tasks.named('compileRecipeLogicTest') { source files('src/main/java/home/gnome/chef/CookingFamilyBridge.java') }
+
+tasks.named('compileRecipeLogicTest') { source files('../tests/CombinedCompatibilityTest.java','../tests/MixedRouteBaseline.java') }
+tasks.register('verifyCombinedCompatibility', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.CombinedCompatibilityTest'
+    args rootProject.file('tests/combined-route/fixtures.json').absolutePath,
+        layout.buildDirectory.file('reports/combined-compatibility.json').get().asFile.absolutePath
+}
+def legacyMixedClasses = layout.buildDirectory.dir('legacyMixedBaselineClasses')
+tasks.register('compileMixedRouteBaseline', JavaCompile) {
+    dependsOn 'compileRecipeLogicTest'
+    source files(providers.gradleProperty('legacyIngredientChoices').orElse('/nonexistent/IngredientChoices.java'))
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    destinationDirectory.set(legacyMixedClasses)
+    options.encoding = 'UTF-8'
+    sourceCompatibility = '17'
+    targetCompatibility = '17'
+    doFirst { if (!providers.gradleProperty('legacyIngredientChoices').isPresent()) throw new GradleException('Pinned old IngredientChoices.java is required') }
+}
+tasks.register('verifyMixedRouteBaseline', JavaExec) {
+    dependsOn 'compileMixedRouteBaseline'
+    classpath = files(legacyMixedClasses) + files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.MixedRouteBaseline'
+    args rootProject.file('tests/combined-route/fixtures.json').absolutePath,
+        layout.buildDirectory.file('reports/mixed-route-baseline.json').get().asFile.absolutePath
+}
