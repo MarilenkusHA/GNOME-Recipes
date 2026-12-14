@@ -5,7 +5,7 @@
   function routeHash(r){return r.page==='recipe'?'#/recipe/'+r.id:'#/'+r.page}
   function parseHash(hash){
     const h=String(hash||'').replace(/^#\/?/,'');
-    if(!h)return {route:{page:'catalog'}};
+    if(!h)return {route:{page:'home'}};
     if(pages.has(h))return {route:{page:h}};
     const [page,id,...extra]=h.split('/');
     const validId=recipe.test(id||'')&&Number.isSafeInteger(Number(id))&&!extra.length;
@@ -18,18 +18,19 @@
     const hist=win.history;
     let current=null,popping=false;
     const validState=s=>s?.chefRoute===1&&s.route&&routeHash(parseHash(routeHash(s.route)).route)===routeHash(s.route)&&Number.isInteger(s.depth)&&s.depth>=0&&Number.isInteger(s.modal)&&s.modal>=0;
-    const view=()=>{const v=readView();return {query:typeof v.query==='string'?v.query.slice(0,500):'',category:typeof v.category==='string'?v.category.slice(0,200):'',scroll:Number.isFinite(v.scroll)?Math.max(0,v.scroll):0}};
+    const view=()=>{const v=readView();return {query:typeof v.query==='string'?v.query.slice(0,500):'',category:typeof v.category==='string'?v.category.slice(0,200):'',scroll:Number.isFinite(v.scroll)?Math.max(0,v.scroll):0,homePage:Number.isInteger(v.homePage)?Math.max(0,v.homePage):0}};
     const entry=(route,depth=0,source='catalog')=>({chefRoute:1,route,depth,source,modal:0,view:{query:'',category:'',scroll:0}});
     function replace(s){hist.replaceState(s,'',routeHash(s.route));current=s}
     function record(){if(!current||popping||current.modal||current.transient)return;replace({...current,view:view()})}
     function apply(s){current=s;render(s.route,s.view,s.source)}
-    function go(route){
+    function go(route,initialView=null){
       if(!current||popping||current.modal)return false;
       const parsed=parseHash(routeHash(route));route=parsed.route;
       if(routeHash(current.route)===routeHash(route)){if(parsed.notice)notice(parsed.notice);return false}
       record();
       const next=entry(route,current.depth+1,current.route.page==='recipe'?current.source:current.route.page);
       if(route.page==='catalog'&&current.route.page==='catalog')next.view=current.view;
+      if(initialView)next.view={...next.view,...initialView};
       hist.pushState(next,'',routeHash(route));apply(next);if(parsed.notice)notice(parsed.notice);return true;
     }
     function openTransient(){
@@ -71,9 +72,9 @@
         replace({...old,modal:0,transient:false});apply(current);
         if(old.modal>0&&old.modal<hist.length){popping=true;hist.go(-old.modal)}
       }else{
-        const route=preferred||parsed.route,base=entry({page:'catalog'});
+        const route=preferred||parsed.route,base=entry({page:route.page==='home'?'home':'catalog'});
         replace(base);
-        if(route.page==='catalog')apply(base);else go(route);
+        if(route.page===base.route.page)apply(base);else go(route);
       }
       if(parsed.notice&&!preferred)notice(parsed.notice);
       win.addEventListener('popstate',pop);

@@ -115,3 +115,70 @@ nav{font-size:.75rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,5.75e
 nav button{font-size:inherit}
 @media(max-width:350px){nav{font-size:.65rem}}
 @media(min-width:600px){nav{font-size:.9rem}}
+
+/* 04.0 home; Android homeWidth=min(840,screen)-18, header 4:1. */
+main[data-home]{display:flex;flex-direction:column;gap:7px}
+main[data-home] .panel,main[data-home] .section-heading{margin:0}
+main[data-home] button{min-height:44px;min-width:44px}
+main[data-home] .section-heading{grid-template-columns:minmax(0,33px) minmax(0,auto) minmax(0,33px);gap:7px;font-size:1.2rem;margin:5px 0}
+main[data-home] .section-heading::before,main[data-home] .section-heading::after{height:23px}
+.home-featured{display:grid;grid-template-columns:minmax(0,48fr) minmax(0,52fr);gap:7px;padding:8px 9px;min-height:118px}
+.home-picture{min-width:0;position:relative;overflow:hidden;border-radius:9px;aspect-ratio:1.6;background:var(--glaze)}
+.home-picture>img,.home-picture>.placeholder{width:100%;height:100%;display:block;object-fit:cover}
+.home-featured>.home-picture{height:100%;min-height:102px;aspect-ratio:auto}
+.home-featured-copy{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.home-featured-copy h2{font-size:1.18rem;line-height:1.2;overflow-wrap:anywhere;margin:3px 0}
+.home-day-badge{display:flex;align-items:center;gap:2px;min-width:0}
+.home-day-badge span{background:#efd39b;border:1px solid #d5b37a;border-radius:7px;padding:3px;text-align:center;flex:1;font-size:.81rem}
+.home-day-badge img{width:22px;height:23px;object-fit:contain}
+.home-day-badge img:last-child{width:clamp(28px,8vw,65px);height:33px}
+.home-featured-bottom{display:flex;align-items:center;justify-content:space-between;gap:3px}
+.home-featured-bottom p{font-size:.77rem;margin:0;color:var(--muted)}
+.home-next{background:none;border:0;padding:4px;box-shadow:none}
+.home-next img{width:32px;height:32px;object-fit:contain;display:block}
+.home-categories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.home-tile{min-width:0;padding:5px 6px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;font-weight:bold;text-align:center;overflow-wrap:anywhere}
+.home-categories .home-tile img{width:100%;height:52px;object-fit:contain}
+.home-categories .home-tile span{min-height:34px;display:grid;place-items:center;line-height:1.15;font-size:.875rem}
+.home-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.home-actions .home-tile{padding:5px 2px;min-height:84px;gap:2px;font-size:.75rem;line-height:1.15}
+.home-actions .home-tile img{height:clamp(30px,10vw,44px);width:100%;object-fit:contain}
+.home-tile small{font-weight:normal;font-size:.65rem}
+.home-suggestions-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;touch-action:pan-y}
+.home-suggestion{position:relative;padding:5px;min-width:0}
+.home-suggestion-open{display:flex;flex-direction:column;align-items:stretch;width:100%;background:none;border:0;box-shadow:none;padding:0;gap:5px;text-align:center;font-size:.75rem;line-height:1.2}
+.home-suggestion-open .home-picture{height:74px;aspect-ratio:auto}
+.home-suggestion-open strong{min-height:3.6em;overflow-wrap:anywhere}
+.home-suggestion .heart{position:absolute;top:3px;right:3px;width:44px;height:44px}
+.home-dots{display:flex;justify-content:center;gap:0}
+.home-dot{position:relative;background:none;border:0;box-shadow:none;width:44px;height:44px;padding:0}
+.home-dot::before{content:"";position:absolute;inset:calc(50% - 5px);border:1.5px solid #a48745;border-radius:50%}
+.home-dot[aria-pressed=true]::before{background:#82913e}
+.home-resume-head,.home-resume-row{display:flex;align-items:center;gap:5px}
+.home-resume-head h3{flex:1;min-width:0;font-size:1rem}
+.home-resume-row .home-picture{flex:0 0 28%}
+.home-resume-row>div:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+.home-resume-row p{margin:2px 0}
+.home-resume-row button{padding:5px;font-size:.75rem}
+.home-timers{display:grid;grid-template-columns:minmax(0,30fr) minmax(0,70fr);gap:5px;padding:7px 8px;align-items:center}
+.home-timer-art{width:100%;object-fit:contain}
+.home-timer-content{min-width:0}
+.home-ribbon{background:var(--glaze);border:1px solid #cfb47d;border-radius:5px;text-align:center;margin:3px auto;font-size:.8rem}
+.home-timer-row{display:grid;grid-template-columns:minmax(0,16fr) minmax(0,84fr);gap:5px;align-items:center;background:transparent;box-shadow:none;border:0;width:100%;padding:5px 0;text-align:left}
+.home-timer-row>img{width:100%;height:auto}
+.home-timer-line{display:flex;align-items:center;gap:4px;font-size:.75rem;overflow-wrap:anywhere}
+.home-timer-line>strong:first-child{flex:1;min-width:0}
+.home-clock{flex:none;padding:3px;border:1px solid #dcb87c;border-radius:5px;background:var(--glaze);font-variant-numeric:tabular-nums}
+.home-timer-row progress{appearance:none;width:100%;height:8px;border:1px solid #cfb47d;border-radius:7px;overflow:hidden;background:var(--glaze);color:#82913e}
+.home-timer-row progress::-webkit-progress-bar{background:var(--glaze)}
+.home-timer-row progress::-webkit-progress-value{background:linear-gradient(#b5c45b,#75892f)}
+.home-timer-row progress::-moz-progress-bar{background:#82913e}
+.home-family{width:100%;display:grid;grid-template-columns:30% minmax(0,1fr) 44px;align-items:center;text-align:center;gap:4px}
+.home-family img{width:100%;max-height:120px;object-fit:contain}
+.home-family p{margin:3px 0}
+.home-footer.divider-art{width:100%;max-width:none;max-height:calc(min(100vw,840px)/8)}
+.home-book-status{display:flex;align-items:center;gap:5px}
+.home-book-status p{flex:1;min-width:0;overflow-wrap:anywhere;font-size:.7rem;margin:0}
+@media(min-width:650px){.home-featured>.home-picture{min-height:175px}.home-featured-copy h2{font-size:1.56rem}.home-categories .home-tile img{height:77px}.home-categories .home-tile span{font-size:1rem;min-height:38px}.home-actions .home-tile img{height:62px}.home-suggestion-open .home-picture{height:118px}.home-suggestion-open{font-size:.94rem}main[data-home] .section-heading{font-size:1.5rem}}
+@media(max-width:350px){.home-day-badge img:last-child{width:22px}.home-resume-row{flex-wrap:wrap}.home-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){main[data-home] *{animation:none!important;transition:none!important}}

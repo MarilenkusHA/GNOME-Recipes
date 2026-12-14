@@ -25,6 +25,7 @@ test('invalid and duplicate catalog does not become a working snapshot',()=>{
  assert.equal(store.catalogValid(fixture['gnome-chef-web:catalog-cache']),false);
 });
 test('available routes and fallback, no private text or IDs in route',()=>{
+ assert.deepEqual(router.parseHash('').route,{page:'home'});
  for(const page of ['catalog','favorites','plan','shopping','family','home','timers'])assert.deepEqual(router.parseHash('#/'+page).route,{page});
  assert.deepEqual(router.parseHash('#/recipe/12').route,{page:'recipe',id:'12'});
  for(const page of ['recipeSteps','calculator','cook','cookTimer','cookComplete'])assert.deepEqual(router.parseHash('#/'+page+'/12').route,{page:'recipe',id:'12'});

@@ -79,6 +79,26 @@ for p in ("docs/timers-9.5/sprites.png","docs/timers-9.5/atlas.json"):
 for p in tree:
     if "/assets/art/" in p and p.endswith((".webp",".png")) and not any(p==r[1] for r in rows):
         raw=read(p);im=Image.open(io.BytesIO(raw));row(p.split("/assets/")[-1],p,raw,px=f"{im.width}x{im.height}",screen="Прямой ресурс проверен; перенос на соответствующем этапе")
+
+# 04.0: exact active Android home assets; preserve prior rows and originals.
+REF='ca3710b53eb4ef60e794fa4b7a57421c281ca511'
+for name in list(packs):
+    packs[name]=zipfile.ZipFile(io.BytesIO(read(ANDROID+name)))
+tree=subprocess.check_output(['git','ls-tree','-r','--name-only',REF,ANDROID+'app/src/main/assets'],cwd=ROOT,text=True).splitlines()
+copy("categories/soups.webp","home-soups.png","Главная 04.0",True)
+copy("categories/main_dishes.webp","home-main-dishes.png","Главная 04.0",True)
+copy("categories/salads.webp","home-salads.png","Главная 04.0",True)
+copy("categories/baking.webp","home-baking.png","Главная 04.0",True)
+copy("categories/desserts.webp","home-desserts.png","Главная 04.0",True)
+copy("kitchen/cookbook.webp","home-cookbook.png","Главная 04.0",True)
+copy("ui_v1/icons/timer.webp","home-timer.png","Главная 04.0",True)
+copy("ui_v1/icons/pantry.webp","home-pantry.png","Главная 04.0",True)
+copy("ui_v1/icons/calculator.webp","home-calculator.png","Главная 04.0",True)
+copy("ui_v11/icons/action_next.webp","home-next.png","Главная 04.0",True)
+copy("ui_v11/decor/featured_olive_pepper.webp","home-featured-olive.png","Главная 04.0",True)
+copy("ui_v12/decor/timer_main_art.webp","home-timer-main.png","Главная 04.0",True)
+copy("ui_v1/decor/family_notebook.webp","home-family.png","Главная 04.0",True)
+copy("decor/footer_divider.webp","home-footer.png","Главная 04.0",True)
 DOC.mkdir(parents=True,exist_ok=True)
 with (DOC/"ASSETS-02.csv").open("w",encoding="utf-8",newline="") as out:
     w=csv.writer(out,delimiter=";");w.writerow(["Android ID","Оригинал","Bytes","SHA256 оригинала","Web path","SHA256 web","Размер px","Alpha bbox","Экран","Лицензия","Android SHA"]);w.writerows(rows)

@@ -38,11 +38,16 @@ test(engine+' stage02 component sizes, text enlargement and orientation',{timeou
  await p.setViewportSize({width:390,height:844});await p.evaluate(()=>document.documentElement.style.fontSize='100%');
  await p.locator('#counter-action').click();assert.equal(await p.locator('#counter').innerText(),'2');
  await p.locator('#open').click();await p.locator('dialog[open]').waitFor();await p.screenshot({path:path.join(out,engine+'-dialog.png')});await p.getByRole('button',{name:'Закрыть'}).click();await p.locator('input[aria-label="Поиск"]').focus();await p.keyboard.type('Хлеб');assert.equal(await p.locator('input[aria-label="Поиск"]').inputValue(),'Хлеб');await p.setViewportSize({width:844,height:390});await p.setViewportSize({width:390,height:844});assert.equal(await p.locator('input[aria-label="Поиск"]').inputValue(),'Хлеб');
- await p.goto(origin);await p.locator('.card').first().waitFor({timeout:30000});
+ await p.goto(origin);await p.locator('.home-featured').waitFor({timeout:30000});assert.equal(new URL(p.url()).hash,'#/home');
+ await p.getByRole('button',{name:'Рецепты',exact:true}).click();await p.locator('.card').first().waitFor({timeout:30000});
  await p.screenshot({path:path.join(out,engine+'-catalog.png'),fullPage:true});
  assert.deepEqual(await p.locator('nav button span:first-of-type').allTextContents(),['Главная','Рецепты','Готовим','План','Профиль']);
  await p.getByRole('button',{name:'Главная',exact:true}).click();await p.locator('.home-actions').waitFor();
  await p.screenshot({path:path.join(out,engine+'-home.png'),fullPage:true});
+ for(const [w,h] of [[375,812],[390,844],[430,932],[768,1024],[1024,768],[320,844],[1024,1366]]){await p.setViewportSize({width:w,height:h});await p.evaluate(()=>window.scrollTo(0,0));assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await p.screenshot({path:path.join(out,engine+'-home-'+w+'x'+h+'.png'),fullPage:true})}
+ await p.setViewportSize({width:390,height:844});for(const [name,selector] of [['header','.masthead'],['day','.home-featured'],['categories','.home-categories'],['heading','.home-suggestions .section-heading'],['nav','nav']])await p.locator(selector).screenshot({path:path.join(out,engine+'-home-'+name+'.png')});
+ await p.evaluate(()=>{const r=recipes[0];timers.set('qa1',{rid:String(r.id),end:Date.now()+60000,duration:60000,title:'QA',snapshot:ChefBook.pinRecipe(r)});timers.set('qa2',{rid:String(r.id),end:Date.now()+90000,duration:90000,title:'QA2',snapshot:ChefBook.pinRecipe(r)});session={user:{id:'qa-only'}};family={name:'Тестовая семья',verifiedOwner:'qa-only'};homeInbox={owner:'qa-only',title:'Тестовое входящее',text:'Только изолированный тест'};redraw()});
+ await p.screenshot({path:path.join(out,engine+'-home-dynamic-fixture.png'),fullPage:true});await p.locator('.home-timers').screenshot({path:path.join(out,engine+'-home-timers-fixture.png')});await p.evaluate(()=>{timers.clear();session=null;family=null;homeInbox=null;redraw()});
  await p.getByRole('button',{name:'Список покупок',exact:true}).click();await p.getByRole('heading',{name:'Покупки',exact:true}).waitFor();await p.getByRole('button',{name:'Готовим',exact:true}).click();await p.getByText('Нет активных таймеров.').waitFor();
  await p.getByRole('button',{name:'План',exact:true}).click();await p.getByRole('heading',{name:'План питания'}).waitFor();
  await p.evaluate(()=>startTimer(recipes[0],'visual-qa',{minSeconds:30,label:'QA таймер'}));
