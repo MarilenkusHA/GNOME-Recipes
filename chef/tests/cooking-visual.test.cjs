@@ -16,6 +16,20 @@ test(engine+' Android active cooking: original LCD, segments, character, timer c
   for(const [w,h] of [[320,694],[390,844],[820,1180],[1180,820],[844,390]]){await p.setViewportSize({width:w,height:h});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await snap('progress-'+w+'x'+h)}
   await p.getByRole('button',{name:'Следующий шаг',exact:true}).click();await p.locator('.cook-lcd').waitFor();assert.equal(await p.locator('.cook-lcd-digits').getAttribute('data-value'),'22:00');assert.equal(await p.locator('.cook-segments').count(),0);
   for(const [w,h] of [[320,694],[390,844],[820,1180],[1180,820],[844,390]]){await p.setViewportSize({width:w,height:h});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await snap('timer-'+w+'x'+h)}
+  // Exercise the real CSS/SVG widget at short, hour and multi-digit-hour durations.
+  const lcdCases=await p.evaluate(()=>{
+    const host=document.createElement('div');host.style.width='280px';document.body.append(host);
+    try{return [[900000,false,'idle'],[3661000,true,'paused'],[360001000,true,'done']].map(([ms,long,phase])=>{
+      const face=cookLCD(ms,long,phase);host.replaceChildren(face);
+      const style=getComputedStyle(face),glass=getComputedStyle(face,'::before'),digits=face.querySelector('svg');
+      return {time:face.querySelector('.cook-lcd-digits').dataset.value,background:style.backgroundImage,glass:glass.backgroundImage,width:face.offsetWidth,height:face.offsetHeight,viewBox:digits.getAttribute('viewBox'),color:style.color};
+    })}finally{host.remove()}
+  });
+  assert.deepEqual(lcdCases.map(x=>x.time),['15:00','01:01:01','100:00:01']);
+  for(const item of lcdCases){assert.match(item.background,/linear-gradient/);assert.match(item.glass,/linear-gradient/);assert.doesNotMatch(item.background,/url\(/);assert.ok(item.width>0&&item.height>0)}
+  assert.ok(lcdCases[1].width>lcdCases[0].width);
+  assert.notEqual(lcdCases[1].color,lcdCases[2].color);
+
   await p.setViewportSize({width:390,height:844});await p.getByRole('button',{name:'Запустить · Аэрогриль',exact:true}).click();await p.getByRole('spinbutton',{name:'Минуты таймера'}).fill('24');await p.getByRole('button',{name:'Запустить',exact:true}).click();await p.getByRole('button',{name:'Пауза',exact:true}).waitFor();assert.equal(await p.evaluate(()=>cookState.timers[0].duration),1440000);await p.getByRole('button',{name:'Пауза',exact:true}).click();await p.getByRole('button',{name:'Продолжить',exact:true}).waitFor();await snap('paused');await p.getByRole('button',{name:'Продолжить',exact:true}).click();await p.getByRole('button',{name:'Пауза',exact:true}).waitFor();await snap('running');
   await p.getByRole('button',{name:'Следующий шаг',exact:true}).click();await p.getByRole('button',{name:'Оставить таймеры',exact:true}).click();await p.waitForFunction(()=>currentRun().stepId==='3-rest');assert.equal(await p.evaluate(()=>cookState.timers.length),1);
   for(const item of JSON.parse(fs.readFileSync(path.join(root,'docs/pwa/COOKING-VISUAL-ASSETS.json')))){const resp=await p.request.get(origin+'/GNOME-Recipes/'+item.webPath);assert.equal(resp.status(),200);assert.equal(crypto.createHash('sha256').update(await resp.body()).digest('hex'),item.sha256)}
