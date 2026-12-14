@@ -1,13 +1,13 @@
-name: GNOME CHEF vector timer Android verification
+name: GNOME CHEF Android bell acknowledgement verification
 on:
   push:
-    branches: [feature/chef-android-vector-timer]
+    branches: [feature/chef-android-bell-ack]
     paths: ['.github/workflows/chef-android-16-device-test.yml', 'chef-android/**']
 permissions:
   contents: read
 jobs:
   build:
-    if: github.ref == 'refs/heads/feature/chef-android-vector-timer'
+    if: github.ref == 'refs/heads/feature/chef-android-bell-ack'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -101,13 +101,13 @@ jobs:
           grep -q "^package: name='home.gnome.chef.review.home' versionCode='91' versionName='0.1.89'" /tmp/chef-badging.txt
           if grep -q application-debuggable /tmp/chef-badging.txt; then exit 1; fi
           mkdir -p device-test
-          cp "$apk" device-test/GNOME-CHEF-VECTOR-TIMER-TEST.apk
+          cp "$apk" device-test/GNOME-CHEF-BELL-ACK-TEST.apk
           cd device-test
-          sha256sum GNOME-CHEF-VECTOR-TIMER-TEST.apk > SHA256SUMS.txt
+          sha256sum GNOME-CHEF-BELL-ACK-TEST.apk > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: GNOME-CHEF-VECTOR-TIMER-TEST
+          name: GNOME-CHEF-BELL-ACK-TEST
           path: device-test/
           if-no-files-found: error
           retention-days: 7
