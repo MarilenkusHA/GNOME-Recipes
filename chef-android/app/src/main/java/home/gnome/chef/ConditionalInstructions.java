@@ -142,10 +142,34 @@ final class ConditionalInstructions {
         JSONObject b=branch(r,step.getString("id"),selection);
         return b==null||b.isNull("tip")?"":b.getString("tip");
     }
-    static List<CookingState.Advice> advice(JSONObject r,JSONObject step,JSONObject methods,IngredientChoices.Selection selection)throws JSONException{
-        List<CookingState.Advice> list=CookingState.advice(r,step,methods);
+    static JSONObject adviceStep(JSONObject r,JSONObject step,IngredientChoices.Selection selection)throws JSONException{
         String tip=tip(r,step,selection);
-        if(!tip.isEmpty())list.add(new CookingState.Advice("tip",tip));
-        return list;
+        if(tip.isEmpty())return step;
+        JSONObject projected=new JSONObject(step.toString());
+        JSONArray advice=new JSONArray();
+        Object original=projected.opt("advice");
+        if(original instanceof JSONArray)advice=(JSONArray)original;
+        else if(original instanceof JSONObject)advice.put(original);
+        else if(!projected.has("advice")&&!projected.isNull("tip")&&!projected.optString("tip").trim().isEmpty())
+            advice.put(new JSONObject().put("type","tip").put("text",projected.getString("tip")));
+        advice.put(new JSONObject().put("type","tip").put("text",tip));
+        projected.put("advice",advice);
+        return projected;
+    }
+    static List<CookingState.Advice> advice(JSONObject r,JSONObject step,JSONObject methods,IngredientChoices.Selection selection)throws JSONException{
+        return CookingState.advice(r,adviceStep(r,step,selection),methods);
+    }
+    static boolean validFrozen(JSONObject r,JSONObject frozen){
+        if(!present(r))return true;
+        if(frozen==null)return false;
+        try{
+            Map<String,Set<String>> all=states(r);
+            if(frozen.length()!=all.size())return false;
+            for(Map.Entry<String,Set<String>> e:all.entrySet()){
+                Object v=frozen.get(e.getKey());
+                if(!(v instanceof String)||!e.getValue().contains(v))return false;
+            }
+            return true;
+        }catch(Exception invalid){return false;}
     }
 }

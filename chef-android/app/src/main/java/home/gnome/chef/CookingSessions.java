@@ -110,6 +110,11 @@ final class CookingSessions {
                     String account=string(p.get("cloud:owner"),"");
                     // During migration, an old unowned snapshot is not attributed to the current account.
                     if(!migrate){
+                        JSONObject candidate=saved;
+                        if(!ConditionalInstructions.validSelection(candidate,g->{
+                            String key=IngredientChoices.key(recipe,account,g),value=string(p.get(key),"");
+                            return plan==null?value:plan.optString(key,value);
+                        }))return false;
                         settings.put("ingredientChoicesOwner",IngredientChoices.owner(account));
                         settings.put("ingredientChoicesV1",IngredientChoices.freeze(saved,account,p,plan));
                     }

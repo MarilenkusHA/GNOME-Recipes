@@ -94,7 +94,8 @@ public final class ConditionalInstructionsTest {
         x=cp(a);x.remove("ingredientChoices");invalid("no-choice-contract",x);
         x=cp(a);x.put("conditionalInstructions",JSONObject.NULL);invalid("explicit-null",x);
         JSONObject legacy=cp(a);legacy.remove("conditionalInstructions");JSONObject lr=normalize(legacy,null);
-        ok("legacy-no-extension",ConditionalInstructions.step(lr,step(lr),g->"")==step(lr));
+        JSONObject oldStep=step(lr);
+        ok("legacy-no-extension",ConditionalInstructions.step(lr,oldStep,g->"")==oldStep);
         JSONObject multi=cp(a);JSONObject extra=cp(IngredientChoices.groups(b).getJSONObject(0));IngredientChoices.groups(multi).put(extra);
         rule(multi).getJSONArray("groups").put("filling");JSONArray combinations=new JSONArray();
         for(int i=0;i<2;i++)for(String filling:new String[]{"fish","crab"}){
@@ -132,6 +133,13 @@ public final class ConditionalInstructionsTest {
         ok("restore-B",CookingSessions.activate(reopened,904,null,4000,"unused"));
         JSONObject frozenB=CookingSessions.snapshot(CookingSessions.record(reopened,904)),choicesB=(JSONObject)CookingSessions.setting(reopened,904,"ingredientChoicesV1",null);
         ok("frozen-B",ConditionalInstructions.step(frozenB,step(frozenB),g->choicesB.optString(g)).getString("text").contains("крабовые палочки"));
+        ok("frozen-missing-denied",!ConditionalInstructions.validFrozen(br,new JSONObject()));
+        ok("frozen-one-empty-denied",!ConditionalInstructions.validFrozen(br,new JSONObject().put("filling","")));
+        ok("frozen-valid",ConditionalInstructions.validFrozen(br,choicesB));
+        Map<String,Object> stale=new HashMap<>();
+        stale.put("cloud:owner","A");stale.put(IngredientChoices.key(904,"A","filling"),"removed");
+        stale.put("cooking:recipe",904);stale.put("cooking:recipeSnapshot",br.toString());stale.put("cooking:startedAt",1000L);
+        ok("stale-checkpoint-denied",!CookingSessions.checkpoint(stale,null,1000,"bad",true,false)&&CookingSessions.record(stale,904)==null);
     }
     public static void main(String[] args)throws Exception{
         Path out=Path.of(args[2]);

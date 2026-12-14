@@ -1644,6 +1644,12 @@ public final class MainActivity extends Activity {
         return IngredientChoices.key(recipe.optInt("id"),prefs.getString("cloud:owner",""),group);
     }
     private boolean conditionalSelectionReady(JSONObject recipe){
+        if(!ConditionalInstructions.present(recipe))return true;
+        int id=recipe.optInt("id");
+        if(hasActiveCookingForRecipe(id)&&ingredientSessionOwned(id)){
+            Object frozen=sessionSetting(id,"ingredientChoicesV1",null);
+            return frozen instanceof JSONObject&&ConditionalInstructions.validFrozen(recipe,(JSONObject)frozen);
+        }
         return ConditionalInstructions.validSelection(recipe,g->ingredientV1Selection(recipe,g));
     }
     private JSONObject conditionalStep(JSONObject recipe,JSONObject step){
@@ -2027,7 +2033,7 @@ public final class MainActivity extends Activity {
         if(MethodDialogRules.needsChoice(model))showMethodDialog(recipe,initial,false,selection->confirmRecipeStart(recipe,selection));else confirmRecipeStart(recipe,initial);
     }
     private boolean confirmRecipeStart(JSONObject recipe,JSONObject selection){
-        int id=recipe.optInt("id");if(!canStartSession(id)||!MethodDialogRules.valid(recipe,methodModel(recipe),selection))return false;
+        int id=recipe.optInt("id");if(!canStartSession(id)||!conditionalSelectionReady(recipe)||!MethodDialogRules.valid(recipe,methodModel(recipe),selection))return false;
         if(hasActiveCookingForRecipe(id)){handler.post(()->resumeCooking(recipe));return true;}
         if(!validMethodChoice(recipe,selection)){rememberMethodChoice(recipe,selection);handler.post(()->{if(recipeId==id)renderAtSameScroll();});return true;}
         rememberMethodChoice(recipe,selection);
@@ -5532,7 +5538,8 @@ public final class MainActivity extends Activity {
             if(!linked){
                 if(IngredientChoices.present(recipe))planPut(draft,"ingredientChoicesBasePortions",planPortions(recipe));
                 else draft.remove("ingredientChoicesBasePortions");
-                planPut(draft,"ingredientsSnapshot",planIngredients(recipe,draft));
+                try{planPut(draft,"ingredientsSnapshot",planIngredients(recipe,draft));}
+                catch(IllegalStateException invalid){planError(invalid.getMessage());return;}
             }
             if(planPersist(week,date,original,draft)){d[0].dismiss();if(date.isEmpty())renderAtSameScroll();else planSelectDate(date);}
         }),7);d[0]=weekDialog(content,true);
@@ -8241,6 +8248,7 @@ public final class MainActivity extends Activity {
         edit.apply();focusStep="";return checkpointCooking(true,false);
     }
     private void showActiveStep(JSONObject recipe){
+        if(!conditionalSelectionReady(recipe)){add(body,cookText("Выбор ингредиента не подтверждён. Таймеры сохранены.",16,Typeface.NORMAL,RECIPE_INK),8);return;}
         ArrayList<JSONObject> steps=activeSteps(recipe);
         if(steps.isEmpty()){add(body,cookText("Нет доступных шагов приготовления",16,Typeface.NORMAL,RECIPE_INK),8);return;}
         if(!screen.equals("cookTimer")&&!newLegacyCookingSession(recipe)){cookingStorageError();body.post(()->navigate("recipe"));return;}
@@ -8317,7 +8325,9 @@ public final class MainActivity extends Activity {
             if(!text.trim().isEmpty())add(body,cookText("В этот этап входит: "+text,largeLayout()?17:14,Typeface.ITALIC,RECIPE_INK),4);
         }
         int beforeAdvice=body.getChildCount();
-        cookingAdvice(recipe,step,selected,keys);
+        JSONObject adviceStep=step;
+        if(ConditionalInstructions.present(recipe))try{adviceStep=ConditionalInstructions.adviceStep(recipe,step,g->ingredientV1Selection(recipe,g));}catch(JSONException invalid){/* unchanged mandatory advice */}
+        cookingAdvice(recipe,adviceStep,selected,keys);
         if(body.getChildCount()==beforeAdvice||body.getChildAt(beforeAdvice).getVisibility()==View.GONE)recipePageDivider(body,8);
         cookingFooter=horizontal();cookingFooter.setPadding(dp(9),dp(5),dp(9),dp(5));
         LinearLayout previous=cookButton("Назад","arrowLeft",false,()->{
@@ -8564,9 +8574,7 @@ public final class MainActivity extends Activity {
     }
     private String launchedWatchKey="";
     private void cookingAdvice(JSONObject recipe,JSONObject step,JSONObject selected,List<String> keys){
-        List<CookingState.Advice> tips;
-        try{tips=ConditionalInstructions.advice(recipe,step,selected,g->ingredientV1Selection(recipe,g));}
-        catch(JSONException invalid){tips=CookingState.advice(recipe,step,selected);}
+        List<CookingState.Advice> tips=CookingState.advice(recipe,step,selected);
         boolean watchBound=false;
         for(CookingState.Advice advice:tips){
             LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
