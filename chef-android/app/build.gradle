@@ -426,3 +426,11 @@ tasks.register('verifyIngredientCompatibility', JavaExec) {
         file('src/main/assets/recipes.json').absolutePath,
         layout.buildDirectory.file('reports/ingredient-compatibility.json').get().asFile.absolutePath
 }
+
+tasks.named('compileRecipeLogicTest') { source files('../tests/ConditionalInstructionBaseline.java') }
+tasks.register('verifyConditionalInstructionBaseline', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.ConditionalInstructionBaseline'
+    args rootProject.file('tests/choice-v1-editor/examples.json').absolutePath
+}
