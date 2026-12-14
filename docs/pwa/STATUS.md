@@ -1,3 +1,19 @@
+# GNOME CHEF PWA — 00.1 и 01
+
+14.12.2026. **Автоматические проверки на обеих системах пройдены; физическая приёмка остаётся открытой.**
+
+- Ветка `feature/chef-pwa-parity`, исходная точка 05ca3604aee8034c2049a97f7ebad3475ad6f9af. Последняя ревизия кода: [22a4c4d23bb017d08ecc95c1af29c54086b8f1fe](https://github.com/MarilenkusHA/GNOME-Recipes/commit/22a4c4d23bb017d08ecc95c1af29c54086b8f1fe); [финальный CI](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49203217300): CI success; Chromium success; WebKit success. SHA текущего документа брать из HEAD ветки. Документальный коммит не запускает этот CI.
+- 00.1: [AUDIT-00.1.md](AUDIT-00.1.md), коммит d29a54b2d49dae9bb045505f898883576bea173d. Проверены 62 ID / 135 строк PARITY / 548 кандидатов ACTIONS / 15 маршрутов. Эталон Android 53887689c1c110941d6d7b78e24469df6750d9b2; дополнительная визуальная правка ca3710b53eb4ef60e794fa4b7a57421c281ca511 отдельно для 05. Телефонной приёмки нет.
+- 01.1: manifest identity ./, standalone, русское имя, прежние иконки, закрываемая Safari-инструкция. 01.2: hash router, history/modal stack, восстановление query/category/scroll, безопасные fallback и private transient. 01.3: IndexedDB v1, raw backup, атомарная миграция и запись, owner namespaces, revision guard, read-only fallback. 01.4: shell SW v9, точные входные URL, waiting без принудительного захвата, отдельные публичные assets, запрет query/auth/private/editor/root. Код chef.js генерируется из четырёх модулей. data.json не изменён.
+- Предыдущий подтверждённый запуск [49202785789](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49202785789) на 19658a18c4d1156ac5b2a4bb63552442720ed13f: 6/6 unit, syntax/bundle PASS, Chromium 2/2, WebKit 1/2 (миграция v3 прошла; page.reload crash). Это не успех всей QA и не результат устройства.
+- Проверка main ref: 5ba51a6a2fefc7072ac063ef32a089cb81bc48db; Android integration ref ca3710b53eb4ef60e794fa4b7a57421c281ca511 — оба неизменны. Изменения только chef/, docs/pwa/ и изолированный workflow. Никаких deploy, Android builds, редактора, production requests, реальных уведомлений. Не объединять.
+- [QA.md](QA.md), [PARITY.csv](PARITY.csv), [LIMITS.csv](LIMITS.csv), [DATA.md](DATA.md), [ROUTES.md](ROUTES.md) содержат текущие результаты и ограничения. Стадии 02–13 не реализовывались. Открытые проверки: реальные Safari/standalone iPhone/iPad, жесты/выгрузка/квота, OS icon, поздние графика/API/SQL/rare actions. Никакое исключение не принято за Елену.
+
+## Передача
+Остановиться на 01. Не переходить к 02 без отдельного поручения. До публикации завершить физическую QA и устранить незакрытые блокеры. Для последующего продолжения читать это резюме, AUDIT-00.1, QA и исходный комплект. Не переносить тестовый каталог, не очищать старые ключи.
+
+## Архив статуса 00 (до поручения 00.1/01)
+
 # GNOME CHEF PWA — этап 00 / статическая инвентаризация
 
 Дата 14.12.2026. **Частично выполнено, приёмка открыта.** Код не менялся. Следующий этап 01 не начат. Не объединять и не публиковать.

@@ -47,3 +47,26 @@
 - После первого коммита fb7e539fd9b48a27dca66d44ea7e077bd0689963 API подтвердил main=5ba51a6a2fefc7072ac063ef32a089cb81bc48db, Android HEAD=ca9b5c59d9e236ce70e9c6b10da982878e732421, PWA HEAD=fb7e539fd9b48a27dca66d44ea7e077bd0689963, 7 файлов; push workflow runs [].
 - ACTIONS.csv: 548 кандидатов из 5 классов: MainActivity.java=544, CategoriesPage.java=2, PhotoTimerView.java=2. Извлечение строк регулярным выражением по click/setOnClickListener/LongClick/Touch/permission/dialog/navigation и др.; ближайший метод эвристический. Не заменяет ручную проверку активных ветвей.
 - Прочитана актуальная последняя передача, PhotoTimerView L20, ключи сессий/таймеров, реальные аргументы вызовов и сигнатуры четырёх personal RPC. Дополнен рекурсивный compare каталога, см. DATA.md. Этап не принят автоматически. Все физические проверки и полная проверка API/ресурсов остаются открытыми.
+
+## 00.1 и 01 — фактические проверки 14.12.2026
+
+[00.1](AUDIT-00.1.md): CSV 62/135/548 и карта 15 маршрутов, исходные файлы и фикстура сохранены до миграции. Реализация code HEAD 22a4c4d23bb017d08ecc95c1af29c54086b8f1fe. Workflow только feature/chef-pwa-parity, localhost, permissions contents:read, без секретов/публикации; тестовые HTTP-ответы CSP connect-src self, проверка внешних запросов. Локальный git DNS недоступен, настоящий checkout и браузеры в CI.
+
+|Run|Результат|
+|---|---|
+|[49201922213](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49201922213)|unit 6/6, syntax PASS; setup Ubuntu 26.04 не поддержан, браузеры не запускались|
+|[49202103927](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49202103927)|Ubuntu 24.04; unit PASS; Chromium ошибки offline fragment и повторной записи тестового seed; исправлены|
+|[49202435975](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49202435975)|unit 6/6; Chromium 2/2; WebKit 1/2, переход с v3 PASS, page.reload после закрытия диалога crash|
+|[49202785789](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49202785789)|unit 6/6, bundle/syntax PASS; Chromium 2/2; WebKit 1/2, crash повторён даже без перехвата сети, с ожиданием SW ready|
+|[49203217300](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49203217300)|Playwright 1.65.2, SW v9; CI success; Chromium success; WebKit success|
+
+Команды CI: node chef/tests/bundle.cjs --check; node --check chef/chef.js, app.js, storage.js, router.js, update.js, sw.js (каждый отдельно); node --test chef/tests/unit.test.cjs; npm install --no-save --no-package-lock --ignore-scripts playwright@1.65.2 (chef/tests); npx playwright install --with-deps chromium webkit; CHEF_BROWSER=chromium node --test chef/tests/browser.test.cjs; CHEF_BROWSER=webkit node --test chef/tests/browser.test.cjs. Unit/bundle/syntax на финальной ревизии: success.
+
+### 01-QA1
+На подтверждённой предыдущей ревизии Chromium: fixture favorites 1/12/999, plan 12, shopping, ingredients/steps и битый JSON, raw неизменён; fault до commit, повтор init, успешная запись и повтор без дублей, отмена write, пустая база, изоляция guest/A/B, конфликт ревизии двух вкладок. Реальная v3 из git show baseline → новый SW, старый клиент пишет дополнительно ID321, новая оболочка read-only, после закрытия старых клиентов мигрирует актуальный raw. Последний сценарий PASS также в WebKit на 19658a18c4d1156ac5b2a4bb63552442720ed13f. Финальная ревизия: CI success; Chromium success; WebKit success. Физические iOS проверки не выполнены, реальная квота/eviction и реальный вход не моделировались.
+
+### 01-QA2
+На предыдущей ревизии Chromium: hash /recipe/12, close install hint, системная история и два окна, reload, возврат поиска, отсутствие дубля history, offline reload, неудачный SW install с сохранением старого cache, waiting и скрытие подсказки при редактировании, две вкладки, активация после закрытия, editor/root/query exclusion. WebKit 26.0: crash на первом online reload, повтор воспроизвёлся; следующий тест v3 migration PASS. Финальная ревизия проверяет SW v9 и точные пути /chef/ и /chef/index.html, Playwright 1.65.2: CI success; Chromium success; WebKit success. Реальные свайп, восстановление scroll после выгрузки OS и установленный режим требуют устройства. Не выдавать UA/viewport за iPhone.
+
+### Проверка Елены (после отдельно согласованного тестового размещения, НЕ на production)
+На iPhone и iPad отдельно: записать модель, iOS/iPadOS, Safari/standalone, SHA. Сначала открыть старую тестовую версию, выбрать избранное, отметить шаг/ингредиент, заполнить покупки и план, записать ID/количество. Затем обновить оболочку с открытой второй вкладкой; проверить отсутствие принудительного reload, закрыть старые клиенты, сверить все записи, дважды открыть новый комплект. Проверить значок и название, закрытие подсказки, установку «На экран Домой», отдельно сравнить наличие прежних данных в Safari и standalone без предположения об общем storage. Открыть /chef/#/recipe/12, два окна, свайп назад, возврат к фильтру/scroll; выгрузить из переключателя приложений, открыть снова. Проверить offline после успешной загрузки, снять сеть, открыть глубокую ссылку и восстановить сеть; проверить ожидание обновления при открытом окне и активном таймере. Реальную квоту/eviction проверять только на изолированном тестовом origin, не очищать личные данные. Отклонения записать в LIMITS. Не устанавливать поверх рабочего приложения без отдельного разрешения.
