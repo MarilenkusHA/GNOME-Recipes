@@ -1,5 +1,5 @@
 name: "GNOME CHEF EDITOR — тест"
-version: "0.1.4"
+version: "0.1.5"
 slug: gnome_chef_editor
 description: "Закрытая тестовая копия редактора рецептов GNOME CHEF; без доступа к реальной книге."
 arch:
@@ -10,7 +10,7 @@ boot: manual
 stage: experimental
 ingress: true
 ingress_port: 8099
-ingress_entry: /
+# Default Ingress root: Supervisor adds the trailing slash itself.
 panel_admin: true
 panel_title: "GNOME CHEF EDITOR"
 panel_icon: mdi:book-edit-outline

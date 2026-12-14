@@ -1,3 +1,12 @@
+# 0.1.5 — HA Ingress root compatibility
+
+- Exact source pin 3c9c4494fe0d8ded1d5dcb3cd813405209be3cf3.
+- Remove redundant ingress_entry slash; Supervisor already supplies it.
+- Redirect a legacy root-only double slash to the validated Ingress path; reject ambiguous non-root targets.
+- Redacted diagnostics for unexpected request errors, including parsing stage.
+- Container regression verifies anonymous root/asset, redirect, rejected spoofing, retained owner isolation and draft persistence.
+- No production publication or HA network changes; actual HAOS acceptance pending.
+
 # 0.1.4 — private conditional instructions v1
 
 - Exact source pin 20e9a96709c8108ea6c15ab87ef2759b00619203.

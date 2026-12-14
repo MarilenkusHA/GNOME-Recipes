@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# HA Supervisor ingress_url already terminates with slash; never append ingress_entry: /.
+if grep -Eq '^ingress_entry:' gnome_chef_editor/config.yaml; then echo 'FAIL: use default Ingress root'; exit 1; fi
 # Build source pin is checked independently of the Dockerfile and runtime clone.
-expected_source="20e9a96709c8108ea6c15ab87ef2759b00619203"
+expected_source="3c9c4494fe0d8ded1d5dcb3cd813405209be3cf3"
 actual_source=$(docker run --rm --entrypoint git red01-ha:ci -c safe.directory=/opt/red01/source -C /opt/red01/source rev-parse HEAD)
 test "$actual_source" = "$expected_source"
 for rel in online-editor/server.mjs online-editor/ui.mjs online-editor/core.mjs online-editor/conditional.mjs online-editor/variant-form.mjs online-editor/conditional.test.mjs online-editor/fixtures/conditional-v1/examples.json online-editor/fixtures/conditional-v1/schema.json online-editor/ha-ingress.mjs online-editor/choice-validator.mjs online-editor/choice-contract.test.mjs online-editor/fixtures/choice-v1/examples.json online-editor/fixtures/choice-v1/schema.json online-editor/fixtures/choice-v1/boundaries.json; do
@@ -38,6 +40,14 @@ const cfg=JSON.parse(fs.readFileSync('/ci/data/options.json','utf8')),origin=cfg
 const h={'x-ingress-path':prefix,'x-hass-source':'core.ingress','x-forwarded-host':'ha.example.invalid','x-forwarded-proto':'https'},base='http://172.30.32.3:8099';
 let cookie='';
 async function req(path,data,override={}){return fetch(base+path,{headers:{...h,...(cookie?{cookie}:{}),...(data?{origin,'content-type':'application/json'}:{}),...override},...(data?{method:'POST',body:JSON.stringify(data)}:{})})}
+// Exercise first unauthenticated document as a browser opens the actual Ingress panel.
+const first=await req('/');assert.equal(first.status,200);assert.match(first.headers.get('content-type'),/text\/html/);assert.ok((await first.text()).includes('./ui.mjs'));
+assert.equal((await req('/ui.mjs')).status,200);
+for(const target of ['//','//?utm_source=chatgpt.com']){const legacy=await fetch(base+target,{headers:h,redirect:'manual'});assert.equal(legacy.status,307,target);assert.equal(legacy.headers.get('location'),prefix+'/');assert.equal(legacy.headers.get('cache-control'),'no-store');}
+assert.equal((await fetch(base+'//',{headers:{...h,'x-forwarded-proto':'http'},redirect:'manual'})).status,403);
+assert.equal((await fetch(base+'//',{headers:{...h,'x-hass-source':'invalid'},redirect:'manual'})).status,403);
+assert.equal((await fetch(base+'//unexpected.invalid/',{headers:h,redirect:'manual'})).status,400);
+console.log('PASS: actual Ingress root, static asset, legacy double-slash canonical redirect; invalid context and ambiguous paths denied');
 for(const p of ['/api/profile','/api/catalog','/api/recipe/4','/api/recipe/4/history','/api/photo/4','/api/operations','/api/test-client','/api/test-client/catalog'])assert.equal((await req(p)).status,401,p);
 assert.equal((await req('/api/profile',null,{'x-forwarded-proto':'http'})).status,403);
 assert.equal((await req('/api/login',{owner:'other',password:cfg.password})).status,401);
