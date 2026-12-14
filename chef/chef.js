@@ -548,7 +548,7 @@ const $=s=>document.querySelector(s), main=$('#main'), dlg=$('#dialog'), dc=$('#
 const BASE='https://xekbzeeiohkuboxveezn.supabase.co', KEY='sb_publishable_35ANz4qnpr5UTEhANCrF8A_gy8_hOTs';
 let recipes=[],photos=new Map(),page='home',session=null,family=null,activeRecipe=null,query='',category='',busy=false,toastTimer,photoLoaded=false,photoLoading=false;
 const timers=new Map();
-let homePage=0,homeDate=0,homeOrder=[],homeInbox=null,familyGeneration=0,homeTimerSignature='';
+let homePage=0,homeDate=0,homeOrderDay=0,homeOrder=[],homeInbox=null,familyGeneration=0,homeTimerSignature='';
 let bookState='cached',pendingRecipe=null,bookMessage='';
 let store,router,ready=false,syncing=false,privateRecipe=null,privateReturn=null;
 const windows=[];
@@ -577,7 +577,7 @@ async function bindSession(next){
 }
 async function dropSession(){
   session=null;familyGeneration++;family=null;homeInbox=null;privateRecipe=null;privateReturn=null;timers.clear();
-  await store.switchOwner(null);query='';category='';router?.clearView();
+  if(page==='home')redraw();await store.switchOwner(null);query='';category='';router?.clearView();
   if(page!=='family')redraw();
 }
 function el(tag,txt='',cls=''){const e=document.createElement(tag);if(txt!=='')e.textContent=String(txt);if(cls)e.className=cls;return e}
@@ -657,73 +657,79 @@ function dailyOrder(list,day,previous){
   return ids
 }
 function chooseHomeRecipes(){
-  const day=localDay();let prev={day:homeDate,ids:homeOrder};if(!homeDate){try{prev=JSON.parse(localStorage.getItem('gnome-chef-home-order-v1')||'null')||prev}catch{}}
-  if(!recipes.length){homeDate=day;homeOrder=Array.isArray(prev?.ids)?prev.ids:[];return []}
+  const day=localDay();let prev={day:homeOrderDay,ids:homeOrder};if(!homeOrderDay){try{const saved=JSON.parse(localStorage.getItem('gnome-chef-home-order-v1')||'null');if(Number.isInteger(saved?.day)&&Array.isArray(saved.ids))prev=saved}catch{}}
+  if((homeDate&&day!==homeDate)||(!homeDate&&prev.day&&day!==prev.day))homePage=0;
+  homeDate=day;
+  // Empty/unavailable catalog must not relabel yesterday's selection as today's.
+  if(!recipes.length){homeOrderDay=prev.day;homeOrder=Array.isArray(prev.ids)?prev.ids:[];return []}
   const ids=dailyOrder(recipes,day,prev);
-  if(homeDate&&day!==homeDate)homePage=0;
-  homeDate=day;homeOrder=ids;
+  homeOrderDay=day;homeOrder=ids;
   if(ids.length){try{localStorage.setItem('gnome-chef-home-order-v1',JSON.stringify({day,ids}))}catch{}}
   const byId=new Map(recipes.map(r=>[String(r.id),r]));return ids.map(id=>byId.get(id)).filter(Boolean)
 }
 function homeTitle(r){return ({1:'Белый хлеб',2:'Маньтоу',3:'Куриная грудка с черносливом',4:'Куриные рулетики',5:'Ленивые хачапури',6:'Московские плюшки',7:'Свинина в аэрогриле',8:'Цельнозерновой хлеб',9:'Паста с креветками',10:'Свиные рёбрышки'})[r.id]||r.title}
-function homeCover(r,cls='home-cover'){const slot=el('div','','home-picture');slot.append(cover(r,cls));return slot}
-function homeTile(label,icon,fn,available=true){const b=btn('',fn,'home-tile');b.append(stageArt(icon),el('span',label));if(!available){b.append(el('small','Позже'));b.disabled=true}return b}
+function homeCover(r,cls='home-cover'){const slot=el('div','','home-picture'),pic=cover(r,cls);slot.append(pic);return slot}
+function homeTile(label,icon,fn,available=true){const b=btn('',fn,'home-tile');b.append(stageArt(icon),el('span',label));if(!available){b.append(el('small','Позже'));b.disabled=true;b.setAttribute('aria-describedby','home-deferred-note')}return b}
 function openHomeCategory(key){if(!ready||busy)return;router.go({page:'catalog'},{query:'',category:key,scroll:0});if(!key)requestAnimationFrame(()=>main.querySelector('select')?.focus())}
-function homeInboxCard(inbox,owner){if(!inbox||!owner||inbox.owner!==owner)return null;return panel(heading('Входящее','h3'),el('strong',inbox.title),el('p',inbox.text||''))}
+function homeInboxCard(inbox,owner){if(!inbox||!owner||inbox.owner!==owner)return null;const p=panel(heading('Входящее','h3'),el('strong',inbox.title),el('p',inbox.text||''));p.classList.add('home-inbox');return p}
 function timerCount(n){const k=n%10,h=n%100;return n+' '+(h>=11&&h<=14?'активных таймеров':k===1?'активный таймер':k>=2&&k<=4?'активных таймера':'активных таймеров')}
-function timerRecipe(v){return v.snapshot?.recipe??recipes.find(r=>String(r.id)===v.rid)}
-function homeResume(v){const r=timerRecipe(v);if(!r){show('timers');return}openRecipe(r);const id=v.snapshot?.stepId;if(id)requestAnimationFrame(()=>{for(const x of main.querySelectorAll('.step'))if(x.dataset.stepId===id){x.scrollIntoView({block:'start'});break}})}
+function timerRecipe(v){return v.rid==null?null:v.snapshot?.recipe??recipes.find(r=>String(r.id)===String(v.rid))}
+function homeResume(v){const r=timerRecipe(v);if(!r){show('timers');return}openRecipe(r);const id=v.snapshot?.stepId;if(id)requestAnimationFrame(()=>{if(page!=='recipe'||String(activeRecipe?.id)!==String(r.id))return;for(const x of main.querySelectorAll('.step'))if(x.dataset.stepId===id){x.scrollIntoView({block:'start'});break}})}
 function homeCookingCard(){
   const entry=activeTimerList().filter(([,v])=>timerRecipe(v)).at(-1);if(!entry)return null;
   const [id,v]=entry,r=timerRecipe(v),steps=groupList(r).flatMap(g=>g.steps||[]),pos=steps.findIndex(s=>String(s.id)===v.snapshot?.stepId),cancel=btn('×',()=>{dialog('Отменить приготовление?',el('p','Будут остановлены таймеры только этого блюда.'),btn('Отменить приготовление',()=>{for(const [k,t] of timers)if(t.rid===v.rid)timers.delete(k);closeDialog();redraw()},'primary'))},'small');cancel.setAttribute('aria-label','Отменить приготовление');
-  return add(el('section','','panel home-resume'),add(el('div','','home-resume-head'),el('h3','Продолжить готовить'),btn('К рецепту',()=>openRecipe(r),'small'),cancel),add(el('div','','home-resume-row'),homeCover(r),add(el('div'),el('strong',homeTitle(r)),el('p',pos>=0?'Шаг '+(pos+1)+' из '+steps.length:'Активный таймер','muted'),el('p',r.cookingTime||'','muted')),btn('Продолжить',()=>homeResume(v),'primary')))
+  return add(el('section','','panel home-resume'),add(el('div','','home-resume-head'),el('h3','Продолжить готовить'),btn('К рецепту',()=>openRecipe(r),'small'),cancel),add(el('div','','home-resume-row'),homeCover(r),add(el('div'),el('strong',homeTitle(r)),el('p',pos>=0?'Шаг '+(pos+1)+' из '+steps.length+' · '+(steps[pos].title||''):'Активный таймер','muted'),el('p',r.cookingTime||'','muted')),btn('К шагу',()=>homeResume(v),'primary')))
 }
 function homeTimers(){
   const active=activeTimerList();homeTimerSignature=active.map(([id])=>id).join('|');if(!active.length)return null;
   const sec=el('section','','panel home-timers'),pic=stageArt('home-timer-main');pic.className='home-timer-art';
-  const content=el('div','','home-timer-content');content.append(heading('Таймеры','h3'),el('p',timerCount(active.length),'home-ribbon'));
-  for(const [id,v] of active.slice(0,2)){const r=timerRecipe(v),clock=el('strong',timerText(v.end),'home-clock');clock.dataset.homeEnd=String(v.end);const progress=el('progress');progress.max=Math.max(1,v.duration||v.end-Date.now());progress.value=Math.min(progress.max,Math.max(0,v.end-Date.now()));progress.dataset.homeEnd=String(v.end);
-    const b=btn('',()=>homeResume(v),'home-timer-row');b.append(r?homeCover(r):stageArt('home-timer'),add(el('div'),add(el('div','','home-timer-line'),el('strong',r?homeTitle(r):v.title),clock),progress));content.append(b)}
+  const content=el('div','','home-timer-content'),title=heading('Таймеры','h3');title.classList.add('home-timer-heading');content.append(title,el('p',timerCount(active.length),'home-ribbon'));
+  for(const [id,v] of active.slice(0,2)){const r=timerRecipe(v),clock=el('strong',timerText(v.end),'home-clock');clock.dataset.homeEnd=String(v.end);const progress=el('progress');progress.setAttribute('aria-label','Оставшееся время: '+v.title);progress.max=Math.max(1,v.duration||v.end-Date.now());progress.value=Math.min(progress.max,Math.max(0,v.end-Date.now()));progress.dataset.homeEnd=String(v.end);
+    const b=btn('',()=>homeResume(v),'home-timer-row');b.append(r?homeCover(r):stageArt('home-timer'),add(el('div'),add(el('div','','home-timer-line'),el('strong',r?homeTitle(r):v.title),add(el('span','','home-clock-face'),stageArt('home-timer-small'),clock)),progress));content.append(b)}
   if(active.length>2)content.append(btn('Все таймеры',()=>show('timers'),'small'));
   sec.append(pic,content);return sec
 }
-function homeFamilyCard(){if(!session?.user?.id||!family||family.verifiedOwner!==session.user.id)return null;const b=btn('',()=>show('family'),'home-family panel');b.append(stageArt('home-family'),add(el('div'),el('h3','Семейные секреты'),el('p','Записки с домашней кухни'),el('small',family.name)),stageArt('home-next'));return b}
+function homeFamilyCard(){if(!session?.user?.id||!family||family.verifiedOwner!==session.user.id)return null;const b=btn('',()=>show('family'),'home-family panel');b.append(stageArt('home-family'),add(el('div'),el('h3','Семейные секреты'),el('p','Записки с домашней кухни'),el('small',family.name)),add(el('span','','home-family-side'),stageArt('home-family-olive'),stageArt('home-next')));return b}
 function homeSuggestions(list){
   const count=Math.min(12,list.length-1);if(count<1)return null;const pages=Math.ceil(count/3),wrap=el('section','','home-suggestions'),row=el('div','','home-suggestions-row'),dots=el('div','','home-dots');
   function paint(){homePage=Math.min(Math.max(0,homePage),pages-1);const start=Math.min(homePage*3,Math.max(0,count-3));row.replaceChildren();dots.replaceChildren();
-    for(let i=0;i<3;i++){const r=list[start+i+1];if(start+i>=count||!r){row.append(el('div'));continue}const tile=el('article','','home-suggestion panel'),open=btn('',()=>openRecipe(r),'home-suggestion-open');open.setAttribute('aria-label','Открыть рецепт '+r.title);open.append(homeCover(r),el('strong',homeTitle(r)));const heart=btn('',()=>favorite(r),'heart');heart.append(glyph('heart'));heart.setAttribute('aria-pressed',String(isFavorite(r)));heart.setAttribute('aria-label',isFavorite(r)?'Убрать из избранного':'В избранное');tile.append(open,heart);row.append(tile)}
+    for(let i=0;i<3;i++){const r=list[start+i+1];if(start+i>=count||!r){row.append(el('div'));continue}const tile=el('article','','home-suggestion panel'),open=btn('',()=>openRecipe(r),'home-suggestion-open');open.setAttribute('aria-label','Открыть рецепт '+r.title);open.dataset.recipeId=String(r.id);open.append(homeCover(r),el('strong',homeTitle(r)));const heart=btn('',()=>favorite(r),'heart');heart.append(glyph('heart'));heart.setAttribute('aria-pressed',String(isFavorite(r)));heart.setAttribute('aria-label',isFavorite(r)?'Убрать из избранного':'В избранное');tile.append(open,heart);row.append(tile)}
     if(pages>1)for(let i=0;i<pages;i++){const b=btn('',()=>{homePage=i;paint();router?.record()},'home-dot');b.setAttribute('aria-label','Страница '+(i+1)+' из '+pages);b.setAttribute('aria-pressed',String(i===homePage));dots.append(b)}
   }
-  let touch=null;row.addEventListener('touchstart',e=>{touch=[e.changedTouches[0].clientX,e.changedTouches[0].clientY]},{passive:true});row.addEventListener('touchend',e=>{if(!touch)return;const dx=e.changedTouches[0].clientX-touch[0],dy=e.changedTouches[0].clientY-touch[1];touch=null;if(Math.abs(dx)>45&&Math.abs(dx)>1.4*Math.abs(dy)){homePage=(homePage+(dx<0?1:pages-1))%pages;paint();router?.record()}},{passive:true});
+  let touch=null,suppressUntil=0;
+  row.addEventListener('touchstart',e=>{touch=e.touches.length===1?[e.changedTouches[0].clientX,e.changedTouches[0].clientY]:null},{passive:true});
+  row.addEventListener('touchcancel',()=>{touch=null},{passive:true});
+  row.addEventListener('touchend',e=>{if(!touch)return;const dx=e.changedTouches[0].clientX-touch[0],dy=e.changedTouches[0].clientY-touch[1];touch=null;if(pages>1&&Math.abs(dx)>45&&Math.abs(dx)>1.4*Math.abs(dy)){suppressUntil=Date.now()+450;homePage=(homePage+(dx<0?1:pages-1))%pages;paint();router?.record()}},{passive:true});
+  row.addEventListener('click',e=>{if(Date.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
   wrap.append(heading('Сегодня можно приготовить'),row,dots);paint();return wrap
 }
 function homeBridge(){
   const list=chooseHomeRecipes();main.replaceChildren();main.dataset.home='true';
-  const feature=list[0];if(feature){const badge=add(el('div','','home-day-badge'),stageArt('chef_hat'),el('span','Рецепт дня'),stageArt('home-featured-olive')),next=btn('',()=>openRecipe(feature),'home-next');next.setAttribute('aria-label','Открыть рецепт дня');next.append(stageArt('home-next'));const card=add(el('section','','panel home-featured'),homeCover(feature),add(el('div','','home-featured-copy'),badge,el('h2',homeTitle(feature)),add(el('div','','home-featured-bottom'),el('p',feature.cookingTime||'—'),next)));card.dataset.recipeId=String(feature.id);main.append(card)}
+  const feature=list[0];if(feature){const badge=add(el('div','','home-day-badge'),stageArt('chef_hat'),el('span','Рецепт дня'),stageArt('home-featured-olive')),next=btn('',()=>openRecipe(feature),'home-next');next.setAttribute('aria-label','Открыть рецепт дня');next.append(stageArt('home-next'));const card=add(el('section','','panel home-featured'),homeCover(feature),add(el('div','','home-featured-copy'),badge,el('h2',homeTitle(feature)),add(el('div','','home-featured-bottom'),el('p',feature.cookingTime||'—'),next)));card.dataset.recipeId=String(feature.id);card.addEventListener('click',e=>{if(!e.target.closest('button'))openRecipe(feature)});main.append(card)}else{const empty=panel(el('p',bookState==='loading'?'Загружаем рецепты…':'Рецепты пока недоступны. Обновите книгу.'));empty.classList.add('home-empty');main.append(empty)}
   const inbox=homeInboxCard(homeInbox,session?.user?.id);if(inbox)main.append(inbox);
   const resume=homeCookingCard();if(resume)main.append(resume);const timer=homeTimers();if(timer)main.append(timer);
   main.append(heading('Категории рецептов'));
   const categories=el('div','','home-categories');for(const [label,key,icon] of [['Первые блюда','Супы','soups'],['Основные блюда','Основные блюда','main-dishes'],['Салаты','Салаты','salads'],['Выпечка','Выпечка','baking'],['Десерты','Десерты','desserts'],['Все категории','','cookbook']])categories.append(homeTile(label,'home-'+icon,()=>openHomeCategory(key)));main.append(categories);
   const familyCard=homeFamilyCard();if(familyCard)main.append(familyCard);const suggestions=homeSuggestions(list);if(suggestions)main.append(suggestions);
   const quick=el('div','','home-actions');quick.append(homeTile('Таймеры','home-timer',()=>show('timers')),homeTile('Список покупок','nav-shopping',()=>show('shopping')),homeTile('Продукты дома','home-pantry',()=>{},false),homeTile('Калькулятор рецептов','home-calculator',()=>{},false));main.append(quick);
-  const divider=stageArt('home-footer');divider.className='divider-art home-footer';main.append(divider);
-  const status=el('p','','muted');status.id='book-status';status.setAttribute('role','status');const retry=btn('Обновить книгу',sync,'small');retry.id='book-retry';main.append(add(el('div','','home-book-status'),status,retry));updateBookStatus()
+  const note=el('p','Продукты дома и калькулятор будут доступны на следующих этапах.','muted home-deferred-note');note.id='home-deferred-note';main.append(note);
+  const status=el('p','','muted');status.id='book-status';status.setAttribute('role','status');const retry=btn('Обновить книгу',sync,'small');retry.id='book-retry';main.append(add(el('div','','home-book-status'),status,retry));const divider=stageArt('home-footer');divider.className='divider-art home-footer';main.append(divider);updateBookStatus()
 }
 function activeTimerList(){return [...timers.entries()].filter(([,v])=>v.end>Date.now())}
-function updateLiveNav(){const n=activeTimerList().length,live=$('#nav-live');live.hidden=!n;live.textContent=n?n+' тайм.':'';$('#masthead-bell .timer-dot').hidden=!n;$('#masthead-bell').setAttribute('aria-label',n?'Таймеры, активных: '+n:'Таймеры')}
+function updateLiveNav(){const n=activeTimerList().length,live=$('#nav-live'),label=n?n+' тайм.':'',bell=$('#masthead-bell'),name=n?'Таймеры, активных: '+n:'Таймеры';if(live.textContent!==label)live.textContent=label;live.hidden=!n;$('#masthead-bell .timer-dot').hidden=!n;if(bell.getAttribute('aria-label')!==name)bell.setAttribute('aria-label',name)}
 function timerText(end){const sec=Math.max(0,Math.ceil((end-Date.now())/1000));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
 function timerBridge(){
   main.replaceChildren(heading('Готовим'));
   const active=activeTimerList();
   if(!active.length)main.append(panel(el('p','Нет активных таймеров.'),btn('Выбрать рецепт',()=>show('catalog'),'primary')));
-  for(const [id,v] of active){const clock=el('p',timerText(v.end),'timer');clock.dataset.end=String(v.end);const r=v.snapshot?.recipe??recipes.find(r=>String(r.id)===v.rid);
+  for(const [id,v] of active){const clock=el('p',timerText(v.end),'timer');clock.dataset.end=String(v.end);const r=timerRecipe(v);
     const row=add(el('div','','timer-row'),el('strong',v.title,'timer-name'),clock,btn('Остановить',()=>{timers.delete(id);updateLiveNav();timerBridge()},'secondary'));
     if(r)row.append(btn('Открыть рецепт',()=>openRecipe(r)));
     main.append(panel(row))
   }
 }
 const navSize=()=>document.documentElement.style.setProperty('--nav-space',document.querySelector('nav').getBoundingClientRect().height+'px');if(typeof ResizeObserver==='function')new ResizeObserver(navSize).observe(document.querySelector('nav'));navSize();
-setInterval(()=>{if(!ready)return;updateLiveNav();if(page==='home'&&!dlg.open){const sig=activeTimerList().map(([id])=>id).join('|');if(homeDate!==localDay()||sig!==homeTimerSignature)redraw();else for(const x of main.querySelectorAll('[data-home-end]')){const end=Number(x.dataset.homeEnd);if(x.tagName==='PROGRESS')x.value=Math.min(x.max,Math.max(0,end-Date.now()));else x.textContent=timerText(end)}}if(page==='timers'&&!dlg.open){const old=main.querySelectorAll('[data-end]');if(old.length!==activeTimerList().length)timerBridge();else old.forEach(x=>x.textContent=timerText(Number(x.dataset.end)))}},1000);
+setInterval(()=>{if(!ready)return;if(!dlg.open){for(const [id,v] of timers)if(v.end<=Date.now()){timers.delete(id);toast('Время вышло: '+v.title)}}updateLiveNav();if(page==='home'&&!dlg.open){const sig=activeTimerList().map(([id])=>id).join('|');if(homeDate!==localDay()||sig!==homeTimerSignature)redraw();else for(const x of main.querySelectorAll('[data-home-end]')){const end=Number(x.dataset.homeEnd);if(x.tagName==='PROGRESS')x.value=Math.min(x.max,Math.max(0,end-Date.now()));else{const t=timerText(end);if(x.textContent!==t)x.textContent=t}}}if(page==='timers'&&!dlg.open){const old=main.querySelectorAll('[data-end]');if(old.length!==activeTimerList().length)timerBridge();else old.forEach(x=>x.textContent=timerText(Number(x.dataset.end)))}},1000);
 function favorites(){return read('favorites',[])}
 function isFavorite(r){return favorites().includes(String(r.id))}
 async function favorite(r){const k=String(r.id),a=favorites();if(await save('favorites',a.includes(k)?a.filter(x=>x!==k):[...a,k])){if(activeRecipe)detail(r);else redraw()}}
@@ -789,7 +795,7 @@ async function boot(){
   recipes=read('catalog-cache',[]);bookState='cached';
   router=ChefRouter.createRouter({render:applyRoute,readView:stateView,notice:toast,closeWindows:()=>restoreWindows(0),restoreWindows});
   ready=true;
-  const testMarker=document.querySelector('.test-marker small');if(testMarker)testMarker.textContent=testMarker.textContent.replace(/этап 0[23]/,'этап 04.0');
+  const testMarker=document.querySelector('.test-marker small');if(testMarker)testMarker.textContent=testMarker.textContent.replace(/этап 0[23]/,'этап 04.1');
   router.start(pendingInvite()?{page:'family'}:null);
   if(oldController)toast('Открыта старая версия. Завершите работу и закройте все окна GNOME CHEF для обновления. Данные пока доступны только для чтения.');
   else if(store.mode!=='ready')toast('Хранилище недоступно. Данные не очищены; открыт режим чтения.');

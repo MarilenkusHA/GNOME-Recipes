@@ -99,7 +99,7 @@ page = page.replace('rel="apple-touch-icon" href="../download/chef.webp"', 'rel=
 page = page.replace('rel="icon" href="../download/chef.webp" type="image/webp"', 'rel="icon" href="./icon-test-192.png" type="image/png"')
 page = re.sub(r'<meta (?:property|name)="(?:og:url|og:image|og:image:type|twitter:image)"[^>]*>', "", page)
 page = page.replace("</head>", '<meta name="robots" content="noindex,nofollow"></head>')
-page = page.replace('<main id="main">', '<section class="panel test-marker"><small>TEST · этап 04.0 · '+sha[:12]+' · семейный сервер отключён</small></section><main id="main">')
+page = page.replace('<main id="main">', '<section class="panel test-marker"><small>TEST · этап 04.1 · '+sha[:12]+' · семейный сервер отключён</small></section><main id="main">')
 assert "supabase.co" not in page and "github.io" not in page
 (app / "index.html").write_text(page, encoding="utf-8")
 # Fail closed: no production endpoint/key in deployed bundle, no login UI or invitation.
@@ -111,7 +111,7 @@ assert js.count(sig) == 1
 js = js.replace(sig, sig+"throw Error('Семейный сервер отключён на TEST.');")
 sig = "function familyPage(){if(page!=='family')return;"
 assert js.count(sig) == 1
-js = js.replace(sig, sig+"main.replaceChildren(el('h2','Семья — TEST'),panel(el('p','Рабочий аккаунт отключён. Для этапа 04.0 используйте локальные функции.')));return;")
+js = js.replace(sig, sig+"main.replaceChildren(el('h2','Семья — TEST'),panel(el('p','Рабочий аккаунт отключён. Для этапа 04.1 используйте локальные функции.')));return;")
 js, n = re.subn(r"const incomingInvite=.*?;", "const incomingInvite=null;", js, count=1)
 assert n == 1
 assert not re.search(r"https?://[^'\"]*supabase\.co|sb_publishable_|sb_secret_", js)
@@ -121,7 +121,7 @@ assert not re.search(r"https?://[^'\"]*supabase\.co|sb_publishable_|sb_secret_",
 sw = (app / "sw.js").read_text(encoding="utf-8")
 fingerprint = hashlib.sha256(b"\0".join((app / n).read_bytes() for n in
     ("index.html", "chef.js", "chef.css", "manifest.webmanifest", "sw.js",
-     "icon-test-180.png", "icon-test-192.png", "icon-test-512.png"))).hexdigest()[:16]
+     "icon-test-180.png", "icon-test-192.png", "icon-test-512.png")) + b"\0" + b"\0".join(p.read_bytes() for p in sorted((app / "art").rglob("*")) if p.is_file())).hexdigest()[:16]
 sw, n = re.subn(r"const CACHE='[^']+', PUBLIC='[^']+';",
     f"const CACHE='gnome-chef-test-shell-{fingerprint}', PUBLIC='gnome-chef-test-public-{fingerprint}';", sw)
 assert n == 1
@@ -135,7 +135,7 @@ sw = sw.replace("const CORE=[", "const CORE=['./icon-test-180.png','./icon-test-
 (OUT / "index.html").write_text(
     '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     '<meta name="robots" content="noindex,nofollow"><title>GNOME CHEF TEST</title><link rel="stylesheet" href="/GNOME-Recipes/chef/chef.css">'
-    '<main><h1>GNOME CHEF TEST</h1><p>Изолированный стенд этапа 04.0. Рабочие аккаунты отключены.</p>'
+    '<main><h1>GNOME CHEF TEST</h1><p>Изолированный стенд этапа 04.1. Рабочие аккаунты отключены.</p>'
     '<p><a href="/GNOME-Recipes/chef/">Открыть тестовое приложение</a></p>'
     '<p><a href="/GNOME-Recipes/seed.html">Подготовить тест миграции старых записей (до первого запуска)</a></p>'
     '<p>Сборка '+sha[:12]+'</p></main></html>', encoding="utf-8")

@@ -182,3 +182,57 @@ main[data-home] .section-heading::before,main[data-home] .section-heading::after
 @media(min-width:650px){.home-featured>.home-picture{min-height:175px}.home-featured-copy h2{font-size:1.56rem}.home-categories .home-tile img{height:77px}.home-categories .home-tile span{font-size:1rem;min-height:38px}.home-actions .home-tile img{height:62px}.home-suggestion-open .home-picture{height:118px}.home-suggestion-open{font-size:.94rem}main[data-home] .section-heading{font-size:1.5rem}}
 @media(max-width:350px){.home-day-badge img:last-child{width:22px}.home-resume-row{flex-wrap:wrap}.home-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){main[data-home] *{animation:none!important;transition:none!important}}
+
+/* 04.1: preserve the entire 4:1 original; reserve space independent of decoded images. */
+.masthead{display:block;aspect-ratio:4;max-height:none;overflow:visible}
+.masthead>img{display:block;width:100%;height:auto;aspect-ratio:4;object-fit:contain}
+.masthead-tools{z-index:3;gap:3px;top:3px;right:3px}
+.masthead-tools .round-control,.masthead-back{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;isolation:isolate}
+.masthead-tools .round-control::before,.masthead-back::before{inset:2.5px}
+.masthead-tools img,.masthead-back svg{position:relative;z-index:1;display:block;width:24px;height:24px}
+.masthead-tools .timer-dot{z-index:2}
+.masthead-back{z-index:3}
+.masthead-tools button:focus-visible,.masthead-back:focus-visible{outline:2px solid #536a17;outline-offset:1px}
+@media(max-width:300px){.masthead-tools{position:relative;justify-content:flex-end;top:auto;right:auto}.masthead{aspect-ratio:auto}}
+main[data-home]{gap:7px;overflow-anchor:none;padding-bottom:calc(var(--nav-space) + 16px)}
+main[data-home] .section-heading{grid-template-columns:minmax(16px,33px) minmax(0,auto) minmax(16px,33px);gap:clamp(2px,1vw,7px);line-height:1.2}
+main[data-home] .section-heading::before,main[data-home] .section-heading::after{height:23px;background-size:contain;background-position:center}
+.home-featured{position:relative;align-items:stretch;cursor:pointer}
+.home-featured>.home-picture{height:auto;min-height:102px;aspect-ratio:auto;align-self:stretch}
+.home-picture{isolation:isolate;min-width:0;background:var(--glaze) url("./art/home-cookbook.png") center/contain no-repeat}
+.home-picture>img,.home-picture>.placeholder{position:absolute;inset:0;display:block;width:100%;height:100%;margin:0;object-fit:cover;border-radius:inherit}
+.home-picture>.placeholder{background:var(--glaze) url("./art/home-cookbook.png") center/contain no-repeat}
+.home-day-badge span{min-width:0;overflow-wrap:anywhere;line-height:1.1}
+.home-day-badge img{flex:none}
+.home-featured-bottom p{min-width:0;overflow-wrap:anywhere}
+.home-featured-bottom .home-next{flex:none}
+.home-tile{background:var(--ceramic);border:1px solid #c48b37;box-shadow:inset 0 0 0 1px #fffef2dd,0 2px 4px #69380d35}
+.home-actions .home-tile:disabled{opacity:1;color:#765c42;background:var(--ceramic)}
+.home-actions .home-tile:disabled img{opacity:.68}
+.home-actions .home-tile span,.home-categories .home-tile span{max-width:100%;overflow-wrap:anywhere}
+.home-actions .home-tile{justify-content:flex-start}
+.home-deferred-note{margin:0;text-align:center;font-size:.7rem;overflow-wrap:anywhere}
+.home-suggestion-open{min-width:0;box-shadow:none;background:transparent}
+.home-suggestion-open strong{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.home-suggestion .heart{z-index:2}
+.home-suggestion .heart[aria-pressed=true] svg{fill:#ad6754;stroke:#ad6754}
+.home-resume-head,.home-resume-row{flex-wrap:wrap}
+.home-resume-head button,.home-resume-row button{flex:none;white-space:normal}
+.home-resume-row .home-picture{min-height:56px}
+.home-timer-heading::before{background-image:url("./art/home-timer-olive-left.png")}
+.home-timer-heading::after{background-image:url("./art/home-timer-olive-right.png")}
+.home-timer-heading{font-size:clamp(.85rem,3vw,1.3rem)!important}
+.home-timer-row>div{min-width:0}
+.home-clock-face{display:flex;align-items:center;gap:2px;flex:none;max-width:100%;padding:2px 3px;border:1px solid #dcb87c;border-radius:5px;background:var(--glaze)}
+.home-clock-face img{width:14px;height:14px;object-fit:contain;flex:none}
+.home-clock-face .home-clock{background:none;border:0;padding:0;white-space:nowrap}
+.home-timer-line{flex-wrap:wrap}
+.home-family-side{display:flex;flex-direction:column;align-items:center;gap:3px;align-self:stretch;justify-content:space-between}
+.home-family-side img{max-height:42px;width:100%;object-fit:contain}
+.home-family>div{min-width:0;overflow-wrap:anywhere}
+.home-book-status{min-width:0;flex-wrap:wrap}
+.home-book-status button{flex:none;max-width:100%}
+.home-footer.divider-art{width:100%;height:auto;max-height:none;aspect-ratio:1989/180;margin:4px auto 0}
+.home-tile,.home-suggestion-open,.home-timer-row,.home-next,.home-family,.home-dot{outline-offset:2px}
+@media(min-width:650px){.home-featured>.home-picture{min-height:175px}.home-family-side img{max-height:54px}.home-timer-heading{font-size:1.5rem!important}}
+@media(max-width:350px){.home-actions{grid-template-columns:repeat(4,minmax(0,1fr))}.home-actions .home-tile{padding:5px 1px}.home-day-badge img:last-child{width:20px}.home-timer-heading{grid-template-columns:16px minmax(0,auto) 16px!important}}
