@@ -1,5 +1,5 @@
 name: "GNOME CHEF EDITOR — тест"
-version: "0.1.1"
+version: "0.1.2"
 slug: gnome_chef_editor
 description: "Закрытая тестовая копия редактора рецептов GNOME CHEF; без доступа к реальной книге."
 arch:

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Build source pin is checked independently of the Dockerfile and runtime clone.
-expected_source="836f90e9c183150db73380e9b04820c34ce28cf8"
+expected_source="d31c959eaa81063a053f2310abcf63df2c950347"
 actual_source=$(docker run --rm --entrypoint git red01-ha:ci -c safe.directory=/opt/red01/source -C /opt/red01/source rev-parse HEAD)
 test "$actual_source" = "$expected_source"
-for rel in online-editor/server.mjs online-editor/ha-ingress.mjs online-editor/choice-contract.test.mjs online-editor/fixtures/choice-v1/examples.json; do
+for rel in online-editor/server.mjs online-editor/ha-ingress.mjs online-editor/choice-validator.mjs online-editor/choice-contract.test.mjs online-editor/fixtures/choice-v1/examples.json online-editor/fixtures/choice-v1/schema.json online-editor/fixtures/choice-v1/boundaries.json; do
   actual=$(docker run --rm --entrypoint sha256sum red01-ha:ci "/opt/red01/source/$rel" | cut -d" " -f1)
   expected=$(git show "$expected_source:$rel" | sha256sum | cut -d" " -f1)
   test "$actual" = "$expected"
