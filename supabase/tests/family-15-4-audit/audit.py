@@ -102,9 +102,13 @@ def fingerprint(db="postgres",old=False):
 def dump_restore(label,old=False):
     before=fingerprint(old=old);db="audit_restore_"+label
     archive=pathlib.Path(os.environ["RUNNER_TEMP"])/(db+".dump")
-    subprocess.run(["pg_dump","-Fc","-f",str(archive)],check=True)
+    container=os.environ["AUDIT_PG_CONTAINER"]
+    assert container and all(c in "0123456789abcdef" for c in container)
+    with archive.open("wb") as stream:
+        subprocess.run(["docker","exec",container,"pg_dump","-U","postgres","-d","postgres","-Fc"],stdout=stream,check=True)
     subprocess.run(["createdb",db],check=True)
-    subprocess.run(["pg_restore","--exit-on-error","-d",db,str(archive)],check=True)
+    with archive.open("rb") as stream:
+        subprocess.run(["docker","exec","-i",container,"pg_restore","-U","postgres","--exit-on-error","-d",db],stdin=stream,check=True)
     after=fingerprint(db,old=old)
     ok(label+" restore all selected counts and row hashes",before==after,tables=len(before))
     ok(label+" restore FK validated",sql("select count(*) from pg_constraint where contype='f' and not convalidated",db)=="0")
