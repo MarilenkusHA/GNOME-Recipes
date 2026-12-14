@@ -55,7 +55,6 @@ jobs:
     needs: isolated
     permissions:
       contents: read
-      packages: write
     if: github.ref == 'refs/heads/feature/chef-online-editor'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -64,41 +63,17 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Build HAOS amd64 candidate from fixed source
+      - name: Pull and verify exact published HAOS amd64 image
         run: |
-          docker build --platform linux/amd64 --build-arg BUILD_VERSION=0.1.7 \
-            --label org.opencontainers.image.source=https://github.com/MarilenkusHA/GNOME-Recipes \
-            --label org.opencontainers.image.revision=501b26c98f91fba42389d201e6af62696cd9db47 \
-            --label "io.hass.name=GNOME CHEF EDITOR — тест" \
-            --label "io.hass.description=Private recipe authoring test stand" \
-            --label io.hass.url=https://github.com/MarilenkusHA/GNOME-Recipes/tree/feature/chef-online-editor/gnome_chef_editor \
-            --tag red01-ha:ci gnome_chef_editor
-          test "$(docker image inspect red01-ha:ci --format '{{index .Config.Labels "io.hass.version"}}')" = 0.1.7
-          test "$(docker image inspect red01-ha:ci --format '{{.Architecture}}')" = amd64
+          set -euo pipefail
+          export DOCKER_CONFIG="$(mktemp -d)"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          tag=ghcr.io/marilenkusha/gnome-chef-editor-test:0.1.7
+          docker pull --platform linux/amd64 "$tag"
+          docker image inspect "$tag" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep -Fx 'ghcr.io/marilenkusha/gnome-chef-editor-test@sha256:323e77c484cfe4a8153cb9e3e4395fdaf71afdeda38dc96502ddab9f78483422'
+          test "$(docker image inspect "$tag" --format '{{index .Config.Labels "io.hass.version"}}')" = 0.1.7
+          test "$(docker image inspect "$tag" --format '{{.Architecture}}')" = amd64
+          docker tag "$tag" red01-ha:ci
           test "$(docker run --rm --entrypoint sh red01-ha:ci -c 'test ! -e /data/options.json && test ! -e /data/red01-private && printf clean')" = clean
       - name: HA ingress security and persistent state in Docker
         run: bash gnome_chef_editor/ci-draft-smoke.sh
-
-      # Candidate publication only; keep config.yaml at 0.1.6 until anonymous pull is verified.
-      - name: Publish exact tested candidate to GHCR
-        env:
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          tag=ghcr.io/marilenkusha/gnome-chef-editor-test:0.1.7
-          export DOCKER_CONFIG="$(mktemp -d)"
-          trap 'docker logout ghcr.io >/dev/null 2>&1 || true; rm -rf "$DOCKER_CONFIG"' EXIT
-          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          unset GHCR_TOKEN
-          if docker manifest inspect "$tag" >/dev/null 2>&1; then
-            echo "Refusing to overwrite an existing version tag"
-            exit 1
-          fi
-          docker tag red01-ha:ci "$tag"
-          image_id=$(docker image inspect red01-ha:ci --format '{{.Id}}')
-          docker push "$tag"
-          docker image rm "$tag"
-          docker pull --platform linux/amd64 "$tag"
-          test "$(docker image inspect "$tag" --format '{{.Id}}')" = "$image_id"
-          docker image inspect "$tag" --format '{{json .RepoDigests}}'
-          echo 'PASS: registry pull matches exact tested image'
