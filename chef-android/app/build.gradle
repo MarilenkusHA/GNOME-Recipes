@@ -6,8 +6,8 @@ android {
         applicationId 'home.gnome.chef'
         minSdk 24
         targetSdk 35
-        versionCode 91
-        versionName '0.1.89'
+        versionCode 92
+        versionName '0.1.90'
         manifestPlaceholders = [chefLabel: 'GNOME CHEF']
     }
     signingConfigs {
@@ -528,3 +528,11 @@ tasks.register('verifyQuickIngredients', JavaExec) {
     mainClass = 'home.gnome.chef.QuickIngredientsTest'
     args rootProject.file('tests/ingredient-choices-v1.json').absolutePath
 }
+
+ tasks.named('compileRecipeLogicTest') { source files('../tests/ProductionInterfaceTest.java') }
+ tasks.register('verifyProductionInterface', JavaExec) {
+ dependsOn 'compileRecipeLogicTest'
+ classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+ mainClass = 'home.gnome.chef.ProductionInterfaceTest'
+ args rootProject.file('../.compat-qa').absolutePath, file('src/main/assets/recipes.json').absolutePath
+ }
