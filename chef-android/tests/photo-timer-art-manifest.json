@@ -1,0 +1,27 @@
+{
+  "timer_short_active.webp": {
+    "sha256": "157e77c267880ee3d0f05bdb6b09ab12d367d05f68e683cb40ebde85a53595e6",
+    "width": 584,
+    "height": 230
+  },
+  "timer_short_expired.webp": {
+    "sha256": "bf0d83d3666d88a60481c2af677a81e637286ab9f3c86ca80f6d39a51d557bd6",
+    "width": 584,
+    "height": 230
+  },
+  "timer_long_active.webp": {
+    "sha256": "1c795a0b186ec9974b095724e93fd7641afc078c815c077406defc51013af2d3",
+    "width": 907,
+    "height": 233
+  },
+  "timer_long_expired.webp": {
+    "sha256": "b1c0953ee13c4955b7c97fa426da4405bdf80f44b71f0f6162ec7cfade749913",
+    "width": 907,
+    "height": 233
+  },
+  "timer_button.webp": {
+    "sha256": "84d0b37aeb73cec2786ea09f1555558e511d9dcf404a4534a03a0b188834f889",
+    "width": 190,
+    "height": 181
+  }
+}

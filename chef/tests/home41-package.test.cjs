@@ -1,0 +1,19 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto'),{execFileSync}=require('node:child_process'),{chromium,webkit}=require('playwright');
+const root=path.resolve(__dirname,'../..'),dist=path.join(root,'.chef-preview-dist'),engine=process.env.CHEF_BROWSER||'webkit',driver=engine==='webkit'?webkit:chromium;
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.ttf':'font/ttf'};
+test(engine+' 04.1 packaged TEST cold start, API disabled, exact art and offline reopen',{timeout:90000},async()=>{
+ const meta=JSON.parse(fs.readFileSync(path.join(dist,'build.json')));assert.equal(meta.test,true);assert.equal(meta.production_api_enabled,false);assert.equal(meta.sha,execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim());
+ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost');let file=path.resolve(dist,'.'+u.pathname);if(u.pathname.endsWith('/'))file=path.join(file,'index.html');const headers={'Cache-Control':'no-cache','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"};if(!file.startsWith(dist+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404,headers).end();return}res.writeHead(200,{...headers,'Content-Type':types[path.extname(file)]||'application/octet-stream'}).end(fs.readFileSync(file))});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,url=origin+'/GNOME-Recipes/chef/';let b,ctx;
+ try{
+ b=await driver.launch({headless:true});ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'allow'});const p=await ctx.newPage(),external=[],errors=[];p.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(origin))external.push(r.url())});p.on('pageerror',e=>errors.push(e.message));
+ await p.goto(url);await p.waitForFunction(()=>typeof store!=='undefined'&&bookState==='fresh'&&!syncing&&!photoLoading);assert.equal(new URL(p.url()).hash,'#/home');assert.match(await p.locator('.test-marker').innerText(),new RegExp(meta.sha.slice(0,12)));
+ const id=await p.locator('.home-featured').getAttribute('data-recipe-id');assert.equal(await p.locator('.home-categories button').count(),6);
+ for(const line of fs.readFileSync(path.join(root,'docs/pwa/ASSETS-02.csv'),'utf8').split(/\r?\n/).filter(l=>l.includes(';Главная 04.0;'))){const c=line.split(';'),resp=await p.request.get(new URL(c[4].slice(5),url).href);assert.equal(resp.status(),200);assert.equal(crypto.createHash('sha256').update(await resp.body()).digest('hex'),c[5])}
+ await p.locator('#masthead-settings').click();await p.getByText('Рабочий аккаунт отключён.',{exact:false}).waitFor();assert.equal(await p.locator('input[type=password]').count(),0);await p.goBack();await p.locator('.home-featured').waitFor();
+ await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload();await p.waitForFunction(()=>!!navigator.serviceWorker.controller&&ready&&bookState==='fresh'&&!syncing&&!photoLoading);assert.ok((await p.evaluate(()=>caches.keys())).includes('gnome-chef-test-shell-'+meta.shell));
+ await ctx.setOffline(true);await p.reload({waitUntil:'domcontentloaded'});await p.locator('.home-featured').waitFor();assert.equal(await p.locator('.home-featured').getAttribute('data-recipe-id'),id);await ctx.setOffline(false);
+ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ }finally{await ctx?.close();await b?.close();await new Promise(r=>server.close(r))}
+});

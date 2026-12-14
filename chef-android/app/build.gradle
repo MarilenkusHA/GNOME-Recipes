@@ -1,0 +1,530 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'home.gnome.chef'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'home.gnome.chef'
+        minSdk 24
+        targetSdk 35
+        versionCode 91
+        versionName '0.1.89'
+        manifestPlaceholders = [chefLabel: 'GNOME CHEF']
+    }
+    signingConfigs {
+        persistentReview {
+            def key = System.getenv('CHEF_SIGNING_FILE')
+            if (key) {
+                storeFile file(key)
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+                storeType 'JKS'
+            }
+        }
+    }
+    buildTypes {
+        release {
+            debuggable false
+            // Keep the installed identity of the signed 0.1.86 APK.
+            applicationIdSuffix '.review.home'
+            if (System.getenv('CHEF_SIGNING_FILE')) signingConfig signingConfigs.persistentReview
+        }
+        review {
+            initWith debug
+            if (System.getenv('CHEF_SIGNING_FILE')) signingConfig signingConfigs.persistentReview
+            else if (System.getenv('CI') == 'true') throw new GradleException('Persistent review signing file required in CI')
+            applicationIdSuffix '.review.home'
+            versionNameSuffix '-review'
+            manifestPlaceholders = [chefLabel: 'GNOME CHEF']
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+ // Artwork is supplied as a single verified runtime archive, without master originals.
+def artZip = rootProject.file('chef-art-v1.zip')
+def generatedArt = layout.buildDirectory.dir('generated/chefArt/assets')
+def prepareChefArt = tasks.register('prepareChefArt', Sync) {
+    into generatedArt
+    if (artZip.exists()) {
+        from zipTree(artZip)
+    }
+}
+android.sourceSets.main.assets.srcDir(generatedArt)
+tasks.named('preBuild').configure { dependsOn prepareChefArt }
+
+
+// Reuse existing dish illustrations by exact recipe title. The legacy book stays read-only.
+def bookHtml = rootProject.file('../index.html')
+def snapshot = file('src/main/assets/recipes.json')
+def generatedPhotos = layout.buildDirectory.dir('generated/chefPhotos/assets')
+def prepareRecipePhotos = tasks.register('prepareRecipePhotos') {
+    inputs.files(bookHtml, snapshot)
+    inputs.dir(rootProject.file('../recipes/photos')).optional()
+    outputs.dir(generatedPhotos)
+    doLast {
+        def slurper = new groovy.json.JsonSlurper()
+        def html = bookHtml.getText('UTF-8')
+        def dataMatch = (html =~ /(?s)\bDATA\s*=\s*(\[.*?\])\s*,META\s*=/)
+        def photoMatch = (html =~ /\bPHOTOS\s*=\s*(\{[^}]+\})\s*,ICONS\s*=/)
+        if (!dataMatch.find() || !photoMatch.find()) throw new GradleException('Legacy recipe image table not found')
+        def data = slurper.parseText(dataMatch.group(1))
+        def photos = slurper.parseText(photoMatch.group(1))
+        def snapshotRecipes = slurper.parse(snapshot).recipes
+        def byTitle = [:]
+        data.eachWithIndex { recipe, index ->
+            if (byTitle.containsKey(recipe.title)) throw new GradleException('Duplicate legacy recipe title: '+recipe.title)
+            byTitle[recipe.title] = index
+        }
+        def output = generatedPhotos.get().asFile
+        project.delete(output)
+        def target = new File(output, 'art/photos')
+        target.mkdirs()
+        int count = 0
+        snapshotRecipes.each { recipe ->
+            if (recipe.dishImage) {
+                def expected = String.format('recipes/photos/%03d.webp', recipe.id as int)
+                if (recipe.dishImage != expected) throw new GradleException('Invalid canonical dish path: '+recipe.title)
+                def source = rootProject.file('../'+expected)
+                if (!source.isFile()) throw new GradleException('Missing canonical dish image: '+recipe.title)
+                byte[] bytes = source.bytes
+                if (bytes.length < 12 || new String(bytes,0,4,'US-ASCII') != 'RIFF' || new String(bytes,8,4,'US-ASCII') != 'WEBP') throw new GradleException('Invalid canonical WebP: '+recipe.title)
+                new File(target, recipe.id.toString()+'.img').bytes = bytes
+                count++
+                return
+            }
+            def index = byTitle[recipe.title]
+            if (index == null || !photos.containsKey(index.toString())) {
+                logger.warn('No legacy dish illustration: '+recipe.title)
+            } else {
+                def match = (photos[index.toString()] =~ /^data:image\/(webp|jpeg);base64,([A-Za-z0-9+\/=]+)$/)
+                if (!match.matches()) throw new GradleException('Invalid dish image: '+recipe.title)
+                byte[] bytes = java.util.Base64.getDecoder().decode(match.group(2))
+                boolean webp = bytes.length > 12 && new String(bytes,0,4,'US-ASCII') == 'RIFF' && new String(bytes,8,4,'US-ASCII') == 'WEBP'
+                boolean jpeg = bytes.length > 3 && (bytes[0]&255)==255 && (bytes[1]&255)==216 && (bytes[2]&255)==255
+                if (!(webp || jpeg)) throw new GradleException('Invalid image signature: '+recipe.title)
+                new File(target, recipe.id.toString()+'.img').bytes = bytes
+                count++
+            }
+        }
+        logger.lifecycle("Dish illustrations: "+count+" of "+snapshotRecipes.size()+" matched by exact title")
+    }
+}
+android.sourceSets.main.assets.srcDir(generatedPhotos)
+tasks.named('preBuild').configure { dependsOn prepareRecipePhotos }
+
+// Step artwork is owned by the recipe source, not by the application's artwork pack.
+def generatedStepArt = layout.buildDirectory.dir('generated/chefStepArt/assets')
+def prepareRecipeStepArt = tasks.register('prepareRecipeStepArt', Sync) {
+    into generatedStepArt
+    from(rootProject.file('../recipes/images')) { into 'art/recipe_images'; include '**/*.webp' }
+}
+android.sourceSets.main.assets.srcDir(generatedStepArt)
+tasks.named('preBuild').configure { dependsOn prepareRecipeStepArt }
+
+// One coherent ingredient composition per recipe, published alongside source recipes.
+def generatedIngredientArt = layout.buildDirectory.dir('generated/chefIngredientArt/assets')
+def prepareRecipeIngredientArt = tasks.register('prepareRecipeIngredientArt', Sync) {
+    into generatedIngredientArt
+    from(rootProject.file('../recipes/ingredients')) { into 'art/recipe_ingredients'; include '*.webp' }
+}
+android.sourceSets.main.assets.srcDir(generatedIngredientArt)
+tasks.named('preBuild').configure { dependsOn prepareRecipeIngredientArt }
+
+// Shared product artwork is owned by the canonical recipe library.
+def generatedProductArt = layout.buildDirectory.dir('generated/chefProductArt/assets')
+def prepareProductArt = tasks.register('prepareProductArt', Sync) {
+    into generatedProductArt
+    from(rootProject.file('../recipes/product-icons')) { into 'art/product_icons'; include '*.webp' }
+}
+android.sourceSets.main.assets.srcDir(generatedProductArt)
+tasks.named('preBuild').configure { dependsOn prepareProductArt }
+
+// Optional project configuration is injected by CI, never committed.
+if (file('google-services.json').exists()) { apply plugin: 'com.google.gms.google-services' }
+dependencies { implementation 'com.google.firebase:firebase-messaging:24.1.0' }
+
+// Approved launcher art, independently versioned and supplied in a single ZIP.
+def launcherZip = rootProject.file('GNOME-CHEF-launcher-icons.zip')
+def launcherRes = layout.buildDirectory.dir('generated/chefLauncher/res')
+def prepareLauncherArt = tasks.register('prepareLauncherArt', Sync) {
+    into launcherRes
+    from { zipTree(launcherZip) }
+    include 'drawable-nodpi/gnome_chef_*.webp'
+    doFirst {
+        if (!launcherZip.isFile()) throw new GradleException('Approved launcher artwork archive missing')
+    }
+}
+android.sourceSets.main.res.srcDir(launcherRes)
+tasks.named('preBuild').configure { dependsOn prepareLauncherArt }
+tasks.configureEach {
+    if (name.startsWith('merge') && name.endsWith('Resources')) dependsOn prepareLauncherArt
+}
+
+// MASTER UI PACK V1.0. Additive assets; keep the original artwork archive unchanged.
+def masterUiZip = rootProject.file('GNOME-CHEF-MASTER-UI-PACK-V1.0.zip')
+def masterUiAssets = layout.buildDirectory.dir('generated/masterUi/assets')
+def masterUiRes = layout.buildDirectory.dir('generated/masterUi/res')
+def prepareMasterUiAssets = tasks.register('prepareMasterUiAssets', Sync) {
+    into masterUiAssets
+    if (masterUiZip.exists()) from(zipTree(masterUiZip)) {
+        include 'assets/art/ui_v1/**'
+        eachFile { path = path.substring('assets/'.length()) }
+        includeEmptyDirs = false
+    }
+}
+def prepareMasterUiRes = tasks.register('prepareMasterUiRes', Sync) {
+    into masterUiRes
+    if (masterUiZip.exists()) from(zipTree(masterUiZip)) {
+        include 'res/drawable-xxxhdpi/chef087_card.9.png'
+        eachFile { path = path.substring('res/'.length()) }
+        includeEmptyDirs = false
+    }
+}
+android.sourceSets.main.assets.srcDir(masterUiAssets)
+android.sourceSets.main.res.srcDir(masterUiRes)
+tasks.named('preBuild').configure { dependsOn prepareMasterUiAssets, prepareMasterUiRes }
+tasks.configureEach {
+    if (name.startsWith('merge') && name.endsWith('Resources')) dependsOn prepareMasterUiRes
+}
+
+// V1.1 additive phone QA artwork. Keep V1.0 and every existing asset unchanged.
+def homeV11Zip = rootProject.file('GNOME-CHEF-MASTER-UI-PACK-V1.1.zip')
+def homeV11Assets = layout.buildDirectory.dir('generated/homeV11/assets')
+def homeV11Res = layout.buildDirectory.dir('generated/homeV11/res')
+def prepareHomeV11Assets = tasks.register('prepareHomeV11Assets', Sync) {
+    into homeV11Assets
+    if (homeV11Zip.exists()) from(zipTree(homeV11Zip)) {
+        include 'assets/art/ui_v11/**'
+        eachFile { path = path.substring('assets/'.length()) }
+        includeEmptyDirs = false
+    }
+}
+def prepareHomeV11Res = tasks.register('prepareHomeV11Res', Sync) {
+    into homeV11Res
+    if (homeV11Zip.exists()) from(zipTree(homeV11Zip)) {
+        include 'res/drawable-xxxhdpi/chef087_card_v11.9.png'
+        include 'res/drawable-xxxhdpi/chef087_featured_v11.9.png'
+        eachFile { path = path.substring('res/'.length()) }
+        includeEmptyDirs = false
+    }
+}
+android.sourceSets.main.assets.srcDir(homeV11Assets)
+android.sourceSets.main.res.srcDir(homeV11Res)
+tasks.named('preBuild').configure { dependsOn prepareHomeV11Assets, prepareHomeV11Res }
+tasks.configureEach {
+    if (name.startsWith('merge') && name.endsWith('Resources')) dependsOn prepareHomeV11Res
+}
+
+// Additive V1.2 approved artwork.
+def profileV12Zip = rootProject.file('GNOME-CHEF-MASTER-UI-PACK-V1.2.zip')
+def profileV12Assets = layout.buildDirectory.dir('generated/profileV12/assets')
+def profileV12Res = layout.buildDirectory.dir('generated/profileV12/res')
+def prepareProfileV12Assets = tasks.register('prepareProfileV12Assets', Sync) {
+    into profileV12Assets
+    if (profileV12Zip.exists()) from(zipTree(profileV12Zip)) {
+        include 'assets/art/ui_v12/**'
+        eachFile { path = path.substring('assets/'.length()) }
+        includeEmptyDirs = false
+    }
+}
+def prepareProfileV12Res = tasks.register('prepareProfileV12Res', Sync) {
+    into profileV12Res
+    if (profileV12Zip.exists()) from(zipTree(profileV12Zip)) {
+        include 'res/drawable-xxxhdpi/chef087_family_green_capsule.9.png'
+        include 'res/drawable-xxxhdpi/chef087_timer_time_plate.9.png'
+        include 'res/drawable-xxxhdpi/chef087_parchment_ribbon.9.png'
+        eachFile { path = path.substring('res/'.length()) }
+        includeEmptyDirs = false
+    }
+}
+android.sourceSets.main.assets.srcDir(profileV12Assets)
+android.sourceSets.main.res.srcDir(profileV12Res)
+tasks.named('preBuild').configure { dependsOn prepareProfileV12Assets, prepareProfileV12Res }
+tasks.configureEach {
+    if (name.startsWith('merge') && name.endsWith('Resources')) dependsOn prepareProfileV12Res
+}
+
+// Additive profile card artwork. Preserve all approved master packs unchanged.
+// Keep the previous card until the exact approved archive is present.
+def myRecipesZip = rootProject.file('GNOME-CHEF-MY-RECIPES-ART-V1.0.zip')
+def myRecipesAssets = layout.buildDirectory.dir('generated/myRecipes/assets')
+def myRecipesRes = layout.buildDirectory.dir('generated/myRecipes/res')
+def verifyMyRecipesArt = tasks.register('verifyMyRecipesArt') {
+    inputs.files(myRecipesZip)
+    doLast {
+        if (myRecipesZip.exists()) {
+            def actual = java.security.MessageDigest.getInstance('SHA-256').digest(myRecipesZip.bytes).encodeHex().toString()
+            if (actual != 'd196e64318a1ee9fcc94f43eafa86a14c7ad6de6148225914eaf58e9d059e3a5')
+                throw new GradleException('Approved My Recipes artwork archive SHA-256 mismatch')
+        }
+    }
+}
+def prepareMyRecipesAssets = tasks.register('prepareMyRecipesAssets', Sync) {
+    dependsOn verifyMyRecipesArt
+    into myRecipesAssets
+    if (myRecipesZip.exists()) from(zipTree(myRecipesZip)) {
+        include 'assets/art/ui_my_recipes/*.webp'
+        eachFile { path = path.substring('assets/'.length()) }
+        includeEmptyDirs = false
+    }
+}
+def prepareMyRecipesRes = tasks.register('prepareMyRecipesRes', Sync) {
+    dependsOn verifyMyRecipesArt
+    into myRecipesRes
+    if (myRecipesZip.exists()) from(zipTree(myRecipesZip)) {
+        include 'res/drawable-xxxhdpi/chef087_my_recipes_add.9.png'
+        eachFile { path = path.substring('res/'.length()) }
+        includeEmptyDirs = false
+    }
+}
+android.sourceSets.main.assets.srcDir(myRecipesAssets)
+android.sourceSets.main.res.srcDir(myRecipesRes)
+tasks.named('preBuild').configure { dependsOn prepareMyRecipesAssets, prepareMyRecipesRes }
+tasks.configureEach {
+    if (name.startsWith('merge') && name.endsWith('Resources')) dependsOn prepareMyRecipesRes
+}
+
+
+// JVM-only review business logic. org.json is test-only; never packaged in APK.
+configurations { recipeLogicTest }
+dependencies { recipeLogicTest 'org.json:json:20240303' }
+def recipeLogicClasses = layout.buildDirectory.dir('recipeLogicClasses')
+tasks.register('compileRecipeLogicTest', JavaCompile) {
+    source = files('src/main/java/home/gnome/chef/Quantity.java',
+        'src/main/java/home/gnome/chef/RecipeMethodGroups.java',
+        'src/main/java/home/gnome/chef/RecipeShoppingRules.java',
+        'src/main/java/home/gnome/chef/CookingState.java',
+        'src/main/java/home/gnome/chef/PhotoTimerState.java',
+        '../tests/PhotoTimerStateTest.java',
+        'src/main/java/home/gnome/chef/CookingPanelRules.java', '../tests/CookingPanelRulesTest.java',
+        'src/main/java/home/gnome/chef/CookingSessions.java', 'src/main/java/home/gnome/chef/LiveRules.java', '../tests/CookingSessionsTest.java',
+        'src/main/java/home/gnome/chef/TimersPageRules.java', '../tests/TimersPageRulesTest.java',
+        'src/main/java/home/gnome/chef/CookingRoute.java', 'src/main/java/home/gnome/chef/MethodDialogRules.java', 'src/main/java/home/gnome/chef/MethodArtwork.java',
+        '../tests/RecipeMethodGroupsTest.java', '../tests/CookingStateTest.java', '../tests/MethodDialogRulesTest.java')
+    classpath = configurations.recipeLogicTest
+    destinationDirectory.set(recipeLogicClasses)
+    options.encoding = 'UTF-8'
+    sourceCompatibility = '17'
+    targetCompatibility = '17'
+}
+tasks.register('verifyRecipeLogic', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.RecipeMethodGroupsTest'
+    args rootProject.file('tests/recipe-method-groups-fixture.json').absolutePath
+}
+
+tasks.register('verifyCookingLogic', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.CookingStateTest'
+    args rootProject.file('tests/recipe-method-groups-fixture.json').absolutePath
+}
+
+ // TZ 6: independent pure-Java mapping, without Android or network dependencies.
+def navigationLogicClasses = layout.buildDirectory.dir('navigationLogicClasses')
+tasks.register('compileNavigationLogicTest', JavaCompile) {
+    source = files('src/main/java/home/gnome/chef/NavigationSection.java', '../tests/NavigationSectionTest.java')
+    classpath = files()
+    destinationDirectory.set(navigationLogicClasses)
+    options.encoding = 'UTF-8'
+    sourceCompatibility = '17'
+    targetCompatibility = '17'
+}
+tasks.register('verifyNavigationLogic', JavaExec) {
+    dependsOn 'compileNavigationLogicTest'
+    classpath = files(navigationLogicClasses)
+    mainClass = 'home.gnome.chef.NavigationSectionTest'
+}
+
+tasks.register('verifyPhotoTimerLogic', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.PhotoTimerStateTest'
+}
+tasks.register('verifyMethodDialogLogic', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.MethodDialogRulesTest'
+    args rootProject.file('tests/recipe-method-groups-fixture.json').absolutePath
+}
+
+tasks.named('verifyCookingLogic') { dependsOn 'verifyPhotoTimerLogic', 'verifyMethodDialogLogic' }
+
+tasks.register('verifyTimersPageLogic', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.TimersPageRulesTest'
+}
+
+// Keep the reference mockup and documentation out of the application.
+def liveTimerAssets = layout.buildDirectory.dir("generated/chefLiveAssets")
+tasks.register("stageLiveTimerAtlas", Sync) {
+    from(rootProject.file("../docs/timers-9.5/sprites.png")) { into "timer95" }
+    into liveTimerAssets
+    doLast { assert liveTimerAssets.get().file("timer95/sprites.png").asFile.isFile() }
+}
+android.sourceSets.main.assets.srcDir(liveTimerAssets)
+tasks.named("preBuild") { dependsOn "stageLiveTimerAtlas" }
+
+tasks.register('verifyCookingPanelLogic', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.CookingPanelRulesTest'
+}
+
+tasks.register('verifyCookingSessions', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.CookingSessionsTest'
+}
+tasks.named('compileRecipeLogicTest') {
+    source files('src/main/java/home/gnome/chef/PersonalRecipeDelete.java', '../tests/PersonalRecipeDeleteTest.java')
+}
+tasks.register('verifyPersonalRecipeDelete', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.PersonalRecipeDeleteTest'
+}
+
+tasks.named('compileRecipeLogicTest') {
+    source files('src/main/java/home/gnome/chef/PersonalWorkshop.java', '../tests/PersonalWorkshopTest.java')
+}
+tasks.register('verifyPersonalWorkshop', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.PersonalWorkshopTest'
+}
+tasks.named('verifyPersonalRecipeDelete') { dependsOn 'verifyPersonalWorkshop' }
+
+tasks.named('compileRecipeLogicTest') {
+    source files('src/main/java/home/gnome/chef/IngredientChoices.java',
+        'src/main/java/home/gnome/chef/RecipePageRules.java',
+        'src/main/java/home/gnome/chef/MealPlanData.java',
+        'src/main/java/home/gnome/chef/MealPlanRules.java',
+        'src/main/java/home/gnome/chef/RecipeCatalogNormalize.java',
+        'src/main/java/home/gnome/chef/RecipeCacheDecode.java',
+        '../tests/IngredientChoicesTest.java','../tests/IngredientCompatibilityTest.java')
+}
+tasks.register('verifyIngredientChoices', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.IngredientChoicesTest'
+    args rootProject.file('tests/ingredient-choices-v1.json').absolutePath,
+        file('src/main/assets/recipes.json').absolutePath
+}
+
+tasks.register('verifyIngredientCompatibility', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.IngredientCompatibilityTest'
+    args rootProject.file('tests/choice-v1-editor/examples.json').absolutePath,
+        file('src/main/assets/recipes.json').absolutePath,
+        layout.buildDirectory.file('reports/ingredient-compatibility.json').get().asFile.absolutePath
+}
+
+tasks.named('compileRecipeLogicTest') { source files('../tests/ConditionalInstructionBaseline.java') }
+tasks.register('verifyConditionalInstructionBaseline', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.ConditionalInstructionBaseline'
+    args rootProject.file('tests/choice-v1-editor/examples.json').absolutePath,
+        layout.buildDirectory.file('reports/conditional-baseline.json').get().asFile.absolutePath
+}
+
+tasks.named('compileRecipeLogicTest') { source files('src/main/java/home/gnome/chef/ConditionalInstructions.java','../tests/ConditionalInstructionsTest.java') }
+tasks.register('verifyConditionalInstructions', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.ConditionalInstructionsTest'
+    args rootProject.file('tests/choice-v1-editor/examples.json').absolutePath,
+        rootProject.file('tests/conditional-instructions/examples.json').absolutePath,
+        layout.buildDirectory.file('reports/conditional-instructions.json').get().asFile.absolutePath
+}
+
+tasks.named('compileRecipeLogicTest') {
+    source files('src/main/java/home/gnome/chef/FamilyFailure.java','src/main/java/home/gnome/chef/FamilySelection.java',
+        'src/main/java/home/gnome/chef/FamilyProtocol.java','../tests/FamilyProtocolTest.java')
+}
+tasks.register('verifyMultiFamilyProtocol', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.FamilyProtocolTest'
+    args layout.buildDirectory.file('reports/multi-family-android.json').get().asFile.absolutePath
+}
+
+tasks.named('compileRecipeLogicTest') { source files('src/main/java/home/gnome/chef/CombinedRecipeRules.java') }
+
+tasks.named('compileRecipeLogicTest') { source files('src/main/java/home/gnome/chef/CookingFamilyBridge.java') }
+
+tasks.named('compileRecipeLogicTest') { source files('../tests/CombinedCompatibilityTest.java','../tests/MixedRouteBaseline.java') }
+tasks.register('verifyCombinedCompatibility', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.CombinedCompatibilityTest'
+    args rootProject.file('tests/combined-route/fixtures.json').absolutePath,
+        layout.buildDirectory.file('reports/combined-compatibility.json').get().asFile.absolutePath
+}
+def legacyMixedClasses = layout.buildDirectory.dir('legacyMixedBaselineClasses')
+tasks.register('compileMixedRouteBaseline', JavaCompile) {
+    dependsOn 'compileRecipeLogicTest'
+    source files(providers.gradleProperty('legacyIngredientChoices').orElse('/nonexistent/IngredientChoices.java'))
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    destinationDirectory.set(legacyMixedClasses)
+    options.encoding = 'UTF-8'
+    sourceCompatibility = '17'
+    targetCompatibility = '17'
+    doFirst { if (!providers.gradleProperty('legacyIngredientChoices').isPresent()) throw new GradleException('Pinned old IngredientChoices.java is required') }
+}
+tasks.register('verifyMixedRouteBaseline', JavaExec) {
+    dependsOn 'compileMixedRouteBaseline'
+    classpath = files(legacyMixedClasses) + files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.MixedRouteBaseline'
+    args rootProject.file('tests/combined-route/fixtures.json').absolutePath,
+        layout.buildDirectory.file('reports/mixed-route-baseline.json').get().asFile.absolutePath
+}
+
+ 
+// 14.4: generate synthetic persisted data with the actual signed 0.1.88 code.
+tasks.named('compileRecipeLogicTest') { source files('../tests/StableUpgradeFixture.java','../tests/StableUpgradeTest.java') }
+def stableUpgradeClasses = layout.buildDirectory.dir('stableUpgradeClasses')
+def stableUpgradeFixture = layout.buildDirectory.file('reports/stable-088-synthetic-fixture.json')
+tasks.register('compileStableUpgradeBaseline', JavaCompile) {
+    dependsOn 'compileRecipeLogicTest'
+    source files(providers.gradleProperty('stableUpgradeSource').map { new File(it,'CookingSessions.java') }.orElse('/nonexistent/CookingSessions.java'),
+        providers.gradleProperty('stableUpgradeSource').map { new File(it,'PersonalWorkshop.java') }.orElse('/nonexistent/PersonalWorkshop.java'))
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    destinationDirectory.set(stableUpgradeClasses)
+    options.encoding = 'UTF-8'
+    sourceCompatibility = '17'
+    targetCompatibility = '17'
+    doFirst { if (!providers.gradleProperty('stableUpgradeSource').isPresent()) throw new GradleException('Pinned 0.1.88 sources required') }
+}
+tasks.register('generateStableUpgradeFixture', JavaExec) {
+    dependsOn 'compileStableUpgradeBaseline'
+    classpath = files(stableUpgradeClasses) + files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.StableUpgradeFixture'
+    args stableUpgradeFixture.get().asFile.absolutePath
+}
+tasks.register('verifyStableUpgrade', JavaExec) {
+    dependsOn 'generateStableUpgradeFixture'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.StableUpgradeTest'
+    args stableUpgradeFixture.get().asFile.absolutePath,
+        rootProject.file('tests/combined-route/fixtures.json').absolutePath,
+        layout.buildDirectory.file('reports/stable-upgrade.json').get().asFile.absolutePath
+}
+
+tasks.named('compileRecipeLogicTest') {
+    source files('src/main/java/home/gnome/chef/QuickIngredients.java', '../tests/QuickIngredientsTest.java')
+}
+tasks.register('verifyQuickIngredients', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.QuickIngredientsTest'
+    args rootProject.file('tests/ingredient-choices-v1.json').absolutePath
+}

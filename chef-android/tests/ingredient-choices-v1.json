@@ -1,0 +1,92 @@
+{
+  "icons": [
+    "walnut",
+    "fish",
+    "crab",
+    "tofu",
+    "salt",
+    "pepper"
+  ],
+  "recipes": [
+    {
+      "id": 903,
+      "basePortions": 4,
+      "ingredients": [
+        {
+          "name": "Соль",
+          "quantity": "по вкусу",
+          "group": "Ингредиенты"
+        },
+        {
+          "name": "Перец",
+          "quantity": "по вкусу",
+          "group": "Ингредиенты"
+        }
+      ],
+      "ingredientChoices": {
+        "version": 1,
+        "recipeId": 903,
+        "groups": [
+          {
+            "id": "extras",
+            "mode": "optional",
+            "default": null,
+            "options": [
+              {
+                "id": "walnut",
+                "productId": "walnut",
+                "iconKey": "walnut",
+                "name": "Грецкие орехи",
+                "quantity": "30–40 г",
+                "group": "Начинка",
+                "shopping": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 911,
+      "basePortions": 4,
+      "ingredients": [
+        {
+          "name": "Рис",
+          "quantity": "200 г",
+          "group": "Ингредиенты"
+        }
+      ],
+      "ingredientChoices": {
+        "version": 1,
+        "recipeId": 911,
+        "groups": [
+          {
+            "id": "filling",
+            "mode": "one",
+            "default": "crab",
+            "options": [
+              {
+                "id": "crab",
+                "productId": "crab",
+                "iconKey": "crab",
+                "name": "Крабовые палочки",
+                "quantity": "100 г",
+                "group": "Начинка",
+                "shopping": true
+              },
+              {
+                "id": "fish",
+                "productId": "fish",
+                "iconKey": "fish",
+                "name": "Красная рыба",
+                "quantity": "150 г",
+                "group": "Начинка",
+                "shopping": true
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

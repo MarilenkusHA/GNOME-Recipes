@@ -1,0 +1,40 @@
+/* Native Android method dialog; original reviewed NinePatch frame. */
+#dialog:has(.method-dialog){width:min(calc(100% - 24px),640px);max-width:100%;max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:0;background:transparent;border:0;box-shadow:none;border-radius:16px;overflow:visible}
+#dialog:has(.method-dialog)::backdrop{background:#211b168c}
+#dialog:has(.method-dialog) #dialog-content>h2,#dialog:has(.method-dialog)>#dialog-close{display:none}
+.method-dialog{display:flex;flex-direction:column;min-width:0;max-height:calc(100dvh - 30px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:1px solid transparent;border-image:var(--android-frame-v11);padding:12px;background:transparent;color:#523d2e;filter:drop-shadow(0 6px 12px #30271f4a)}
+.method-head{display:grid;grid-template-columns:clamp(34px,10vw,62px) minmax(0,1fr) 44px;align-items:start;gap:3px;flex:none;border-bottom:1px solid #cbb88e;padding:3px 1px 9px}
+.method-corner{width:100%;height:clamp(34px,10vw,62px);object-fit:contain;transform:rotate(180deg)}
+.method-title{font-size:clamp(1.35rem,4.4vw,2.1rem);line-height:1.13;text-align:center;margin:5px 0 0;font-weight:700;font-style:normal;overflow-wrap:anywhere}
+.method-close{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;font:400 1.65rem/1 Georgia,serif;color:#5d4b37}
+.method-dish{grid-column:1/-1;margin:2px 6% 0;font-size:clamp(1.07rem,3.8vw,1.65rem);font-style:italic;line-height:1.17;text-align:center;overflow-wrap:anywhere}
+.method-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:7px 3px 4px;flex:0 1 auto}
+.method-group{border:0;padding:0;margin:0 0 7px;min-width:0}
+.method-legend{display:block;width:100%;text-align:center;font-size:clamp(1.2rem,4vw,1.85rem);font-weight:bold;font-style:italic;line-height:1.13;padding:4px 0 7px;color:#523d2e}
+.method-legend::before,.method-legend::after{content:"";display:inline-block;vertical-align:middle;width:clamp(25px,9vw,66px);height:25px;margin:0 5px;background:url("./olive-left.png") center/contain no-repeat}
+.method-legend::after{background-image:url("./olive-right.png")}
+.method-options{display:grid;gap:7px}
+.method-option{position:relative;display:grid;grid-template-columns:minmax(44px,29%) minmax(0,1fr) 30px;align-items:center;gap:7px;min-height:clamp(68px,13vw,96px);border:1px solid #c4a374;border-radius:14px;padding:5px 9px 5px 5px;overflow:hidden;background:linear-gradient(180deg,#fff1d2,#fffaf0 50%,#f8e9c9);box-shadow:inset 0 0 0 2px #ffffefc9,0 2px 4px #5a39221a;cursor:pointer}
+.method-option:has(input:checked){border-color:#788b39;background:linear-gradient(180deg,#e9eec1,#f3f5da 49%,#e0e9b4);box-shadow:inset 0 0 0 2px #fffff2b8,0 2px 4px #465b2226}
+.method-picture{position:relative;display:block;width:100%;height:clamp(50px,11vw,79px);min-width:0;min-height:0;overflow:hidden;isolation:isolate}
+.method-picture img{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;margin:0;padding:0}
+.method-option-label{font-size:clamp(1.08rem,3.9vw,1.65rem);font-weight:700;line-height:1.14;overflow-wrap:anywhere}
+.method-option input{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;padding:0;margin:0;cursor:pointer;z-index:1}
+.method-option:has(input:focus-visible){outline:2px solid #61791f;outline-offset:2px}
+.method-radio{width:23px;height:23px;border:1.5px solid #7d6b55;background:#fffdf1;border-radius:50%;display:grid;place-items:center;justify-self:center}
+.method-option:has(input:checked) .method-radio{border-color:#738631}
+.method-option:has(input:checked) .method-radio::after{content:"";width:15px;height:15px;border-radius:50%;background:linear-gradient(#a9bd59,#708b25)}
+.method-extra{margin:4px 0 1px;font-size:.82rem;color:#756448}
+.method-extra>summary{text-align:center;min-height:36px;padding:7px 5px;cursor:pointer;line-height:1.2}
+.method-extra-fields{padding:4px 5px}
+.method-ready{text-align:center;font-style:italic;margin:8px 0}
+.method-explanation{flex:none;color:#795132;margin:4px 3px;text-align:center;font-size:.85rem}
+.method-dialog .method-confirm{flex:none;display:grid;grid-template-columns:32px minmax(0,1fr) 26px;gap:5px;align-items:center;width:100%;margin:5px 0 0;min-height:52px;padding:7px 12px;border-radius:23px;font-size:clamp(1.22rem,4.3vw,1.88rem);background:linear-gradient(#b8c645,#9cad32 48%,#778e21);border-color:#788b27;box-shadow:inset 0 0 0 2px #f4efae,0 2px 3px #4f59262e;color:#fffdf0}
+.method-confirm span{text-align:center;line-height:1.1}.method-arrow{font:400 1.6rem/1 Georgia,serif}.method-confirm:disabled{opacity:.55}
+@media(max-height:500px){.method-head{padding-bottom:4px}.method-dish{font-size:1rem}.method-title{font-size:1.25rem}.method-corner{height:35px}.method-dialog{padding:8px}.method-scroll{padding-top:2px}.method-dialog .method-confirm{min-height:44px}}
+
+/* Focus the non-interactive title on entry; keep keyboard focus on controls visible. */
+.method-title:focus{outline:none}
+.method-close:focus:not(:focus-visible){outline:none}
+.method-close:focus-visible{outline:2px solid #61791f;outline-offset:0}
+.method-close::before{inset:5px;box-shadow:inset 0 0 0 1px #fffef2dd,0 1px 2px #69380d30}

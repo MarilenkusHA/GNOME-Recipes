@@ -1,0 +1,51 @@
+{
+  "gnome-chef-web:catalog-cache": [
+    {
+      "id": 1,
+      "title": "Тестовый хлеб",
+      "stepGroups": [
+        {
+          "title": "Замес",
+          "steps": [
+            {
+              "id": "1-1",
+              "title": "Шаг"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Тестовый батон",
+      "stepGroups": []
+    }
+  ],
+  "gnome-chef-web:favorites": [
+    "1",
+    "12",
+    "999"
+  ],
+  "gnome-chef-web:ingredients:12": {
+    "0": true,
+    "1": false
+  },
+  "gnome-chef-web:steps:1": {
+    "1-1": true
+  },
+  "gnome-chef-web:plan": [
+    {
+      "date": "2026-12-14",
+      "id": "12",
+      "title": "Тестовый батон"
+    }
+  ],
+  "gnome-chef-web:shopping": [
+    {
+      "title": "Тестовая мука",
+      "checked": true
+    }
+  ],
+  "gnome-chef-web:steps:999": "{broken",
+  "gnome-chef-web:unknown": null
+}

@@ -1,0 +1,4 @@
+# GNOME CHEF artwork integration
+The approved runtime archive is chef-android/chef-art-v1.zip (92 WebP files, art/manifest.json). Upload it without unpacking to the development branch. CI validates paths, category counts and SHA256 hashes. Gradle copies art/ to generated assets; no master originals or HA code included.
+The engineering prototype still builds without the pack and explicitly indicates that artwork is absent. After upload, home hero, mirrored top corners, navigation, functional tiles, catalog category images, illustrated section headings and floral timer face use actual artwork. Category art is not a recipe photograph.
+This is the first visual integration, not final visual acceptance. Actual device screenshots, adaptive launcher resources, recipe photographs, ingredient icons, completion states, final layout and tablet review remain pending. CHEF HOME integration is not included in the public family app.
