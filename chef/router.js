@@ -19,7 +19,7 @@
     const hist=win.history;
     let current=null,popping=false;
     const validState=s=>s?.chefRoute===1&&s.route&&routeHash(parseHash(routeHash(s.route)).route)===routeHash(s.route)&&Number.isInteger(s.depth)&&s.depth>=0&&Number.isInteger(s.modal)&&s.modal>=0;
-    const view=()=>{const v=readView();return {query:typeof v.query==='string'?v.query.slice(0,500):'',category:typeof v.category==='string'?v.category.slice(0,200):'',scroll:Number.isFinite(v.scroll)?Math.max(0,v.scroll):0,homePage:Number.isInteger(v.homePage)?Math.max(0,v.homePage):0}};
+    const view=()=>{const v=readView();return {query:typeof v.query==='string'?v.query.slice(0,500):'',category:typeof v.category==='string'?v.category.slice(0,200):'',scroll:Number.isFinite(v.scroll)?Math.max(0,v.scroll):0,homePage:Number.isInteger(v.homePage)?Math.max(0,v.homePage):0,...(v.catalogOptions&&typeof v.catalogOptions==='object'?{catalogOptions:{sort:[0,1,2].includes(v.catalogOptions.sort)?v.catalogOptions.sort:0,max:[0,30,60,90,120,180,240,300].includes(v.catalogOptions.max)?v.catalogOptions.max:0,difficulty:String(v.catalogOptions.difficulty||'').slice(0,100),equipment:String(v.catalogOptions.equipment||'').slice(0,100),favorites:v.catalogOptions.favorites===true,quick:v.catalogOptions.quick===true}}:{})}};
     const entry=(route,depth=0,source='catalog')=>({chefRoute:1,route,depth,source,modal:0,view:{query:'',category:'',scroll:0}});
     function replace(s){hist.replaceState(s,'',routeHash(s.route));current=s}
     function record(){if(!current||popping||current.modal||current.transient)return;replace({...current,view:view()})}
