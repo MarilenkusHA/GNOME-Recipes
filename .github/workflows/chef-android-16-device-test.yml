@@ -68,10 +68,10 @@ jobs:
           set -o pipefail
           for attempt in 1 2 3; do
             log="$RUNNER_TEMP/chef-gradle-$attempt.log"
-            if gradle --no-daemon :app:assembleRelease 2>&1 | tee "$log"; then
+            if gradle --no-daemon --refresh-dependencies :app:assembleRelease 2>&1 | tee "$log"; then
               exit 0
             fi
-            if ! grep -Eq 'Received status code (429|502|503|504) from server' "$log" || [ "$attempt" -eq 3 ]; then
+            if ! grep -Eq 'Received status code (429|502|503|504) from server|Could not find (com.google.errorprone|org.jetbrains.kotlin|org.jetbrains.kotlinx|com.google.guava)' "$log" || [ "$attempt" -eq 3 ]; then
               exit 1
             fi
             echo "::warning::Temporary dependency repository failure; retry $attempt of 2."
