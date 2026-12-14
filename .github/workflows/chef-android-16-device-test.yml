@@ -97,6 +97,7 @@ jobs:
           tool=$(find "${ANDROID_HOME:?}/build-tools" -type f -name aapt | sort -V | tail -1)
           apk=chef-android/app/build/outputs/apk/release/app-release.apk
           "$tool" dump badging "$apk" > /tmp/chef-badging.txt
+          cat /tmp/chef-badging.txt
           grep -q "^package: name='home.gnome.chef.review.home' versionCode='91' versionName='0.1.89'" /tmp/chef-badging.txt
           if grep -q application-debuggable /tmp/chef-badging.txt; then exit 1; fi
           mkdir -p device-test
