@@ -2,7 +2,7 @@
 (function(root){
  'use strict';
  const F=root.ChefFamilyV2;
- function create({state,api,notify=()=>{},redraw=()=>{},inviteUrl=()=>'',onInviteConsumed=()=>{}}){
+ function create({state,api,notify=()=>{},redraw=()=>{},inviteUrl=()=>'',onInviteConsumed=()=>{},openPublic=()=>false}){
   let active=null,editing=null,serial=0,sendReceipt=null;
   const n=(tag,text='',cls='')=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
   const b=(text,action,cls='')=>{const e=n('button',text,cls);e.type='button';e.addEventListener('click',async()=>{if(e.disabled)return;e.disabled=true;try{await action()}catch(error){if(error.kind!=='stale')notify(error.message||'Ошибка семейного сервера.')}finally{e.disabled=false}});return e};
@@ -108,7 +108,7 @@
    v.body.replaceChildren(p('Семья «'+row.name+'»'));
    const [l,i]=label('Почта приглашённого','','email');v.body.append(l,b('Создать приглашение',async()=>{if(!i.value.trim())throw Error('Укажите адрес.');const token=await state.scoped(id,'chef_invite',{p_email:i.value.trim()});if(!F.uuid(token))throw Error('Приглашение не подтверждено.');if(!valid(v))return;const [link,input]=label('Ссылка приглашения',inviteUrl(token));input.readOnly=true;v.body.append(link,b('Копировать',async()=>{await navigator.clipboard.writeText(input.value);notify('Ссылка скопирована')}))},'primary'));
    for(const person of data?.members||[]){const item=n('div','','family-v2-row');item.append(p(person.name||person.display_name||'Участник'));if(person.role!=='owner'&&F.uuid(person.id||person.user_id))item.append(b('Исключить',()=>modal('Исключить участника',(body,foot)=>{body.append(p('Семья «'+row.name+'»'),p(person.name||person.display_name||'Участник'));foot.append(b('Исключить',async()=>{await state.scoped(id,'chef_remove_member',{p_user:person.id||person.user_id});await roster(id)},'primary'))},{privateId:id})));v.body.append(item)}
-   for(const invite of data?.invites||[]){if(!(Date.parse(invite.expires_at)>Date.now()))continue;const item=n('div','','family-v2-row');item.append(p('Действующее приглашение'));item.append(b('Отозвать',()=>modal('Отозвать приглашение',(body,foot)=>{body.append(p('Семья «'+row.name+'»'),p('Отозвать выбранное приглашение?'));foot.append(b('Отозвать',async()=>{await state.scoped(id,'chef_revoke_invite',{p_email:invite.email,p_expires_at:invite.expires_at});await roster(id)},'primary'))},{privateId:id})));v.body.append(item)}
+   for(const invite of data?.invites||[]){if(!(Date.parse(invite.expires_at)>Date.now()))continue;const item=n('div','','family-v2-row');item.append(p('Действующее приглашение: '+(invite.email||'Адресат не указан')));item.append(b('Отозвать',()=>modal('Отозвать приглашение',(body,foot)=>{body.append(p('Семья «'+row.name+'»'),p('Отозвать выбранное приглашение?'));foot.append(b('Отозвать',async()=>{await state.scoped(id,'chef_revoke_invite',{p_email:invite.email,p_expires_at:invite.expires_at});await roster(id)},'primary'))},{privateId:id})));v.body.append(item)}
   }
   const posKey=(account,id)=>'gnome-chef-family-v2:position:'+account+':'+id;
   function position(id){try{return JSON.parse(localStorage.getItem(posKey(current().account,id))||'null')||{index:0}}catch{return {index:0}}}
@@ -152,7 +152,7 @@
     option(familySelect,'Выберите семью','');for(const r of s.rows.filter(r=>!fixed||r.id===fixed))option(familySelect,title(r)+(r.alias&&r.alias!==r.name?' · '+r.name:''),r.id);familySelect.value=family||'';familySelect.disabled=!!fixed;
     async function load(){const ticket=++choice;recipient=null;people=[];personSelect.replaceChildren();option(personSelect,'Выберите получателя','');if(!family)return;const id=family,rows=await peopleData(id);if(ticket!==choice||!valid(v))return;people=rows;for(const person of rows)option(personSelect,person.name||'Участник',person.id)}
     familySelect.onchange=()=>{family=familySelect.value||null;load().catch(e=>notify(e.message))};personSelect.onchange=()=>{recipient=personSelect.value||null};
-    foot.append(b('Отправить',async()=>{if(sending||!family||!recipient||!people.some(r=>r.id===recipient))throw Error('Выберите семью и получателя.');const id=family,to=recipient,r=state.item(id);const target=people.find(p=>p.id===to);const operation={id,to,kind:source.kind,object:String(source.id)};const key=JSON.stringify(operation);if(!sendReceipt||sendReceipt.key!==key)sendReceipt={key,id:crypto.randomUUID()};const receipt=sendReceipt.id;sending=true;familySelect.disabled=true;personSelect.disabled=true;try{if(!window.confirm('Семья: '+r.name+'\nПолучатель: '+target.name))return;const result=await state.scoped(id,'chef_send',{p_to:to,p_kind:operation.kind,p_id:operation.object,p_request:receipt});if(result==='sent'){sendReceipt=null;notify('Отправлено');close({force:true})}else if(result==='busy')notify('У получателя уже есть непрочитанная доставка.');else throw Error('Отправка не подтверждена.')}finally{sending=false;familySelect.disabled=!!fixed;personSelect.disabled=false}},'primary'));
+    foot.append(b('Отправить',async()=>{if(sending||!family||!recipient||!people.some(r=>r.id===recipient))throw Error('Выберите семью и получателя.');const id=family,to=recipient,r=state.item(id);const target=people.find(p=>p.id===to);const operation={id,to,kind:source.kind,object:String(source.id)};const key=JSON.stringify({account:s.account,...operation});if(!sendReceipt||sendReceipt.key!==key)sendReceipt={key,account:s.account,id:crypto.randomUUID()};const receipt=sendReceipt.id;sending=true;familySelect.disabled=true;personSelect.disabled=true;try{if(!window.confirm('Семья: '+r.name+'\nПолучатель: '+target.name))return;const result=await state.scoped(id,'chef_send',{p_to:to,p_kind:operation.kind,p_id:operation.object,p_request:receipt});if(result==='sent'){sendReceipt=null;notify('Отправлено');close({force:true})}else if(result==='busy')notify('У получателя уже есть непрочитанная доставка.');else throw Error('Отправка не подтверждена.')}finally{sending=false;familySelect.disabled=!!fixed;personSelect.disabled=false}},'primary'));
     queueMicrotask(()=>load().catch(e=>notify(e.message)));
    },{privateId:fixed});
   }
@@ -163,9 +163,26 @@
    if(!F.uuid(id)||!current().rows.some(r=>r.id===id))return null;
    return {...result,sourceFamily:id,sourceObject:object,sourceKind:kind};
   }
-  function suspend(){if(active){close({force:true});editing=null;}sendReceipt=null}
-  function reconcile(s){if(s.status!=='ready'||active?.privateId&&!s.rows.some(r=>r.id===active.privateId)){close({force:true});editing=null;}if(s.status==='signed-out')sendReceipt=null;}
-  return {profile,picker,manage,preview,notebook,share,inbox,suspend,reconcile,close};
+  async function openInbox(delivery){
+   if(!F.uuid(delivery))throw Error('Доставка недоступна.');
+   const result=await inbox(delivery);if(!result||result.delivery!==delivery)throw Error('Доставка недоступна.');
+   const id=result.sourceFamily,c=state.scope(id),kind=result.sourceKind;
+   if(kind==='public'){
+    if(!openPublic(result.sourceObject))throw Error('Рецепт недоступен.');
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));state.guard(c);
+   }else{
+    if(!['recipe','note'].includes(kind)||typeof result.body!=='string'||!result.body.trim())throw Error('Содержание доставки недоступно.');
+    const row=state.item(id),view=modal(result.title||'Семейная запись',(body,foot)=>{
+     body.append(p('Семья: '+title(row)+(row.alias&&row.alias!==row.name?' · '+row.name:'')),n('article',result.body,'family-v2-notebook'));
+     foot.append(b('Назад',()=>close({force:true})));
+    },{privateId:id});
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(!valid(view))return;state.guard(c);
+   }
+   const ack=await api.rpc('chef_ack',{p_delivery:delivery});state.guard(c);if(ack!==true)throw Error('Прочтение не подтверждено.');
+  }
+  function suspend(){if(active){close({force:true});editing=null;}}
+  function reconcile(s){if(s.status!=='ready'||active?.privateId&&!s.rows.some(r=>r.id===active.privateId)){close({force:true});editing=null;}if(s.status==='signed-out'||sendReceipt&&sendReceipt.account!==s.account)sendReceipt=null;}
+  return {profile,picker,manage,preview,notebook,share,inbox,openInbox,suspend,reconcile,close};
  }
  root.ChefFamilyUI={create};
 })(globalThis);
