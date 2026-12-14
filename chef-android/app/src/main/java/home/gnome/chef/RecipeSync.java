@@ -31,7 +31,13 @@ final class RecipeSync {
     private static JSONObject json(byte[] b)throws JSONException{return new JSONObject(new String(b,StandardCharsets.UTF_8));}
     static synchronized JSONArray start(Context c)throws Exception {
         if(bundled!=null)return book();
-        try(InputStream in=c.getAssets().open("recipes.json")){bundled=json(read(in,MAX_FILE)).getJSONArray("recipes");}
+        try(InputStream in=c.getAssets().open("recipes.json")){
+            JSONArray candidate=json(read(in,MAX_FILE)).getJSONArray("recipes");
+            for(int i=0;i<candidate.length();i++)IngredientChoices.validate(candidate.getJSONObject(i),key->{
+                try(InputStream ignored=c.getAssets().open("art/product_icons/"+key+".webp")){return true;}catch(IOException missing){return false;}
+            });
+            bundled=candidate;
+        }
         try{JSONObject old=json(state(c).readFully());validateState(c,old);current=old;}
         catch(Exception e){current=null;}
         return book();
@@ -133,7 +139,7 @@ final class RecipeSync {
             r.put("sourceMarkdown",md);r.put("groups",src.getJSONArray("stepGroups"));
             boolean unchanged=old!=null&&md.equals(old.optString("sourceMarkdown"));
             JSONArray ingredients=src.optJSONArray("ingredients");
-            if(ingredients==null&&unchanged)ingredients=old.getJSONArray("ingredients");
+            if(ingredients==null&&unchanged&&!IngredientChoices.present(src))ingredients=old.getJSONArray("ingredients");
             if(ingredients==null||ingredients.length()==0)throw new IOException("structured ingredients needed for "+id);
             for(int j=0;j<ingredients.length();j++){JSONObject p=ingredients.getJSONObject(j);if(p.getString("name").trim().isEmpty())throw new IOException("ingredient");p.getString("quantity");p.getString("group");}
             r.put("ingredients",ingredients);

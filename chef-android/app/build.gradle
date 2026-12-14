@@ -400,3 +400,17 @@ tasks.register('verifyPersonalWorkshop', JavaExec) {
     mainClass = 'home.gnome.chef.PersonalWorkshopTest'
 }
 tasks.named('verifyPersonalRecipeDelete') { dependsOn 'verifyPersonalWorkshop' }
+
+tasks.named('compileRecipeLogicTest') {
+    source files('src/main/java/home/gnome/chef/IngredientChoices.java',
+        'src/main/java/home/gnome/chef/RecipePageRules.java',
+        'src/main/java/home/gnome/chef/MealPlanData.java',
+        '../tests/IngredientChoicesTest.java')
+}
+tasks.register('verifyIngredientChoices', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.IngredientChoicesTest'
+    args rootProject.file('tests/ingredient-choices-v1.json').absolutePath,
+        file('src/main/assets/recipes.json').absolutePath
+}

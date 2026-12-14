@@ -105,6 +105,10 @@ final class CookingSessions {
                 JSONObject choices=new JSONObject();
                 for(Map.Entry<String,Object> e:p.entrySet())if(e.getKey().startsWith("recipeUi:choice:"+recipe+":"))choices.put(e.getKey(),e.getValue());
                 settings.put("choices",choices);
+                if(IngredientChoices.present(saved)){
+                    JSONObject plan=fields.has("cooking:planUid")?json(fields.opt("cooking:planIngredientChoices")):null;
+                    settings.put("ingredientChoicesV1",IngredientChoices.freeze(saved,string(p.get("cloud:owner"),""),p,plan));
+                }
             }
             for(String step:stepIds(saved))steps.put(step,Boolean.TRUE.equals(p.get("step:"+step)));
             JSONObject r=new JSONObject().put("version",1).put("recipe",recipe).put("id",id).put("fields",fields).put("settings",settings).put("steps",steps);

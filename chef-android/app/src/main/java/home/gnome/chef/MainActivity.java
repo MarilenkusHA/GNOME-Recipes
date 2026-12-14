@@ -1355,7 +1355,7 @@ public final class MainActivity extends Activity {
         return s.toString().hashCode();
     }
     private JSONObject recipePageMetadata(JSONObject recipe){
-        if(IngredientChoices.present(recipe))return new JSONObject();
+        if(IngredientChoices.present(recipe)||!"bundled".equals(RecipeSync.version()))return new JSONObject();
         if(recipePagePreview==null){
             recipePagePreview=new JSONObject();
             // The asset exists only in src/review; never replace the live synced book.
@@ -1634,9 +1634,8 @@ public final class MainActivity extends Activity {
         String key=ingredientV1Key(recipe,group),value=prefs.getString(key,"");
         int id=recipe.optInt("id");
         if(hasActiveCookingForRecipe(id)){
-            Object frozen=sessionSetting(id,"choices",null);
-            value=frozen instanceof JSONObject?((JSONObject)frozen).optString(key,""):"";
-            if(planCookingSession(recipe))value=CookingSessions.json(sessionString(id,"cooking:planIngredientChoices","{}")).optString(key,value);
+            Object frozen=sessionSetting(id,"ingredientChoicesV1",null);
+            return frozen instanceof JSONObject?((JSONObject)frozen).optString(group,""):"";
         }
         return value;
     }
@@ -5581,7 +5580,7 @@ public final class MainActivity extends Activity {
             for(int i=0;i<ingredients.length();i++){
                 JSONObject ingredient=ingredients.optJSONObject(i);if(ingredient==null)continue;
                 String source=recipe.optInt("id")+":plan:"+uid+":"+(ingredient.has("choiceGroup")?"ic1:"+ingredient.optString("choiceGroup"):String.valueOf(ingredient.optInt("index",i)));if(!sources.add(source))continue;
-                String raw=ingredient.optString("quantity"),amount=MealPlanData.amount(raw,factor,ingredient.optBoolean("scalable",true));
+                String raw=ingredient.optString("quantity"),amount=ingredient.has("choiceGroup")?IngredientChoices.amount(ingredient,factor):MealPlanData.amount(raw,factor,ingredient.optBoolean("scalable",true));
                 String name=ingredient.optString("name");JSONObject old=existing.get(source),row=new JSONObject();
                 planPut(row,"id",old==null?UUID.randomUUID().toString():old.optString("id"));planPut(row,"source",source);planPut(row,"planWeek",week);planPut(row,"planDate",dish.date);
                 planPut(row,"name",name);planPut(row,"quantity",amount);planPut(row,"recipe",recipe.optString("title"));planPut(row,"productId",ingredient.optString("productId",""));
@@ -7857,7 +7856,7 @@ public final class MainActivity extends Activity {
             }
             ingredientTitle.setText(calculatorPortionTitle(base,multiplier));
             if(base>0){double n=base*multiplier;boolean whole=Math.abs(n-Math.round(n))<.01;portionNumber.setText(whole?String.valueOf(Math.round(n)):"—");portionSummary.setText(whole?"↗ Пересчитано\nс "+base+" на "+Math.round(n):"↗ Пересчёт\n× "+Quantity.format(multiplier));}
-            JSONArray items=recipe.optJSONArray("ingredients");
+            JSONArray items=ingredientV1Pantry(recipe,false);
             String group="";
             for (int i=0;i<items.length();i++) {
                 JSONObject item=items.optJSONObject(i);
@@ -7865,7 +7864,8 @@ public final class MainActivity extends Activity {
                 if (!group.equals(title)&&!title.equalsIgnoreCase("Ингредиенты")) add(calculation,text(title,15,true),6);
                 group=title;
                 String product=item.optString("name"), original=item.optString("quantity");
-                String scaled=Quantity.scale(original,multiplier);
+                String scaled=item.has("choiceGroup")?IngredientChoices.amount(item,multiplier):Quantity.scale(original,multiplier);
+                if(original.equals(scaled))scaled=null;
                 if(calculation.getChildCount()>0){View rule=new View(this);rule.setBackgroundColor(0xffe4d3bd);calculation.addView(rule,new LinearLayout.LayoutParams(-1,dp(1)));}
                 LinearLayout line=horizontal();line.setPadding(dp(2),dp(2),dp(2),dp(2));line.setMinimumHeight(dp(largeLayout()?43:37));
                 image(line,Art.ingredient(product),largeLayout()?53:39,largeLayout()?41:35);

@@ -39,9 +39,12 @@ final class IngredientChoices {
                 JSONObject row=rows.getJSONObject(i);
                 String product=row.optString("productId","");
                 if(!row.isNull("productId")&&!product.isEmpty())products.add(product);
-                if(row.has("alternatives")||row.has("alternatives32")||
-                    RecipePageRules.legacyAlternatives(row.optString("name"),row.optString("quantity")).length>0)
-                    throw new JSONException("Legacy alternatives need explicit migration");
+                JSONArray alternatives=row.optJSONArray("alternatives"),alternatives32=row.optJSONArray("alternatives32");
+                if((alternatives!=null&&alternatives.length()>0)||(alternatives32!=null&&alternatives32.length()>0)||
+                    RecipePageRules.legacyAlternatives(row.optString("name"),row.optString("quantity")).length>0||
+                    RecipePageRules.normalized(row.optString("name")).contains("(по желанию)")||
+                    RecipePageRules.normalized(row.optString("quantity")).equals("по желанию"))
+                    throw new JSONException("Legacy optional or alternative needs explicit migration");
             }
         }
         for(int i=0;i<groups.length();i++){
@@ -79,7 +82,18 @@ final class IngredientChoices {
     static String key(int recipe,String account,String group){
         return "recipeUi:choice:"+recipe+":ic1:"+(account.isEmpty()?"local":account)+":"+group;
     }
-    static String amount(JSONObject option,double factor){return RecipePageRules.amount(option.optString("quantity"),factor,true,false);}
+    static String amount(JSONObject option,double factor){return MealPlanData.amount(option.optString("quantity"),factor,true);}
+    static JSONObject freeze(JSONObject recipe,String account,Map<String,?> prefs,JSONObject plan)throws JSONException{
+        JSONObject result=new JSONObject();JSONArray gs=groups(recipe);
+        for(int i=0;i<gs.length();i++){
+            JSONObject group=gs.getJSONObject(i);String id=group.getString("id"),key=key(recipe.getInt("id"),account,id);
+            Object local=prefs.get(key);
+            String value=local instanceof String?(String)local:"";
+            if(plan!=null)value=plan.optString(key,value);
+            result.put(id,selected(group,value));
+        }
+        return result;
+    }
     static JSONArray project(JSONObject recipe,Selection state,double factor,boolean shopping)throws JSONException{
         JSONArray result=new JSONArray(),gs=groups(recipe);
         for(int i=0;i<gs.length();i++){
