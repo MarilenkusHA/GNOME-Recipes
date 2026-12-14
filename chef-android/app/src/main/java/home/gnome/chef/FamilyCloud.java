@@ -138,17 +138,13 @@ final class FamilyCloud {
         }
     }
     JSONObject incoming(String id)throws Exception{
-        String raw; synchronized(LOCK){JSONArray all=families();raw=call(v2(all)?"chef_inbox_v2":"chef_inbox","p_delivery",id==null?JSONObject.NULL:id);}
-        return raw.isEmpty()||raw.equals("null")?null:new JSONObject(raw);
+        synchronized(LOCK){return FamilyProtocol.inbox(transport(),snapshot(),id);}
     }
     JSONObject people()throws Exception{
         synchronized(LOCK){JSONArray all=families();JSONObject chosen=selected(all);if(chosen==null)throw new FamilyFailure(all.length()==0?FamilyFailure.Kind.MEMBERSHIP:FamilyFailure.Kind.CHOOSE);return people(chosen.getString("id"));}
     }
     JSONObject people(String family)throws Exception{synchronized(LOCK){
-        JSONArray all=families();require(all,family);
-        String raw=v2(all)?rpc("chef_people_v2",object("p_family",family)):rpc("chef_people",new JSONObject());
-        if(raw.isEmpty()||raw.equals("null"))throw new FamilyFailure(FamilyFailure.Kind.MEMBERSHIP);
-        JSONObject data=new JSONObject(raw);if(!family.equals(data.optString("family")))throw new FamilyFailure(FamilyFailure.Kind.MEMBERSHIP);return data;
+        return FamilyProtocol.people(transport(),snapshot(),family);
     }}
     JSONArray book(String family)throws Exception{
         JSONArray items=new JSONArray(call("chef_book","p_family",family));
@@ -177,21 +173,15 @@ final class FamilyCloud {
     String familyName(String id,boolean common){if(!hasSession()||!account().equals(confirmedAccount))return "";JSONArray a=confirmed;for(int i=0;i<a.length();i++){JSONObject f=a.optJSONObject(i);if(f!=null&&id.equals(f.optString("id")))return common?f.optString("name"):label(f);}return "";}
     boolean multiple(){return hasSession()&&account().equals(confirmedAccount)&&confirmed.length()>1;}
     boolean supportsV2(){return lastV2;}
-    JSONArray families()throws Exception{synchronized(LOCK){
-        JSONArray rows;
-        try{rows=new JSONArray(rpc("chef_my_families_v2",new JSONObject()));lastV2=true;}
-        catch(FamilyFailure e){if(!FamilySelection.mayFallback(e))throw e;lastV2=false;
-            rows=new JSONArray(req("GET","/rest/v1/chef_families?select=id,name,owner_id",access(),null,null));
-            if(rows.length()>1)throw new FamilyFailure(FamilyFailure.Kind.UPDATE);
-            for(int i=0;i<rows.length();i++){JSONObject f=rows.getJSONObject(i);f.put("role",account().equals(f.getString("owner_id"))?"owner":"member");}
-        }
-        java.util.HashSet<String> ids=new java.util.HashSet<>();int owners=0;
-        for(int i=0;i<rows.length();i++){JSONObject f=rows.getJSONObject(i);String id=f.getString("id");java.util.UUID.fromString(id);f.getString("name");String role=f.getString("role");
-            if(!ids.add(id)||(!role.equals("owner")&&!role.equals("member"))||role.equals("owner")!=account().equals(f.getString("owner_id")))throw new FamilyFailure(FamilyFailure.Kind.ACCESS);
-            if(role.equals("owner")&&++owners>1)throw new FamilyFailure(FamilyFailure.Kind.ACCESS);
-        }
-        selected(rows);confirmed=rows;confirmedAccount=account();return rows;
-    }}
+    private FamilyProtocol.Transport transport(){return new FamilyProtocol.Transport(){
+        public String rpc(String name,JSONObject body)throws Exception{return FamilyCloud.this.rpc(name,body);}
+        public JSONArray legacyFamilies()throws Exception{return new JSONArray(req("GET","/rest/v1/chef_families?select=id,name,owner_id",access(),null,null));}
+    };}
+    private FamilyProtocol.Snapshot snapshot()throws Exception{
+        FamilyProtocol.Snapshot snap=FamilyProtocol.list(transport(),account());lastV2=snap.v2;
+        selected(snap.rows);confirmed=snap.rows;confirmedAccount=account();return snap;
+    }
+    JSONArray families()throws Exception{synchronized(LOCK){return snapshot().rows;}}
     private boolean v2(JSONArray rows){return lastV2;}
     JSONObject selected(JSONArray rows)throws JSONException{
         java.util.ArrayList<String> ids=new java.util.ArrayList<>();for(int i=0;i<rows.length();i++)ids.add(rows.getJSONObject(i).getString("id"));
@@ -200,53 +190,35 @@ final class FamilyCloud {
         for(int i=0;i<rows.length();i++)if(id.equals(rows.getJSONObject(i).getString("id")))return rows.getJSONObject(i);return null;
     }
     JSONObject require(JSONArray rows,String id)throws Exception{
-        for(int i=0;i<rows.length();i++){JSONObject f=rows.getJSONObject(i);if(id.equals(f.getString("id")))return f;}throw new FamilyFailure(FamilyFailure.Kind.MEMBERSHIP);
+        return FamilyProtocol.member(rows,id);
     }
     JSONObject select(String id)throws Exception{synchronized(LOCK){JSONObject f=require(families(),id);prefs.edit().putString(FamilySelection.key(account()),id).commit();return f;}}
     JSONObject current()throws Exception{synchronized(LOCK){return selected(families());}}
     String selectedId(){return prefs.getString(FamilySelection.key(account()),"");}
     static String label(JSONObject f){if(f==null)return "";String a=f.isNull("alias")?"":f.optString("alias");return a.isEmpty()?f.optString("name"):a;}
     String create(String name,String request)throws Exception{synchronized(LOCK){
-        name=FamilySelection.name(name);JSONArray all=families();String id;
-        if(v2(all))id=rpc("chef_create_family_v2",object("p_name",name,"p_request",request));
-        else {if(all.length()!=0)throw new FamilyFailure(FamilyFailure.Kind.UPDATE);id=rpc("chef_create_family",object("p_name",name));}
-        select(id);return id;
+        String id=FamilyProtocol.create(transport(),snapshot(),name,request);select(id);return id;
     }}
     JSONArray pendingInvites()throws Exception{synchronized(LOCK){JSONArray all=families();return v2(all)?new JSONArray(rpc("chef_pending_invites_v2",new JSONObject())):new JSONArray();}}
-    JSONObject preview(String token)throws Exception{synchronized(LOCK){java.util.UUID.fromString(token);JSONArray all=families();if(!v2(all))return null;
-        String raw=rpc("chef_preview_invite_v2",object("p_token",token));return "null".equals(raw)?null:new JSONObject(raw);
+    JSONObject preview(String token)throws Exception{synchronized(LOCK){return FamilyProtocol.preview(transport(),snapshot(),token);
     }}
     JSONObject rename(String family,String value,Object version,boolean common,boolean reset)throws Exception{synchronized(LOCK){
-        JSONArray all=families();JSONObject f=require(all,family);if(!v2(all))throw new FamilyFailure(FamilyFailure.Kind.FUNCTION);
-        if(common&&!"owner".equals(f.getString("role")))throw new FamilyFailure(FamilyFailure.Kind.ACCESS);
-        String rpcName=common?"chef_rename_family_v2":reset?"chef_reset_family_alias_v2":"chef_set_family_alias_v2";
-        JSONObject args=object("p_family",family,"p_version",version==null?JSONObject.NULL:version);
-        if(!reset)args.put(common?"p_name":"p_alias",FamilySelection.name(value));
-        return new JSONObject(rpc(rpcName,args));
+        return FamilyProtocol.rename(transport(),snapshot(),family,value,version,common,reset);
     }}
     String workshop(String family,String request,JSONObject data)throws Exception{synchronized(LOCK){
-        JSONArray all=families();boolean priv="family".equals(data.optString("visibility"));if(priv)require(all,family);
-        if(v2(all))return rpc("chef_workshop_submit_v2",object("p_family",priv?family:JSONObject.NULL,"p_request",request,"p_data",data));
-        if(priv&&(all.length()!=1||!family.equals(all.getJSONObject(0).getString("id"))))throw new FamilyFailure(FamilyFailure.Kind.MEMBERSHIP);
-        return rpc("chef_workshop_submit",object("p_request",request,"p_data",data));
+        return FamilyProtocol.workshop(transport(),snapshot(),family,request,data,null);
     }}
     String personalSubmit(String owner,String family,Object... args)throws Exception{synchronized(LOCK){
         if(!account().equals(owner)||!hasSession())throw new FamilyFailure(FamilyFailure.Kind.AUTH);
-        JSONObject body=object(args),data=body.getJSONObject("p_data");boolean priv="family".equals(data.optString("visibility"));
-        JSONArray all=families();if(priv)require(all,family);
-        if(v2(all)){body.put("p_family",priv?family:JSONObject.NULL);return rpc("chef_workshop_personal_submit_v2",body);}
-        if(priv&&(all.length()!=1||!family.equals(all.getJSONObject(0).getString("id"))))throw new FamilyFailure(FamilyFailure.Kind.MEMBERSHIP);
-        return rpc("chef_workshop_personal_submit",body);
+        JSONObject body=object(args);
+        return FamilyProtocol.workshop(transport(),snapshot(),family,body.getString("p_request"),body.getJSONObject("p_data"),body.getString("p_source"));
     }}
     String invite(String family,String email)throws Exception{synchronized(LOCK){return rpc("chef_invite",object("p_family",family,"p_email",email));}}
     String join(String token)throws Exception{synchronized(LOCK){
-        java.util.UUID.fromString(token);JSONArray all=families();if(!v2(all)&&all.length()!=0)throw new FamilyFailure(FamilyFailure.Kind.UPDATE);
-        String id=rpc(v2(all)?"chef_join_v2":"chef_join",object("p_token",token));select(id);return id;
+        String id=FamilyProtocol.join(transport(),snapshot(),token);select(id);return id;
     }}
     void leave(String family)throws Exception{synchronized(LOCK){
-        JSONArray all=families();JSONObject f=require(all,family);if("owner".equals(f.getString("role")))throw new FamilyFailure(FamilyFailure.Kind.ACCESS);
-        if(v2(all))rpc("chef_leave_family_v2",object("p_family",family));
-        else {if(all.length()!=1)throw new FamilyFailure(FamilyFailure.Kind.UPDATE);rpc("chef_leave_family",new JSONObject());}
+        FamilyProtocol.leave(transport(),snapshot(),family);
         if(family.equals(selectedId()))prefs.edit().remove(FamilySelection.key(account())).apply();families();
     }}
     JSONArray members(String family)throws Exception{synchronized(LOCK){return new JSONArray(req("GET","/rest/v1/chef_members?select=user_id,role&family_id=eq."+java.util.UUID.fromString(family),access(),null,null));}}

@@ -426,3 +426,14 @@ tasks.register('verifyIngredientCompatibility', JavaExec) {
         file('src/main/assets/recipes.json').absolutePath,
         layout.buildDirectory.file('reports/ingredient-compatibility.json').get().asFile.absolutePath
 }
+
+tasks.named('compileRecipeLogicTest') {
+    source files('src/main/java/home/gnome/chef/FamilyFailure.java','src/main/java/home/gnome/chef/FamilySelection.java',
+        'src/main/java/home/gnome/chef/FamilyProtocol.java','../tests/FamilyProtocolTest.java')
+}
+tasks.register('verifyMultiFamilyProtocol', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.FamilyProtocolTest'
+    args layout.buildDirectory.file('reports/multi-family-android.json').get().asFile.absolutePath
+}
