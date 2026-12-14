@@ -1648,10 +1648,6 @@ public final class MainActivity extends Activity {
         if(planCookingSession(recipe))return (double)sessionInt(id,"cooking:planPortions",planPortions(recipe))/Math.max(1,recipeBase(recipe));
         return Quantity.parse(CookingSessions.string(sessionSetting(id,"factor",prefs.getString("appliedFactor:"+id,"1")),"1"));
     }
-    private JSONArray ingredientV1Rows(JSONObject recipe,boolean shopping,double factor){
-        try{return IngredientChoices.project(recipe,group->ingredientV1Selection(recipe,group),factor,shopping);}
-        catch(JSONException invalid){throw new IllegalStateException(invalid);}
-    }
     private void ingredientV1Controls(JSONObject recipe){
         JSONArray groups=IngredientChoices.groups(recipe);
         for(int i=0;i<groups.length();i++){
@@ -4544,6 +4540,7 @@ public final class MainActivity extends Activity {
     private void addShoppingBatch(ArrayList<Integer> ids,int index){
         for(int i=index;i<ids.size();i++){
             JSONObject r=findRecipe(ids.get(i));if(r==null)continue;
+            if(IngredientChoices.present(r)){if(!updateIngredientV1Shopping(r))return;continue;}
             if(hasMethodGroups(r)){
                 final int next=i+1;Runnable continuation=()->addShoppingBatch(ids,next);
                 if(MethodDialogRules.shoppingDepends(r)&&!cookingRouteLocked(r)&&MethodDialogRules.needsChoice(methodModel(r))){
@@ -5475,7 +5472,11 @@ public final class MainActivity extends Activity {
         };repaint[0].run();
         add(content,weekAction(adding?"Добавить в план":"Сохранить","check",OLIVE,()->{
             if(!linked&&hasMethodGroups(recipe)&&!RecipeMethodGroups.ready(recipe,planMethods(recipe,draft))){planError("Выберите совместимые способы приготовления.");return;}
-            if(!linked)planPut(draft,"ingredientsSnapshot",planIngredients(recipe,draft));
+            if(!linked){
+                if(IngredientChoices.present(recipe))planPut(draft,"ingredientChoicesBasePortions",planPortions(recipe));
+                else draft.remove("ingredientChoicesBasePortions");
+                planPut(draft,"ingredientsSnapshot",planIngredients(recipe,draft));
+            }
             if(planPersist(week,date,original,draft)){d[0].dismiss();if(date.isEmpty())renderAtSameScroll();else planSelectDate(date);}
         }),7);d[0]=weekDialog(content,true);
     }
@@ -5593,10 +5594,10 @@ public final class MainActivity extends Activity {
             JSONObject recipe=findRecipe(entry.optInt("recipe"));if(recipe==null)continue;
             String uid=entry.optString("uid");if(uid.isEmpty())continue;uids.add(uid);
             JSONArray ingredients=entry.optJSONArray("ingredientsSnapshot");if(ingredients==null)ingredients=planIngredients(recipe,entry);
-            double factor=(double)entry.optInt("portions",planPortions(recipe))/planPortions(recipe);
+            double factor=(double)entry.optInt("portions",planPortions(recipe))/Math.max(1,entry.optInt("ingredientChoicesBasePortions",planPortions(recipe)));
             for(int i=0;i<ingredients.length();i++){
                 JSONObject ingredient=ingredients.optJSONObject(i);if(ingredient==null)continue;
-                String source=recipe.optInt("id")+":plan:"+uid+":"+(ingredient.has("choiceGroup")?"ic1:"+ingredient.optString("choiceGroup"):ingredient.optString("baseSource",String.valueOf(ingredient.optInt("index",i))));if(!sources.add(source))continue;
+                String source=recipe.optInt("id")+":plan:"+uid+":"+IngredientChoices.planSuffix(ingredient,i);if(!sources.add(source))continue;
                 String raw=ingredient.optString("quantity"),amount=ingredient.has("choiceGroup")?IngredientChoices.amount(ingredient,factor):MealPlanData.amount(raw,factor,ingredient.optBoolean("scalable",true));
                 String name=ingredient.optString("name");JSONObject old=existing.get(source),row=new JSONObject();
                 planPut(row,"id",old==null?UUID.randomUUID().toString():old.optString("id"));planPut(row,"source",source);planPut(row,"planWeek",week);planPut(row,"planDate",dish.date);

@@ -22,7 +22,7 @@ final class RecipeCatalogNormalize {
             r.put("sourceMarkdown",md);r.put("groups",src.getJSONArray("stepGroups"));
             boolean unchanged=old!=null&&md.equals(old.optString("sourceMarkdown"));
             JSONArray ingredients=src.optJSONArray("ingredients");
-            if(ingredients==null&&unchanged&&!IngredientChoices.present(src))ingredients=old.getJSONArray("ingredients");
+            if(ingredients==null&&unchanged&&!IngredientChoices.present(src)&&!IngredientChoices.present(old))ingredients=old.getJSONArray("ingredients");
             if(ingredients==null||ingredients.length()==0)throw new IOException("structured ingredients needed for "+id);
             for(int j=0;j<ingredients.length();j++){JSONObject p=ingredients.getJSONObject(j);if(p.getString("name").trim().isEmpty())throw new IOException("ingredient");p.getString("quantity");p.getString("group");}
             r.put("ingredients",ingredients);

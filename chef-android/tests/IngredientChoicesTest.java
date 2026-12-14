@@ -107,6 +107,50 @@ public final class IngredientChoicesTest {
         JSONObject plainRaw=copy(raw);plainRaw.remove("ingredientChoices");
         JSONArray normal=RecipeCatalogNormalize.normalize(new JSONArray().put(plainRaw),null,null,files);
         ok(!normal.getJSONObject(0).has("ingredientChoices")&&normal.getJSONObject(0).getJSONArray("ingredients").length()==2,"legacy raw still accepted");
+        JSONObject downgraded=copy(plainRaw);downgraded.remove("ingredients");
+        try{RecipeCatalogNormalize.normalize(new JSONArray().put(downgraded),cache,null,files);throw new AssertionError("v1 downgrade reused old ingredients");}
+        catch(java.io.IOException expected){ok(true,"downgrade needs explicit ordinary ingredients");}
+        JSONObject fromPlan=project(one,"fish",1,true).getJSONObject(0);
+        String planSource="911:plan:dish-a:"+IngredientChoices.planSuffix(fromPlan,0);
+        ok(MealPlanData.uid(planSource).equals("dish-a"),"choice plan source keeps UID");
+        String baseSource="911:plan:dish-a:"+IngredientChoices.planSuffix(IngredientChoices.ordinary(one,1,true).getJSONObject(0),0);
+        ok(MealPlanData.uid(baseSource).equals("dish-a")&&!baseSource.equals(planSource),"ordinary plan source keeps UID");
+        List<JSONObject> oldPlan=Arrays.asList(new JSONObject().put("source",planSource).put("planWeek","old").put("planDate","old-day"),
+            new JSONObject().put("source",baseSource).put("planWeek","old").put("planDate","old-day"),
+            new JSONObject().put("id","manual"));
+        JSONObject moved=new JSONObject().put("source",baseSource).put("planWeek","new").put("planDate","new-day");
+        List<JSONObject> refreshed=MealPlanData.reconcile(oldPlan,Collections.singletonList(moved),Collections.singleton("dish-a"),"new","new-day",
+            row->new MealPlanData.ShoppingKey(row.optString("source"),row.optString("planWeek"),row.optString("planDate")));
+        ok(refreshed.size()==2&&refreshed.get(0).optString("id").equals("manual")&&refreshed.get(1)==moved,"moved plan removes obsolete optional contribution");
+        // Exercise real session records and process-state restoration, not
+        // just the standalone freeze function.
+        JSONObject firstRecipe=cache.getJSONObject(0);
+        JSONObject secondRecipe=copy(one).put("groups",new JSONArray().put(new JSONObject().put("steps",new JSONArray().put(new JSONObject().put("id","911-1-1")))));
+        Map<String,Object> state=new HashMap<>();
+        state.put("cloud:owner","A");
+        state.put(IngredientChoices.key(903,"A","extras"),"walnut");
+        state.put(IngredientChoices.key(903,"B","extras"),"");
+        state.put(IngredientChoices.key(911,"A","filling"),"crab");
+        ok(CookingSessions.prepareNew(state,903,null,1000,"one"),"prepare first recipe");
+        state.put("cooking:recipe",903);state.put("cooking:recipeSnapshot",firstRecipe.toString());state.put("cooking:startedAt",1000L);
+        ok(CookingSessions.checkpoint(state,null,1000,"one",true,false),"persist first recipe");
+        ok(CookingSessions.prepareNew(state,911,null,2000,"two"),"prepare second recipe");
+        state.put("cooking:recipe",911);state.put("cooking:recipeSnapshot",secondRecipe.toString());state.put("cooking:startedAt",2000L);
+        state.put("cooking:planUid","dish-a");
+        state.put("cooking:planIngredientChoices",new JSONObject().put(IngredientChoices.key(911,"A","filling"),"fish").toString());
+        ok(CookingSessions.checkpoint(state,null,2000,"two",true,false),"persist second recipe from plan");
+        state.put(IngredientChoices.key(903,"A","extras"),"");
+        state.put("cloud:owner","B");
+        Map<String,Object> reopened=new HashMap<>(state);
+        ok(CookingSessions.activate(reopened,903,null,3000,"ignored"),"restore first offline");
+        JSONObject frozen1=(JSONObject)CookingSessions.setting(reopened,903,"ingredientChoicesV1",null);
+        ok(frozen1.getString("extras").equals("walnut"),"first choice remains frozen across account and preference change");
+        ok(!((JSONObject)CookingSessions.setting(reopened,903,"choices",null)).has(IngredientChoices.key(903,"B","extras")),"other account preference not in legacy settings");
+        ok(CookingSessions.activate(reopened,911,null,4000,"ignored"),"restore second offline");
+        JSONObject frozen2=(JSONObject)CookingSessions.setting(reopened,911,"ingredientChoicesV1",null);
+        ok(frozen2.getString("filling").equals("fish"),"plan choice remains frozen after switch");
+        JSONObject frozenRecipe=CookingSessions.snapshot(CookingSessions.record(reopened,903));
+        ok(project(frozenRecipe,frozen1.getString("extras"),2,true).getJSONObject(0).getString("quantity").equals("60–80 г"),"actual stored recipe and choice retain amount");
         System.out.println("IngredientChoices: "+checks+" checks PASS");
     }
 }

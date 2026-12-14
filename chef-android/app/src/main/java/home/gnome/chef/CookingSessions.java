@@ -103,7 +103,7 @@ final class CookingSessions {
                 settings.put("factor",string(p.get("appliedFactor:"+recipe),"1"));
                 settings.put("variant",integer(p.get("variant:"+recipe),0));
                 JSONObject choices=new JSONObject();
-                for(Map.Entry<String,Object> e:p.entrySet())if(e.getKey().startsWith("recipeUi:choice:"+recipe+":"))choices.put(e.getKey(),e.getValue());
+                for(Map.Entry<String,Object> e:p.entrySet())if(e.getKey().startsWith("recipeUi:choice:"+recipe+":")&&!e.getKey().startsWith("recipeUi:choice:"+recipe+":ic1:"))choices.put(e.getKey(),e.getValue());
                 settings.put("choices",choices);
                 if(IngredientChoices.present(saved)){
                     JSONObject plan=fields.has("cooking:planUid")?json(fields.opt("cooking:planIngredientChoices")):null;

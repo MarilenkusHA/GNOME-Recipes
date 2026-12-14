@@ -28,7 +28,7 @@ final class IngredientChoices {
         if(!present(recipe))return;
         JSONObject c=recipe.getJSONObject("ingredientChoices");keys(c,"version","recipeId","groups");
         int rid=recipe.getInt("id");
-        if(!integer(c.get("version"),1)||!integer(c.get("recipeId"),rid))throw new JSONException("Unsupported ingredient choices version or recipe");
+        if(!integer(recipe.get("id"),rid)||rid<=0||!integer(c.get("version"),1)||!integer(c.get("recipeId"),rid))throw new JSONException("Unsupported ingredient choices version or recipe");
         Object portions=recipe.get("basePortions");
         if(!(portions instanceof Number)||!integer(portions,recipe.optInt("basePortions",0))||recipe.optInt("basePortions",0)<1)
             throw new JSONException("Missing or invalid basePortions");
@@ -37,6 +37,7 @@ final class IngredientChoices {
             if(method!=null&&method.length()>0)throw new JSONException("Choice groups with methods need explicit compatibility");
         }
         JSONArray base=recipe.getJSONArray("ingredients"),details=recipe.optJSONArray("ingredientDetails");
+        if(recipe.has("ingredientDetails")&&!recipe.isNull("ingredientDetails")&&details==null)throw new JSONException("Invalid ingredientDetails");
         if(details!=null){
             if(details.length()!=base.length())throw new JSONException("Legacy detail mapping");
             for(int i=0;i<base.length();i++){
@@ -139,7 +140,8 @@ final class IngredientChoices {
             String[] names=RecipePageRules.ingredientNames(name,amount);
             for(int part=0;part<names.length;part++){
                 String stable="base:"+i+":"+part;
-                String product=detail==null?row.optString("productId",""):detail.optString("productId","");
+                JSONObject identity=detail==null?row:detail;
+                String product=identity.isNull("productId")?"":identity.optString("productId","");
                 JSONObject value=new JSONObject().put("name",names[part]).put("quantity",amount).put("group",row.getString("group"))
                     .put("productId",names.length==1?product:"").put("scalable",scalable).put("index",i)
                     .put("baseSource",stable).put("source",recipe.getInt("id")+":"+stable);
@@ -152,6 +154,11 @@ final class IngredientChoices {
         JSONArray result=ordinary(recipe,factor,shopping),options=project(recipe,state,factor,shopping);
         for(int i=0;i<options.length();i++)result.put(options.getJSONObject(i));
         return result;
+    }
+    /** Preserve MealPlanData.uid's four colon-separated components. */
+    static String planSuffix(JSONObject ingredient,int index){
+        return ingredient.has("choiceGroup")?"ic1-"+ingredient.optString("choiceGroup"):
+            ingredient.has("baseSource")?ingredient.optString("baseSource").replace(':','-'):String.valueOf(ingredient.optInt("index",index));
     }
     /** Explicitly replace this recipe's generated rows, including old numeric sources.
      * Never infer a legacy option from a title/position or touch plan/manual rows. */
