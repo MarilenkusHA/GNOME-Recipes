@@ -160,7 +160,7 @@ test(engine+' stage03 ordered network snapshots, active recipe, safe text and re
   bookOverride=bad;await p.evaluate(()=>sync());assert.equal(await p.evaluate(()=>store.book.version),first);
   assert.equal(await p.evaluate(()=>bookState),'failed');
  }
- bookOverride=full;await p.locator('#book-retry').click();await wait(p,()=>bookState==='fresh'&&!syncing);
+ bookOverride=full;if(!await p.locator('.catalog-book-tools').evaluate(x=>x.open))await p.locator('.catalog-book-tools summary').click();await p.locator('#book-retry').click();await wait(p,()=>bookState==='fresh'&&!syncing);
  const q=await ctx.newPage();await q.goto(origin);await wait(q,()=>typeof store!=='undefined'&&store?.book?.version&&bookState==='fresh'&&!syncing);
  const older=copy(full),newer=copy(full);older[0].title='Старый ответ';newer[0].title='Новый ответ';
  bookOverride=newer;bookReplies.push({body:older,delay:1400},{body:newer});
@@ -206,7 +206,7 @@ test(engine+' stage04 home default, explicit catalog, stable day, categories and
  assert.equal(new URL(p.url()).hash,'#/home');assert.equal(await p.locator('.home-categories button').count(),6);
  const featured=await p.locator('.home-featured').getAttribute('data-recipe-id');await p.evaluate(()=>redraw());assert.equal(await p.locator('.home-featured').getAttribute('data-recipe-id'),featured);
  await p.locator('.home-dots button').last().click();const last=await p.locator('.home-dots button[aria-pressed=true]').getAttribute('aria-label');await p.locator('.home-suggestion-open').first().click();await p.getByRole('button',{name:'← К списку'}).click();await wait(p,()=>page==='home');assert.equal(await p.locator('.home-dots button[aria-pressed=true]').getAttribute('aria-label'),last);
- await p.getByRole('button',{name:'Первые блюда',exact:true}).click();await wait(p,()=>page==='catalog');assert.equal(await p.locator('select').inputValue(),'Супы');await p.goBack();await wait(p,()=>page==='home');
+ await p.getByRole('button',{name:'Первые блюда',exact:true}).click();await wait(p,()=>page==='catalog');assert.equal(await p.locator('.catalog-selector').first().innerText(),'Супы');assert.equal(await p.evaluate(()=>category),'Супы');await p.goBack();await wait(p,()=>page==='home');
  const q=await ctx.newPage();await q.goto(origin+'#/catalog');await q.getByRole('searchbox').waitFor();assert.equal(new URL(q.url()).hash,'#/catalog');await q.close();
  assert.deepEqual(await p.evaluate(()=>[1,2,5,11,21].map(timerCount)),['1 активный таймер','2 активных таймера','5 активных таймеров','11 активных таймеров','21 активный таймер']);
  assert.equal(await p.locator('.home-timers').count(),0);
