@@ -1,11 +1,11 @@
-name: GNOME CHEF TZ16 quick ingredients (NO DEPLOY)
+name: GNOME CHEF vector timer PWA (NO DEPLOY)
 on:
   push:
-    branches: [feature/chef-pwa-16-quick-ingredients]
+    branches: [feature/chef-pwa-vector-timer-test]
 permissions:
-  contents: write
+  contents: read
 concurrency:
-  group: chef-pwa-16-quick-ingredients
+  group: chef-pwa-vector-timer-test
   cancel-in-progress: false
 jobs:
   verify:
@@ -22,16 +22,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Exact Android artwork and deterministic bundle
-        run: |
-          git fetch origin cdbed538cb66f019d5c33182f9bc21dbad555e7e
-          python3 -m pip install --disable-pip-version-check Pillow==11.3.0
-          python3 chef/tools/extract-quick-ingredients.py
-          node chef/tests/bundle.cjs
-          git add chef/art/quick-bell.mp3 chef/art/quick-basket.webp docs/pwa/QUICK-INGREDIENTS-ASSETS.json chef/chef.js
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ! git diff --cached --quiet; then git commit -m "art(pwa): original Android method icons and deterministic bundle [skip netlify]"; fi
       - name: Syntax and existing units
         run: |
           node chef/tests/bundle.cjs --check
@@ -48,25 +38,12 @@ jobs:
         run: CHEF_BROWSER=chromium node --test chef/tests/quick-ingredients.test.cjs chef/tests/cooking-visual.test.cjs chef/tests/cooking05.test.cjs
       - name: Cooking visual and browser regression (WebKit)
         run: CHEF_BROWSER=webkit node --test chef/tests/quick-ingredients.test.cjs chef/tests/cooking-visual.test.cjs chef/tests/cooking05.test.cjs
-      - name: Build isolated package
-        env:
-          BRANCH: feature/chef-pwa-16-quick-ingredients
-          CHEF_LOCAL_QA: '1'
-        run: python3 chef-preview/build.py
-      - name: Publish only verified generated assets to candidate
-        if: success()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          test "$GITHUB_REF" = refs/heads/feature/chef-pwa-16-quick-ingredients
-          git diff --exit-code
-          git -c credential.helper= -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin HEAD:refs/heads/feature/chef-pwa-16-quick-ingredients
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: chef-quick-ingredients-screens
+          name: chef-vector-timer-screens
           path: |
             .chef-visual/quick-ingredients/
-            docs/pwa/QUICK-INGREDIENTS-ASSETS.json
+            .chef-visual/cooking-visual/
           include-hidden-files: true
           if-no-files-found: warn
