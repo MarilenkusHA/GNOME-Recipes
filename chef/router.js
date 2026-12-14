@@ -32,6 +32,12 @@
       if(route.page==='catalog'&&current.route.page==='catalog')next.view=current.view;
       hist.pushState(next,'',routeHash(route));apply(next);if(parsed.notice)notice(parsed.notice);return true;
     }
+    function openTransient(){
+      if(!current||popping||current.modal||current.transient)return false;
+      record();
+      const next={...current,depth:current.depth+1,transient:true};
+      hist.pushState(next,'',routeHash(next.route));current=next;return true;
+    }
     function openModal(){
       if(!current||popping)return false;
       if(!current.modal)record();
@@ -50,6 +56,7 @@
       if(!validState(e.state))replace(s);
       // A forward navigation cannot resurrect a closed/private dialog.
       if(s.modal>0&&(!previous||routeHash(s.route)!==routeHash(previous.route)||s.modal>previous.modal)){s={...s,modal:0};replace(s)}
+      if(s.transient&&(!previous||s.depth!==previous.depth||!previous.transient)){s={...s,transient:false,modal:0};replace(s)}
       if(previous&&routeHash(s.route)===routeHash(previous.route)&&s.depth===previous.depth){
         current=s;restoreWindows(s.modal);return;
       }
@@ -60,7 +67,7 @@
       const parsed=parseHash(win.location.hash);
       const old=hist.state;
       if(!preferred&&validState(old)&&routeHash(old.route)===routeHash(parsed.route)){
-        replace({...old,modal:0});apply(current);
+        replace({...old,modal:0,transient:false});apply(current);
       }else{
         const route=preferred||parsed.route,base=entry({page:'catalog'});
         replace(base);
@@ -76,7 +83,7 @@
       if(validState(s)&&routeHash(s.route)!==routeHash(current.route))pop({state:s});
     }
     function clearView(){if(current){replace({...current,view:{query:'',category:'',scroll:0}})}}
-    return {start,go,back,openModal,record,resume,clearView,get state(){return current},get pending(){return popping}};
+    return {start,go,back,openModal,openTransient,record,resume,clearView,get state(){return current},get pending(){return popping}};
   }
   root.ChefRouter={parseHash,routeHash,createRouter};
   if(typeof module!=='undefined')module.exports=root.ChefRouter;

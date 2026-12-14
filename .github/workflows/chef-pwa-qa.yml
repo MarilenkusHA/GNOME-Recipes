@@ -1,0 +1,43 @@
+name: GNOME CHEF PWA stage 01 isolated QA
+on:
+  push:
+    branches: [feature/chef-pwa-parity]
+    paths: ['chef/**', '.github/workflows/chef-pwa-qa.yml']
+permissions:
+  contents: read
+concurrency:
+  group: chef-pwa-parity-qa
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/feature/chef-pwa-parity'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and unit tests
+        run: |
+          node --check chef/chef.js
+          node --check chef/storage.js
+          node --check chef/router.js
+          node --check chef/update.js
+          node --check chef/sw.js
+          node --test chef/tests/unit.test.cjs
+      - name: Install local browser testing tools
+        working-directory: chef/tests
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium webkit
+      - name: Chromium (localhost only)
+        env:
+          CHEF_BROWSER: chromium
+        run: node --test chef/tests/browser.test.cjs
+      - name: WebKit (localhost only)
+        env:
+          CHEF_BROWSER: webkit
+        run: node --test chef/tests/browser.test.cjs

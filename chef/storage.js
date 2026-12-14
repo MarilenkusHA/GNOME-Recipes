@@ -48,7 +48,8 @@
   function snapshotValid(s){
     return object(s)&&s.schema===1&&s.migration?.complete===true&&object(s.legacy)&&object(s.scopes)&&object(s.scopes.guest)&&object(s.catalog?.data)&&Object.entries(s.catalog.data).every(([k,v])=>k==='catalog-cache'&&valid(k,v))&&Object.entries(s.scopes).every(([owner,rec])=>(owner==='guest'||owner.startsWith('user:')&&uuid(owner.slice(5)))&&Number.isSafeInteger(rec?.rev)&&object(rec.data)&&Object.entries(rec.data).every(([k,v])=>k!=='catalog-cache'&&valid(k,v)));
   }
-  function createStore({idb=root.indexedDB,local=root.localStorage,name=DB,fault=()=>{}}={}){
+  function safeLocal(){try{return root.localStorage}catch{return null}}
+  function createStore({idb=root.indexedDB,local=safeLocal(),name=DB,fault=()=>{}}={}){
     let db=null,state=null,owner='guest',mode='loading',queue=Promise.resolve(),problem=null;
     const record=(s,who)=>s.scopes[who]||{rev:0,data:{}};
     function transact(mode,fn){
@@ -137,11 +138,13 @@
     function switchOwner(id){
       if(id!==null&&!uuid(id))return Promise.reject(Error('invalid account'));
       return enqueue(async()=>{
+        const nextOwner=id===null?'guest':'user:'+id.toLowerCase();
         if(mode==='ready'){
           try{state=await transact('readonly',(s,os,done)=>{if(!snapshotValid(s))throw Error('invalid snapshot');done(s)})}
-          catch(e){problem=e;return false}
+          catch(e){problem=e;if(id===null){owner='guest';mode='readonly'}return false}
         }
-        owner=id===null?'guest':'user:'+id.toLowerCase();return true;
+        if(mode!=='ready'&&id!==null)return false;
+        owner=nextOwner;return true;
       });
     }
     return {init,get,write,refresh,switchOwner,whenIdle:()=>queue,get mode(){return mode},get owner(){return owner},get problem(){return problem},get report(){return copy(state?.migration)},close(){db?.close();db=null;mode='readonly'}};
