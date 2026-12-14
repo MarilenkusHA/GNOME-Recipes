@@ -2,8 +2,10 @@ import {categories,icons,authorReadiness,authorMarkdown} from './authoring.mjs';
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
 const clone=x=>JSON.parse(JSON.stringify(x));
 export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
- let d=clone(result.doc),revision=result.revision,dirty=false,saving=false,adviceTarget='';
- const mark=()=>{dirty=true;onDirty(true);note('Авторский черновик: есть несохранённые изменения')};
+ let d=clone(result.doc),savedDoc=clone(result.doc),revision=result.revision,dirty=false,saving=false,uploading=0,adviceTarget='';
+ const syncDirty=()=>{dirty=JSON.stringify(d)!==JSON.stringify(savedDoc);onDirty(dirty||saving||uploading>0)};
+ const mark=()=>{syncDirty();note(dirty?'Авторский черновик: есть несохранённые изменения':'Нет несохранённых изменений')};
+ const busy=()=>{if(saving||uploading){note('Дождитесь завершения сохранения или загрузки изображения.');return true}return false};
  const btn=(t,fn,cls)=>{const b=el('button',t,cls);b.type='button';b.onclick=()=>Promise.resolve().then(fn).catch(error);return b};
  const field=(title,value,set,{tag='input',options=null,type='text',max=4000,disabled=false}={})=>{
   const l=el('label',title),i=el(options?'select':tag);if(options)for(const v of options){const o=el('option',v);o.value=v;i.append(o)}else if(tag==='input')i.type=type;
@@ -14,21 +16,34 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
  const actions=(a,i,locked=false)=>{const x=el('div',undefined,'actions');for(const [t,fn] of [['↑',()=>move(a,i,-1)],['↓',()=>move(a,i,1)],['Удалить',()=>remove(a,i)]]){const b=btn(t,fn);b.disabled=locked;x.append(b)}return x};
  const add=(a,x)=>{a.push(x);mark();render()};
  async function save(){
-  if(saving)return false;saving=true;const snapshot=clone(d);note('Сохраняю авторский черновик…');try{
+  if(busy())return false;saving=true;syncDirty();const snapshot=clone(d);note('Сохраняю авторский черновик…');try{
    const r=await api('author/'+d.id,{revision,sourceBase:result.sourceBase,legacyRevision:result.legacyRevision,doc:snapshot});revision=r.revision;
-   dirty=JSON.stringify(snapshot)!==JSON.stringify(d);onDirty(dirty);note(dirty?'Сохранена предыдущая версия; есть более свежие правки':'Авторский черновик сохранён · '+new Date(r.updated).toLocaleTimeString());return !dirty;
-  }finally{saving=false}
+   savedDoc=clone(snapshot);syncDirty();note(dirty?'Сохранена предыдущая версия; есть более свежие правки':'Авторский черновик сохранён · '+new Date(r.updated).toLocaleTimeString());return !dirty;
+  }finally{saving=false;syncDirty()}
  }
  function imagePicker(key,label,originalPath){
   const box=el('section');box.append(el('h3',label));
   if(d.artwork[key]||originalPath){const img=el('img');img.className='author-image';img.alt=label;img.src=d.artwork[key]?'./api/author/'+d.id+'/asset/'+d.artwork[key]:'./api/author/'+d.id+'/image?key='+encodeURIComponent(key);img.onerror=()=>img.remove();box.append(img)}
   const input=el('input');input.type='file';input.accept='image/webp,.webp';input.setAttribute('aria-label',label+' — загрузить WebP');
-  input.onchange=async()=>{try{const file=input.files?.[0];if(!file)return;if(file.size>2*1024*1024)throw Error('Максимальный размер WebP — 2 МБ');const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));const r=await api('author/'+d.id+'/asset',{data:btoa(binary),sourceBase:result.sourceBase,legacyRevision:result.legacyRevision});d.artwork[key]=r.asset;mark();render()}catch(e){error(e)}};
+  input.onchange=async()=>{const file=input.files?.[0];if(!file)return;if(busy())return;uploading++;syncDirty();try{if(file.size>2*1024*1024)throw Error('Максимальный размер WebP — 2 МБ');const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));const r=await api('author/'+d.id+'/asset',{data:btoa(binary),sourceBase:result.sourceBase,legacyRevision:result.legacyRevision});d.artwork[key]=r.asset;mark();render()}catch(e){error(e)}finally{uploading--;syncDirty()}};
   box.append(input,el('p','WebP, до 2 МБ. Изображение сохраняется только в личном черновике.','muted'));
   if(d.artwork[key])box.append(btn('Убрать загруженное изображение',()=>{delete d.artwork[key];mark();render()}));
   return box;
  }
- const safeLeave=async(fn)=>{if(dirty&&!await save())return;onDirty(false);fn()};
+ const discardChanges=()=>{
+  if(busy())return false;
+  if(dirty&&!confirm('Отменить все несохранённые изменения? Последний сохранённый черновик останется без изменений.'))return false;
+  d=clone(savedDoc);adviceTarget='';syncDirty();return true
+ };
+ const cancelChanges=()=>{if(discardChanges()){render();note('Несохранённые изменения отменены. Последняя сохранённая версия восстановлена.')}};
+ const leaveWithoutSave=fn=>{if(busy())return;if(dirty&&!confirm('Выйти без сохранения? Все несохранённые изменения будут потеряны.'))return;d=clone(savedDoc);syncDirty();fn()};
+ const backToBook=()=>{if(busy())return;if(!dirty){onBack();return}
+  const choice=el('section');choice.id='author-exit-choice';choice.setAttribute('role','group');choice.setAttribute('aria-label','Несохранённые изменения');
+  choice.append(el('h3','У вас есть несохранённые изменения'),el('p','Сохранить их перед выходом или вернуться к последней сохранённой версии?'));
+  const buttons=el('div',undefined,'actions');buttons.append(btn('Сохранить и выйти',async()=>{if(await save())onBack()},'primary'),btn('Выйти без сохранения',()=>leaveWithoutSave(onBack)),btn('Продолжить редактирование',()=>choice.remove()));choice.append(buttons);
+  app.querySelector('#author-exit-choice')?.remove();app.prepend(choice);choice.scrollIntoView({block:'nearest'});buttons.querySelector('button').focus()
+ };
+ const editControls=()=>{const bar=el('div',undefined,'actions');bar.append(btn('← К книге',backToBook),btn('Сохранить черновик',save,'primary'),btn('Отменить изменения',cancelChanges),btn('Выйти без сохранения',()=>leaveWithoutSave(onBack)));return bar};
  function adviceSection(){
   const sec=el('section');sec.id='author-advice';sec.append(el('h2','Советы Гнома'),el('p','Общий совет относится ко всему рецепту. Советы и предупреждения шагов сохраняются отдельно.','muted'));
   const general=el('section');general.id='author-recipe-tip';general.append(el('h3','Ко всему рецепту'));
@@ -69,8 +84,8 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
  }
  function render(){
   app.replaceChildren();
-  const bar=el('div',undefined,'actions');bar.append(btn('← К книге',()=>safeLeave(onBack)),btn('Сохранить черновик',save,'primary'));
-  if(result.existing&&revision===0)bar.append(btn('Прежний редактор вариантов',()=>{if(dirty){note('Вернуться без сохранения можно только после отмены правок; после сохранения используется полный черновик.');return}onDirty(false);onLegacy()}));
+  const bar=editControls();
+  if(result.existing&&revision===0)bar.append(btn('Прежний редактор вариантов',()=>{if(busy())return;if(dirty){leaveWithoutSave(onLegacy);return}onDirty(false);onLegacy()}));
   app.append(bar,el('h1',d.meta.title||'Новый рецепт'),el('p','Полный авторский черновик · '+(result.existing?'ID '+d.id:'Временный ID '+d.id)+' · публикация отключена.','warning'));
   if(d.legacyLocked)app.append(el('p','В этом рецепте есть связанные варианты. Название и основные данные доступны; ингредиенты и шаги защищены, чтобы не потерять условия.','warning'));
   const meta=el('section');meta.append(el('h2','Основные данные'));
