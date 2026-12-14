@@ -1,0 +1,35 @@
+name: GNOME CHEF Beget SSH check
+on:
+  push:
+    branches: [feature/chef-pwa-parity]
+    paths: ['.github/workflows/chef-beget-ssh-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: chef-beget-ssh-check
+  cancel-in-progress: false
+jobs:
+  ssh-check:
+    if: github.ref == 'refs/heads/feature/chef-pwa-parity'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify restricted Beget SSH connection
+        shell: bash
+        env:
+          SSH_KEY: ${{ secrets.BEGET_TEST_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.BEGET_TEST_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$SSH_KEY" && test -n "$KNOWN_HOSTS"
+          umask 077
+          d="$(mktemp -d)"
+          trap 'rm -rf "$d"' EXIT
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > "$d/key"
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > "$d/known_hosts"
+          ssh-keygen -y -P '' -f "$d/key" > /dev/null
+          result="$(ssh -T -i "$d/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$d/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ConnectionAttempts=1 p90013lu@p90013lu.beget.tech gnome-chef-check)"
+          printf '%s\n' "$result"
+          grep -Fxq 'GNOME CHEF SSH OK' <<< "$result"
+          echo 'Restricted Beget SSH connection verified.'
