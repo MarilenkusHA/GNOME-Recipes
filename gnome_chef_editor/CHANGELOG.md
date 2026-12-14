@@ -1,3 +1,11 @@
+# 0.1.6 — private authoring workspace
+
+- Exact source pin 501b26c98f91fba42389d201e6af62696cd9db47.
+- Full metadata, recipeTip, ingredient rows, groups, steps, advice/warnings, timers, notes, private WebP uploads.
+- New private recipe IDs, revisioned persistence, catalog search, original source retained; no canonical changes.
+- Linked conditional structures protected, existing variant editor preserved; no publishing, export, canonical ID allocation or automatic client migration.
+- New unit, browser and container regression checks. Actual HAOS acceptance pending.
+
 # 0.1.5 — HA Ingress root compatibility
 
 - Exact source pin 3c9c4494fe0d8ded1d5dcb3cd813405209be3cf3.
