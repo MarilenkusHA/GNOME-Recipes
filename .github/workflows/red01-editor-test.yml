@@ -22,7 +22,9 @@ jobs:
       - run: python3 recipes/validate.py
       - run: node --check online-editor/server.mjs
       - run: node --check online-editor/ui.mjs
-      - run: node --test online-editor/editor.test.mjs online-editor/ha-ingress.test.mjs online-editor/choice-contract.test.mjs online-editor/conditional.test.mjs
+      - run: node --check online-editor/author-ui.mjs
+      - run: node --check online-editor/authoring.mjs
+      - run: node --test online-editor/editor.test.mjs online-editor/ha-ingress.test.mjs online-editor/choice-contract.test.mjs online-editor/conditional.test.mjs online-editor/authoring.test.mjs
         env:
           RED01_CHOICE_REPORT: ${{ runner.temp }}/red01-choice-report.json
       - uses: actions/upload-artifact@v4

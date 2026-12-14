@@ -161,9 +161,42 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   let d904=(await (await b.request.get(origin+'/api/recipe/904')).json()).draft;assert.equal(d904.payload.ingredientChoices.groups[0].options[0].id,'crab');assert.equal(d904.payload.ingredientChoices.groups[0].default,'fish');
   await b.getByRole('button',{name:'Отменить действие'}).click();await saved(b);d904=(await (await b.request.get(origin+'/api/recipe/904')).json()).draft;assert.equal(d904.payload.ingredientChoices.groups[0].options[0].id,'fish');
   await b.screenshot({path:path.join(out,'red01-2e-one-of.png'),fullPage:true});
+  // Private full authoring, no public recipe or legacy draft overwrite.
+  await open(b,1);
+  await b.getByRole('button',{name:'Полный редактор: название, советы, шаги и фото'}).click();
+  await b.getByLabel('Название рецепта',{exact:true}).fill('Хлеб — авторский черновик');
+  await b.getByLabel('Общий совет Гнома',{exact:true}).fill('Авторский совет к хлебу');
+  await b.getByRole('button',{name:'+ Совет Гнома',exact:true}).first().click();
+  await b.getByLabel('Совет Гнома',{exact:true}).first().fill('Совет к шагу');
+  await b.getByRole('button',{name:'Сохранить черновик',exact:true}).first().click();
+  await b.waitForFunction(()=>document.querySelector('#status').textContent.includes('Авторский черновик сохранён'));
+  await b.reload();
+  await b.getByLabel('Название рецепта',{exact:true}).waitFor();
+  assert.equal(await b.getByLabel('Название рецепта',{exact:true}).inputValue(),'Хлеб — авторский черновик');
+  assert.equal(await b.getByLabel('Общий совет Гнома',{exact:true}).inputValue(),'Авторский совет к хлебу');
+  assert.equal(await b.getByLabel('Совет Гнома',{exact:true}).first().inputValue(),'Совет к шагу');
+  await b.screenshot({path:path.join(out,'red01-author-existing.png'),fullPage:true});
+  await b.getByRole('button',{name:'← К книге'}).click();
+  await b.getByRole('button',{name:'+ Новый рецепт',exact:true}).click();
+  await b.getByLabel('Название рецепта',{exact:true}).fill('CI новый рецепт');
+  await b.getByLabel('Название продукта',{exact:true}).first().fill('Мука');
+  await b.getByLabel('Количество и единица',{exact:true}).first().fill('300 г');
+  await b.getByLabel('Название шага',{exact:true}).first().fill('Замес');
+  await b.getByLabel('Инструкция приготовления',{exact:true}).first().fill('Замесить тесто');
+  await b.getByRole('button',{name:'Сохранить черновик',exact:true}).first().click();
+  await b.waitForFunction(()=>document.querySelector('#status').textContent.includes('Авторский черновик сохранён'));
+  const authoredId=Number(new URL(b.url()).hash.split('/').pop());assert.ok(authoredId>=1000);
+  await b.getByRole('button',{name:'← К книге'}).click();
+  await b.getByRole('button',{name:/CI новый рецепт/}).click();
+  await b.getByLabel('Название рецепта',{exact:true}).waitFor();assert.equal(await b.getByLabel('Название рецепта',{exact:true}).inputValue(),'CI новый рецепт');
+  await b.screenshot({path:path.join(out,'red01-author-new.png'),fullPage:true});
   await b.close();await reopened.close();await stop();await start();
   const after=await browser.newContext({ignoreHTTPSErrors:true}),p2=await after.newPage();await login(p2);await open(p2,903);
   assert.equal((await (await p2.request.get(origin+'/api/recipe/903')).json()).draft.payload.conditionalInstructions.steps[0].branches[0].overview,'Перемешайте начинку без орехов');
+  await p2.goto(origin+'/#/author/'+authoredId);
+  await p2.getByLabel('Название рецепта',{exact:true}).waitFor();
+  assert.equal(await p2.getByLabel('Название рецепта',{exact:true}).inputValue(),'CI новый рецепт');
+  assert.equal(await p2.getByLabel('Название продукта',{exact:true}).first().inputValue(),'Мука');
   assert.equal(git('rev-parse','HEAD'),immutable);await after.close();
 
  }finally{if(browser)await browser.close();if(proxy)await new Promise(resolve=>proxy.close(resolve));await stop();rmSync(dir,{recursive:true,force:true})}

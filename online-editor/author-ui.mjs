@@ -10,7 +10,7 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
   i.value=value??'';i.maxLength=max;i.disabled=disabled;i.oninput=()=>{set(type==='number'?Number(i.value):i.value);mark()};l.append(i);return l;
  };
  const move=(a,i,n)=>{if(i+n<0||i+n>=a.length)return;[a[i],a[i+n]]=[a[i+n],a[i]];mark();render()};
- const remove=(a,i)=>{if(!confirm('Удалить этот элемент из черновика?'))return;a.splice(i,1);mark();render()};
+ const remove=(a,i)=>{if(!confirm('Удалить этот элемент из черновика?'))return;const x=a[i];if(x?.id)delete d.artwork[x.id];if(Array.isArray(x?.steps))for(const s of x.steps)delete d.artwork[s.id];a.splice(i,1);mark();render()};
  const actions=(a,i,locked=false)=>{const x=el('div',undefined,'actions');for(const [t,fn] of [['↑',()=>move(a,i,-1)],['↓',()=>move(a,i,1)],['Удалить',()=>remove(a,i)]]){const b=btn(t,fn);b.disabled=locked;x.append(b)}return x};
  const add=(a,x)=>{a.push(x);mark();render()};
  async function save(){
@@ -32,7 +32,7 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
  function render(){
   app.replaceChildren();
   const bar=el('div',undefined,'actions');bar.append(btn('← К книге',()=>safeLeave(onBack)),btn('Сохранить черновик',save,'primary'));
-  if(result.existing&&revision===0)bar.append(btn('Прежний редактор вариантов',()=>safeLeave(onLegacy)));
+  if(result.existing&&revision===0)bar.append(btn('Прежний редактор вариантов',()=>{if(dirty){note('Вернуться без сохранения можно только после отмены правок; после сохранения используется полный черновик.');return}onDirty(false);onLegacy()}));
   app.append(bar,el('h1',d.meta.title||'Новый рецепт'),el('p','Полный авторский черновик · '+(result.existing?'ID '+d.id:'Временный ID '+d.id)+' · публикация отключена.','warning'));
   if(d.legacyLocked)app.append(el('p','В этом рецепте есть связанные варианты. Название и основные данные доступны; ингредиенты и шаги защищены, чтобы не потерять условия.','warning'));
   const meta=el('section');meta.append(el('h2','Основные данные'));

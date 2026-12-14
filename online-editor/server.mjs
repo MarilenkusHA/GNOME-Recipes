@@ -129,9 +129,9 @@ function authorCatalog(query){
 }
 function uploadAuthor(id,b){
  const a=authorRecord(id);ensureAuthorSource(a,b);
- if(typeof b.data!=='string'||b.data.length>2796204||!/^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(b.data))throw fail(422,'Некорректный WebP');
+ if(typeof b.data!=='string'||b.data.length>2796204||b.data.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(b.data))throw fail(422,'Некорректный WebP');
  const bytes=Buffer.from(b.data,'base64');
- if(bytes.length<20||bytes.length>2097152||bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP'||bytes.readUInt32LE(4)!==bytes.length-8||!['VP8 ','VP8L','VP8X'].includes(bytes.toString('ascii',12,16)))throw fail(422,'Требуется корректный WebP до 2 МБ');
+ if(bytes.toString('base64')!==b.data||bytes.length<20||bytes.length>2097152||bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP'||bytes.readUInt32LE(4)!==bytes.length-8||!['VP8 ','VP8L','VP8X'].includes(bytes.toString('ascii',12,16)))throw fail(422,'Требуется корректный WebP до 2 МБ');
  if(q('SELECT COUNT(*) AS n FROM author_assets WHERE recipe_id=?',id).n>=150||q('SELECT COALESCE(SUM(length(bytes)),0) AS n FROM author_assets').n+bytes.length>100*1024*1024)throw fail(413,'Лимит частного хранилища изображений');
  const asset=randomBytes(16).toString('hex');run('INSERT INTO author_assets VALUES(?,?,?)',asset,id,bytes);return {asset}
 }
