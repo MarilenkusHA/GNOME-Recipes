@@ -41,18 +41,21 @@
   }catch{return null}
  }
  const validAsset=(v,base)=>base?assetPath(v,base)!==null:root.location?.href?assetPath(v,root.location.href)!==null:assetPath(v,'https://chef.invalid/GNOME-Recipes/chef/')!==null||assetPath(v,'https://chef.invalid/chef/')!==null;
+ const choiceId=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(v)&&!['constructor','prototype'].includes(v);
+ const choiceIcon=v=>typeof v==='string'&&/^[a-z][a-z0-9_]{0,63}$/.test(v);
+ const choiceText=v=>text(v)&&Array.from(v).length<=200;
  function choiceGroups(r,registry=null){
   if(!own(r,'ingredientChoices'))return [];
   const c=r.ingredientChoices;
-  check(obj(c)&&c.version===1&&c.recipeId===r.id&&Array.isArray(c.groups),'unsupported ingredientChoices');
+  check(obj(c)&&c.version===1&&c.recipeId===r.id&&Array.isArray(c.groups)&&c.groups.length>=1&&c.groups.length<=40,'unsupported ingredientChoices');
   const keys=(o,allowed)=>Object.keys(o).every(k=>allowed.includes(k));
   check(keys(c,['version','recipeId','groups']),'unagreed choice links');
   const seen=new Set(),optionIds=new Set(),products=new Set(),base=ingredients(r);
   for(const g of c.groups){
-   check(obj(g)&&keys(g,['id','mode','default','options'])&&ident(g.id)&&!seen.has(g.id),'choice group ID');seen.add(g.id);
+   check(obj(g)&&keys(g,['id','mode','default','options'])&&choiceId(g.id)&&!seen.has(g.id),'choice group ID');seen.add(g.id);
    check(Array.isArray(g.options)&&(g.mode==='optional'?g.options.length===1&&g.default===null:g.mode==='one'&&g.options.length>=2&&g.options.length<=20),'choice mode/cardinality');
    for(const o of g.options){
-    check(obj(o)&&keys(o,['id','productId','iconKey','name','quantity','group','shopping'])&&ident(o.id)&&!optionIds.has(o.id)&&ident(o.productId)&&ident(o.iconKey)&&text(o.name)&&typeof o.quantity==='string'&&text(o.group)&&typeof o.shopping==='boolean','choice option');
+    check(obj(o)&&keys(o,['id','productId','iconKey','name','quantity','group','shopping'])&&choiceId(o.id)&&!optionIds.has(o.id)&&choiceId(o.productId)&&choiceIcon(o.iconKey)&&choiceText(o.name)&&choiceText(o.quantity)&&choiceText(o.group)&&typeof o.shopping==='boolean','choice option');
     optionIds.add(o.id);check(!products.has(o.productId),'ambiguous product contribution');products.add(o.productId);
     const bare=s=>s.trim().toLowerCase().replace(/\s*\([^)]*\)\s*$/u,'').trim();check(!base.some(i=>i.productId===o.productId||bare(i.name)===bare(o.name)),'ambiguous legacy row; explicit mapping needed');
     if(registry)check(own(registry,o.productId)&&registry[o.productId].iconKey===o.iconKey,'unknown product/icon');

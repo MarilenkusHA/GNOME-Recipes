@@ -38,7 +38,8 @@ jobs:
           node --check chef/router.js
           node --check chef/update.js
           node --check chef/sw.js
-          node --test chef/tests/unit.test.cjs
+          git fetch origin $(node -p "require('./chef/tests/book-sources.json').androidRef")
+          node --test chef/tests/unit.test.cjs chef/tests/choice-compat.test.cjs
       - name: Install local browser testing tools
         working-directory: chef/tests
         run: |
