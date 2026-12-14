@@ -49,3 +49,19 @@ assert 'remove("timer:session:"+key)' in new
 assert 'hasActiveCookingForRecipe(int id)' in main
 assert 'if(resumable)' in main
 print("TZ13 and TZ13.1 scoped integration guards PASS")
+home=main.split("private void homeActiveTimers12()",1)[1].split("private void showQuietKitchen()",1)[0]
+assert 'action_next' not in home and 'openCurrent' not in home
+assert 'String key=displayed[index]' in home and 'openTimerDestination(key,TimerAlarm.token(prefs,key))' in home
+assert 'CookingSessions.pendingKeys(cookingSessions.state(),owner,id)' in step
+assert 'Остановить и перейти' in step and 'else timers.remove(key)' in step
+finish=main.split("private void completeCooking(",1)[1].split("private void showCookingComplete",1)[0]
+assert finish.index('pendingKeys(')<finish.index('cookingSessions.finish(')<finish.index('timers.remove(key)')
+assert 'Работающие таймеры останутся активными' not in main
+assert 'click(close,"Остановить и закрыть таймер ' in main and 'if(!TimerAlarm.valid(prefs,key,run))return;' in main
+import json
+preview=json.loads((root/'app/src/review/assets/recipe-ui-preview.json').read_text())['recipes']
+for key in ['3','4']:
+    seasonings=[i for i in preview[key]['ingredientDetails'] if i['name'].startswith('Соль,')]
+    assert len(seasonings)==1 and not seasonings[0]['alternatives'] and seasonings[0]['shopping'] is True
+assert any(len(i.get('alternatives') or [])==2 for i in preview['11']['ingredientDetails'])
+print("PASS direct dish links, per-step stop, timer close and seasoning metadata")

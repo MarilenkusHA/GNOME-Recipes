@@ -454,18 +454,9 @@
             "raw": "По вкусу",
             "scalable": false
           },
-          "shopping": null,
+          "shopping": true,
           "required": true,
-          "alternatives": [
-            {
-              "productId": "salt",
-              "name": "Соль"
-            },
-            {
-              "productId": "black_pepper",
-              "name": "Чёрный перец"
-            }
-          ]
+          "alternatives": []
         },
         {
           "id": "3-i10",
@@ -666,14 +657,9 @@
             "raw": "По вкусу",
             "scalable": false
           },
-          "shopping": null,
+          "shopping": true,
           "required": true,
-          "alternatives": [
-            {
-              "productId": "salt",
-              "name": "Соль"
-            }
-          ]
+          "alternatives": []
         }
       ]
     },

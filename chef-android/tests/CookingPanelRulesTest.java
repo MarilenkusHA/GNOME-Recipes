@@ -35,11 +35,12 @@ public final class CookingPanelRulesTest {
         check(CookingPanelRules.timer("session-a","",-1,true,true)==timers,"manual");
         check(CookingPanelRules.timer("session-a","session-a",5,false,true)==timers,"missing recipe");
         check(CookingPanelRules.timer("session-a","session-a",5,true,false)==timers,"unsafe route");
-        check(CookingPanelRules.central(0,0,timers)==quiet,"idle");
-        check(CookingPanelRules.central(0,1,timers)==cook,"saved cook");
-        check(CookingPanelRules.central(1,1,cook)==cook,"single recipe");
-        check(CookingPanelRules.central(1,1,timers)==timers,"single manual or unavailable");
-        check(CookingPanelRules.central(2,1,cook)==timers,"several");
+        check(CookingPanelRules.central(0,0,false)==quiet,"idle");
+        check(CookingPanelRules.central(0,1,true)==cook,"one dish");
+        check(CookingPanelRules.central(1,1,true)==cook,"one timer");
+        check(CookingPanelRules.central(1,0,false)==timers,"manual only");
+        check(CookingPanelRules.central(2,1,true)==cook,"two timers one dish");
+        check(CookingPanelRules.central(1,1,false)==CookingPanelRules.Destination.CHOOSE,"unavailable session");
         check(CookingPanelRules.canResume(true,true,true,true),"ready");
         check(!CookingPanelRules.canResume(true,true,false,true),"unlocked method");
         check(!CookingPanelRules.canResume(true,false,true,true),"different owner");

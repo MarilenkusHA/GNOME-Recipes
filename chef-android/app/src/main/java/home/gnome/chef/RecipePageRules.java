@@ -6,9 +6,20 @@ final class RecipePageRules {
     static String normalized(String text) {
         return text.toLowerCase(Locale.ROOT).replace('ё','е').trim().replaceAll("\\s+"," ");
     }
+    static boolean toTaste(String quantity){
+        return normalized(quantity.replace('\u00a0',' ')).contains("по вкусу");
+    }
+    static String[] ingredientNames(String name,String amount){
+        if(toTaste(amount)){
+            String n=normalized(name);
+            if(n.equals("соль, перец"))return new String[]{"Соль","Перец"};
+            if(n.equals("соль, черный перец"))return new String[]{"Соль","Чёрный перец"};
+        }
+        return new String[]{name};
+    }
     // Old catalog: split only an explicit one-of marker, never "или по вкусу".
     static String[] legacyAlternatives(String name,String quantity) {
-        if(!normalized(quantity).contains("(один вариант)"))return new String[0];
+        if(toTaste(quantity)||!normalized(quantity).contains("(один вариант)"))return new String[0];
         String[] parts=name.trim().split("(?iu)\\s+или\\s+");
         if(parts.length<2)return new String[0];
         for(int i=0;i<parts.length;i++){
@@ -20,6 +31,7 @@ final class RecipePageRules {
         return parts;
     }
     static String amount(String raw,double factor,boolean scalable,boolean alternative) {
+        if(normalized(raw).equals("по вкусу"))return "по вкусу";
         String value=alternative?raw.replaceFirst("(?iu)\\s*\\(один вариант\\)\\s*$","").trim():raw;
         if(!scalable||factor==1||!Quantity.valid(factor))return value;
         String scaled=Quantity.scale(value,factor);
@@ -33,8 +45,6 @@ final class RecipePageRules {
     }
     static String compactAmount(String raw) {
         String compact=raw.replaceFirst("(?iu)\\s*\\((?:\\d+(?:[.,]\\d+)?\\s+кружк[^()]*)\\)\\s*$","").trim();
-        if(!compact.equals(raw)&&Quantity.value(compact)!=null)return compact;
-        compact=raw.replaceFirst("(?iu)\\s+или по вкусу\\s*$","").trim();
         if(!compact.equals(raw)&&Quantity.value(compact)!=null)return compact;
         return raw;
     }

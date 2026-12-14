@@ -16,6 +16,9 @@ final class PhotoTimerView extends FrameLayout {
     private final View display,button;
     private String time="00:00";
     private CookingState.TimerPhase phase=CookingState.TimerPhase.IDLE;
+    private boolean resumeDisplay;
+    void setDisplaySettings(Runnable action){display.setOnLongClickListener(v->{action.run();return true;});}
+    void setResumeDisplay(boolean value){resumeDisplay=value;}
     private boolean longBody;
     private final boolean panel;
     private int count=1,expired;
@@ -53,7 +56,7 @@ final class PhotoTimerView extends FrameLayout {
             case ACKNOWLEDGE:action="Подтвердить завершение";break;
             default:action="Завершён";
         }
-        String info=label+", "+value+(pending>1?", таймеров: "+pending:"")+(ended>0?", завершено: "+ended:"")+", настройки таймера";
+        String info=label+", "+value+(pending>1?", таймеров: "+pending:"")+(ended>0?", завершено: "+ended:"")+(resumeDisplay?", продолжить приготовление, удерживайте для настроек":", настройки таймера");
         if(!info.contentEquals(display.getContentDescription()==null?"":display.getContentDescription()))display.setContentDescription(info);
         String description=action+" — "+label;
         if(!description.contentEquals(button.getContentDescription()==null?"":button.getContentDescription()))button.setContentDescription(description);

@@ -7,10 +7,10 @@ final class CookingPanelRules {
     static Destination timer(String session,String timerSession,int owner,boolean recipeAvailable,boolean routeReady){
         return owner>0&&session!=null&&!session.isEmpty()&&session.equals(timerSession)&&recipeAvailable&&routeReady?Destination.COOK:Destination.TIMERS;
     }
-    static Destination central(int pending,int sessions,Destination single){
-        if(pending>1)return Destination.TIMERS;
-        if(pending==1)return single==Destination.COOK?Destination.COOK:Destination.TIMERS;
-        return sessions>1?Destination.CHOOSE:sessions==1?Destination.COOK:Destination.QUIET;
+    static Destination central(int pending,int sessions,boolean canResume){
+        if(sessions>1)return Destination.TIMERS;
+        if(sessions==1)return canResume?Destination.COOK:Destination.CHOOSE;
+        return pending>0?Destination.TIMERS:Destination.QUIET;
     }
     static int height(int width,float scale){
         return Math.max(width<340?80:66,Math.round(66*Math.max(1f,Math.min(scale,2f))));

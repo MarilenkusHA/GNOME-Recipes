@@ -156,7 +156,7 @@ jobs:
           tool=$(find "${ANDROID_HOME:?}/build-tools" -type f -name aapt | sort -V | tail -1)
           test -n "$tool"
           "$tool" dump badging chef-android/app/build/outputs/apk/review/app-review.apk > /tmp/chef-recipe-package.txt
-          grep -q "^package: name='home.gnome.chef.review.home' versionCode='89' versionName='0.1.88-review'" /tmp/chef-recipe-package.txt
+          grep -q "^package: name='home.gnome.chef.review.home' versionCode='90' versionName='0.1.88-review'" /tmp/chef-recipe-package.txt
           python3 - <<'PY'
           import json,zipfile
           with zipfile.ZipFile("chef-android/app/build/outputs/apk/review/app-review.apk") as z:

@@ -1380,7 +1380,9 @@ public final class MainActivity extends Activity {
         return detail;
     }
     private ArrayList<JSONObject> recipePageChoices(JSONObject recipe,JSONObject item,JSONObject detail){
-        ArrayList<JSONObject> choices=new ArrayList<>();JSONArray options=detail==null?null:detail.optJSONArray("alternatives32");
+        ArrayList<JSONObject> choices=new ArrayList<>();
+        if(RecipePageRules.toTaste(item.optString("quantity")))return choices;
+        JSONArray options=detail==null?null:detail.optJSONArray("alternatives32");
         if(options==null&&detail!=null)options=detail.optJSONArray("alternatives");
         if(options!=null&&options.length()>0){
             HashSet<String> seen=new HashSet<>();
@@ -1635,7 +1637,9 @@ public final class MainActivity extends Activity {
             String next=item.optString("group");
             if(!group.equals(next)){group=next;if(!group.isEmpty()&&!group.equalsIgnoreCase("Ингредиенты"))
                 add(body,recipePageText(group,17,Typeface.BOLD_ITALIC,RECIPE_GREEN),5);}
-            add(body,recipePageIngredient(item.optString("name"),recipePageAmount(recipe,item,detail,null)),0);
+            String amount=recipePageAmount(recipe,item,detail,null);
+            for(String product:RecipePageRules.ingredientNames(item.optString("name"),amount))
+                add(body,recipePageIngredient(product,amount),0);
         }
         for(int i:alternateIndices){
             JSONObject item=items.optJSONObject(i),detail=recipePageDetail(recipe,i);
@@ -3698,23 +3702,13 @@ public final class MainActivity extends Activity {
         TextView[] titles=new TextView[previewCount],times=new TextView[previewCount];
         ProgressBar[] tracks=new ProgressBar[previewCount];
         String[] displayed=new String[previewCount];
-        final String[] current={null};
-        Runnable openCurrent=()->{
-            String key=current[0];
-            homeTimerFocus=key!=null&&prefs.contains("timer:end:"+key)?key:"";
-            navigate("timers");
-        };
         int pictureSize=Math.round(right*.155f);
         LinearLayout lower=horizontal();lower.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout list=column();
         lower.addView(list,new LinearLayout.LayoutParams(0,-2,1));
-        FrameLayout next=home11Button("action_next","Открыть таймеры",false,false,openCurrent);
-        int arrow=dp(right*.125f);
-        next.getChildAt(0).setLayoutParams(new FrameLayout.LayoutParams(arrow,arrow,Gravity.CENTER));
-        lower.addView(next,new LinearLayout.LayoutParams(dp(right*.15f),dp(Math.max(48,right*.15f))));
         for(int i=0;i<previewCount;i++){
             final int index=i;
-            LinearLayout preview=column();previews[i]=preview;
+            LinearLayout preview=column();preview.setMinimumHeight(dp(48));previews[i]=preview;
             if(i>0){View divider=new View(this);divider.setBackgroundColor(0xffc7aa72);preview.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));}
             LinearLayout item=horizontal();item.setGravity(Gravity.CENTER_VERTICAL);
             FrameLayout icon=new FrameLayout(this);pictures[i]=icon;
@@ -3760,19 +3754,19 @@ public final class MainActivity extends Activity {
             LinearLayout.LayoutParams tr=new LinearLayout.LayoutParams(-1,dp(right*.031f));tr.topMargin=dp(5);tr.bottomMargin=dp(2);data.addView(track,tr);
             item.addView(data,new LinearLayout.LayoutParams(0,-2,1));add(preview,item,5);
             preview.setPadding(0,0,0,dp(4));add(list,preview,3);
-            click(preview,"Открыть таймер",()->{
+            click(preview,"Продолжить приготовление",()->{
                 String key=displayed[index];
                 if(key!=null)openTimerDestination(key,TimerAlarm.token(prefs,key));
             });
         }
-        TextView more=homeText("",wide?14:11,false);more.setGravity(Gravity.CENTER);more.setTextColor(MUTED);add(list,more,0);
+        TextView more=homeText("",wide?14:11,false);more.setGravity(Gravity.CENTER);more.setTextColor(MUTED);add(list,more,0);click(more,"Все таймеры",()->navigate("timers"));
         add(copy,lower,0);
         row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-        add(panel,row,0);click(panel,"Активные таймеры",openCurrent);add(body,panel,7);
+        add(panel,row,0);add(body,panel,7);
         Runnable refresh=()->{
             List<String> active=new ArrayList<>();
             for(TimerAlarm.Entry entry:TimerAlarm.list(this))active.add(entry.key);
-            current[0]=active.isEmpty()?null:active.get(0);
+
             panel.setVisibility(active.isEmpty()?View.GONE:View.VISIBLE);
             if(active.isEmpty())return;
             updateLabel(count,homeTimerCount(active.size()));
@@ -3907,7 +3901,7 @@ public final class MainActivity extends Activity {
             label.setVisibility(fullAlarm?View.GONE:View.VISIBLE);
             LinearLayout.LayoutParams clockSlot=(LinearLayout.LayoutParams)lcd.getLayoutParams();
             if(clockSlot.height!=clockHeight){clockSlot.height=clockHeight;lcd.setLayoutParams(clockSlot);}
-            item.setContentDescription(e==null?"Готовим":(all.size()>1?"Открыть таймеры":"Открыть приготовление или таймер")+", "+e.title+", "+e.label+", "+all.size());
+            item.setContentDescription(e==null?"Готовим":(cookingList().size()>1?"Открыть таймеры":"Готовим")+", "+e.title+", "+e.label+", "+all.size());
             if(banner[0]!=null){host.removeView(banner[0]);banner[0]=null;}
             if(ringing>0)TimerAlarm.sync(this);
             if(show){
@@ -4364,11 +4358,10 @@ public final class MainActivity extends Activity {
     private void openCentralCooking(){
         List<TimerAlarm.Entry> pending=TimerAlarm.list(this);List<JSONObject> processes=cookingList();
         JSONObject active=latestCookingRecipe();
-        CookingPanelRules.Destination single=pending.size()==1?timerRoute(pending.get(0).key):CookingPanelRules.Destination.TIMERS;
-        switch(CookingPanelRules.central(pending.size(),processes.size(),single)){
-            case COOK:if(pending.size()==1){TimerAlarm.Entry e=pending.get(0);openTimerDestination(e.key,e.id);}else if(savedCookingAvailable(active))resumeCooking(active);else showCookingChooser();break;
+        switch(CookingPanelRules.central(pending.size(),processes.size(),savedCookingAvailable(active))){
+            case COOK:resumeCooking(active);break;
             case CHOOSE:showCookingChooser();break;
-            case TIMERS:if(pending.size()==1){TimerAlarm.Entry e=pending.get(0);openTimerDestination(e.key,e.id);}else navigate("timers");break;
+            case TIMERS:navigate("timers");break;
             default:showQuietKitchen();
         }
     }
@@ -5340,7 +5333,9 @@ public final class MainActivity extends Activity {
         }),7);d[0]=weekDialog(content,true);
     }
     private ArrayList<JSONObject> planChoices(JSONObject recipe,JSONObject item,JSONObject detail,JSONObject methods){
-        ArrayList<JSONObject> choices=new ArrayList<>();JSONArray options=detail==null?null:detail.optJSONArray("alternatives32");
+        ArrayList<JSONObject> choices=new ArrayList<>();
+        if(RecipePageRules.toTaste(item.optString("quantity")))return choices;
+        JSONArray options=detail==null?null:detail.optJSONArray("alternatives32");
         if(options==null&&detail!=null)options=detail.optJSONArray("alternatives");
         if(options!=null&&options.length()>0){
             HashSet<String> seen=new HashSet<>();
@@ -8090,9 +8085,25 @@ public final class MainActivity extends Activity {
         cookingFooter.addView(previous,new LinearLayout.LayoutParams(0,-2,.75f));
         final boolean last=CookingState.last(index,steps.size());
         LinearLayout next=cookButton(last?"Завершить":"Следующий шаг","arrowRight",true,()->{
-            for(String key:keys)if(cookingTimerPhase(key)==CookingState.TimerPhase.EXPIRED)timers.acknowledge(key);
-            if(!last){int target=CookingState.target(index,steps.size(),1);saveCookingPosition(steps,target);openStep(steps.get(target));}
-            else confirmCookingComplete(recipe,steps);
+            int owner=recipe.optInt("id");
+            String session=sessionString(owner,CookingSessions.ID,"");
+            if(last){confirmCookingComplete(recipe,steps);return;}
+            List<String> pending=CookingSessions.pendingKeys(cookingSessions.state(),owner,id);
+            Runnable advance=()->{
+                if(!screen.equals("cook")&&!screen.equals("cookTimer")||recipeId!=owner||!id.equals(focusStep)||session.isEmpty()||!session.equals(sessionString(owner,CookingSessions.ID,"")))return;
+                for(String key:CookingSessions.pendingKeys(cookingSessions.state(),owner,id)){
+                    if(cookingTimerPhase(key)==CookingState.TimerPhase.EXPIRED)timers.acknowledge(key);
+                    else timers.remove(key);
+                }
+                int target=CookingState.target(index,steps.size(),1);saveCookingPosition(steps,target);openStep(steps.get(target));
+            };
+            for(String key:pending)if(CookingState.active(cookingTimerPhase(key))){
+                chefAlert().setTitle("Перейти к следующему шагу?")
+                    .setMessage(pending.size()==1?"Таймер этого шага будет остановлен.":"Таймеры этого шага будут остановлены.")
+                    .setNegativeButton("Остаться",null).setPositiveButton("Остановить и перейти",(dialog,which)->advance.run()).show();
+                return;
+            }
+            advance.run();
         });
         LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,1.65f);slot.leftMargin=dp(7);cookingFooter.addView(next,slot);
         // The footer label and geometry are stable even when a timer expires.
@@ -8159,16 +8170,25 @@ public final class MainActivity extends Activity {
         if(!amounts.isEmpty())add(body,cookText(TextUtils.join("\n",amounts),largeLayout()?17:14,Typeface.NORMAL,RECIPE_INK),4);
     }
     private void confirmCookingComplete(JSONObject recipe,List<JSONObject> steps){
-        int rid=recipe.optInt("id");boolean active=false;
-        for(TimerAlarm.Entry entry:TimerAlarm.list(this))if(CookingSessions.owns(cookingSessions.state(),entry.key,rid))active=true;
-        if(active)chefAlert().setTitle("Завершить приготовление?").setMessage("Работающие таймеры останутся активными.").setNegativeButton("Продолжить готовить",null).setPositiveButton("Завершить",(d,w)->completeCooking(recipe,steps)).show();
+        int rid=recipe.optInt("id");String session=sessionString(rid,CookingSessions.ID,"");
+        if(!CookingSessions.pendingKeys(cookingSessions.state(),rid,null).isEmpty())
+            chefAlert().setTitle("Завершить приготовление?").setMessage("Все таймеры этого блюда будут остановлены.")
+                .setNegativeButton("Остаться",null).setPositiveButton("Завершить",(d,w)->{
+                    if(!session.isEmpty()&&session.equals(sessionString(rid,CookingSessions.ID,"")))completeCooking(recipe,steps);
+                }).show();
         else completeCooking(recipe,steps);
     }
     private void completeCooking(JSONObject recipe,List<JSONObject> steps){
         if(prefs.getInt("cooking:recipe",-1)!=recipe.optInt("id"))return;
         int rid=recipe.optInt("id");String token=sessionString(rid,CookingSessions.ID,"");
+        List<String> pending=CookingSessions.pendingKeys(cookingSessions.state(),rid,null);
         String plan=cookingSessions.finish(rid,token,currentCookingRecipe(),true);
         if(plan==null){cookingStorageError();return;}
+        for(String key:pending){
+            if(!token.equals(prefs.getString("timer:session:"+key,"")))continue;
+            if(!timers.paused(key)&&timers.remaining(key)<=0)timers.acknowledge(key);
+            else timers.remove(key);
+        }
         if(!plan.isEmpty())PlanAlarm.cancel(this,plan);
         focusStep="";timerKey="";navigate("cookComplete");
     }
@@ -8738,7 +8758,27 @@ public final class MainActivity extends Activity {
             state=timerPageText("",largeLayout()?16:14,Typeface.BOLD_ITALIC,0xff553019);
             track=homeTimerTrack();track.setMax(10000);
             row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-            watch=new PhotoTimerView(MainActivity.this,()->timerPageSettings(key,refresh),()->{
+            FrameLayout close=new FrameLayout(MainActivity.this);
+            TextView cross=timerPageText("×",23,Typeface.BOLD,0xff863e29);
+            cross.setGravity(Gravity.CENTER);cross.setIncludeFontPadding(false);ChefRelief.disc(cross,false);
+            close.addView(cross,new FrameLayout.LayoutParams(dp(33),dp(33),Gravity.CENTER));
+            click(close,"Остановить и закрыть таймер "+label,()->{
+                String run=visibleRun;
+                if(!TimerAlarm.valid(prefs,key,run))return;
+                chefAlert().setTitle("Остановить и закрыть таймер?")
+                    .setMessage(label+(recipe==null?"":" · "+recipe.optString("title"))+"\nОстальные таймеры продолжат работу.")
+                    .setNegativeButton("Отмена",null).setPositiveButton("Остановить",(dialog,which)->{
+                        if(!TimerAlarm.valid(prefs,key,run))return;
+                        if(!timers.paused(key)&&timers.remaining(key)<=0)timers.acknowledge(key);
+                        else timers.remove(key);
+                        refresh.run();
+                    }).show();
+            });
+            LinearLayout.LayoutParams closeSlot=new LinearLayout.LayoutParams(dp(48),dp(48));
+            closeSlot.gravity=Gravity.TOP;
+            watch=new PhotoTimerView(MainActivity.this,()->{
+                if(resumable)openPageTimerRecipe(key,visibleRun);else timerPageSettings(key,refresh);
+            },()->{
                 TimersPageRules.Entry current=timerPageEntry(key);
                 if(!TimerAlarm.valid(prefs,key,visibleRun)||current.phase!=phase)return;
                 switch(PhotoTimerState.action(current.phase)){
@@ -8748,8 +8788,10 @@ public final class MainActivity extends Activity {
                 }
                 refresh.run();
             });
+            if(resumable)watch.setDisplaySettings(()->timerPageSettings(key,refresh));
             LinearLayout.LayoutParams watchLayout=new LinearLayout.LayoutParams(dp(fit.clockWidth),dp(fit.clockHeight));
-            if(fit.stacked){
+            if(fit.stacked||homeWidth()-fit.clockWidth-fit.image<205){
+                row.addView(close,closeSlot);
                 add(face,row,0);
                 LinearLayout controls=horizontal();
                 LinearLayout summary=column();summary.setGravity(Gravity.CENTER_VERTICAL);
@@ -8765,7 +8807,7 @@ public final class MainActivity extends Activity {
                 }
             }else{
                 add(copy,state,1);copy.addView(track,new LinearLayout.LayoutParams(-1,dp(7)));
-                row.addView(watch,watchLayout);add(face,row,0);
+                row.addView(watch,watchLayout);row.addView(close,closeSlot);add(face,row,0);
             }
             update(entry);
         }
@@ -8785,6 +8827,7 @@ public final class MainActivity extends Activity {
                 }else{state.setMinimumHeight(0);state.setContentDescription(null);state.setOnClickListener(null);state.setClickable(false);}
             }
             String label=prefs.getString("timer:label:"+key,"Кухонный таймер");
+            watch.setResumeDisplay(resumable);
             watch.update(label,PhotoTimerState.time(entry.left),entry.phase,longer,1,entry.phase==CookingState.TimerPhase.EXPIRED?1:0);
             int progress=timers.progress(key,entry.left);
             if(track.getProgress()!=progress)track.setProgress(progress);
@@ -8860,12 +8903,14 @@ public final class MainActivity extends Activity {
             add(body,help,4);
         }
         LinearLayout heading=horizontal();heading.setGravity(Gravity.CENTER_VERTICAL);
-        int leaf=largeLayout()?72:46;
-        heading.addView(recipePageSprig(false,leaf),new LinearLayout.LayoutParams(dp(leaf),dp(42)));
+        int leaf=Math.min(largeLayout()?100:76,Math.max(22,(homeWidth()-Math.round((largeLayout()?205:157)*getResources().getConfiguration().fontScale))/2));
+        heading.addView(CategoriesPage.olive(art,dp(leaf),false),new LinearLayout.LayoutParams(dp(leaf),dp(leaf*.65f)));
         TextView title=recipeHeading("Таймеры",largeLayout()?36:28,Typeface.BOLD_ITALIC);
-        title.setGravity(Gravity.CENTER);heading.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        heading.addView(recipePageSprig(true,leaf),new LinearLayout.LayoutParams(dp(leaf),dp(42)));add(body,heading,4);
+        title.setGravity(Gravity.CENTER);title.setMaxWidth(dp(homeWidth()-2*leaf));title.setPadding(dp(6),0,dp(6),0);heading.setGravity(Gravity.CENTER);heading.addView(title,new LinearLayout.LayoutParams(-2,-2));
+        heading.addView(CategoriesPage.olive(art,dp(leaf),true),new LinearLayout.LayoutParams(dp(leaf),dp(leaf*.65f)));add(body,heading,4);
 
+        int dishCount=cookingList().size();
+        if(dishCount>0)add(body,recipePageLink("Сейчас готовим · "+dishCount+" →","",this::showCookingChooser),0);
         LinearLayout active=column();active.setClipChildren(false);active.setClipToPadding(false);add(body,active,4);
         View empty=timerPageEmpty();add(body,empty,3);
         final Runnable[] refresh=new Runnable[1];

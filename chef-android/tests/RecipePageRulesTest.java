@@ -14,6 +14,10 @@ public final class RecipePageRulesTest {
         expect("product_icons/crab_sticks".equals(RecipePageIcons.path("Крабовые палочки")),"crab icon");
         expect("ingredients/fish".equals(RecipePageIcons.path("Красная рыба")),"fish icon");
         expect(RecipePageIcons.path("Разрыхлитель")==null,"unknown icon is not substituted");
+        expect(RecipePageRules.ingredientNames("Соль, чёрный перец","По вкусу").length==2,"two seasonings");
+        expect(RecipePageRules.ingredientNames("Соль, перец","по вкусу")[1].equals("Перец"),"pepper retained");
+        expect(RecipePageRules.legacyAlternatives("Соль или перец","по вкусу (один вариант)").length==0,"taste before choice");
+        expect(RecipePageRules.compactAmount("1 ч. л. или по вкусу").endsWith("по вкусу"),"full amount");
         System.out.println("PASS recipe page rules");
     }
 }

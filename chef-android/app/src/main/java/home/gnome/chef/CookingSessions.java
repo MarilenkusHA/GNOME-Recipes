@@ -66,6 +66,14 @@ final class CookingSessions {
             if(integer(p.get("timer:recipe:"+timer),-1)==recipe&&number(p.get(k),0)>0&&!Boolean.TRUE.equals(p.get("timer:acknowledged:"+timer)))return true;
         }return false;
     }
+    static List<String> pendingKeys(Map<String,?> p,int recipe,String step){
+        List<String> result=new ArrayList<>();
+        for(String key:ownedTimers(p,recipe)){
+            if(step!=null&&!step.equals(stepOf(key)))continue;
+            if(!Boolean.TRUE.equals(p.get("timer:acknowledged:"+key)))result.add(key);
+        }
+        return result;
+    }
     static List<String> ownedTimers(Map<String,?> p,int recipe){
         List<String> keys=new ArrayList<>();for(String k:p.keySet())if(k.startsWith("timer:end:")&&owns(p,k.substring(10),recipe))keys.add(k.substring(10));return keys;
     }

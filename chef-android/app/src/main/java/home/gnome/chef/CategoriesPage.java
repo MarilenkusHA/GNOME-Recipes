@@ -56,22 +56,27 @@ final class CategoriesPage {
         View v=new View(context);v.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{GOLD,0xfffff8dd}));
         v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);return v;
     }
+    static ImageView olive(Art art,int width,boolean right){
+        ImageView v=art.view("ui_v12/decor/timer_olive_corner",width*2);
+        v.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        v.setScaleX(right?-1:1);v.setRotation(right?-23f:23f);
+        v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return v;
+    }
     private View heading(String title,int sp,int color,boolean leaves,boolean rules){
         LinearLayout row=layout(false);row.setGravity(Gravity.CENTER);
-        if(rules)row.addView(line(),new LinearLayout.LayoutParams(0,dp(2),1));
-        if(leaves){
-            int size=width<330||scale>1.15f?26:title.equals("Категории")?58:36;
-            ImageView a=art.view("decor/olive",dp(size));row.addView(a,new LinearLayout.LayoutParams(dp(size),dp(size*.65f)));
-        }
+        boolean main=title.equals("Категории");
         TextView t=text(title,sp,Typeface.BOLD_ITALIC,color,Gravity.CENTER);
-        t.setPadding(dp(5),dp(1),dp(5),dp(1));
-        if(rules&&!leaves&&scale<=1.15f&&width>=330)row.addView(t,new LinearLayout.LayoutParams(-2,-2));
-        else row.addView(t,new LinearLayout.LayoutParams(0,-2,leaves?4:3));
-        if(leaves){
-            int size=width<330||scale>1.15f?26:title.equals("Категории")?58:36;
-            ImageView a=art.view("decor/olive",dp(size));a.setScaleX(-1f);row.addView(a,new LinearLayout.LayoutParams(dp(size),dp(size*.65f)));
-        }
-        if(rules)row.addView(line(),new LinearLayout.LayoutParams(0,dp(2),1));
+        t.setPadding(dp(6),dp(1),dp(6),dp(1));
+        int available=dp(width)-Math.round(t.getPaint().measureText(title))-dp(14);
+        int size=Math.min(dp(main?68:34),Math.max(dp(main?30:21),available/2));
+        boolean lines=rules||(!main&&available>2*size+dp(18));
+        if(lines)row.addView(line(),new LinearLayout.LayoutParams(0,dp(2),1));
+        if(leaves)row.addView(main?olive(art,size,false):art.view("ui_v11/decor/heading_olive_left",size*2),new LinearLayout.LayoutParams(size,Math.round(size*.65f)));
+        t.setMaxWidth(Math.max(dp(80),dp(width)-(leaves?2*size:0)-(lines?dp(18):0)));
+        row.addView(t,new LinearLayout.LayoutParams(-2,-2));
+        if(leaves)row.addView(main?olive(art,size,true):art.view("ui_v11/decor/heading_olive_right",size*2),new LinearLayout.LayoutParams(size,Math.round(size*.65f)));
+        if(lines)row.addView(line(),new LinearLayout.LayoutParams(0,dp(2),1));
         return row;
     }
     void attach(LinearLayout body){
