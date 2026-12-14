@@ -6,7 +6,7 @@ const hashes=JSON.parse(fs.readFileSync(path.join(out,'candidate-hashes.json')))
 const dims=[[390,844],[844,390],[820,1180],[1180,820]];
 async function ready(p){await p.waitForFunction(()=>typeof store!=='undefined'&&ready&&!syncing&&!photoLoading&&bookState==='fresh',null,{timeout:45000});await p.locator('.home-featured').waitFor()}
 async function settle(p){await p.evaluate(async()=>{for(const i of document.images)i.loading='eager';await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})));await document.fonts.ready;scrollTo(0,0)})}
-async function shot(p,engine,name,full=false){await settle(p);await p.screenshot({path:path.join(out,engine+'-'+name+'.png'),fullPage:full,animations:'disabled'})}
+async function shot(p,engine,name,full=false){await settle(p);await p.screenshot({path:path.join(out,engine+'-'+name+'.png'),fullPage:full})}
 async function worker(p){await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload();await ready(p);await p.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:30000});return p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();return {scope:r.scope,script:r.active.scriptURL,caches:await caches.keys()}})}
 async function openRecipe(p,id){
  await p.locator('nav button[data-page="catalog"]').click();await p.waitForFunction(()=>page==='catalog');
@@ -21,7 +21,7 @@ async function start(p,id){await openRecipe(p,id);await p.getByRole('button',{na
 async function serveHash(p){return p.evaluate(async()=>{const res=await fetch('./chef.js');if(!res.ok)throw Error('bundle '+res.status);const hash=await crypto.subtle.digest('SHA-256',await res.arrayBuffer());return [...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('')})}
 async function execute(engine,driver){
  const errors=[],external=[],records=[];
- const ctx=await driver.launchPersistentContext(path.join(tmp,'061-profile-'+engine),{headless:true,viewport:{width:390,height:844},serviceWorkers:'allow'});
+ const browser=await driver.launch({headless:true});const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'allow'});
  const track=p=>{p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).origin!==origin)external.push(new URL(r.url()).origin)})};
  ctx.on('page',track);
  await ctx.route('**/*',r=>{const u=r.request().url();if(/^https?:/.test(u)&&new URL(u).origin!==origin){external.push(new URL(u).origin);return r.abort()}return r.continue()});
@@ -72,12 +72,12 @@ async function execute(engine,driver){
     for(let i=0;i<80;i++){const next=p.getByRole('button',{name:'Следующий шаг',exact:true});if(!(await next.count()))break;const step=await p.evaluate(()=>currentRun().stepId);await next.click();await p.waitForFunction(old=>currentRun().stepId!==old,step)}
     await p.getByRole('button',{name:'Завершить готовку',exact:true}).click();await p.locator('dialog[open]').getByRole('button',{name:'Завершить',exact:true}).click();await p.waitForFunction(()=>cookState.sessions.length===1);assert.equal(await p.evaluate(()=>cookState.sessions[0].run),run);assert.equal(await p.evaluate(()=>cookState.timers.length),1);
     await p.locator('nav button[data-page="home"]').click();await p.locator('.cook-session-card').getByRole('button',{name:'Продолжить'}).click();assert.equal(await p.evaluate(()=>currentRun().run),run);
-    const other=await ctx.newPage();await other.goto(url);await ready(other);assert.equal(await other.locator('.cook-session-card').count(),1);assert.equal(await serveHash(other),hashes['GNOME-Recipes/chef/chef.js']);await other.bringToFront();await p.bringToFront();assert.equal(await p.evaluate(()=>currentRun().run),run);await p.close();await other.close();p=await ctx.newPage();await p.goto(url);await ready(p);assert.equal(await p.locator('.cook-session-card').count(),1);
+    const other=await ctx.newPage();await other.goto(url);await ready(other);assert.equal(await other.locator('.cook-session-card').count(),1);assert.equal(await serveHash(other),hashes['GNOME-Recipes/chef/chef.js']);await other.bringToFront();await p.bringToFront();assert.equal(await p.evaluate(()=>currentRun().run),run);const blank=await ctx.newPage();await blank.goto('about:blank');await p.close();await other.close();p=blank;await p.goto(url);await ready(p);assert.equal(await p.locator('.cook-session-card').count(),1);
     await ctx.setOffline(true);await p.reload({waitUntil:'domcontentloaded'});await p.locator('.home-featured').waitFor();assert.equal(await p.locator('.cook-session-card').count(),1);await ctx.setOffline(false);
     await p.locator('nav button[data-page="family"]').click();await p.getByText('Рабочий аккаунт отключён.',{exact:false}).waitFor();assert.equal(await p.locator('input[type=password]').count(),0);await shot(p,engine,'family-disabled-390x844');
     records.push({guestCooking:true,photoTimer:true,pauseResume:true,twoCooking:true,completionPreservesOtherRun:true,returnFromHome:true,twoTabs:true,reopen:true,offline:true,familyDisabled:true});
   }
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
- }finally{fs.writeFileSync(path.join(out,engine+'-'+phase+'.json'),JSON.stringify({records,errors,external},null,2));await ctx.close()}
+ }finally{fs.writeFileSync(path.join(out,engine+'-'+phase+'.json'),JSON.stringify({records,errors,external},null,2));await ctx.close();await browser.close()}
 }
 (async()=>{for(const [e,d] of [['chromium',chromium],['webkit',webkit]])await execute(e,d);console.log('PASS',phase,'both engines')})().catch(e=>{console.error(e);process.exit(1)});
