@@ -37,3 +37,12 @@ test('linked recipe still allows clearing its general advice but protects condit
  const reordered=structuredClone(d);reordered.stepGroups[0].steps.reverse();if(reordered.stepGroups[0].steps.length>1)assert.throws(()=>validateAuthor(reordered,original),/условные группы/);
  const deleted=structuredClone(d);deleted.stepGroups[0].steps.pop();assert.throws(()=>validateAuthor(deleted,original),/условные группы/);
 });
+
+test('ingredient images are optional, move with rows and remain editable in linked recipes',()=>{
+ const original=makeAuthor(JSON.parse(readFileSync(new URL('../data.json',import.meta.url)))[0],[{}]);const d=structuredClone(original);
+ d.ingredients[0].image='library:ingredients/flour';assert.deepEqual(validateAuthor(d,original),d);
+ d.ingredients[0].image='asset:'+'a'.repeat(32);assert.deepEqual(validateAuthor(d,original),d);
+ d.ingredients[0].image='../secret';assert.throws(()=>validateAuthor(d,original),/фотографию/);
+ d.ingredients[0].image='library:ingredients/flour';d.ingredients[0].name='Other';assert.throws(()=>validateAuthor(d,original),/условные группы/);
+ const free=emptyAuthor(1000),draft=structuredClone(free);draft.ingredients=[{name:'Мука',quantity:'1 г',group:'Ингредиенты',image:'library:ingredients/flour'},{name:'Вода',quantity:'2 мл',group:'Ингредиенты'}];draft.ingredients.reverse();assert.equal(validateAuthor(draft,free).ingredients[1].image,'library:ingredients/flour');assert.ok(!authorReadiness(draft).includes('Общий совет Гнома'));
+});

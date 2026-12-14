@@ -139,10 +139,10 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   // Existing conditional steps allow advice only; the original conditions and legacy draft remain intact.
   await b.getByRole('button',{name:'Полный редактор: название, советы, шаги и фото'}).click();
   const linkedAuthor=await (await b.request.get(origin+'/api/author/3')).json();assert.equal(linkedAuthor.doc.legacyLocked,true);
-  const targetSelect=b.getByLabel('Шаг для нового совета',{exact:true});await targetSelect.waitFor();
-  const stepId=await targetSelect.inputValue(),stepLabel=await targetSelect.locator('option').first().textContent();
-  const linkedGroup=b.locator('#author-step-advice section').filter({has:b.getByRole('heading',{name:stepLabel,exact:true})});
-  await b.getByRole('button',{name:'+ Совет Гнома',exact:true}).click();
+  const linkedGroup=b.locator('.author-step-advice').first();await linkedGroup.waitFor();
+  const stepId=await linkedGroup.getAttribute('data-step-id');
+  const chicken=b.locator('.author-ingredient').first();await chicken.getByRole('img',{name:/Фото ингредиента/}).waitFor();assert.ok(await chicken.getByRole('img',{name:/Фото ингредиента/}).evaluate(i=>i.complete&&i.naturalWidth>0));
+  await linkedGroup.getByRole('button',{name:'+ Совет Гнома',exact:true}).click();
   await linkedGroup.getByLabel('Совет Гнома',{exact:true}).last().fill('Совет условного шага');
   {const responsePromise=b.waitForResponse(r=>r.url().endsWith('/api/author/3')&&r.request().method()==='POST');await b.getByRole('button',{name:'Сохранить черновик',exact:true}).first().click();const response=await responsePromise;assert.equal(response.status(),200,await response.text());}
   await b.waitForFunction(()=>document.querySelector('#status').textContent.includes('Авторский черновик сохранён'));
@@ -201,8 +201,7 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   await b.screenshot({path:path.join(out,'red01-author-existing.png'),fullPage:true});
   await b.getByRole('button',{name:'Редактировать совет',exact:true}).first().click();
   await b.getByLabel('Совет Гнома',{exact:true}).first().fill('Изменённый совет шага');
-  await b.getByLabel('Шаг для нового совета',{exact:true}).selectOption({index:1});
-  await b.getByRole('button',{name:'+ Предупреждение',exact:true}).click();
+  await b.locator('.author-step-advice').nth(1).getByRole('button',{name:'+ Предупреждение',exact:true}).click();
   await b.getByLabel('Предупреждение',{exact:true}).fill('Предупреждение второго шага');
   await b.getByRole('button',{name:'Сохранить черновик',exact:true}).first().click();
   await b.waitForFunction(()=>document.querySelector('#status').textContent.includes('Авторский черновик сохранён'));
@@ -217,7 +216,7 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   b.once('dialog',d=>d.accept());await b.getByRole('button',{name:'Удалить совет',exact:true}).first().click();
   await b.getByRole('button',{name:'Сохранить черновик',exact:true}).first().click();
   await b.waitForFunction(()=>document.querySelector('#status').textContent.includes('Авторский черновик сохранён'));
-  await b.reload();await b.getByRole('heading',{name:'Советы Гнома',exact:true}).waitFor();
+  await b.reload();await b.getByRole('heading',{name:'Совет Гнома — общий для всего рецепта',exact:true}).waitFor();
   assert.equal(await b.getByLabel('Общий совет Гнома',{exact:true}).count(),0);
   assert.equal(await b.getByLabel('Совет Гнома',{exact:true}).count(),0);
   assert.equal(await b.getByLabel('Предупреждение',{exact:true}).inputValue(),'Предупреждение второго шага');
@@ -268,9 +267,16 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   await b.getByLabel('Количество и единица',{exact:true}).first().fill('300 г');
   await b.getByLabel('Название шага',{exact:true}).first().fill('Замес');
   await b.getByLabel('Инструкция приготовления',{exact:true}).first().fill('Замесить тесто');
+  const newIngredient=b.locator('.author-ingredient').first();await newIngredient.getByRole('img',{name:/Фото ингредиента/}).waitFor();
+  await newIngredient.locator('summary').click();await newIngredient.getByLabel('Поиск фотографии продукта').fill('мука');await newIngredient.getByRole('button',{name:/Выбрать фото:.*мука/i}).first().click();
+  assert.equal(await b.locator('.author-step-advice').count(),1);
+  await newIngredient.getByLabel('Загрузить фотографию ингредиента').setInputFiles(path.join(source,'online-editor/product-images/ingredients-flour.webp'));
+  await b.waitForFunction(()=>document.querySelector('.author-product-image')?.src.includes('asset%3A'));
+  assert.equal(await b.getByRole('heading',{name:'Иллюстрация ингредиентов',exact:true}).count(),0);
   await b.getByRole('button',{name:'Сохранить черновик',exact:true}).first().click();
   await b.waitForFunction(()=>document.querySelector('#status').textContent.includes('Авторский черновик сохранён'));
   const authoredId=Number(new URL(b.url()).hash.split('/').pop());assert.ok(authoredId>=1000);
+  const productDoc=await (await b.request.get(origin+'/api/author/'+authoredId)).json();assert.match(productDoc.doc.ingredients[0].image,/^asset:/);assert.ok(productDoc.productImages.some(p=>p.ref===productDoc.doc.ingredients[0].image));
   await b.getByRole('button',{name:'← К книге'}).click();
   await b.getByRole('button',{name:/CI новый рецепт/}).click();
   await b.getByLabel('Название рецепта',{exact:true}).waitFor();assert.equal(await b.getByLabel('Название рецепта',{exact:true}).inputValue(),'CI новый рецепт');
@@ -282,6 +288,7 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   await p2.getByLabel('Название рецепта',{exact:true}).waitFor();
   assert.equal(await p2.getByLabel('Название рецепта',{exact:true}).inputValue(),'CI новый рецепт');
   assert.equal(await p2.getByLabel('Название продукта',{exact:true}).first().inputValue(),'Мука');
+  assert.match(await p2.locator('.author-product-image').first().getAttribute('src'),/asset%3A/);
   assert.equal(git('rev-parse','HEAD'),immutable);await after.close();
 
  }finally{if(browser)await browser.close();if(proxy)await new Promise(resolve=>proxy.close(resolve));await stop();rmSync(dir,{recursive:true,force:true})}

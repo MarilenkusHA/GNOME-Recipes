@@ -12,6 +12,7 @@ import {validateIngredientChoices,validChoiceId} from './choice-validator.mjs';
 import {validateConditional,choiceIdentity} from './conditional.mjs';
 import {ingressContext} from './ha-ingress.mjs';
 import {makeAuthor,emptyAuthor,validateAuthor,authorMarkdown} from './authoring.mjs';
+import {iconAliases} from './icons.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url));
 const root=path.resolve(process.env.RED01_STATE||'');
 if(!process.env.RED01_STATE||root===process.cwd()||root===path.resolve(here,'..'))throw Error('Set a dedicated RED01_STATE outside the source checkout');
@@ -98,7 +99,26 @@ function authorRecord(id){
  const full={...recipe,...(d?.payload.ingredientChoices?{ingredientChoices:d.payload.ingredientChoices}:{}),...(d?.payload.conditionalInstructions?{conditionalInstructions:d.payload.conditionalInstructions}:{})};
  return {id,revision:0,source_base:c.base,legacy_revision:d?.revision??0,source:full,doc:makeAuthor(full,d?.payload.groups??c.groups),updated:null};
 }
-function authorView(a){return {doc:a.doc,revision:a.revision,sourceBase:a.source_base,legacyRevision:a.legacy_revision,existing:a.source_base!==null,original:a.source,updated:a.updated}}
+const bundledProducts=new Map();
+for(const [name,ref] of Object.entries(iconAliases)){
+ const file=path.join(here,'product-images',ref.replace('/','-')+'.webp');
+ if(!fs.existsSync(file))continue;
+ const entry=bundledProducts.get('library:'+ref)??{file,names:[]};entry.names.push(name);bundledProducts.set('library:'+ref,entry)
+}
+function savedProductImages(){
+ const result=new Map();for(const row of all('SELECT doc FROM author_drafts')){
+  for(const r of decode(row.doc).ingredients??[]){if(!/^asset:[0-9a-f]{32}$/.test(r.image??'')||!q('SELECT id FROM author_assets WHERE id=?',r.image.slice(6)))continue;const names=result.get(r.image)??[];if(!names.includes(r.name)&&r.name.trim())names.push(r.name);result.set(r.image,names)}
+ }
+ return result
+}
+function productLibrary(){return [...[...bundledProducts].map(([ref,p])=>({ref,names:p.names})),...[...savedProductImages()].map(([ref,names])=>({ref,names:names.length?names:['Загруженное фото']}))]}
+function productBytes(id,ref,saved=savedProductImages()){
+ if(bundledProducts.has(ref))return fs.readFileSync(bundledProducts.get(ref).file);
+ if(!/^asset:[0-9a-f]{32}$/.test(ref??''))return null;
+ const row=q('SELECT recipe_id,bytes FROM author_assets WHERE id=?',ref.slice(6));
+ return row&&(row.recipe_id===id||saved.has(ref))?row.bytes:null
+}
+function authorView(a){return {doc:a.doc,revision:a.revision,sourceBase:a.source_base,legacyRevision:a.legacy_revision,existing:a.source_base!==null,original:a.source,updated:a.updated,productImages:productLibrary()}}
 function ensureAuthorSource(a,b){
  if(b.sourceBase!==a.source_base||b.legacyRevision!==a.legacy_revision)throw fail(409,'Исходный черновик изменился; откройте актуальную версию');
  if(a.source_base!==null&&(current(a.id).base!==a.source_base||(draft(a.id)?.revision??0)!==a.legacy_revision))throw fail(409,'Исходная книга или прежний черновик изменились');
@@ -115,6 +135,7 @@ function saveAuthor(id,b){
  if(!Number.isInteger(b.revision)||b.revision!==a.revision)throw fail(409,'Авторский черновик изменён в другой вкладке');
  const original=a.source===null?emptyAuthor(id):makeAuthor(a.source,draft(id)?.payload.groups??current(id).groups);
  try{validateAuthor(b.doc,original)}catch(e){throw fail(422,e.message)}
+ const savedImages=savedProductImages();for(const r of b.doc.ingredients)if(r.image&&!productBytes(id,r.image,savedImages))throw fail(422,'Фотография ингредиента отсутствует или недоступна');
  for(const asset of Object.values(b.doc.artwork))if(!q('SELECT id FROM author_assets WHERE id=? AND recipe_id=?',asset,id))throw fail(422,'Изображение не принадлежит этому черновику');
  if(a.revision===0&&q('SELECT COUNT(*) AS n FROM author_drafts').n>=200)throw fail(422,'Лимит авторских черновиков');
  run('INSERT INTO author_drafts VALUES(?,?,?,?,?,?,?,NULL) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,doc=excluded.doc,updated=excluded.updated',id,a.revision+1,a.source_base,a.legacy_revision,json(a.source),json(b.doc),now());
@@ -305,10 +326,11 @@ const server=http.createServer(async(req,res)=>{let stage='ingress';try{
   if(p.startsWith('/api/author/')){
    if(publicationEnabled)throw fail(403,'Авторская мастерская доступна только в режиме приватных черновиков');
    if(p==='/api/author/new'&&req.method==='POST')return respond(res,201,newAuthor(await body(req)));
-   const a=p.match(/^\/api\/author\/([1-9]\d{0,3})(?:\/(asset|image)(?:\/([0-9a-f]{32}))?)?$/);
+   const a=p.match(/^\/api\/author\/([1-9]\d{0,3})(?:\/(asset|image|product-image)(?:\/([0-9a-f]{32}))?)?$/);
    if(!a)throw fail(404,'Неизвестный адрес мастерской');const aid=Number(a[1]),action=a[2];
    if(!action&&req.method==='GET')return respond(res,200,authorView(authorRecord(aid)));
    if(!action&&req.method==='POST')return respond(res,200,saveAuthor(aid,await body(req)));
+   if(action==='product-image'&&!a[3]&&req.method==='GET'){authorRecord(aid);const bytes=productBytes(aid,url.searchParams.get('ref'));if(!bytes)throw fail(404,'Фотография ингредиента отсутствует');return sendWebP(res,bytes)}
    if(action==='asset'&&!a[3]&&req.method==='POST')return respond(res,201,uploadAuthor(aid,await body(req,3000000)));
    if(action==='asset'&&a[3]&&req.method==='GET'){const row=q('SELECT bytes FROM author_assets WHERE recipe_id=? AND id=?',aid,a[3]);if(!row)throw fail(404,'Изображение отсутствует');return sendWebP(res,row.bytes)}
    if(action==='image'&&!a[3]&&req.method==='GET'){

@@ -22,7 +22,7 @@ export function validateAuthor(d,original){
  const m=d.meta;check(obj(m)&&Object.keys(m).sort().join()===metaFields.slice().sort().join(),'Неверные поля рецепта');
  check(line(m.title,200)&&categories.includes(m.category)&&line(m.cookingTime,80)&&line(m.catalogLabel,22)&&icons.includes(m.catalogIcon)&&line(m.yieldLabel,100)&&integer(m.basePortions,0,60)&&['Легко','Средне','Сложно'].includes(m.difficulty)&&prose(m.recipeTip,2000),'Проверьте основные данные рецепта');
  check(Array.isArray(d.ingredients)&&d.ingredients.length<=150,'Слишком много ингредиентов');
- for(const r of d.ingredients)check(obj(r)&&Object.keys(r).sort().join()==='group,name,quantity'&&line(r.name,200)&&line(r.quantity,120)&&line(r.group,120),'Проверьте ингредиент');
+ for(const r of d.ingredients)check(obj(r)&&Object.keys(r).every(k=>['group','name','quantity','image'].includes(k))&&line(r.name,200)&&line(r.quantity,120)&&line(r.group,120)&&(r.image===undefined||typeof r.image==='string'&&/^(?:library:(?:ingredients|product_icons)\/[a-z0-9_]+|asset:[0-9a-f]{32})$/.test(r.image)),'Проверьте ингредиент или ссылку на его фотографию');
  check(Array.isArray(d.stepGroups)&&d.stepGroups.length<=20,'Слишком много групп шагов');
  const oldSteps=new Map(original.stepGroups.flatMap(g=>g.steps).map(s=>[s.id,s])),seen=new Set();let count=0;
  for(const g of d.stepGroups){
@@ -41,13 +41,13 @@ export function validateAuthor(d,original){
  if(original.legacyLocked){
   // Advice belongs to an existing stable step ID; all other fields and ordering remain protected.
   const withoutAdvice=groups=>groups.map(g=>({...g,steps:g.steps.map(({advice,...step})=>step)}));
-  check(same(d.ingredients,original.ingredients)&&same(withoutAdvice(d.stepGroups),withoutAdvice(original.stepGroups)),'Рецепт имеет условные группы: редактируйте их в прежней форме; структура и инструкции защищены от потери связей')
+  check(same(d.ingredients.map(({image,...row})=>row),original.ingredients.map(({image,...row})=>row))&&same(withoutAdvice(d.stepGroups),withoutAdvice(original.stepGroups)),'Рецепт имеет условные группы: редактируйте их в прежней форме; структура и инструкции защищены от потери связей')
  }
  return d;
 }
 export function authorReadiness(d){
  const missing=[];if(!d.meta.title.trim()||d.meta.title==='Новый рецепт')missing.push('Название');
- for(const [k,label] of [['cookingTime','Время'],['catalogLabel','Подпись каталога'],['yieldLabel','Выход блюда'],['recipeTip','Общий совет Гнома']])if(!d.meta[k].trim())missing.push(label);
+ for(const [k,label] of [['cookingTime','Время'],['catalogLabel','Подпись каталога'],['yieldLabel','Выход блюда']])if(!d.meta[k].trim())missing.push(label);
  if(!d.ingredients.length||d.ingredients.some(r=>!r.name.trim()||!r.quantity.trim()||!r.group.trim()))missing.push('Заполненные ингредиенты');
  if(!d.stepGroups.length||d.stepGroups.some(g=>!g.title.trim()||!g.steps.length||g.steps.some(s=>!s.title.trim()||!s.text.trim()||s.timers.some(t=>!t.label?.trim())||s.advice?.some(a=>!a.text.trim()))))missing.push('Заполненные шаги, таймеры и советы');
  return missing;

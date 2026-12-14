@@ -1,8 +1,9 @@
 import {categories,icons,authorReadiness,authorMarkdown} from './authoring.mjs';
+import {iconFor} from './icons.mjs';
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
 const clone=x=>JSON.parse(JSON.stringify(x));
 export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
- let d=clone(result.doc),savedDoc=clone(result.doc),revision=result.revision,dirty=false,saving=false,uploading=0,adviceTarget='';
+ let d=clone(result.doc),savedDoc=clone(result.doc),revision=result.revision,dirty=false,saving=false,uploading=0,productImages=result.productImages??[];
  const syncDirty=()=>{dirty=JSON.stringify(d)!==JSON.stringify(savedDoc);onDirty(dirty||saving||uploading>0)};
  const mark=()=>{syncDirty();note(dirty?'Авторский черновик: есть несохранённые изменения':'Нет несохранённых изменений')};
  const busy=()=>{if(saving||uploading){note('Дождитесь завершения сохранения или загрузки изображения.');return true}return false};
@@ -18,7 +19,7 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
  async function save(){
   if(busy())return false;saving=true;syncDirty();const snapshot=clone(d);note('Сохраняю авторский черновик…');try{
    const r=await api('author/'+d.id,{revision,sourceBase:result.sourceBase,legacyRevision:result.legacyRevision,doc:snapshot});revision=r.revision;
-   savedDoc=clone(snapshot);syncDirty();note(dirty?'Сохранена предыдущая версия; есть более свежие правки':'Авторский черновик сохранён · '+new Date(r.updated).toLocaleTimeString());return !dirty;
+   savedDoc=clone(snapshot);productImages=r.productImages??productImages;syncDirty();note(dirty?'Сохранена предыдущая версия; есть более свежие правки':'Авторский черновик сохранён · '+new Date(r.updated).toLocaleTimeString());return !dirty;
   }finally{saving=false;syncDirty()}
  }
  function imagePicker(key,label,originalPath){
@@ -33,7 +34,7 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
  const discardChanges=()=>{
   if(busy())return false;
   if(dirty&&!confirm('Отменить все несохранённые изменения? Последний сохранённый черновик останется без изменений.'))return false;
-  d=clone(savedDoc);adviceTarget='';syncDirty();return true
+  d=clone(savedDoc);syncDirty();return true
  };
  const cancelChanges=()=>{if(discardChanges()){render();note('Несохранённые изменения отменены. Последняя сохранённая версия восстановлена.')}};
  const leaveWithoutSave=fn=>{if(busy())return;if(dirty&&!confirm('Выйти без сохранения? Все несохранённые изменения будут потеряны.'))return;d=clone(savedDoc);syncDirty();fn()};
@@ -44,43 +45,46 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
   app.querySelector('#author-exit-choice')?.remove();app.prepend(choice);choice.scrollIntoView({block:'nearest'});buttons.querySelector('button').focus()
  };
  const editControls=()=>{const bar=el('div',undefined,'actions');bar.append(btn('← К книге',backToBook),btn('Сохранить черновик',save,'primary'),btn('Отменить изменения',cancelChanges),btn('Выйти без сохранения',()=>leaveWithoutSave(onBack)));return bar};
- function adviceSection(){
-  const sec=el('section');sec.id='author-advice';sec.append(el('h2','Советы Гнома'),el('p','Общий совет относится ко всему рецепту. Советы и предупреждения шагов сохраняются отдельно.','muted'));
-  const general=el('section');general.id='author-recipe-tip';general.append(el('h3','Ко всему рецепту'));
+ function generalAdvice(){
+  const general=el('section');general.id='author-recipe-tip';general.append(el('h2','Совет Гнома — общий для всего рецепта'),el('p','Используется как общий совет, если у шага нет своего совета. Необязательное поле.','muted'));
   if(d.meta.recipeTip){
    const f=field('Общий совет Гнома',d.meta.recipeTip,v=>d.meta.recipeTip=v,{tag:'textarea',max:2000});
    general.append(f);const controls=el('div',undefined,'actions');
    controls.append(btn('Редактировать общий совет',()=>f.querySelector('textarea').focus()),btn('Удалить общий совет',()=>{if(confirm('Удалить общий совет Гнома из черновика?')){d.meta.recipeTip='';mark();render()}}));general.append(controls)
   }else{
    general.append(el('p','Общий совет отсутствует.','muted'),btn('+ Общий совет Гнома',()=>{
-    general.replaceChildren(el('h3','Ко всему рецепту'));const f=field('Общий совет Гнома','',v=>d.meta.recipeTip=v,{tag:'textarea',max:2000});general.append(f,btn('Готово',()=>render()));f.querySelector('textarea').focus()
+    general.replaceChildren(el('h2','Совет Гнома — общий для всего рецепта'));const f=field('Общий совет Гнома','',v=>d.meta.recipeTip=v,{tag:'textarea',max:2000});general.append(f,btn('Готово',()=>render()));f.querySelector('textarea').focus()
    }))
   }
-  sec.append(general);
-  const targets=d.stepGroups.flatMap((g,gi)=>g.steps.map((s,si)=>({s,label:(g.title||'Группа '+(gi+1))+' · Шаг '+(si+1)+' — '+(s.title||'Без названия')})));
-  const list=el('div');list.id='author-step-advice';list.append(el('h3','К шагам приготовления'));
-  if(!targets.some(({s})=>s.advice?.length))list.append(el('p','Советов и предупреждений к шагам пока нет.','muted'));
-  for(const {s,label} of targets){
-   if(!s.advice?.length)continue;
-   const group=el('section');group.append(el('h4',label));
-   for(const [ai,a] of s.advice.entries()){
-    const ab=el('div',undefined,'ingredient');const f=field(a.type==='warning'?'Предупреждение':'Совет Гнома',a.text,v=>a.text=v,{tag:'textarea',max:2000});
-    const type=field('Тип совета',a.type,v=>{a.type=v;mark();render()},{options:[...new Set(['tip','warning',a.type])]});
-    const controls=el('div',undefined,'actions');const edit=btn('Редактировать совет',()=>f.querySelector('textarea').focus());
-    const del=btn('Удалить совет',()=>remove(s.advice,ai));
-    controls.append(edit,del);for(const [t,n] of [['↑',-1],['↓',1]]){const b=btn(t,()=>move(s.advice,ai,n));b.disabled=ai+n<0||ai+n>=s.advice.length;controls.append(b)}
-    ab.append(type,f,controls);group.append(ab)
-   }
-   list.append(group)
+  return general
+ }
+ function stepAdvice(s){
+  const box=el('section',undefined,'author-step-advice');box.dataset.stepId=s.id;box.append(el('h4','Совет Гнома к этому шагу'));
+  if(!s.advice?.length)box.append(el('p','Отдельного совета нет. При наличии используется общий совет рецепта.','muted'));
+  for(const [ai,a] of (s.advice??[]).entries()){
+   const ab=el('div',undefined,'ingredient');const f=field(a.type==='warning'?'Предупреждение':'Совет Гнома',a.text,v=>a.text=v,{tag:'textarea',max:2000});
+   const type=field('Тип совета',a.type,v=>{a.type=v;mark();render()},{options:[...new Set(['tip','warning',a.type])]});
+   const controls=el('div',undefined,'actions');controls.append(btn('Редактировать совет',()=>f.querySelector('textarea').focus()),btn('Удалить совет',()=>remove(s.advice,ai)));
+   for(const [t,n] of [['↑',-1],['↓',1]]){const b=btn(t,()=>move(s.advice,ai,n));b.disabled=ai+n<0||ai+n>=s.advice.length;controls.append(b)}
+   ab.append(type,f,controls);box.append(ab)
   }
-  if(d.legacyLocked)list.append(el('p','Советы существующих шагов можно редактировать. Условия, инструкции и порядок шагов остаются защищёнными.','muted'));
-  if(targets.length){
-   if(!targets.some(({s})=>s.id===adviceTarget))adviceTarget=targets[0].s.id;
-   const label=el('label','Шаг для нового совета'),select=el('select');for(const {s,label:caption} of targets){const o=el('option',caption);o.value=s.id;select.append(o)}select.setAttribute('aria-label','Шаг для нового совета');select.value=adviceTarget;select.onchange=()=>{adviceTarget=select.value};label.append(select);list.append(label);
-   const addToStep=type=>{const target=targets.find(({s})=>s.id===adviceTarget)?.s;if(!target)return;const a=target.advice??=[];if(a.length>=20)throw Error('Не более 20 советов на шаг');add(a,{type,text:''});const fields=app.querySelectorAll('#author-step-advice textarea');const pos=d.stepGroups.flatMap(g=>g.steps).filter(s=>s.advice?.length);let offset=0;for(const s of pos){offset+=s.advice.length;if(s.id===target.id)break}fields[offset-1]?.focus()};
-   const controls=el('div',undefined,'actions');controls.append(btn('+ Совет Гнома',()=>addToStep('tip')),btn('+ Предупреждение',()=>addToStep('warning')));list.append(controls)
-  }
-  sec.append(list);return sec
+  const addAdvice=type=>{const a=s.advice??=[];if(a.length>=20)throw Error('Не более 20 советов на шаг');add(a,{type,text:''});[...app.querySelectorAll('.author-step-advice')].find(x=>x.dataset.stepId===s.id)?.querySelectorAll('textarea')[a.length-1]?.focus()};
+  const controls=el('div',undefined,'actions');controls.append(btn('+ Совет Гнома',()=>addAdvice('tip')),btn('+ Предупреждение',()=>addAdvice('warning')));box.append(controls);return box
+ }
+ const normalizeName=s=>String(s).toLowerCase().replace(/ё/g,'е').trim().replace(/\s+/g,' ');
+ const productRef=r=>r.image??productImages.find(p=>p.ref.startsWith('asset:')&&p.names.some(n=>normalizeName(n)===normalizeName(r.name)))?.ref??productImages.find(p=>p.ref==='library:'+iconFor(r.name))?.ref;
+ const productUrl=ref=>'./api/author/'+d.id+'/product-image?ref='+encodeURIComponent(ref);
+ function ingredientPhoto(r){
+  const box=el('section',undefined,'author-product-photo');box.append(el('h4','Фотография ингредиента'));
+  const current=productRef(r);
+  if(current){const img=el('img');img.className='author-product-image';img.alt='Фото ингредиента: '+r.name;img.src=productUrl(current);img.onerror=()=>{img.replaceWith(el('p','Не удалось загрузить фото','muted'))};box.append(img)}
+  else box.append(el('p','Фотография отсутствует','muted'));
+  const choose=el('details');choose.append(el('summary',current?'Выбрать другое фото':'Выбрать из существующих'));
+  const filter=el('input');filter.placeholder='Поиск изображения';filter.setAttribute('aria-label','Поиск фотографии продукта');const list=el('div',undefined,'author-product-library');
+  function populate(){const term=normalizeName(filter.value);const found=productImages.filter(p=>!term||p.names.some(n=>normalizeName(n).includes(term)));list.replaceChildren();if(!found.length)list.append(el('p','Нет подходящих фотографий','muted'));for(const p of found){const choice=btn(p.names[0],()=>{r.image=p.ref;mark();render()});choice.setAttribute('aria-label','Выбрать фото: '+p.names[0]);const img=el('img');img.src=productUrl(p.ref);img.alt='';img.loading='lazy';choice.prepend(img);list.append(choice)}}
+  filter.oninput=populate;choose.ontoggle=()=>{if(choose.open)populate()};choose.append(filter,list);box.append(choose);
+  const input=el('input');input.type='file';input.accept='image/webp,.webp';input.setAttribute('aria-label','Загрузить фотографию ингредиента');input.onchange=async()=>{const file=input.files?.[0];if(!file||busy())return;uploading++;syncDirty();try{if(file.size>2*1024*1024)throw Error('Максимальный размер WebP — 2 МБ');const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));const uploaded=await api('author/'+d.id+'/asset',{data:btoa(binary),sourceBase:result.sourceBase,legacyRevision:result.legacyRevision});r.image='asset:'+uploaded.asset;mark();render()}catch(e){error(e)}finally{uploading--;syncDirty()}};
+  box.append(input,el('p','Загрузить новую фотографию: WebP, до 2 МБ.','muted'));if(r.image)box.append(btn('Вернуть автоматический выбор',()=>{delete r.image;mark();render()}));return box
  }
  function render(){
   app.replaceChildren();
@@ -92,10 +96,10 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
   for(const [k,t,o] of [['title','Название рецепта',{max:200}],['category','Категория',{options:categories}],['cookingTime','Время приготовления',{max:80}],['catalogLabel','Подпись каталога',{max:22}],['catalogIcon','Иконка категории',{options:icons}],['yieldLabel','Выход блюда',{max:100}],['basePortions','Базовое количество порций (0 — без пересчёта)',{type:'number'}],['difficulty','Сложность',{options:['Легко','Средне','Сложно']}]]){
    meta.append(field(t,d.meta[k],v=>d.meta[k]=v,o))
   }
-  app.append(meta,adviceSection(),imagePicker('dish','Фотография блюда',result.original?.dishImage),imagePicker('ingredients','Иллюстрация ингредиентов',result.original?.ingredientImage));
+  app.append(meta,imagePicker('dish','Фотография блюда',result.original?.dishImage));
   const ing=el('section');ing.append(el('h2','Ингредиенты'));
   for(const [i,r] of d.ingredients.entries()){
-   const box=el('div',undefined,'ingredient');box.append(field('Название продукта',r.name,v=>r.name=v,{max:200,disabled:d.legacyLocked}),field('Количество и единица',r.quantity,v=>r.quantity=v,{max:120,disabled:d.legacyLocked}),field('Группа ингредиентов',r.group,v=>r.group=v,{max:120,disabled:d.legacyLocked}),actions(d.ingredients,i,d.legacyLocked));ing.append(box)
+   const box=el('div',undefined,'ingredient author-ingredient');const fields=el('div');let photo=ingredientPhoto(r);fields.append(field('Название продукта',r.name,v=>{r.name=v;const next=ingredientPhoto(r);photo.replaceWith(next);photo=next},{max:200,disabled:d.legacyLocked}),field('Количество и единица',r.quantity,v=>r.quantity=v,{max:120,disabled:d.legacyLocked}),field('Группа ингредиентов',r.group,v=>r.group=v,{max:120,disabled:d.legacyLocked}),actions(d.ingredients,i,d.legacyLocked));box.append(fields,photo);ing.append(box)
   }
   if(!d.legacyLocked)ing.append(btn('+ Добавить ингредиент',()=>add(d.ingredients,{name:'',quantity:'',group:'Ингредиенты'})));
   app.append(ing);
@@ -109,13 +113,13 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
      const tb=el('div');tb.append(field('Название таймера',t.label,v=>t.label=v,{max:200,disabled:d.legacyLocked}),field('Минимум (секунды)',t.minSeconds,v=>t.minSeconds=v,{type:'number',disabled:d.legacyLocked}),field('Максимум (секунды)',t.maxSeconds,v=>t.maxSeconds=v,{type:'number',disabled:d.legacyLocked}),actions(s.timers,ti,d.legacyLocked));sb.append(tb)
     }
     if(!d.legacyLocked)sb.append(btn('+ Таймер',()=>add(s.timers,{label:'',minSeconds:60,maxSeconds:60})));
-    sb.append(imagePicker(s.id,'Иллюстрация шага',s.image));gb.append(sb)
+    sb.append(imagePicker(s.id,'Иллюстрация шага',s.image),stepAdvice(s));gb.append(sb)
    }
    if(!d.legacyLocked)gb.append(btn('+ Добавить шаг',()=>add(g.steps,{id:d.id+'-'+crypto.randomUUID(),title:'',text:'',timers:[]})));
    steps.append(gb)
   }
   if(!d.legacyLocked)steps.append(btn('+ Добавить группу шагов',()=>add(d.stepGroups,{title:'Приготовление',alternative:false,steps:[]})));
-  app.append(steps);
+  app.append(steps,generalAdvice());
   const notes=el('section');notes.append(el('h2','Заметки'),field('Дополнительные заметки',d.notes,v=>d.notes=v,{tag:'textarea',max:12000}));if(result.original?.markdown){const details=el('details');details.append(el('summary','Исходный Markdown (сохранён без изменений)'),el('pre',result.original.markdown));notes.append(details)}app.append(notes);
   const preview=el('section');preview.append(el('h2','Предпросмотр'),btn('Проверить заполнение и показать рецепт',()=>{const p=authorReadiness(d);preview.querySelector('pre')?.remove();preview.append(el('pre',(p.length?'Не заполнено: '+p.join(', ')+'\n\n':'Основные поля заполнены; требуется проверка совместимости и иллюстраций.\n\n')+authorMarkdown(d)))}),btn('Сохранить черновик',save,'primary'));app.append(preview);
  }
