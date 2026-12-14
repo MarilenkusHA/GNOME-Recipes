@@ -100,14 +100,17 @@ final class CombinedRecipeRules {
         JSONArray ids=new JSONArray();for(JSONObject step:requireRoute(r,methods))ids.put(step.getString("id"));return ids;
     }
     static JSONObject freeze(JSONObject r,JSONObject methods,JSONObject choices,String owner)throws JSONException{
-        validate(r);if(!ConditionalInstructions.validFrozen(r,choices))throw new JSONException("Unresolved combined choices");
+        validate(r);return metadata(r,methods,choices,owner);
+    }
+    private static JSONObject metadata(JSONObject r,JSONObject methods,JSONObject choices,String owner)throws JSONException{
+        if(!ConditionalInstructions.validFrozen(r,choices))throw new JSONException("Unresolved combined choices");
         return new JSONObject().put("version",1).put("recipeId",r.getInt("id")).put("ingredientVersion",1).put("instructionVersion",1)
             .put("owner",owner).put("methods",new JSONObject(methods.toString())).put("stepIds",stepIds(r,methods));
     }
     static boolean frozenValid(JSONObject r,JSONObject settings,JSONObject methods){
         if(!mixed(r))return true;
         try{
-            JSONObject expected=freeze(r,methods,settings.getJSONObject("ingredientChoicesV1"),settings.getString("ingredientChoicesOwner"));
+            JSONObject expected=metadata(r,methods,settings.getJSONObject("ingredientChoicesV1"),settings.getString("ingredientChoicesOwner"));
             return PersonalWorkshop.same(expected,settings.getJSONObject("combinedRouteV1"));
         }catch(Exception invalid){return false;}
     }

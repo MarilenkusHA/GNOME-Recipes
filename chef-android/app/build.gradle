@@ -457,3 +457,5 @@ tasks.register('verifyMultiFamilyProtocol', JavaExec) {
 }
 
 tasks.named('compileRecipeLogicTest') { source files('src/main/java/home/gnome/chef/CombinedRecipeRules.java') }
+
+tasks.named('compileRecipeLogicTest') { source files('src/main/java/home/gnome/chef/CookingFamilyBridge.java') }
