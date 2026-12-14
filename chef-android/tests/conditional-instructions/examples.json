@@ -240,5 +240,224 @@
       "speech": "Распределите выбранную начинку равномерным слоем.\n\nИспользуйте мелко нарезанные крабовые палочки.",
       "tip": null
     }
-  ]
+  ],
+  "matrix": {
+    "recipe": {
+      "id": 905,
+      "basePortions": 4,
+      "ingredients": [
+        {
+          "id": "salt",
+          "name": "Соль",
+          "quantity": "По вкусу"
+        },
+        {
+          "id": "pepper",
+          "name": "Перец",
+          "quantity": "По вкусу"
+        }
+      ],
+      "ingredientChoices": {
+        "version": 1,
+        "recipeId": 905,
+        "groups": [
+          {
+            "id": "extras",
+            "mode": "optional",
+            "default": null,
+            "options": [
+              {
+                "id": "walnut",
+                "productId": "walnut",
+                "iconKey": "walnut",
+                "name": "Грецкие орехи",
+                "quantity": "30–40 г",
+                "group": "Начинка",
+                "shopping": true
+              }
+            ]
+          },
+          {
+            "id": "filling",
+            "mode": "one",
+            "default": "fish",
+            "options": [
+              {
+                "id": "fish",
+                "productId": "fish",
+                "iconKey": "fish",
+                "name": "Красная рыба",
+                "quantity": "120 г",
+                "group": "Начинка",
+                "shopping": true
+              },
+              {
+                "id": "crab",
+                "productId": "crab",
+                "iconKey": "crab",
+                "name": "Крабовые палочки",
+                "quantity": "80 г",
+                "group": "Начинка",
+                "shopping": true
+              }
+            ]
+          }
+        ]
+      },
+      "conditionalInstructions": {
+        "version": 1,
+        "recipeId": 905,
+        "safeBase": true,
+        "steps": [
+          {
+            "stepId": "905-1-1",
+            "groups": [
+              "extras",
+              "filling"
+            ],
+            "branches": [
+              {
+                "when": {
+                  "extras": null,
+                  "filling": "fish"
+                },
+                "overview": "Рыба без добавок",
+                "text": "Добавьте красную рыбу без дополнительных продуктов.",
+                "tip": null
+              },
+              {
+                "when": {
+                  "extras": null,
+                  "filling": "crab"
+                },
+                "overview": "Крабовые палочки без добавок",
+                "text": "Добавьте крабовые палочки без дополнительных продуктов.",
+                "tip": null
+              },
+              {
+                "when": {
+                  "extras": "walnut",
+                  "filling": "fish"
+                },
+                "overview": "Рыба с орехами",
+                "text": "Добавьте красную рыбу и измельчённые орехи.",
+                "tip": "Орехи лучше измельчить перед добавлением."
+              },
+              {
+                "when": {
+                  "extras": "walnut",
+                  "filling": "crab"
+                },
+                "overview": "Крабовые палочки с орехами",
+                "text": "Добавьте крабовые палочки и измельчённые орехи.",
+                "tip": "Орехи лучше измельчить перед добавлением."
+              }
+            ]
+          }
+        ]
+      },
+      "stepGroups": [
+        {
+          "title": "Приготовление",
+          "steps": [
+            {
+              "id": "905-1-1",
+              "title": "Смешайте начинку",
+              "text": "Перемешайте начинку до однородности.",
+              "advice": [
+                {
+                  "type": "warning",
+                  "text": "Соблюдайте чистоту рабочих поверхностей."
+                }
+              ],
+              "image": "recipes/images/905/905-1-1.webp",
+              "timers": [
+                {
+                  "minSeconds": 60,
+                  "maxSeconds": 60
+                }
+              ]
+            },
+            {
+              "id": "905-1-2",
+              "title": "Подавайте блюдо",
+              "text": "Переложите готовое блюдо на тарелку.",
+              "image": "recipes/images/905/905-1-2.webp",
+              "timers": []
+            }
+          ]
+        }
+      ]
+    },
+    "cases": [
+      {
+        "selection": {
+          "extras": null,
+          "filling": "fish"
+        },
+        "overview": "Рыба без добавок",
+        "text": "Перемешайте начинку до однородности.\n\nДобавьте красную рыбу без дополнительных продуктов.",
+        "tip": null,
+        "purchases": [
+          [
+            "fish",
+            "120 г"
+          ]
+        ]
+      },
+      {
+        "selection": {
+          "extras": null,
+          "filling": "crab"
+        },
+        "overview": "Крабовые палочки без добавок",
+        "text": "Перемешайте начинку до однородности.\n\nДобавьте крабовые палочки без дополнительных продуктов.",
+        "tip": null,
+        "purchases": [
+          [
+            "crab",
+            "80 г"
+          ]
+        ]
+      },
+      {
+        "selection": {
+          "extras": "walnut",
+          "filling": "fish"
+        },
+        "overview": "Рыба с орехами",
+        "text": "Перемешайте начинку до однородности.\n\nДобавьте красную рыбу и измельчённые орехи.",
+        "tip": "Орехи лучше измельчить перед добавлением.",
+        "purchases": [
+          [
+            "walnut",
+            "30–40 г"
+          ],
+          [
+            "fish",
+            "120 г"
+          ]
+        ]
+      },
+      {
+        "selection": {
+          "extras": "walnut",
+          "filling": "crab"
+        },
+        "overview": "Крабовые палочки с орехами",
+        "text": "Перемешайте начинку до однородности.\n\nДобавьте крабовые палочки и измельчённые орехи.",
+        "tip": "Орехи лучше измельчить перед добавлением.",
+        "purchases": [
+          [
+            "walnut",
+            "30–40 г"
+          ],
+          [
+            "crab",
+            "80 г"
+          ]
+        ]
+      }
+    ]
+  }
 }

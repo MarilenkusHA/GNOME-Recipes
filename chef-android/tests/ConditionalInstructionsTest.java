@@ -27,6 +27,11 @@ public final class ConditionalInstructionsTest {
     static Set<String> icons=new HashSet<>(Arrays.asList("walnut","fish","crab","cheese"));
     static JSONObject manifest(JSONObject r)throws Exception{
         int id=r.getInt("id");JSONObject f=new JSONObject().put("recipes/photos/"+id+".webp",true).put("recipes/ingredients/"+id+".webp",true).put("recipes/images/"+id+"/"+id+"-1-1.webp",true);
+        JSONArray groups=MethodDialogRules.stepGroups(r);
+        for(int i=0;i<groups.length();i++){
+            JSONArray steps=groups.getJSONObject(i).getJSONArray("steps");
+            for(int j=0;j<steps.length();j++)f.put(steps.getJSONObject(j).getString("image"),true);
+        }
         for(String icon:icons)f.put("recipes/product-icons/"+icon+".webp",true);return f;
     }
     static JSONObject normalize(JSONObject source,JSONArray previous)throws Exception{
@@ -107,7 +112,29 @@ public final class ConditionalInstructionsTest {
             final int mode=i;String expected="Авторская инструкция "+i+" "+filling;
             ok("two-groups-"+i+filling,ConditionalInstructions.step(mr,step(mr),g->g.equals("extras")?(mode==0?"":"walnut"):filling).getString("text").endsWith(expected));
         }
+        JSONObject sharedMatrix=fixture.getJSONObject("matrix"),matrix=normalize(sharedMatrix.getJSONObject("recipe"),null);
+        JSONArray matrixCases=sharedMatrix.getJSONArray("cases");
+        for(int i=0;i<matrixCases.length();i++){
+            JSONObject row=matrixCases.getJSONObject(i);IngredientChoices.Selection selection=select(row.getJSONObject("selection"));
+            String label="shared-matrix-"+i;
+            result(label+"-overview",row.getString("overview"),ConditionalInstructions.overview(matrix,step(matrix),selection));
+            result(label+"-text",row.getString("text"),ConditionalInstructions.step(matrix,step(matrix),selection).getString("text"));
+            result(label+"-tip",row.isNull("tip")?"":row.getString("tip"),ConditionalInstructions.tip(matrix,step(matrix),selection));
+            JSONArray buys=IngredientChoices.project(matrix,selection,1,true),pairs=new JSONArray();
+            for(int j=0;j<buys.length();j++)pairs.put(new JSONArray().put(buys.getJSONObject(j).getString("productId")).put(buys.getJSONObject(j).getString("quantity")));
+            result(label+"-purchases",row.getJSONArray("purchases"),pairs);
+            JSONArray steps=MethodDialogRules.stepGroups(matrix).getJSONObject(0).getJSONArray("steps");
+            List<String> ids=new ArrayList<>();for(int j=0;j<steps.length();j++)ids.add(steps.getJSONObject(j).getString("id"));
+            int next=CookingState.target(0,ids.size(),1),back=CookingState.target(next,ids.size(),-1);
+            ok(label+"-navigation",ids.equals(Arrays.asList("905-1-1","905-1-2"))&&next==1&&back==0&&
+                ConditionalInstructions.step(matrix,steps.getJSONObject(next),selection).getString("text").equals("Переложите готовое блюдо на тарелку.")&&
+                ConditionalInstructions.step(matrix,steps.getJSONObject(back),selection).getString("text").equals(row.getString("text")));
+        }
         JSONObject ar=normalize(a,null),br=normalize(b,null);
+        result("stale-plan-choice-not-defaulted","removed",ConditionalInstructions.planChoice(br,IngredientChoices.groups(br).getJSONObject(0),"removed"));
+        result("new-plan-default","fish",ConditionalInstructions.planChoice(br,IngredientChoices.groups(br).getJSONObject(0),""));
+        JSONObject corruptFrozen=cp(br);ext(corruptFrozen).put("version",2);
+        ok("unsupported-frozen-contract",!ConditionalInstructions.validFrozen(corruptFrozen,new JSONObject().put("filling","fish")));
         ok("stale-selection-denied",!ConditionalInstructions.validSelection(br,g->"removed"));
         bad("stale-text-blocked",()->ConditionalInstructions.step(br,step(br),g->"removed"));
         JSONObject changed=cp(b);IngredientChoices.groups(changed).getJSONObject(0).put("default","crab");

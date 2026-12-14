@@ -159,10 +159,16 @@ final class ConditionalInstructions {
     static List<CookingState.Advice> advice(JSONObject r,JSONObject step,JSONObject methods,IngredientChoices.Selection selection)throws JSONException{
         return CookingState.advice(r,adviceStep(r,step,selection),methods);
     }
+    /** Preserve unknown raw selection for explicit repair; never persist a guessed default. */
+    static String planChoice(JSONObject r,JSONObject group,String value){
+        if(present(r)&&value!=null&&!value.isEmpty()&&!IngredientChoices.selected(group,value).equals(value))return value;
+        return IngredientChoices.selected(group,value);
+    }
     static boolean validFrozen(JSONObject r,JSONObject frozen){
         if(!present(r))return true;
         if(frozen==null)return false;
         try{
+            validate(r);
             Map<String,Set<String>> all=states(r);
             if(frozen.length()!=all.size())return false;
             for(Map.Entry<String,Set<String>> e:all.entrySet()){

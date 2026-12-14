@@ -75,6 +75,7 @@ jobs:
           test ! -e chef-android/app/src/release/assets/recipe-ui-preview.json
           test -z "$(find chef-android/app/build/outputs -name '*.apk' -print 2>/dev/null || true)"
           python3 chef-android/tests/validate_ingredient_choices.py
+          python3 chef-android/tests/validate_conditional_instructions.py
       - name: Verify unchanged editor examples
         run: |
           set -euo pipefail

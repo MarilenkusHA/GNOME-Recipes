@@ -1653,11 +1653,12 @@ public final class MainActivity extends Activity {
         return ConditionalInstructions.validSelection(recipe,g->ingredientV1Selection(recipe,g));
     }
     private JSONObject conditionalStep(JSONObject recipe,JSONObject step){
-        if(!ConditionalInstructions.present(recipe))return step;
+        if(!ConditionalInstructions.present(recipe)||!conditionalSelectionReady(recipe))return step;
         try{return ConditionalInstructions.step(recipe,step,g->ingredientV1Selection(recipe,g));}
         catch(JSONException invalid){return step;} // safe mandatory base; start blocked until resolved
     }
     private String conditionalOverview(JSONObject recipe,JSONObject step){
+        if(!conditionalSelectionReady(recipe))return step.optString("title");
         try{return ConditionalInstructions.overview(recipe,step,g->ingredientV1Selection(recipe,g));}
         catch(JSONException invalid){return step.optString("title");}
     }
@@ -2217,6 +2218,7 @@ public final class MainActivity extends Activity {
         add(labels,subdued(knownRecipeTime(recipe),13),3);
         top.addView(labels,new LinearLayout.LayoutParams(0,-2,1));add(body,top,5);
         catalogDivider(body,"decor/divider_rose",Math.min(330,getResources().getConfiguration().screenWidthDp-36),69,39,4);
+        if(!conditionalSelectionReady(recipe))add(body,recipePageText("Выбор ингредиента не подтверждён. Показан общий безопасный текст.",15,Typeface.BOLD,RECIPE_INK),5);
 
         JSONArray groups=MethodDialogRules.stepGroups(recipe);int number=0;
         for(int i=0;groups!=null&&i<groups.length();i++){
@@ -4979,7 +4981,10 @@ public final class MainActivity extends Activity {
     private JSONObject planEntry(String uid,JSONObject recipe,int meal,int ready,int portions){
         JSONObject item=new JSONObject();
         try{item.put("uid",uid).put("recipe",recipe.optInt("id")).put("meal",meal).put("ready",ready).put("portions",portions);
-            if(IngredientChoices.present(recipe)&&!uid.startsWith("legacy-"))item.put("ingredientChoicesOwner",IngredientChoices.owner(ingredientAccount()));
+            if(IngredientChoices.present(recipe)&&!uid.startsWith("legacy-")){
+                item.put("ingredientChoicesOwner",IngredientChoices.owner(ingredientAccount()));
+                if(ConditionalInstructions.present(recipe))planFreezeChoices(recipe,item);
+            }
         }catch(JSONException e){throw new IllegalStateException(e);}
         return item;
     }
@@ -5567,7 +5572,7 @@ public final class MainActivity extends Activity {
         JSONArray groups=IngredientChoices.groups(recipe);
         for(int i=0;i<groups.length();i++){
             JSONObject group=groups.optJSONObject(i);String gid=group.optString("id"),key=ingredientV1Key(recipe,gid);
-            if(!choices.has(key))planPut(choices,key,IngredientChoices.selected(group,ingredientV1Selection(recipe,gid)));
+            if(!choices.has(key))planPut(choices,key,ConditionalInstructions.planChoice(recipe,group,ingredientV1Selection(recipe,gid)));
         }
         JSONArray ingredients=recipe.optJSONArray("ingredients");
         for(int i=0;ingredients!=null&&i<ingredients.length();i++){
@@ -5613,10 +5618,12 @@ public final class MainActivity extends Activity {
         for(int i=0;i<groups.length();i++){
             JSONObject group=groups.optJSONObject(i);String gid=group.optString("id"),key=ingredientV1Key(recipe,gid);
             JSONArray options=group.optJSONArray("options");boolean optional=IngredientChoices.optional(group);
-            String chosen=IngredientChoices.selected(group,selection.optString(key,ingredientV1Selection(recipe,gid)));
+            String rawChoice=selection.optString(key,ingredientV1Selection(recipe,gid));
+            String chosen=ConditionalInstructions.planChoice(recipe,group,rawChoice);
+            boolean staleChoice=ConditionalInstructions.present(recipe)&&!IngredientChoices.selected(group,rawChoice).equals(chosen);
             ArrayList<String> names=new ArrayList<>(),ids=new ArrayList<>();
             if(optional){names.add("Не добавлять");ids.add("");}
-            String label=optional?"По желанию":"На выбор";
+            String label=staleChoice?"Устаревший выбор — уточните":optional?"По желанию":"На выбор";
             for(int j=0;j<options.length();j++){
                 JSONObject option=options.optJSONObject(j);names.add(option.optString("name")+" · "+option.optString("quantity"));ids.add(option.optString("id"));
                 if(chosen.equals(option.optString("id")))label+=" · "+option.optString("name");
