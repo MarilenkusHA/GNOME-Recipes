@@ -4,11 +4,11 @@ import {readFileSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawn,execFileSync} from 'node:child_process';
-import {randomUUID,randomBytes} from 'node:crypto';
+import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
-import {rows,search,apply,stepList,preview,replaceRecord} from './core.mjs';
-import {candidate,androidFields,checkAndroidFields} from './compat.mjs';
+import {rows,search,apply,stepList,preview,replaceRecord,quantityParts,quantityText,moveChoice,linkedSteps,choiceContract,choiceBlock,existingGroups,draftRecipe} from './core.mjs';
+import {candidate,androidFields,checkAndroidFields,publicationBlock} from './compat.mjs';
 const source=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const raw=readFileSync(path.join(source,'data.json'),'utf8'),book=JSON.parse(raw);
 const r=book.find(x=>x.id===3),nut=rows(r).find(x=>x.name.includes('Грецкие')),s=stepList(r).find(x=>x.id==='3-1-3');
@@ -41,18 +41,20 @@ test('isolated HTTP API, private draft, restart, publication, manifest and resto
  const login=await req('login',{owner:'test-owner',password},false);assert.equal(login.status,200);cookie=login.cookie.split(';')[0];
  const roll=(await req('recipe/11')).value;assert.equal(roll.groups[0].mode,'one');assert.equal(roll.groups[0].indices.length,2);
  const current=(await req('recipe/3')).value;
- const save=await req('recipe/3/draft',{base:current.base,revision:0,patch,groups});assert.equal(save.status,200);
+ const save=await req('recipe/3/draft',{base:current.base,revision:0,patch,groups});assert.equal(save.status,200);assert.match(save.value.blocked,/не поддержано/);assert.equal((await req('recipe/3/publish',{revision:1,key:randomUUID()})).status,422);assert.equal((await req('recipe/3/history')).value.length,0);
  assert.equal((await req('recipe/3/draft',{base:current.base,revision:0,patch,groups})).status,409);
  assert.equal(git('rev-parse','HEAD'),initial);
- await stop();await start();assert.equal((await req('recipe/3')).value.draft.revision,1);
+ await stop();await start();assert.equal((await req('recipe/3')).value.draft.revision,1);assert.match((await req('recipe/3')).value.draft.blocked,/не поддержано/);
+ const ordinary=[{...patch[0],name:nut.name,quantity:'35–45 г'},patch[1]];const ready=await req('recipe/3/draft',{base:current.base,revision:1,patch:ordinary,groups:[]});assert.equal(ready.status,200);assert.equal(ready.value.blocked,null);
  writeFileSync(path.join(state,'fault'),'manifest');
- const key=randomUUID(),publish=await req('recipe/3/publish',{revision:1,key});assert.equal(publish.status,202);
- assert.equal((await req('recipe/3/publish',{revision:1,key})).status,202);
+ const key=randomUUID(),publish=await req('recipe/3/publish',{revision:2,key});assert.equal(publish.status,202);
+ assert.equal((await req('recipe/3/publish',{revision:2,key})).status,202);
  await stop();await start();
  let partial;for(let i=0;i<100;i++){partial=(await req('recipe/3/history')).value.find(x=>x.key===key);if(partial?.status==='partial')break;await delay(200)}assert.equal(partial.status,'partial');const committed=git('rev-parse','HEAD');assert.equal((await req('recipe/3/retry',{key})).status,202);
  const op=await published(3,key);assert.notEqual(git('rev-parse','HEAD'),committed);assert.match(op.result.notification,/No new recipes/);
  const client=(await req('test-client')).value;assert.equal(client.manifest.ref,op.result.ref);assert.equal(client.catalog.find(x=>x.id===3).stepGroups[0].steps[2].text,patch[1].text);
- assert.deepEqual(client.catalog.find(x=>x.id===4),book.find(x=>x.id===4));assert.equal(preview(client.catalog.find(x=>x.id===3),client.choices[3]).some(x=>x.index===nut.index),false);
+ for(const rec of book.filter(x=>x.id!==3))assert.deepEqual(client.catalog.find(x=>x.id===rec.id),rec);assert.deepEqual(client.choices[3],[]);
+ const bytes=execFileSync('git',['-C',path.join(state,'repo'),'show',client.manifest.ref+':data.json']);const sha=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(sha,client.manifest.files['data.json'].sha);assert.equal(bytes.length,client.manifest.files['data.json'].size);const independent=JSON.parse(bytes);assert.equal(independent.find(x=>x.id===3).ingredients.find(x=>x.name===nut.name).quantity,'35–45 г');for(const rec of book.filter(x=>x.id!==3))assert.deepEqual(independent.find(x=>x.id===rec.id),rec);const download=await fetch(origin+'/api/test-client/catalog',{headers:{cookie}});assert.equal(download.headers.get('x-recipe-ref'),client.manifest.ref);assert.deepEqual(Buffer.from(await download.arrayBuffer()),bytes);
  assert.equal(git('log','--format=%s').split('\n').filter(x=>x==='RED01 test publication '+key).length,1);
  const latest=(await req('recipe/3')).value;
  const restore=await req('recipe/3/draft',{base:latest.base,revision:0,patch:[],groups:latest.groups,restoreKey:key});assert.equal(restore.status,200);
@@ -60,5 +62,57 @@ test('isolated HTTP API, private draft, restart, publication, manifest and resto
  const restored=(await req('test-client')).value.catalog;for(const rec of book)assert.deepEqual(restored.find(x=>x.id===rec.id),rec.id===3?androidFields(rec):rec);
  const fresh=(await req('recipe/4')).value, row=rows(fresh.recipe).find(x=>x.name==='Грецкие орехи');const p4=[{kind:'row',index:row.index,oldName:row.name,oldQuantity:row.quantity,name:row.name,quantity:'41 г'}];const d4=await req('recipe/4/draft',{base:fresh.base,revision:0,patch:p4,groups:[]});assert.equal(d4.status,200);const k4=randomUUID();writeFileSync(path.join(state,'fault'),'validation');const before=git('rev-parse','HEAD');assert.equal((await req('recipe/4/publish',{revision:d4.value.revision,key:k4})).status,202);let failed;for(let i=0;i<100;i++){failed=(await req('recipe/4/history')).value.find(x=>x.key===k4);if(failed?.status==='error')break;await delay(200)}assert.equal(failed.status,'error');assert.equal(git('rev-parse','HEAD'),before);writeFileSync(path.join(state,'fault'),'transport');assert.equal((await req('recipe/4/retry',{key:k4})).status,202);await delay(2500);assert.equal(git('rev-parse','HEAD'),before);assert.equal((await req('recipe/4/retry',{key:k4})).status,202);await published(4,k4);
  assert.equal(readFileSync(path.join(source,'data.json'),'utf8'),raw);
+ const oldCookie=cookie;assert.equal((await req('logout',{})).status,200);cookie=oldCookie;assert.equal((await req('recipe/3')).status,401);assert.equal((await req('recipe/3/draft',{base:current.base,revision:0,patch,groups})).status,401);
  }finally{await stop();rmSync(dir,{recursive:true,force:true})}
+});
+
+function synthetic(id,name,quantity,steps,extra={}){
+ const lines=['# Test','## Ингредиенты','| Продукт | Количество |','|---|---|','| '+name+' | '+quantity+' |','| Сыр | 20 г |','| Яйцо | 1 шт. |','| Молоко | 50 мл |','## Приготовление',...steps.map((s,i)=>(i+1)+'. '+s.text)];
+ return {id,title:'Synthetic '+id,basePortions:2,markdown:lines.join('\n'),ingredients:[{id:'p-main',productId:'main',group:'Ингредиенты',name,quantity},{group:'Ингредиенты',name:'Сыр',quantity:'20 г'},{group:'Ингредиенты',name:'Яйцо',quantity:'1 шт.'},{group:'Ингредиенты',name:'Молоко',quantity:'50 мл'}],notes:[],stepGroups:steps.map((s,i)=>({title:s.group||'Приготовление',alternative:!!s.group,steps:[{id:id+'-'+i,title:s.title||'Шаг '+i,text:s.text,ingredientIds:s.refs||[],timers:[],image:null}]})),...extra}
+}
+test('generic linked steps: inflection, two similar mentions, structure, devices, no matches',()=>{
+ const a=synthetic(101,'Красные яблоки','30–40 г',[{text:'Добавьте красными яблоками начинку.',group:'Духовка'},{text:'Нарежьте красные яблоки.',group:'Аэрогриль'},{text:'Добавьте зелёные яблоки.'},{text:'Смешайте начинку.',refs:['p-main']},{text:'Подогрейте воду.'}]);
+ const ar=rows(a)[0],links=linkedSteps(a,ar);
+ assert.equal(links.find(x=>x.id==='101-3').match,'structure');
+ assert.equal(links.find(x=>x.id==='101-0').match,'name');
+ assert.equal(links.find(x=>x.id==='101-1').match,'name');
+ assert.equal(links.find(x=>x.id==='101-2').match,'partial');
+ assert.equal(links.find(x=>x.id==='101-4').match,'manual');
+ const p={kind:'step',id:'101-0',oldText:a.stepGroups[0].steps[0].text,text:'Добавьте выбранные яблоки.'};
+ const changed=apply(a,[p]);assert.equal(changed.stepGroups[1].steps[0].text,a.stepGroups[1].steps[0].text);assert.ok(changed.markdown.includes('Нарежьте красные яблоки.'));
+ const b=synthetic(202,'Кедровые семена','10 г',[{text:'Подогрейте сковороду.'},{text:'Смешайте сыр.'}]);
+ assert.ok(linkedSteps(b,rows(b)[0]).every(x=>x.match==='manual'));
+ const dup=synthetic(203,'Молоко','10 мл',[{text:'Добавьте молоко.'},{text:'Добавьте молоко.'}]);
+ const st=stepList(dup)[0],change={kind:'step',id:st.id,oldText:st.text,text:'Влейте молоко.',mirrorIndices:[st.mirrors[0]]};
+ assert.throws(()=>apply(dup,[change]),/Неоднозначная/);
+ const draft=draftRecipe(dup,[change]);assert.equal(draft.stepGroups[1].steps[0].text,'Добавьте молоко.');
+});
+test('generic quantities and groups, independent optional and one-of three options, draft contract',()=>{
+ const a=synthetic(101,'Красные яблоки','30–40 г',[{text:'Нарежьте яблоки.'}]);
+ const b=synthetic(202,'Кедровые семена','10 г',[{text:'Добавьте семена.'}]);
+ for(const rec of [a,b]){const rr=rows(rec),i=rr[0].index,g=moveChoice([],i,{mode:'optional'});
+  assert.equal(preview(rec,g).filter(x=>x.index===i).length,0);assert.equal(preview(rec,g,{[g[0].id]:i},4).filter(x=>x.index===i).length,1);assert.equal(choiceContract(rec,g).version,1);assert.equal(choiceContract(rec,g).groups[0].default,null);assert.ok(choiceBlock([],g));assert.deepEqual(moveChoice(g,i,null),[]);
+  let one=moveChoice([],i,{mode:'one',other:rr[1].index});one=moveChoice(one,rr[2].index,{id:one[0].id});assert.equal(one[0].indices.length,3);for(const option of one[0].indices)assert.equal(preview(rec,one,{[one[0].id]:option}).filter(x=>one[0].indices.includes(x.index)).length,1);
+ }
+ assert.equal(quantityText(quantityParts('30–40 г')),'30–40 г');
+ assert.equal(quantityText(quantityParts('1 ч. л. или по вкусу')),'1 ч. л. или по вкусу');
+ assert.equal(quantityText(quantityParts('По вкусу')),'по вкусу');
+ assert.equal(quantityText(quantityParts('1 упаковка (100 г)')),'1 упаковка (100 г)');
+ assert.throws(()=>quantityText({amount:'40–30',unit:'г',taste:false}));
+ const roll=book.find(x=>x.id===11),old=existingGroups(roll);assert.equal(old.length,1);assert.equal(old[0].indices.length,2);
+ assert.equal(choiceBlock(old,old),null);
+ assert.ok(choiceBlock(old,moveChoice(old,old[0].indices[0],null)));
+ assert.ok(publicationBlock(r,[],patch,groups));assert.equal(publicationBlock(r,[],patch,[]),null);
+ assert.ok(publicationBlock(r,[],[{...patch[0],name:'Неподтвержденное имя'}],[]));
+});
+test('fixed source history diagnostics before initialization (full and shallow)',()=>{
+ const dir=mkdtempSync(path.join(tmpdir(),'red01-history-')),command=path.join(source,'online-editor/server.mjs');
+ try{
+  const shallow=path.join(dir,'shallow');execFileSync('git',['clone','--depth','1','file://'+source,shallow],{stdio:'pipe'});
+  const check=spawn;
+  assert.throws(()=>execFileSync(process.execPath,[command,'init',shallow],{env:{...process.env,RED01_STATE:path.join(dir,'blocked')},stdio:'pipe'}),e=>String(e.stderr).includes('RED01_HISTORY')&&String(e.stderr).includes('fetch-depth: 0'));
+  assert.throws(()=>execFileSync(process.execPath,[command,'init',source,'0'.repeat(40)],{env:{...process.env,RED01_STATE:path.join(dir,'wrong')},stdio:'pipe'}),e=>String(e.stderr).includes('only the fixed base'));
+  const shallowBase=path.join(dir,'shallow-base');execFileSync('git',['init',shallowBase],{stdio:'pipe'});execFileSync('git',['-C',shallowBase,'fetch','--depth','1','file://'+source,'5ba51a6a2fefc7072ac063ef32a089cb81bc48db'],{stdio:'pipe'});execFileSync('git',['-C',shallowBase,'checkout','--detach','FETCH_HEAD'],{stdio:'pipe'});
+  assert.throws(()=>execFileSync(process.execPath,[command,'init',shallowBase],{env:{...process.env,RED01_STATE:path.join(dir,'blocked-base')},stdio:'pipe'}),e=>String(e.stderr).includes('ограниченная shallow-история'));
+ }finally{rmSync(dir,{recursive:true,force:true})}
 });
