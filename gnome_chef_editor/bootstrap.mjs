@@ -1,6 +1,6 @@
 // Read only this app's options; run the editor unprivileged with an empty inherited environment.
 import fs from 'node:fs';
-import {spawnSync,spawn} from 'node:child_process';
+import {spawnSync,spawn,execFileSync} from 'node:child_process';
 const base='5ba51a6a2fefc7072ac063ef32a089cb81bc48db';
 const data='/data',privateDir='/data/red01-private',state=privateDir+'/state',credential=privateDir+'/password',source='/opt/red01/source',server=source+'/online-editor/server.mjs';
 function fail(message){console.error('RED01 configuration: '+message);process.exit(1)}
@@ -32,6 +32,8 @@ if(!fs.existsSync(state)){
   const result=spawnSync(process.execPath,[server,'init',source,base],{env,uid:1000,gid:1000,stdio:'inherit'});
   if(result.status!==0)fail('Isolated initialization failed. Preserve the state for inspection; do not use production.')
 }
+// Safe diagnostic: the fixed, public source revision only (no options, URL or credentials).
+try{const revision=execFileSync('git',['-c','safe.directory='+source,'-C',source,'rev-parse','HEAD'],{encoding:'utf8',env}).trim();if(!/^[a-f0-9]{40}$/.test(revision))throw Error();console.log('RED01 image source '+revision)}catch{fail('Cannot verify image source revision')}
 // Replace process with non-root service. flock rejects simultaneous instances using the same volume.
 // Supervisor token and all other original environment variables are deliberately not passed.
 const child=spawn('/usr/bin/setpriv',['--reuid=1000','--regid=1000','--clear-groups','--no-new-privs','/usr/bin/flock','-n','--no-fork',privateDir+'/worker.lock',process.execPath,server],{env,stdio:'inherit'});

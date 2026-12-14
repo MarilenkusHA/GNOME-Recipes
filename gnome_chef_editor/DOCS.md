@@ -1,6 +1,6 @@
 # GNOME CHEF EDITOR — HAOS private acceptance app
 
-**Только тестовая копия РЕД-01.2А.** HAOS 18.4 amd64; production book / Android / PWA / HA Core configuration are not modified. App builds from exact source 0501e5fa1d9659c570d186501b4e3ae160432ea6. It does not mount /config, /share, /ssl, devices or Docker socket, does not request HA/Supervisor API access, does not expose host ports and has no GitHub write credentials. The app uses its private /data/red01-private/state (SQLite + isolated Git, no remotes). Standard HA Ingress is the only access route; no public tunnel, no separate external hosting.
+**Только тестовая копия РЕД-01.2Б.** HAOS 18.4 amd64; production book / Android / PWA / HA Core configuration are not modified. App builds from exact source 836f90e9c183150db73380e9b04820c34ce28cf8. It does not mount /config, /share, /ssl, devices or Docker socket, does not request HA/Supervisor API access, does not expose host ports and has no GitHub write credentials. The app uses its private /data/red01-private/state (SQLite + isolated Git, no remotes). Standard HA Ingress is the only access route; no public tunnel, no separate external hosting.
 
 ## Установка администратором
 
@@ -21,3 +21,6 @@ Ingress проверяет socket peer Supervisor (172.30.32.2), X-Hass-Source, 
 Остановить только этот App, отключить Show in sidebar. Cold backup отдельного App (включает options/password и state) делать только в защищённое хранилище; перед удалением App сохранить backup по согласованию. Не нажимать Uninstall, если нужно сохранить черновики. При смене конфигурации не удалять /data. Если прервалась инициализация, сохранить повреждённое состояние для анализа, не удалять автоматически. Никаких изменений main/production.
 
 CI проверяет Docker image на linux/amd64, persistent /data, отказ прямому клиенту, имитацию Supervisor source IP и cookie prefix. Это не фактическая установка на HP 260 G1; совместимость реального HA Ingress и HTTPS нужно подтвердить при установке владельцем. 
+
+## РЕД-01.2Б: обновление тестового App
+Версия 0.1.1, закреплённый source `836f90e9c183150db73380e9b04820c34ce28cf8`; CI сверяет HEAD образа и SHA256 сервера/контракта. При запуске журнал сообщает публичный source SHA. Перед обновлением — отдельное согласие, cold backup только данного App (секреты внутри, не выгружать в чат). Обновлять через Update, не Uninstall. Каталог /data/red01-private/state не переинициализируется; изменённая формула fingerprint отзывает только сессии, сохраняет drafts/ops/Git. Повторный вход при смене origin или версии обязателен. При rollback — остановить только App, вернуть предыдущую упаковку и сохранить/восстановить согласованный backup. Не сбрасывать каталог. Не открывать 8099 и не отключать строгие проверки Ingress. Подробный акт и согласование: ../online-editor/RED-01.2B-ACCEPTANCE.md.
