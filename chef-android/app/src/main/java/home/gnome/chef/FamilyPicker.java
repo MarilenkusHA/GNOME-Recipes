@@ -44,8 +44,11 @@ final class FamilyPicker {
         if(invites.length()>0){TextView label=new TextView(c);label.setText("Приглашения");label.setTextColor(0xff626e39);label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);gap(list,label,10);}
         for(int i=0;i<invites.length();i++){JSONObject invite=invites.optJSONObject(i);if(invite!=null)gap(list,action(c,invite.optString("name")+" · приглашение",()->{d.dismiss();preview.run(invite);}),6);}
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        if(create)gap(root,action(c,"Создать семью",()->{d.dismiss();onCreate.run();}),6);
-        if(join)gap(root,action(c,"Вступить по приглашению",()->{d.dismiss();onJoin.run();}),6);
+        if(create||join){LinearLayout commands=new LinearLayout(c);commands.setOrientation(0);
+            if(create)commands.addView(action(c,"Создать семью",()->{d.dismiss();onCreate.run();}),new LinearLayout.LayoutParams(0,-2,1));
+            if(join)commands.addView(action(c,"Вступить по приглашению",()->{d.dismiss();onJoin.run();}),new LinearLayout.LayoutParams(0,-2,1));
+            gap(root,commands,6);
+        }
         LinearLayout footer=new LinearLayout(c);footer.setOrientation(0);
         if(backup!=null){TextView b=action(c,"Копия",()->{d.dismiss();backup.run();});b.setContentDescription("Создать облачную копию");footer.addView(b,new LinearLayout.LayoutParams(0,-2,1));}
         if(logout!=null){TextView l=action(c,"Выйти",()->{d.dismiss();logout.run();});l.setContentDescription("Выйти из аккаунта");footer.addView(l,new LinearLayout.LayoutParams(0,-2,1));}

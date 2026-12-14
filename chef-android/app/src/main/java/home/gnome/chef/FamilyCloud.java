@@ -22,7 +22,7 @@ final class FamilyCloud {
     private static final Object LOCK=new Object();
     private final AtomicFile file;
     private final SharedPreferences prefs;
-    private volatile long sessionEpoch;
+    private static volatile long sessionEpoch;
     long sessionEpoch(){return sessionEpoch;}
     String account(){return prefs.getString("cloud:owner","");}
     interface ScopedWork {Object run()throws Exception;}
@@ -179,9 +179,11 @@ final class FamilyCloud {
         public JSONArray legacyFamilies()throws Exception{return new JSONArray(req("GET","/rest/v1/chef_families?select=id,name,owner_id",access(),null,null));}
     };}
     private FamilyProtocol.Snapshot snapshot()throws Exception{
-        FamilyProtocol.Snapshot snap=FamilyProtocol.list(transport(),account());lastV2=snap.v2;
-        JSONObject choice=selected(snap.rows);String key=FamilySelection.key(account()),id=choice==null?"":choice.getString("id");if(!id.equals(prefs.getString(key,"")))prefs.edit().putString(key,id).apply();
-        confirmed=snap.rows;confirmedAccount=account();return snap;
+        try{
+            FamilyProtocol.Snapshot snap=FamilyProtocol.list(transport(),account());lastV2=snap.v2;
+            JSONObject choice=selected(snap.rows);String key=FamilySelection.key(account()),id=choice==null?"":choice.getString("id");if(!id.equals(prefs.getString(key,"")))prefs.edit().putString(key,id).apply();
+            confirmed=snap.rows;confirmedAccount=account();return snap;
+        }catch(Exception e){confirmed=new JSONArray();confirmedAccount="";throw e;}
     }
     JSONArray families()throws Exception{synchronized(LOCK){return snapshot().rows;}}
     private boolean v2(JSONArray rows){return lastV2;}
@@ -200,7 +202,10 @@ final class FamilyCloud {
     String create(String name,String request)throws Exception{synchronized(LOCK){
         String id=FamilyProtocol.create(transport(),snapshot(),name,request);select(id);return id;
     }}
-    JSONArray pendingInvites()throws Exception{synchronized(LOCK){JSONArray all=families();return v2(all)?new JSONArray(rpc("chef_pending_invites_v2",new JSONObject())):new JSONArray();}}
+    JSONArray pendingInvites()throws Exception{synchronized(LOCK){return FamilyProtocol.pending(transport(),snapshot());}}
+    JSONObject menuSnapshot()throws Exception{synchronized(LOCK){FamilyProtocol.Snapshot s=snapshot();return object("families",s.rows,"invites",FamilyProtocol.pending(transport(),s));}}
+    String send(String family,String recipient,String kind,String object,String request)throws Exception{synchronized(LOCK){return FamilyProtocol.send(transport(),snapshot(),family,recipient,kind,object,request);}}
+    boolean ack(String delivery)throws Exception{synchronized(LOCK){return FamilyProtocol.ack(transport(),delivery);}}
     JSONObject preview(String token)throws Exception{synchronized(LOCK){return FamilyProtocol.preview(transport(),snapshot(),token);
     }}
     JSONObject rename(String family,String value,Object version,boolean common,boolean reset)throws Exception{synchronized(LOCK){

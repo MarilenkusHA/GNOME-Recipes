@@ -22,8 +22,9 @@ public final class ChefPush extends FirebaseMessagingService {
         if(!available(app))return;
         FamilyCloud cloud=new FamilyCloud(app,app.getSharedPreferences("chef",MODE_PRIVATE));
         if(cloud.hasSession())try{
+            String owner=cloud.account();long epoch=cloud.sessionEpoch();
             FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token->new Thread(()->{
-                try{cloud.device(token);}catch(Exception ignored){}
+                try{cloud.scoped(owner,epoch,()->{cloud.device(token);return null;});}catch(Exception ignored){}
             },"chef-device").start());
         }catch(Exception ignored){}
         NotificationManager nm=app.getSystemService(NotificationManager.class);
@@ -80,11 +81,13 @@ public final class ChefPush extends FirebaseMessagingService {
             SharedPreferences p=getSharedPreferences("chef",MODE_PRIVATE);
             FamilyCloud cloud=new FamilyCloud(this,p);
             if(!cloud.hasSession())return;
+            String owner=cloud.account();long epoch=cloud.sessionEpoch();
+            cloud.scoped(owner,epoch,()->{
             org.json.JSONObject item=cloud.incoming(null);
-            if(item==null||!id.equals(item.optString("delivery")))return;
+            if(item==null||!id.equals(item.optString("delivery")))return null;
             sendBroadcast(new Intent("home.gnome.chef.INBOX").setPackage(getPackageName()));
             NotificationManager nm=getSystemService(NotificationManager.class);
-            if(!nm.areNotificationsEnabled()||!cloud.hasSession())return;
+            if(!nm.areNotificationsEnabled()||!cloud.hasSession())return null;
             String channel="chef_family_inbox";
             if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(new NotificationChannel(channel,"Семейная книга",NotificationManager.IMPORTANCE_DEFAULT));
             String nonce=java.util.UUID.randomUUID().toString();
@@ -96,7 +99,9 @@ public final class ChefPush extends FirebaseMessagingService {
             Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,channel):new Notification.Builder(this);
             nm.notify("family:"+id,1,b.setSmallIcon(R.drawable.ic_chef).setOnlyAlertOnce(true)
                 .setContentTitle("GNOME CHEF · Семейная книга").setContentText("Вам отправили рецепт или записку")
-                .setVisibility(Notification.VISIBILITY_SECRET).setContentIntent(tap).build());
+                 .setVisibility(Notification.VISIBILITY_SECRET).setContentIntent(tap).build());
+            return null;
+            });
         }catch(Exception ignored){ /* onResume independently checks the server */ }
     }
 }

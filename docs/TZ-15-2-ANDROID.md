@@ -10,6 +10,7 @@ FamilySelection.java: local account-specific selection/position, name validation
 FamilyProtocol.java: typed request/response contract and fallback classification, used by FamilyCloud.java.
 FamilyPicker.java: one scrollable selector, fixed actions, role/count/common/alias, invite list, separate management control.
 MainActivity.java: home/profile/notebook/roster/invite/send/inbox/workshop integration, explicit scoped identifiers, late callback rejection, private dialog revalidation, in-memory drafts by account/family.
+ChefPush.java: process-wide session epoch guard for asynchronous token registration and notification delivery. No private push payload or family name.
 PersonalWorkshop.java: persist family with pending new submissions, preserve previous receipt/deletion semantics. Historical pending family request without family UUID is blocked on v2 rather than reassigned; requires explicit user reconciliation, no guessing.
 FamilyFailure.java: safe user-facing errors and missing-RPC detection.
 build.gradle, dedicated CI and tests: only compile/test integration, inherited 14.1 checks retained.
@@ -45,3 +46,5 @@ Use a test-only build against approved isolated Auth/REST with A owner, B/C othe
 No deploy occurred. Discard candidate branch or revert its commits with normal git revert; do not reset or force-push. Do not remove server member rows or reintroduce unique(user_id) after activation. New preference keys only; older apps still use old single-family paths. Server gate stays false pending separate approval.
 
 CI workflow: GNOME CHEF Android TZ15.2 multi-family (COMPILE ONLY), artifacts Android-15-2-compatibility-report. Final exact SHA/run to be supplied from GitHub after SUCCESS; do not claim physical acceptance.
+
+CI history: 49257924812 — all protocol fixtures passed; compile failed on missing parenthesis. 49258390892 — compile exposed local variable collision with RadioButton; corrected without changing tests. Push and durable send/retry fixture coverage strengthened before rerun.

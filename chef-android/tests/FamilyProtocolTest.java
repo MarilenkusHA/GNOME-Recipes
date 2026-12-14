@@ -46,6 +46,14 @@ public final class FamilyProtocolTest {
         ok("delivery from B while A selected keeps explicit B",FamilyProtocol.inbox(f,snap,D).getString("family").equals(B)&&f.method.equals("chef_inbox_v2")&&f.body.getString("p_delivery").equals(D));
         FamilyProtocol.Snapshot revoked=new FamilyProtocol.Snapshot(new JSONArray().put(rows.getJSONObject(0)),true);
         ok("revoked delivery discarded",fails(()->FamilyProtocol.inbox(f,revoked,D),FamilyFailure.Kind.MEMBERSHIP));
+        f.answer="true";ok("ack after successful open only explicit delivery ID",FamilyProtocol.ack(f,D)&&f.method.equals("chef_ack")&&f.body.getString("p_delivery").equals(D));
+        f.answer="sent";ok("public send B while selected A uses frozen recipient and family",FamilyProtocol.send(f,snap,B,V,"public","1",R).equals("sent")&&f.body.getString("p_family").equals(B)&&f.body.getString("p_to").equals(V));
+        JSONObject frozen=new JSONObject(f.body.toString());FamilyProtocol.send(f,snap,B,V,"public","1",R);
+        ok("send retry same request and destination",PersonalWorkshop.same(frozen,f.body));
+        ok("revoked source send denied before transport",fails(()->FamilyProtocol.send(f,revoked,B,V,"note",R,D),FamilyFailure.Kind.MEMBERSHIP));
+        f.answer="busy";ok("global busy response opaque",FamilyProtocol.send(f,snap,A,V,"public","1",D).equals("busy"));
+        f.answer=new JSONArray().put(FamilyProtocol.args("token",R,"name","Invitation B","expires_at","future")).put(FamilyProtocol.args("token",D,"name","Invitation C","expires_at","future")).toString();
+        ok("independent pending invites not merged with memberships",FamilyProtocol.pending(f,snap).length()==2&&snap.rows.length()==3);
         f.answer="null";ok("expired or wrong token preview no disclosure",FamilyProtocol.preview(f,snap,R)==null);
         f.answer=FamilyProtocol.args("name","Семья Б","expires_at",null,"already_member",true,"family_id",B).toString();
         ok("repeat invite opens existing family",FamilyProtocol.preview(f,snap,R).getString("family_id").equals(B));
@@ -86,6 +94,17 @@ public final class FamilyProtocolTest {
         ok("disabled gate not unsupported or empty",fails(()->FamilyProtocol.join(f,snap,R),FamilyFailure.Kind.DISABLED));
         f.error=null;f.answer=FamilyProtocol.args("family",B,"people",new JSONArray()).toString();
         ok("already existing v2 membership remains readable with gate disabled",FamilyProtocol.people(f,snap,B)!=null);
+        // Verify the real durable PersonalWorkshop protocol across process recreation.
+        Map<String,String> disk=new HashMap<>();PersonalWorkshop.Store store=new PersonalWorkshop.Store(){public String read(String source){return disk.get(source);}public void write(String source,String value){disk.put(source,value);}};
+        final int[] attempts={0};PersonalWorkshop.Transport transport=(owner,method,pairs)->{
+            JSONObject body=FamilyProtocol.args(pairs);if(!owner.equals(U)||!method.equals("chef_workshop_personal_submit_v2")||!body.getString("p_family").equals(B)||!body.getString("p_request").equals(R))throw new AssertionError("durable scope");
+            if(attempts[0]++==0)throw new java.io.IOException("lost reply");return FamilyProtocol.args("id",D,"status","received").toString();
+        };
+        PersonalWorkshop first=new PersonalWorkshop(store,transport);first.stage(U,C,R,FamilyProtocol.args("visibility","family"),B);
+        try{first.submit(U,C);throw new AssertionError("expected loss");}catch(java.io.IOException expected){}
+        PersonalWorkshop restarted=new PersonalWorkshop(store,transport);
+        ok("personal journal durable family after lost reply",PersonalWorkshop.pending(restarted.read(C)).getString("family").equals(B));
+        ok("personal journal retries exact source family after restart",restarted.submit(U,C).getString("id").equals(D)&&attempts[0]==2);
         if(args.length>0){Path p=Path.of(args[0]);Files.createDirectories(p.getParent());Files.writeString(p,report.toString(2));}
     }
 }

@@ -48,6 +48,23 @@ final class FamilyProtocol {
         if(item!=null){member(snapshot.rows,item.getString("family"));uuid(item.getString("delivery"));if(delivery!=null&&!delivery.equals(item.getString("delivery")))throw new FamilyFailure(FamilyFailure.Kind.OBJECT);}
         return item;
     }
+    static JSONArray pending(Transport t,Snapshot snapshot)throws Exception{
+        if(!snapshot.v2)return new JSONArray();
+        JSONArray rows=new JSONArray(t.rpc("chef_pending_invites_v2",new JSONObject()));Set<String> seen=new HashSet<>();
+        for(int i=0;i<rows.length();i++){JSONObject row=rows.getJSONObject(i);if(!seen.add(uuid(row.getString("token"))))throw new FamilyFailure(FamilyFailure.Kind.OTHER);row.getString("name");row.getString("expires_at");}
+        return rows;
+    }
+    static String send(Transport t,Snapshot snapshot,String family,String recipient,String kind,String object,String request)throws Exception{
+        member(snapshot.rows,family);uuid(recipient);uuid(request);
+        if("public".equals(kind)){if(!object.matches("[1-9][0-9]*"))throw new IllegalArgumentException();}
+        else if("recipe".equals(kind)||"note".equals(kind))uuid(object);else throw new IllegalArgumentException();
+        String result=t.rpc("chef_send",args("p_family",family,"p_to",recipient,"p_kind",kind,"p_id",object,"p_request",request));
+        if(!Arrays.asList("sent","busy","conflict","membership","missing").contains(result))throw new FamilyFailure(FamilyFailure.Kind.OTHER);
+        return result;
+    }
+    static boolean ack(Transport t,String delivery)throws Exception{
+        String raw=t.rpc("chef_ack",args("p_delivery",uuid(delivery)));if(!"true".equals(raw)&&!"false".equals(raw))throw new FamilyFailure(FamilyFailure.Kind.OTHER);return "true".equals(raw);
+    }
     static JSONObject preview(Transport t,Snapshot snapshot,String token)throws Exception{
         uuid(token);if(!snapshot.v2)return null;JSONObject v=nullableObject(t.rpc("chef_preview_invite_v2",args("p_token",token)));
         if(v!=null){v.getString("name");boolean already=v.getBoolean("already_member");if(already&&!v.isNull("family_id"))member(snapshot.rows,v.getString("family_id"));else if(!v.isNull("family_id"))throw new FamilyFailure(FamilyFailure.Kind.ACCESS);}
