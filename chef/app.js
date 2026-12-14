@@ -113,6 +113,7 @@ function dailyOrder(list,day,previous){
 }
 function chooseHomeRecipes(){
   const day=localDay();let prev={day:homeDate,ids:homeOrder};if(!homeDate){try{prev=JSON.parse(localStorage.getItem('gnome-chef-home-order-v1')||'null')||prev}catch{}}
+  if(!recipes.length){homeDate=day;homeOrder=Array.isArray(prev?.ids)?prev.ids:[];return []}
   const ids=dailyOrder(recipes,day,prev);
   if(homeDate&&day!==homeDate)homePage=0;
   homeDate=day;homeOrder=ids;
@@ -219,9 +220,9 @@ function updateBookStatus(){
   target.textContent=(bookState==='loading'?'Проверяем обновления…':bookState==='fresh'?'Книга проверена: '+when:bookState==='failed'?(recipes.length?'Сохранённая книга. Не удалось обновить. Последняя проверка: '+when:'Книга недоступна. Проверьте интернет и повторите.'):'Сохранённая книга. Последняя проверка: '+when)+(meta?.version?' · '+(meta.source==='manifest-verified'?'манифест':'структура')+' · '+meta.version.slice(0,12):'')+(bookMessage?' · '+bookMessage:'');
   if(retry)retry.disabled=syncing;
 }
-async function loadPhotos(){if(photoLoaded||photoLoading)return;photoLoading=true;try{const r=await fetch('../index.html',{credentials:'omit'});if(!r.ok)return;const next=ChefBook.legacyPhotos(await r.text(),recipes);for(const [id,p] of next)photos.set(id,p);photoLoaded=photos.size>0;if(!activeRecipe&&!dlg.open&&(['home','catalog','favorites'].includes(page))&&document.activeElement?.type!=='search')redraw()}catch{}finally{photoLoading=false}}
+async function loadPhotos(){if(navigator.onLine===false||photoLoaded||photoLoading)return;photoLoading=true;try{const r=await fetch('../index.html',{credentials:'omit'});if(!r.ok)return;const next=ChefBook.legacyPhotos(await r.text(),recipes);for(const [id,p] of next)photos.set(id,p);photoLoaded=photos.size>0;if(!activeRecipe&&!dlg.open&&(['home','catalog','favorites'].includes(page))&&document.activeElement?.type!=='search')redraw()}catch{}finally{photoLoading=false}}
 async function sync(){
-  if(!ready||syncing)return;syncing=true;bookState='loading';bookMessage='';updateBookStatus();
+  if(!ready||syncing)return;if(navigator.onLine===false){bookState='failed';bookMessage='';updateBookStatus();return}syncing=true;bookState='loading';bookMessage='';updateBookStatus();
   try{
     const ticket=await store.beginBook(),candidate=await ChefBook.fetchBook(fetch,location.href);
     if(ticket===null){if(!recipes.length)recipes=candidate.rows;bookState='failed';bookMessage='Хранилище недоступно; обновление не сохранено'}

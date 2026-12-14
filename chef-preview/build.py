@@ -27,7 +27,8 @@ public = app.parent
 for file in ("index.html", "chef.css", "chef.js", "sw.js", "manifest.webmanifest"):
     shutil.copyfile(ROOT / "chef" / file, app / file)
 # Stage02 runtime artwork only; no test sheet, archives or source tools.
-assert (ROOT / "chef/art/header-home.webp").is_file(), "stage 02 artwork missing"
+for asset in re.findall(r"\x27\./(art/[^\x27]+)\x27", (ROOT / "chef/sw.js").read_text(encoding="utf-8")):
+    assert (ROOT / "chef" / asset).is_file(), f"Required shell artwork missing: {asset}"
 shutil.copytree(ROOT / "chef/art", app / "art")
 # Public recipe sources, copied exactly. Never publish the repository root.
 shutil.copyfile(ROOT / "data.json", public / "data.json")
