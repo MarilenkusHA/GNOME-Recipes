@@ -38,7 +38,11 @@ export function validateAuthor(d,original){
  }
  check(prose(d.notes,12000)&&obj(d.artwork)&&Object.keys(d.artwork).length<=102,'Неверные заметки или изображения');
  for(const [k,v] of Object.entries(d.artwork))check((k==='dish'||k==='ingredients'||seen.has(k))&&typeof v==='string'&&/^[0-9a-f]{32}$/.test(v),'Неверная ссылка на изображение');
- if(original.legacyLocked){check(same(d.ingredients,original.ingredients)&&same(d.stepGroups,original.stepGroups),'Рецепт имеет условные группы: редактируйте их в прежней форме; структура и инструкции защищены от потери связей')}
+ if(original.legacyLocked){
+  // Advice belongs to an existing stable step ID; all other fields and ordering remain protected.
+  const withoutAdvice=groups=>groups.map(g=>({...g,steps:g.steps.map(({advice,...step})=>step)}));
+  check(same(d.ingredients,original.ingredients)&&same(withoutAdvice(d.stepGroups),withoutAdvice(original.stepGroups)),'Рецепт имеет условные группы: редактируйте их в прежней форме; структура и инструкции защищены от потери связей')
+ }
  return d;
 }
 export function authorReadiness(d){

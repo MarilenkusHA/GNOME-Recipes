@@ -64,17 +64,17 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
    if(!s.advice?.length)continue;
    const group=el('section');group.append(el('h4',label));
    for(const [ai,a] of s.advice.entries()){
-    const ab=el('div',undefined,'ingredient');const f=field(a.type==='warning'?'Предупреждение':'Совет Гнома',a.text,v=>a.text=v,{tag:'textarea',max:2000,disabled:d.legacyLocked});
-    const type=field('Тип совета',a.type,v=>{a.type=v;mark();render()},{options:[...new Set(['tip','warning',a.type])],disabled:d.legacyLocked});
-    const controls=el('div',undefined,'actions');const edit=btn('Редактировать совет',()=>f.querySelector('textarea').focus());edit.disabled=d.legacyLocked;
-    const del=btn('Удалить совет',()=>remove(s.advice,ai));del.disabled=d.legacyLocked;
-    controls.append(edit,del);for(const [t,n] of [['↑',-1],['↓',1]]){const b=btn(t,()=>move(s.advice,ai,n));b.disabled=d.legacyLocked||ai+n<0||ai+n>=s.advice.length;controls.append(b)}
+    const ab=el('div',undefined,'ingredient');const f=field(a.type==='warning'?'Предупреждение':'Совет Гнома',a.text,v=>a.text=v,{tag:'textarea',max:2000});
+    const type=field('Тип совета',a.type,v=>{a.type=v;mark();render()},{options:[...new Set(['tip','warning',a.type])]});
+    const controls=el('div',undefined,'actions');const edit=btn('Редактировать совет',()=>f.querySelector('textarea').focus());
+    const del=btn('Удалить совет',()=>remove(s.advice,ai));
+    controls.append(edit,del);for(const [t,n] of [['↑',-1],['↓',1]]){const b=btn(t,()=>move(s.advice,ai,n));b.disabled=ai+n<0||ai+n>=s.advice.length;controls.append(b)}
     ab.append(type,f,controls);group.append(ab)
    }
    list.append(group)
   }
-  if(d.legacyLocked)list.append(el('p','Советы связанных шагов защищены вместе с условиями. Для условных ветвей используйте прежний редактор вариантов до сохранения полного черновика.','warning'));
-  else if(targets.length){
+  if(d.legacyLocked)list.append(el('p','Советы существующих шагов можно редактировать. Условия, инструкции и порядок шагов остаются защищёнными.','muted'));
+  if(targets.length){
    if(!targets.some(({s})=>s.id===adviceTarget))adviceTarget=targets[0].s.id;
    const label=el('label','Шаг для нового совета'),select=el('select');for(const {s,label:caption} of targets){const o=el('option',caption);o.value=s.id;select.append(o)}select.setAttribute('aria-label','Шаг для нового совета');select.value=adviceTarget;select.onchange=()=>{adviceTarget=select.value};label.append(select);list.append(label);
    const addToStep=type=>{const target=targets.find(({s})=>s.id===adviceTarget)?.s;if(!target)return;const a=target.advice??=[];if(a.length>=20)throw Error('Не более 20 советов на шаг');add(a,{type,text:''});const fields=app.querySelectorAll('#author-step-advice textarea');const pos=d.stepGroups.flatMap(g=>g.steps).filter(s=>s.advice?.length);let offset=0;for(const s of pos){offset+=s.advice.length;if(s.id===target.id)break}fields[offset-1]?.focus()};
@@ -87,7 +87,7 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
   const bar=editControls();
   if(result.existing&&revision===0)bar.append(btn('Прежний редактор вариантов',()=>{if(busy())return;if(dirty){leaveWithoutSave(onLegacy);return}onDirty(false);onLegacy()}));
   app.append(bar,el('h1',d.meta.title||'Новый рецепт'),el('p','Полный авторский черновик · '+(result.existing?'ID '+d.id:'Временный ID '+d.id)+' · публикация отключена.','warning'));
-  if(d.legacyLocked)app.append(el('p','В этом рецепте есть связанные варианты. Название и основные данные доступны; ингредиенты и шаги защищены, чтобы не потерять условия.','warning'));
+  if(d.legacyLocked)app.append(el('p','В этом рецепте есть связанные варианты. Название, основные данные и советы существующих шагов доступны; ингредиенты, инструкции и структура шагов защищены, чтобы не потерять условия.','warning'));
   const meta=el('section');meta.append(el('h2','Основные данные'));
   for(const [k,t,o] of [['title','Название рецепта',{max:200}],['category','Категория',{options:categories}],['cookingTime','Время приготовления',{max:80}],['catalogLabel','Подпись каталога',{max:22}],['catalogIcon','Иконка категории',{options:icons}],['yieldLabel','Выход блюда',{max:100}],['basePortions','Базовое количество порций (0 — без пересчёта)',{type:'number'}],['difficulty','Сложность',{options:['Легко','Средне','Сложно']}]]){
    meta.append(field(t,d.meta[k],v=>d.meta[k]=v,o))

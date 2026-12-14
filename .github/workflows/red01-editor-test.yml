@@ -73,14 +73,14 @@ jobs:
       - name: Build exact HAOS amd64 source
         run: |
           set -euo pipefail
-          docker build --platform linux/amd64 --build-arg BUILD_VERSION=0.1.9 --build-arg SOURCE_COMMIT="$GITHUB_SHA" \
+          docker build --platform linux/amd64 --build-arg BUILD_VERSION=0.1.10 --build-arg SOURCE_COMMIT="$GITHUB_SHA" \
             --label org.opencontainers.image.source=https://github.com/MarilenkusHA/GNOME-Recipes \
             --label org.opencontainers.image.revision="$GITHUB_SHA" \
             --label "io.hass.name=GNOME CHEF EDITOR — тест" \
             --label "io.hass.description=Private recipe authoring test stand" \
             --label io.hass.url=https://github.com/MarilenkusHA/GNOME-Recipes/tree/feature/chef-online-editor/gnome_chef_editor \
             --tag red01-ha:ci gnome_chef_editor
-          test "$(docker image inspect red01-ha:ci --format '{{index .Config.Labels "io.hass.version"}}')" = 0.1.9
+          test "$(docker image inspect red01-ha:ci --format '{{index .Config.Labels "io.hass.version"}}')" = 0.1.10
           test "$(docker image inspect red01-ha:ci --format '{{.Architecture}}')" = amd64
           test "$(docker run --rm --entrypoint sh red01-ha:ci -c 'test ! -e /data/options.json && test ! -e /data/red01-private && printf clean')" = clean
       - name: HA ingress security and persistent state in Docker
@@ -91,11 +91,11 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          if ! grep -Fxq 'version: "0.1.8"' gnome_chef_editor/config.yaml; then
+          if ! grep -Fxq 'version: "0.1.9"' gnome_chef_editor/config.yaml; then
             echo publish=false >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          tag=ghcr.io/marilenkusha/gnome-chef-editor-test:0.1.9
+          tag=ghcr.io/marilenkusha/gnome-chef-editor-test:0.1.10
           export DOCKER_CONFIG="$(mktemp -d)"
           trap 'rm -rf "$DOCKER_CONFIG"' EXIT
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
@@ -134,15 +134,15 @@ jobs:
           set -euo pipefail
           test "$(git ls-remote origin refs/heads/feature/chef-online-editor | cut -f1)" = "$GITHUB_SHA"
           [[ "$IMAGE_DIGEST" =~ ^ghcr\.io/marilenkusha/gnome-chef-editor-test@sha256:[0-9a-f]{64}$ ]]
-          grep -Fx 'version: "0.1.8"' gnome_chef_editor/config.yaml
-          sed -i 's/^version: "0.1.8"$/version: "0.1.9"/' gnome_chef_editor/config.yaml
-          sed -i "s/^ARG SOURCE_COMMIT=.*/ARG SOURCE_COMMIT=$GITHUB_SHA/;s/^ARG BUILD_VERSION=.*/ARG BUILD_VERSION=0.1.9/" gnome_chef_editor/Dockerfile
-          sed -i "s/08524de7ab3abf1b29506ec6c5e80f0a1b66276f/$GITHUB_SHA/" gnome_chef_editor/ci-draft-smoke.sh
-          printf '# 0.1.9 — отмена несохранённых изменений\n\n- Отмена правок восстанавливает последний подтверждённый сервером черновик.\n- Выход без сохранения, сохранение и выход, продолжение редактирования.\n- Сохранённые черновики и канонические рецепты не изменяются при отмене.\n- Source: %s\n- Image: %s\n\n' "$GITHUB_SHA" "$IMAGE_DIGEST" > /tmp/red01-changelog
+          grep -Fx 'version: "0.1.9"' gnome_chef_editor/config.yaml
+          sed -i 's/^version: "0.1.9"$/version: "0.1.10"/' gnome_chef_editor/config.yaml
+          sed -i "s/^ARG SOURCE_COMMIT=.*/ARG SOURCE_COMMIT=$GITHUB_SHA/;s/^ARG BUILD_VERSION=.*/ARG BUILD_VERSION=0.1.10/" gnome_chef_editor/Dockerfile
+          sed -i "s/6e30871c9ea89c0931a0847f8718f6cae390aa8b/$GITHUB_SHA/" gnome_chef_editor/ci-draft-smoke.sh
+          printf '# 0.1.10 — советы для связанных шагов\n\n- Добавление, редактирование и удаление советов существующих шагов, включая рецепты с условными вариантами.\n- Структура, условия, инструкции и ингредиенты защищены; выход без сохранения сохранён.\n- Канонические рецепты не изменяются.\n- Source: %s\n- Image: %s\n\n' "$GITHUB_SHA" "$IMAGE_DIGEST" > /tmp/red01-changelog
           cat gnome_chef_editor/CHANGELOG.md >> /tmp/red01-changelog
           cp /tmp/red01-changelog gnome_chef_editor/CHANGELOG.md
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add gnome_chef_editor/config.yaml gnome_chef_editor/Dockerfile gnome_chef_editor/ci-draft-smoke.sh gnome_chef_editor/CHANGELOG.md
-          git commit -m "RED-01 activate verified HA editor 0.1.9"
+          git commit -m "RED-01 activate verified HA editor 0.1.10"
           git push origin HEAD:refs/heads/feature/chef-online-editor

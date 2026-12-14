@@ -155,6 +155,27 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   assert.equal((await b.request.post(origin+'/api/recipe/903/draft',{headers:{origin},data:{...malformed,revision:d903.revision}})).status(),422);
   assert.equal((await (await b.request.get(origin+'/api/recipe/903')).json()).draft.revision,d903.revision);
   await b.screenshot({path:path.join(out,'red01-2e-optional.png'),fullPage:true});
+  // Existing conditional steps allow advice only; the original conditions and legacy draft remain intact.
+  await b.getByRole('button',{name:'Полный редактор: название, советы, шаги и фото'}).click();
+  const linkedAuthor=await (await b.request.get(origin+'/api/author/903')).json();assert.equal(linkedAuthor.doc.legacyLocked,true);
+  const targetSelect=b.getByLabel('Шаг для нового совета',{exact:true});await targetSelect.waitFor();
+  const stepId=await targetSelect.inputValue(),stepLabel=await targetSelect.locator('option').first().textContent();
+  const linkedGroup=b.locator('#author-step-advice section').filter({has:b.getByRole('heading',{name:stepLabel,exact:true})});
+  await b.getByRole('button',{name:'+ Совет Гнома',exact:true}).click();
+  await linkedGroup.getByLabel('Совет Гнома',{exact:true}).last().fill('Совет условного шага');
+  await b.getByRole('button',{name:'Сохранить черновик',exact:true}).first().click();
+  await b.waitForFunction(()=>document.querySelector('#status').textContent.includes('Авторский черновик сохранён'));
+  const savedLinked=await (await b.request.get(origin+'/api/author/903')).json();
+  assert.equal(savedLinked.doc.stepGroups.flatMap(g=>g.steps).find(s=>s.id===stepId).advice.at(-1).text,'Совет условного шага');
+  assert.equal(await b.getByLabel('Инструкция приготовления',{exact:true}).first().isDisabled(),true);
+  b.once('dialog',d=>d.accept());await linkedGroup.getByRole('button',{name:'Удалить совет',exact:true}).last().click();
+  await b.getByRole('button',{name:'Сохранить черновик',exact:true}).first().click();
+  await b.waitForFunction(()=>document.querySelector('#status').textContent.includes('Авторский черновик сохранён'));
+  const afterLinked=await (await b.request.get(origin+'/api/author/903')).json();
+  assert.deepEqual(afterLinked.doc.stepGroups.flatMap(g=>g.steps).find(s=>s.id===stepId).advice??[],linkedAuthor.doc.stepGroups.flatMap(g=>g.steps).find(s=>s.id===stepId).advice??[]);
+  assert.deepEqual((await (await b.request.get(origin+'/api/recipe/903')).json()).draft,d903);
+  await b.getByRole('button',{name:'← К книге'}).click();
+  await b.getByRole('heading',{name:'Книга рецептов',exact:true}).waitFor();
   await open(b,904);await b.locator('#wire-preview select').selectOption('crab');assert.match(await b.locator('#wire-preview').innerText(),/Используйте мелко нарезанные крабовые палочки/);
   assert.ok(!(await b.locator('#wire-preview').innerText()).includes('Используйте красную рыбу'));
   const opts=b.locator('.wire-option');await opts.nth(1).getByRole('button',{name:'Выше'}).click();await saved(b);

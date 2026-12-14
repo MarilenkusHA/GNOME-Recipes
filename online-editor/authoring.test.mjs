@@ -29,5 +29,11 @@ test('original recipe advice is loaded, can be edited or deleted without changin
 test('linked recipe still allows clearing its general advice but protects conditional step structure',()=>{
  const r=JSON.parse(readFileSync(new URL('../data.json',import.meta.url)))[0],original=makeAuthor(r,[{}]),d=structuredClone(original);
  d.meta.recipeTip='';assert.deepEqual(validateAuthor(d,original),d);
- d.stepGroups[0].steps[0].advice=[{type:'tip',text:'Недопустимая правка'}];assert.throws(()=>validateAuthor(d,original),/условные группы/);
+ const step=d.stepGroups[0].steps[0];step.advice=[{type:'tip',text:'Совет связанного шага'}];assert.deepEqual(validateAuthor(d,original),d);
+ step.advice[0].text='Изменённый совет';assert.deepEqual(validateAuthor(d,original),d);
+ step.advice=[];assert.deepEqual(validateAuthor(d,original),d);
+ const invalid=structuredClone(d);invalid.stepGroups[0].steps[0].advice=[{type:'tip',text:'<bad>'}];assert.throws(()=>validateAuthor(invalid,original),/Неверный совет/);
+ const changed=structuredClone(d);changed.stepGroups[0].steps[0].text+=' Изменение инструкции';assert.throws(()=>validateAuthor(changed,original),/условные группы/);
+ const reordered=structuredClone(d);reordered.stepGroups[0].steps.reverse();if(reordered.stepGroups[0].steps.length>1)assert.throws(()=>validateAuthor(reordered,original),/условные группы/);
+ const deleted=structuredClone(d);deleted.stepGroups[0].steps.pop();assert.throws(()=>validateAuthor(deleted,original),/условные группы/);
 });
