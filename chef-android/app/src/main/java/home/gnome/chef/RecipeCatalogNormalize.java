@@ -24,10 +24,11 @@ final class RecipeCatalogNormalize {
             JSONArray ingredients=src.optJSONArray("ingredients");
             if(ingredients==null&&unchanged&&!IngredientChoices.present(src)&&!IngredientChoices.present(old))ingredients=old.getJSONArray("ingredients");
             if(ingredients==null||ingredients.length()==0)throw new IOException("structured ingredients needed for "+id);
-            for(int j=0;j<ingredients.length();j++){JSONObject p=ingredients.getJSONObject(j);if(p.getString("name").trim().isEmpty())throw new IOException("ingredient");p.getString("quantity");p.getString("group");}
+            for(int j=0;j<ingredients.length();j++){JSONObject p=ingredients.getJSONObject(j);if(p.getString("name").trim().isEmpty())throw new IOException("ingredient");p.getString("quantity");if(!IngredientChoices.present(src)||p.has("group"))p.getString("group");}
             r.put("ingredients",ingredients);
             // Reject before committing any new snapshot; v1 does not inherit stale metadata.
             IngredientChoices.validate(r,key->files.has("recipes/product-icons/"+key+".webp"));
+            IngredientChoices.validateTransition(old,r);
             JSONArray notes=src.optJSONArray("notes");
             if(notes==null&&unchanged)notes=old.optJSONArray("notes");
             if(notes==null)notes=new JSONArray();

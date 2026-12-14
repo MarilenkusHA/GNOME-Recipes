@@ -1,0 +1,790 @@
+{
+  "status": "proposal-test-only",
+  "products": [
+    {
+      "id": "walnut",
+      "iconKey": "walnut",
+      "name": "Грецкие орехи",
+      "image": "test-only/walnut.svg"
+    },
+    {
+      "id": "fish",
+      "iconKey": "fish",
+      "name": "Красная рыба",
+      "image": "test-only/fish.svg"
+    },
+    {
+      "id": "crab",
+      "iconKey": "crab",
+      "name": "Крабовые палочки",
+      "image": "test-only/crab.svg"
+    },
+    {
+      "id": "cheese",
+      "iconKey": "cheese",
+      "name": "Сыр",
+      "image": "test-only/cheese.svg"
+    }
+  ],
+  "recipes": [
+    {
+      "id": 903,
+      "basePortions": 4,
+      "ingredients": [
+        {
+          "id": "salt",
+          "name": "Соль",
+          "quantity": "По вкусу"
+        },
+        {
+          "id": "pepper",
+          "name": "Перец",
+          "quantity": "По вкусу"
+        }
+      ],
+      "ingredientChoices": {
+        "version": 1,
+        "recipeId": 903,
+        "groups": [
+          {
+            "id": "extras",
+            "mode": "optional",
+            "default": null,
+            "options": [
+              {
+                "id": "walnut",
+                "productId": "walnut",
+                "iconKey": "walnut",
+                "name": "Грецкие орехи",
+                "quantity": "30–40 г",
+                "group": "Начинка",
+                "shopping": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 904,
+      "basePortions": 4,
+      "ingredients": [
+        {
+          "id": "salt",
+          "name": "Соль",
+          "quantity": "По вкусу"
+        },
+        {
+          "id": "pepper",
+          "name": "Перец",
+          "quantity": "По вкусу"
+        }
+      ],
+      "ingredientChoices": {
+        "version": 1,
+        "recipeId": 904,
+        "groups": [
+          {
+            "id": "filling",
+            "mode": "one",
+            "default": "fish",
+            "options": [
+              {
+                "id": "fish",
+                "productId": "fish",
+                "iconKey": "fish",
+                "name": "Красная рыба",
+                "quantity": "120 г",
+                "group": "Начинка",
+                "shopping": true
+              },
+              {
+                "id": "crab",
+                "productId": "crab",
+                "iconKey": "crab",
+                "name": "Крабовые палочки",
+                "quantity": "80 г",
+                "group": "Начинка",
+                "shopping": true
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "optional-off",
+      "recipeId": 903,
+      "selection": {},
+      "portions": 4,
+      "expected": []
+    },
+    {
+      "id": "optional-on",
+      "recipeId": 903,
+      "selection": {
+        "extras": "walnut"
+      },
+      "portions": 4,
+      "expected": [
+        [
+          "walnut",
+          "30–40 г"
+        ]
+      ]
+    },
+    {
+      "id": "optional-double",
+      "recipeId": 903,
+      "selection": {
+        "extras": "walnut"
+      },
+      "portions": 8,
+      "expected": [
+        [
+          "walnut",
+          "60–80 г"
+        ]
+      ]
+    },
+    {
+      "id": "optional-return",
+      "recipeId": 903,
+      "selection": {
+        "extras": "walnut"
+      },
+      "portions": 4,
+      "expected": [
+        [
+          "walnut",
+          "30–40 г"
+        ]
+      ]
+    },
+    {
+      "id": "one-default",
+      "recipeId": 904,
+      "selection": {},
+      "portions": 4,
+      "expected": [
+        [
+          "fish",
+          "120 г"
+        ]
+      ]
+    },
+    {
+      "id": "one-switch",
+      "recipeId": 904,
+      "selection": {
+        "filling": "crab"
+      },
+      "portions": 4,
+      "expected": [
+        [
+          "crab",
+          "80 г"
+        ]
+      ]
+    },
+    {
+      "id": "one-double",
+      "recipeId": 904,
+      "selection": {
+        "filling": "crab"
+      },
+      "portions": 8,
+      "expected": [
+        [
+          "crab",
+          "160 г"
+        ]
+      ]
+    },
+    {
+      "id": "one-return",
+      "recipeId": 904,
+      "selection": {
+        "filling": "crab"
+      },
+      "portions": 4,
+      "expected": [
+        [
+          "crab",
+          "80 г"
+        ]
+      ]
+    }
+  ],
+  "negativeCases": [
+    "three-options-valid",
+    "empty-options",
+    "unknown-default",
+    "duplicate-group-id",
+    "duplicate-option-id",
+    "wrong-recipe-id",
+    "shopping-false",
+    "unknown-version",
+    "unknown-selection",
+    "legacy-011",
+    "active-cooking-retains-snapshot"
+  ],
+  "variants": [
+    {
+      "id": "three-options-valid",
+      "recipe": {
+        "id": 904,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "id": "salt",
+            "name": "Соль",
+            "quantity": "По вкусу"
+          },
+          {
+            "id": "pepper",
+            "name": "Перец",
+            "quantity": "По вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 904,
+          "groups": [
+            {
+              "id": "filling",
+              "mode": "one",
+              "default": "fish",
+              "options": [
+                {
+                  "id": "fish",
+                  "productId": "fish",
+                  "iconKey": "fish",
+                  "name": "Красная рыба",
+                  "quantity": "120 г",
+                  "group": "Начинка",
+                  "shopping": true
+                },
+                {
+                  "id": "crab",
+                  "productId": "crab",
+                  "iconKey": "crab",
+                  "name": "Крабовые палочки",
+                  "quantity": "80 г",
+                  "group": "Начинка",
+                  "shopping": true
+                },
+                {
+                  "id": "cheese",
+                  "productId": "cheese",
+                  "iconKey": "cheese",
+                  "name": "Сыр",
+                  "quantity": "50 г",
+                  "group": "Начинка",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": true,
+        "selection": {
+          "filling": "cheese"
+        },
+        "purchases": [
+          [
+            "cheese",
+            "50 г"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "empty-options",
+      "recipe": {
+        "id": 904,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "id": "salt",
+            "name": "Соль",
+            "quantity": "По вкусу"
+          },
+          {
+            "id": "pepper",
+            "name": "Перец",
+            "quantity": "По вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 904,
+          "groups": [
+            {
+              "id": "filling",
+              "mode": "one",
+              "default": "fish",
+              "options": []
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "unknown-default",
+      "recipe": {
+        "id": 904,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "id": "salt",
+            "name": "Соль",
+            "quantity": "По вкусу"
+          },
+          {
+            "id": "pepper",
+            "name": "Перец",
+            "quantity": "По вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 904,
+          "groups": [
+            {
+              "id": "filling",
+              "mode": "one",
+              "default": "missing",
+              "options": [
+                {
+                  "id": "fish",
+                  "productId": "fish",
+                  "iconKey": "fish",
+                  "name": "Красная рыба",
+                  "quantity": "120 г",
+                  "group": "Начинка",
+                  "shopping": true
+                },
+                {
+                  "id": "crab",
+                  "productId": "crab",
+                  "iconKey": "crab",
+                  "name": "Крабовые палочки",
+                  "quantity": "80 г",
+                  "group": "Начинка",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "duplicate-group-id",
+      "recipe": {
+        "id": 904,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "id": "salt",
+            "name": "Соль",
+            "quantity": "По вкусу"
+          },
+          {
+            "id": "pepper",
+            "name": "Перец",
+            "quantity": "По вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 904,
+          "groups": [
+            {
+              "id": "filling",
+              "mode": "one",
+              "default": "fish",
+              "options": [
+                {
+                  "id": "fish",
+                  "productId": "fish",
+                  "iconKey": "fish",
+                  "name": "Красная рыба",
+                  "quantity": "120 г",
+                  "group": "Начинка",
+                  "shopping": true
+                },
+                {
+                  "id": "crab",
+                  "productId": "crab",
+                  "iconKey": "crab",
+                  "name": "Крабовые палочки",
+                  "quantity": "80 г",
+                  "group": "Начинка",
+                  "shopping": true
+                }
+              ]
+            },
+            {
+              "id": "filling",
+              "mode": "one",
+              "default": "fish",
+              "options": [
+                {
+                  "id": "fish",
+                  "productId": "fish",
+                  "iconKey": "fish",
+                  "name": "Красная рыба",
+                  "quantity": "120 г",
+                  "group": "Начинка",
+                  "shopping": true
+                },
+                {
+                  "id": "crab",
+                  "productId": "crab",
+                  "iconKey": "crab",
+                  "name": "Крабовые палочки",
+                  "quantity": "80 г",
+                  "group": "Начинка",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "duplicate-option-id",
+      "recipe": {
+        "id": 904,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "id": "salt",
+            "name": "Соль",
+            "quantity": "По вкусу"
+          },
+          {
+            "id": "pepper",
+            "name": "Перец",
+            "quantity": "По вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 904,
+          "groups": [
+            {
+              "id": "filling",
+              "mode": "one",
+              "default": "fish",
+              "options": [
+                {
+                  "id": "fish",
+                  "productId": "fish",
+                  "iconKey": "fish",
+                  "name": "Красная рыба",
+                  "quantity": "120 г",
+                  "group": "Начинка",
+                  "shopping": true
+                },
+                {
+                  "id": "fish",
+                  "productId": "crab",
+                  "iconKey": "crab",
+                  "name": "Крабовые палочки",
+                  "quantity": "80 г",
+                  "group": "Начинка",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "wrong-recipe-id",
+      "recipe": {
+        "id": 904,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "id": "salt",
+            "name": "Соль",
+            "quantity": "По вкусу"
+          },
+          {
+            "id": "pepper",
+            "name": "Перец",
+            "quantity": "По вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 999,
+          "groups": [
+            {
+              "id": "filling",
+              "mode": "one",
+              "default": "fish",
+              "options": [
+                {
+                  "id": "fish",
+                  "productId": "fish",
+                  "iconKey": "fish",
+                  "name": "Красная рыба",
+                  "quantity": "120 г",
+                  "group": "Начинка",
+                  "shopping": true
+                },
+                {
+                  "id": "crab",
+                  "productId": "crab",
+                  "iconKey": "crab",
+                  "name": "Крабовые палочки",
+                  "quantity": "80 г",
+                  "group": "Начинка",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "shopping-false",
+      "recipe": {
+        "id": 904,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "id": "salt",
+            "name": "Соль",
+            "quantity": "По вкусу"
+          },
+          {
+            "id": "pepper",
+            "name": "Перец",
+            "quantity": "По вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 904,
+          "groups": [
+            {
+              "id": "filling",
+              "mode": "one",
+              "default": "fish",
+              "options": [
+                {
+                  "id": "fish",
+                  "productId": "fish",
+                  "iconKey": "fish",
+                  "name": "Красная рыба",
+                  "quantity": "120 г",
+                  "group": "Начинка",
+                  "shopping": false
+                },
+                {
+                  "id": "crab",
+                  "productId": "crab",
+                  "iconKey": "crab",
+                  "name": "Крабовые палочки",
+                  "quantity": "80 г",
+                  "group": "Начинка",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": true,
+        "selection": {
+          "filling": "fish"
+        },
+        "purchases": []
+      }
+    },
+    {
+      "id": "unknown-version",
+      "recipe": {
+        "id": 904,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "id": "salt",
+            "name": "Соль",
+            "quantity": "По вкусу"
+          },
+          {
+            "id": "pepper",
+            "name": "Перец",
+            "quantity": "По вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 2,
+          "recipeId": 904,
+          "groups": [
+            {
+              "id": "filling",
+              "mode": "one",
+              "default": "fish",
+              "options": [
+                {
+                  "id": "fish",
+                  "productId": "fish",
+                  "iconKey": "fish",
+                  "name": "Красная рыба",
+                  "quantity": "120 г",
+                  "group": "Начинка",
+                  "shopping": true
+                },
+                {
+                  "id": "crab",
+                  "productId": "crab",
+                  "iconKey": "crab",
+                  "name": "Крабовые палочки",
+                  "quantity": "80 г",
+                  "group": "Начинка",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "duplicate-ordinary-row",
+      "recipe": {
+        "id": 904,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "id": "salt",
+            "name": "Соль",
+            "quantity": "По вкусу"
+          },
+          {
+            "id": "pepper",
+            "name": "Перец",
+            "quantity": "По вкусу"
+          },
+          {
+            "id": "fish",
+            "name": "Красная рыба",
+            "quantity": "120 г"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 904,
+          "groups": [
+            {
+              "id": "filling",
+              "mode": "one",
+              "default": "fish",
+              "options": [
+                {
+                  "id": "fish",
+                  "productId": "fish",
+                  "iconKey": "fish",
+                  "name": "Красная рыба",
+                  "quantity": "120 г",
+                  "group": "Начинка",
+                  "shopping": true
+                },
+                {
+                  "id": "crab",
+                  "productId": "crab",
+                  "iconKey": "crab",
+                  "name": "Крабовые палочки",
+                  "quantity": "80 г",
+                  "group": "Начинка",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": false
+      }
+    }
+  ],
+  "stateCases": {
+    "manualPurchases": {
+      "manual": [
+        [
+          "manual",
+          "2 шт"
+        ]
+      ],
+      "recipeId": 904,
+      "before": {
+        "filling": "fish"
+      },
+      "after": {
+        "filling": "crab"
+      },
+      "expected": [
+        [
+          "manual",
+          "2 шт"
+        ],
+        [
+          "crab",
+          "80 г"
+        ]
+      ]
+    },
+    "invalidSelection": {
+      "recipeId": 904,
+      "selection": {
+        "filling": "missing"
+      },
+      "expected": "reject"
+    },
+    "unknownVersion": {
+      "recipeId": 904,
+      "fromVersion": 1,
+      "toVersion": 2,
+      "expected": "keep-last-working-snapshot-and-active-cooking"
+    },
+    "legacy": {
+      "recipeId": 11,
+      "expected": "unchanged"
+    }
+  }
+}

@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          gradle --no-daemon :app:verifyPersonalRecipeDelete :app:verifyRecipeLogic :app:verifyCookingLogic :app:verifyPhotoTimerLogic :app:verifyCookingPanelLogic :app:verifyCookingSessions :app:verifyTimersPageLogic :app:stageLiveTimerAtlas :app:verifyIngredientChoices :app:compileReleaseJavaWithJavac :app:compileReviewJavaWithJavac 2>&1 | tee "$RUNNER_TEMP/ingredient-choices-gradle.log"
+          gradle --no-daemon :app:verifyPersonalRecipeDelete :app:verifyRecipeLogic :app:verifyCookingLogic :app:verifyPhotoTimerLogic :app:verifyCookingPanelLogic :app:verifyCookingSessions :app:verifyTimersPageLogic :app:stageLiveTimerAtlas :app:verifyIngredientChoices :app:verifyIngredientCompatibility :app:compileReleaseJavaWithJavac :app:compileReviewJavaWithJavac 2>&1 | tee "$RUNNER_TEMP/ingredient-choices-gradle.log"
       - name: Verify five approved timer bitmaps
         run: python3 chef-android/tests/validate_photo_timer_art.py
       - name: Check release source sets and no APK
@@ -75,3 +75,16 @@ jobs:
           test ! -e chef-android/app/src/release/assets/recipe-ui-preview.json
           test -z "$(find chef-android/app/build/outputs -name '*.apk' -print 2>/dev/null || true)"
           python3 chef-android/tests/validate_ingredient_choices.py
+      - name: Verify unchanged editor examples
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin e25574260e0e032e9c72716226e8e09e8dc5972e
+          for f in schema examples; do
+            git show FETCH_HEAD:online-editor/fixtures/choice-v1/$f.json | cmp - chef-android/tests/choice-v1-editor/$f.json
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-14-1-compatibility-report
+          path: chef-android/app/build/reports/ingredient-compatibility.json
+          if-no-files-found: warn

@@ -38,7 +38,7 @@ final class RecipeSync {
             });
             bundled=candidate;
         }
-        try{JSONObject old=json(state(c).readFully());validateState(c,old);current=old;}
+        try(InputStream input=state(c).openRead()){JSONObject old=RecipeCacheDecode.read(input);validateState(c,old);current=old;}
         catch(Exception e){current=null;}
         return book();
     }
@@ -96,8 +96,7 @@ final class RecipeSync {
     private static long apkVersion(Context c)throws Exception {return c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionCode;}
     private static void validateState(Context c,JSONObject s)throws Exception{
         boolean sameApk=s.optLong("apkVersion",-1)==apkVersion(c);
-        JSONArray recipes=s.getJSONArray("recipes");JSONObject files=s.getJSONObject("art");
-        for(int i=0;i<recipes.length();i++)IngredientChoices.validate(recipes.getJSONObject(i),key->files.has("art/product_icons/"+key+".webp"));
+        JSONObject files=s.getJSONObject("art");
         for(Iterator<String> it=files.keys();it.hasNext();){
             String key=it.next();JSONObject x=files.getJSONObject(key);String h=x.getString("sha");long n=x.getLong("size");
             if(!sha(h)||n<1||n>MAX_FILE)throw new IOException("state");

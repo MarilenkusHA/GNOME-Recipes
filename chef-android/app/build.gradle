@@ -407,7 +407,8 @@ tasks.named('compileRecipeLogicTest') {
         'src/main/java/home/gnome/chef/MealPlanData.java',
         'src/main/java/home/gnome/chef/MealPlanRules.java',
         'src/main/java/home/gnome/chef/RecipeCatalogNormalize.java',
-        '../tests/IngredientChoicesTest.java')
+        'src/main/java/home/gnome/chef/RecipeCacheDecode.java',
+        '../tests/IngredientChoicesTest.java','../tests/IngredientCompatibilityTest.java')
 }
 tasks.register('verifyIngredientChoices', JavaExec) {
     dependsOn 'compileRecipeLogicTest'
@@ -415,4 +416,13 @@ tasks.register('verifyIngredientChoices', JavaExec) {
     mainClass = 'home.gnome.chef.IngredientChoicesTest'
     args rootProject.file('tests/ingredient-choices-v1.json').absolutePath,
         file('src/main/assets/recipes.json').absolutePath
+}
+
+tasks.register('verifyIngredientCompatibility', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.IngredientCompatibilityTest'
+    args rootProject.file('tests/choice-v1-editor/examples.json').absolutePath,
+        file('src/main/assets/recipes.json').absolutePath,
+        layout.buildDirectory.file('reports/ingredient-compatibility.json').get().asFile.absolutePath
 }

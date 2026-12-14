@@ -107,7 +107,12 @@ final class CookingSessions {
                 settings.put("choices",choices);
                 if(IngredientChoices.present(saved)){
                     JSONObject plan=fields.has("cooking:planUid")?json(fields.opt("cooking:planIngredientChoices")):null;
-                    settings.put("ingredientChoicesV1",IngredientChoices.freeze(saved,string(p.get("cloud:owner"),""),p,plan));
+                    String account=string(p.get("cloud:owner"),"");
+                    // During migration, an old unowned snapshot is not attributed to the current account.
+                    if(!migrate){
+                        settings.put("ingredientChoicesOwner",IngredientChoices.owner(account));
+                        settings.put("ingredientChoicesV1",IngredientChoices.freeze(saved,account,p,plan));
+                    }
                 }
             }
             for(String step:stepIds(saved))steps.put(step,Boolean.TRUE.equals(p.get("step:"+step)));

@@ -12,11 +12,15 @@ final class IngredientChoices {
     static String id(JSONObject o,String key)throws JSONException{
         Object v=o.get(key);
         if(!(v instanceof String)||!((String)v).matches("[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}"))throw new JSONException("Invalid "+key);
-        return (String)v;
+        String value=(String)v;
+        if(!"iconKey".equals(key)&&("constructor".equals(value)||"prototype".equals(value)))throw new JSONException("Reserved "+key);
+        return value;
     }
     static String text(JSONObject o,String key,int max)throws JSONException{
         Object v=o.get(key);
-        if(!(v instanceof String)||((String)v).trim().isEmpty()||((String)v).length()>max)throw new JSONException("Invalid "+key);
+        if(!(v instanceof String))throw new JSONException("Invalid "+key);
+        String value=(String)v;
+        if(value.codePointCount(0,value.length())>max||value.codePoints().allMatch(cp->Character.isWhitespace(cp)||Character.isSpaceChar(cp)||cp==0xFEFF))throw new JSONException("Invalid "+key);
         return (String)v;
     }
     static void keys(JSONObject o,String... allowed)throws JSONException{
@@ -48,8 +52,8 @@ final class IngredientChoices {
                     throw new JSONException("Legacy detail mismatch");
             }
         }
-        JSONArray groups=c.getJSONArray("groups");if(groups.length()<1||groups.length()>100)throw new JSONException("Choice groups");
-        Set<String> gids=new HashSet<>(),oids=new HashSet<>(),products=new HashSet<>();
+        JSONArray groups=c.getJSONArray("groups");if(groups.length()<1||groups.length()>40)throw new JSONException("Choice groups");
+        Set<String> gids=new HashSet<>(),oids=new HashSet<>(),products=new HashSet<>(),baseNames=new HashSet<>();
         // V1 is additive, not a mapping onto legacy rows. Reject known identity collisions.
         for(String field:new String[]{"ingredients","ingredientDetails"}){
             JSONArray rows=recipe.optJSONArray(field);
@@ -57,6 +61,8 @@ final class IngredientChoices {
                 JSONObject row=rows.getJSONObject(i);
                 String product=row.optString("productId","");
                 if(!row.isNull("productId")&&!product.isEmpty())products.add(product);
+                if(!row.isNull("id")&&!row.optString("id").isEmpty())products.add(row.optString("id"));
+                baseNames.add(collisionName(row.optString("name")));
                 JSONArray alternatives=row.optJSONArray("alternatives"),alternatives32=row.optJSONArray("alternatives32");
                 if((alternatives!=null&&alternatives.length()>0)||(alternatives32!=null&&alternatives32.length()>0)||
                     RecipePageRules.legacyAlternatives(row.optString("name"),row.optString("quantity")).length>0||
@@ -78,16 +84,52 @@ final class IngredientChoices {
                 String oid=id(o,"id"),pid=id(o,"productId"),icon=id(o,"iconKey");
                 if(!local.add(oid)||!oids.add(oid)||!products.add(pid))throw new JSONException("Duplicate choice ID or product");
                 if(!icon.matches("[a-z][a-z0-9_]{0,63}")||!icons.contains(icon))throw new JSONException("Unknown choice icon");
-                text(o,"name",200);text(o,"quantity",200);text(o,"group",200);
+                if(baseNames.contains(collisionName(text(o,"name",200))))throw new JSONException("Ambiguous ordinary ingredient; explicit mapping required");
+                text(o,"quantity",200);text(o,"group",200);
                 if(!(o.get("shopping") instanceof Boolean))throw new JSONException("Invalid shopping flag");
             }
             if(!optional&&!local.contains(def))throw new JSONException("Unknown default");
         }
     }
+    static String collisionName(String name){
+        return RecipePageRules.normalized(name).replaceFirst("\\s*\\([^)]*\\)\\s*$","").trim();
+    }
     static JSONArray groups(JSONObject recipe){
+        if(!present(recipe))return new JSONArray();
         JSONObject c=recipe.optJSONObject("ingredientChoices");
         JSONArray g=c==null?null:c.optJSONArray("groups");
-        return g==null?new JSONArray():g;
+        if(g==null||g.length()<1||g.length()>40||!integer(c.opt("version"),1)||!integer(c.opt("recipeId"),recipe.optInt("id")))
+            throw new IllegalStateException("Unsupported ingredient choices");
+        return g;
+    }
+    /** A migration never assigns a row by name or position. An unchanged row
+     * is retained verbatim; a removed row needs an explicit stable identity. */
+    static void validateTransition(JSONObject previous,JSONObject next)throws JSONException{
+        if(previous==null||present(previous)||!present(next))return;
+        JSONArray old=previous.getJSONArray("ingredients"),now=next.getJSONArray("ingredients");
+        Set<String> options=new HashSet<>();
+        JSONArray gs=groups(next);
+        for(int i=0;i<gs.length();i++){
+            JSONArray opts=gs.getJSONObject(i).getJSONArray("options");
+            for(int j=0;j<opts.length();j++){
+                JSONObject o=opts.getJSONObject(j);options.add(o.getString("id")+"\u0000"+o.getString("productId"));
+            }
+        }
+        boolean[] used=new boolean[now.length()];
+        Set<String> removed=new HashSet<>();
+        for(int i=0;i<old.length();i++){
+            JSONObject row=old.getJSONObject(i);boolean retained=false;
+            for(int j=0;j<now.length();j++)if(!used[j]&&PersonalWorkshop.same(row,now.getJSONObject(j))){used[j]=true;retained=true;break;}
+            if(retained)continue;
+            String id=row.optString("id",""),product=row.optString("productId","");
+            String key=id+"\u0000"+product;
+            if(id.isEmpty()||product.isEmpty()||!options.contains(key)||!removed.add(key))
+                throw new JSONException("Ambiguous legacy ingredient migration for recipe "+next.optInt("id")+": stable row and product IDs required");
+        }
+    }
+    static String owner(String account){return account.isEmpty()?"local":"account:"+account;}
+    static boolean owned(JSONObject record,String field,String account){
+        return record!=null&&record.has(field)&&owner(account).equals(record.optString(field));
     }
     static boolean optional(JSONObject g){return "optional".equals(g.optString("mode"));}
     static String selected(JSONObject g,String saved){
@@ -139,10 +181,11 @@ final class IngredientChoices {
             String raw=row.getString("quantity"),amount=MealPlanData.amount(raw,factor,scalable);
             String[] names=RecipePageRules.ingredientNames(name,amount);
             for(int part=0;part<names.length;part++){
-                String stable="base:"+i+":"+part;
+                String rowId=row.optString("id","");
+                String stable=rowId.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}")?"baseid:"+rowId+":"+part:"base:"+i+":"+part;
                 JSONObject identity=detail==null?row:detail;
                 String product=identity.isNull("productId")?"":identity.optString("productId","");
-                JSONObject value=new JSONObject().put("name",names[part]).put("quantity",amount).put("group",row.getString("group"))
+                JSONObject value=new JSONObject().put("name",names[part]).put("quantity",amount).put("group",row.optString("group","Ингредиенты"))
                     .put("productId",names.length==1?product:"").put("scalable",scalable).put("index",i)
                     .put("baseSource",stable).put("source",recipe.getInt("id")+":"+stable);
                 result.put(value);
@@ -165,7 +208,7 @@ final class IngredientChoices {
     static boolean owns(JSONObject row,int recipe){
         if(row==null||!row.optString("planWeek").isEmpty())return false;
         String prefix=java.util.regex.Pattern.quote(recipe+":");
-        return row.optString("source").matches(prefix+"(?:[0-9]+|base:[0-9]+:[0-9]+|ic1:[a-zA-Z0-9][a-zA-Z0-9_-]{0,63})");
+        return row.optString("source").matches(prefix+"(?:[0-9]+|base:[0-9]+:[0-9]+|baseid:[A-Za-z0-9][A-Za-z0-9_-]{0,63}:[0-9]+|ic1:[a-zA-Z0-9][a-zA-Z0-9_-]{0,63})");
     }
     static JSONArray reconcile(JSONArray old,JSONArray desired,int recipe)throws JSONException{
         Map<String,JSONObject> next=new LinkedHashMap<>();
@@ -181,7 +224,7 @@ final class IngredientChoices {
             }
             JSONObject wanted=next.remove(row.optString("source"));
             if(wanted==null)continue;
-            boolean unchanged=row.optString("productId").equals(wanted.optString("productId"))&&row.optString("name").equals(wanted.optString("name"))&&row.optString("quantity").equals(wanted.optString("quantity"));
+            boolean unchanged=row.optString("choiceOption").equals(wanted.optString("choiceOption"))&&row.optString("productId").equals(wanted.optString("productId"))&&row.optString("name").equals(wanted.optString("name"))&&row.optString("quantity").equals(wanted.optString("quantity"));
             JSONObject updated=new JSONObject(wanted.toString());
             if(unchanged&&row.has("id"))updated.put("id",row.getString("id"));
             updated.put("checked",unchanged&&row.optBoolean("checked"));

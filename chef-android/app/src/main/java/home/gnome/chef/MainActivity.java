@@ -1631,13 +1631,22 @@ public final class MainActivity extends Activity {
         t.setPadding(dp(8),0,0,0);t.setGravity(Gravity.CENTER);button.addView(t,new LinearLayout.LayoutParams(-2,-2));
         click(button,label,action);return button;
     }
+    private String ingredientAccount(){return prefs.getString("cloud:owner","");}
+    private boolean ingredientSessionOwned(int id){
+        Object owner=sessionSetting(id,"ingredientChoicesOwner",null);
+        return IngredientChoices.owner(ingredientAccount()).equals(owner);
+    }
+    private boolean ingredientPlanOwned(JSONObject recipe,JSONObject entry){
+        return !IngredientChoices.present(recipe)&&!entry.has("ingredientChoicesOwner")&&!entry.has("ingredientChoicesBasePortions")||
+            IngredientChoices.owned(entry,"ingredientChoicesOwner",ingredientAccount());
+    }
     private String ingredientV1Key(JSONObject recipe,String group){
         return IngredientChoices.key(recipe.optInt("id"),prefs.getString("cloud:owner",""),group);
     }
     private String ingredientV1Selection(JSONObject recipe,String group){
         String key=ingredientV1Key(recipe,group),value=prefs.getString(key,"");
         int id=recipe.optInt("id");
-        if(hasActiveCookingForRecipe(id)){
+        if(hasActiveCookingForRecipe(id)&&ingredientSessionOwned(id)){
             Object frozen=sessionSetting(id,"ingredientChoicesV1",null);
             return frozen instanceof JSONObject?((JSONObject)frozen).optString(group,""):"";
         }
@@ -1645,10 +1654,12 @@ public final class MainActivity extends Activity {
     }
     private double ingredientV1Factor(JSONObject recipe){
         int id=recipe.optInt("id");
+        if(hasActiveCookingForRecipe(id)&&!ingredientSessionOwned(id))return Quantity.parse(prefs.getString("appliedFactor:"+id,"1"));
         if(planCookingSession(recipe))return (double)sessionInt(id,"cooking:planPortions",planPortions(recipe))/Math.max(1,recipeBase(recipe));
         return Quantity.parse(CookingSessions.string(sessionSetting(id,"factor",prefs.getString("appliedFactor:"+id,"1")),"1"));
     }
     private void ingredientV1Controls(JSONObject recipe){
+        final String choiceAccount=ingredientAccount();
         JSONArray groups=IngredientChoices.groups(recipe);
         for(int i=0;i<groups.length();i++){
             JSONObject group=groups.optJSONObject(i);String gid=group.optString("id");
@@ -1674,6 +1685,7 @@ public final class MainActivity extends Activity {
                 mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 row.addView(mark,new LinearLayout.LayoutParams(dp(34),dp(40)));
                 row.setSelected(checked);click(row,name+", "+IngredientChoices.amount(option,ingredientV1Factor(recipe))+(optional?", по желанию":"")+(checked?", выбрано":", не выбрано"),()->{
+                    if(!choiceAccount.equals(ingredientAccount()))return;
                     if(hasActiveCookingForRecipe(recipe.optInt("id"))){Toast.makeText(this,"Выбор сохранён для текущего приготовления.",Toast.LENGTH_SHORT).show();return;}
                     prefs.edit().putString(ingredientV1Key(recipe,gid),optional&&checked?"":oid).apply();renderAtSameScroll();
                 });add(panel,row,3);
@@ -1682,6 +1694,7 @@ public final class MainActivity extends Activity {
         }
     }
     private boolean updateIngredientV1Shopping(JSONObject recipe){
+        if(hasActiveCookingForRecipe(recipe.optInt("id"))&&!ingredientSessionOwned(recipe.optInt("id"))){familyMessage("Владелец приготовления не подтверждён.");return false;}
         try{
             JSONArray desired=IngredientChoices.projectRecipe(recipe,group->ingredientV1Selection(recipe,group),ingredientV1Factor(recipe),true);
             for(int i=0;i<desired.length();i++)desired.getJSONObject(i).put("id",UUID.randomUUID().toString()).put("recipe",recipe.optString("title")).put("checked",false);
@@ -2313,7 +2326,13 @@ public final class MainActivity extends Activity {
     private void cookingStorageError(){Toast.makeText(this,"Не удалось безопасно сохранить приготовление. Попробуйте ещё раз.",Toast.LENGTH_LONG).show();}
     private boolean canStartSession(int id){
         if(id<=0||catalogRecipe(id)==null)return false;
-        if(hasActiveCookingForRecipe(id))return true;
+        if(hasActiveCookingForRecipe(id)){
+            JSONObject stored=cookingSessions.recipe(id);
+            if(stored!=null&&IngredientChoices.present(stored)&&!ingredientSessionOwned(id)){
+                familyMessage("Приготовление принадлежит другому аккаунту или его владелец не установлен. Таймеры сохранены.");return false;
+            }
+            return true;
+        }
         if(CookingSessions.pendingFor(cookingSessions.state(),id)){
             chefAlert().setTitle("Остались таймеры этого рецепта").setMessage("Сначала завершите или остановите их на странице таймеров. Новый процесс не заменит прежний отсчёт.")
                 .setNegativeButton("Отмена",null).setPositiveButton("Таймеры",(d,w)->navigate("timers")).show();return false;
@@ -4464,7 +4483,7 @@ public final class MainActivity extends Activity {
         int id=recipe.optInt("id");
         boolean available=catalogRecipe(id)!=null;
         JSONObject snapshot=cookingSessions.recipe(id);boolean saved=snapshot!=null;
-        if(!available||!saved)return false;
+        if(!available||!saved||IngredientChoices.present(snapshot)&&!ingredientSessionOwned(id))return false;
         try{
             boolean locked=(!hasMethodGroups(snapshot)&&routeOptions(snapshot).length<=1)||
                 (cookingRouteLocked(snapshot)&&(!hasMethodGroups(snapshot)||sessionField(id,"cooking:selectedMethods")!=null));
@@ -4927,7 +4946,9 @@ public final class MainActivity extends Activity {
     }
     private JSONObject planEntry(String uid,JSONObject recipe,int meal,int ready,int portions){
         JSONObject item=new JSONObject();
-        try{item.put("uid",uid).put("recipe",recipe.optInt("id")).put("meal",meal).put("ready",ready).put("portions",portions);}catch(JSONException e){throw new IllegalStateException(e);}
+        try{item.put("uid",uid).put("recipe",recipe.optInt("id")).put("meal",meal).put("ready",ready).put("portions",portions);
+            if(IngredientChoices.present(recipe)&&!uid.startsWith("legacy-"))item.put("ingredientChoicesOwner",IngredientChoices.owner(ingredientAccount()));
+        }catch(JSONException e){throw new IllegalStateException(e);}
         return item;
     }
     private JSONArray planEntries(String date){
@@ -5316,6 +5337,7 @@ public final class MainActivity extends Activity {
     }
     private void planStartCooking(JSONObject recipe,JSONObject entry){
         if(planLeftover(entry))return;
+        if(!ingredientPlanOwned(recipe,entry)){planError("Принадлежность выбора в плане не подтверждена. Создайте новое блюдо.");return;}
         int id=recipe.optInt("id");if(!canStartSession(id))return;
         String uid=entry.optString("uid");
         if(hasActiveCookingForRecipe(id)){
@@ -5331,6 +5353,7 @@ public final class MainActivity extends Activity {
         planStartCookingConfirmed(recipe,entry);
     }
     private void planStartCookingConfirmed(JSONObject recipe,JSONObject entry){
+        if(!ingredientPlanOwned(recipe,entry)){planError("Выбор в плане принадлежит другому аккаунту или владелец не установлен.");return;}
         int id=recipe.optInt("id");if(!canStartSession(id))return;if(hasActiveCookingForRecipe(id)){planStartCooking(recipe,entry);return;}
         String uid=entry.optString("uid");JSONObject methods=hasMethodGroups(recipe)?planMethods(recipe,entry):new JSONObject();
         if(hasMethodGroups(recipe)&&(!MethodDialogRules.valid(recipe,recipe,methods)||RecipeMethodGroups.activeSteps(recipe,methods).isEmpty())){
@@ -5411,6 +5434,8 @@ public final class MainActivity extends Activity {
     private void planEdit(String week,String date,JSONObject original,JSONObject draft,boolean adding){
         JSONObject recipe=findRecipe(draft.optInt("recipe"));if(recipe==null){planError("Рецепт недоступен.");return;}
         boolean linked=planLeftover(draft);
+        if(!linked&&!ingredientPlanOwned(recipe,draft)){planError("Владелец выбора в плане не подтверждён. Создайте новое блюдо.");return;}
+        final String choiceAccount=ingredientAccount();
         if(!linked&&hasMethodGroups(recipe)&&!draft.has("methods"))planPut(draft,"methods",planClone(selectedMethods(recipe)));
         if(!linked&&!draft.has("consumePortions"))planPut(draft,"consumePortions",draft.optInt("portions",planPortions(recipe)));
         if(!linked)planFreezeChoices(recipe,draft);
@@ -5472,6 +5497,7 @@ public final class MainActivity extends Activity {
         };repaint[0].run();
         add(content,weekAction(adding?"Добавить в план":"Сохранить","check",OLIVE,()->{
             if(!linked&&hasMethodGroups(recipe)&&!RecipeMethodGroups.ready(recipe,planMethods(recipe,draft))){planError("Выберите совместимые способы приготовления.");return;}
+            if(!choiceAccount.equals(ingredientAccount())||!linked&&!ingredientPlanOwned(recipe,draft)){planError("Аккаунт изменился.");return;}
             if(!linked){
                 if(IngredientChoices.present(recipe))planPut(draft,"ingredientChoicesBasePortions",planPortions(recipe));
                 else draft.remove("ingredientChoicesBasePortions");
@@ -5592,6 +5618,7 @@ public final class MainActivity extends Activity {
         for(WeekDish dish:dishes){
             JSONObject entry=dish.entry;if(planLeftover(entry))continue;
             JSONObject recipe=findRecipe(entry.optInt("recipe"));if(recipe==null)continue;
+            if(!ingredientPlanOwned(recipe,entry))throw new IllegalStateException("Владелец выбора в плане не подтверждён.");
             String uid=entry.optString("uid");if(uid.isEmpty())continue;uids.add(uid);
             JSONArray ingredients=entry.optJSONArray("ingredientsSnapshot");if(ingredients==null)ingredients=planIngredients(recipe,entry);
             double factor=(double)entry.optInt("portions",planPortions(recipe))/Math.max(1,entry.optInt("ingredientChoicesBasePortions",planPortions(recipe)));
@@ -5613,7 +5640,9 @@ public final class MainActivity extends Activity {
         }));
     }
     private void planShopping(String week,String date){
-        JSONArray before=localArray("shopping");ArrayList<JSONObject> rows=new ArrayList<>();JSONArray projection=planShoppingProjection(week,date,before,rows);
+        final String choiceAccount=ingredientAccount();
+        JSONArray before=localArray("shopping");ArrayList<JSONObject> rows=new ArrayList<>();final JSONArray projection;
+        try{projection=planShoppingProjection(week,date,before,rows);}catch(IllegalStateException invalid){planError(invalid.getMessage());return;}
         HashSet<String> checkedAfter=new HashSet<>();for(int i=0;i<projection.length();i++){JSONObject p=projection.optJSONObject(i);if(p!=null&&p.optBoolean("checked"))checkedAfter.add(p.optString("id"));}
         int changed=0;for(int i=0;i<before.length();i++){JSONObject p=before.optJSONObject(i);if(p!=null&&p.optBoolean("checked")&&!checkedAfter.contains(p.optString("id")))changed++;}
         LinearLayout content=column();content.setPadding(dp(11),dp(8),dp(11),dp(11));Dialog[] d=new Dialog[1];
@@ -5630,7 +5659,7 @@ public final class MainActivity extends Activity {
         }
         if(!rows.isEmpty())add(list,homeText("Совместимые количества объединены в предварительном итоге. В покупках сохраняется связь каждого продукта с рецептом.",12,false),7);
         add(content,weekAction("Добавить в покупки","check",OLIVE,()->{
-            if(!localArray("shopping").toString().equals(before.toString())){d[0].dismiss();planError("Список изменился. Откройте предварительный просмотр повторно.");return;}
+            if(!choiceAccount.equals(ingredientAccount())||!localArray("shopping").toString().equals(before.toString())){d[0].dismiss();planError("Список или аккаунт изменился. Откройте предварительный просмотр повторно.");return;}
             saveArray("shopping",projection);d[0].dismiss();navigate("shopping");
         }),7);d[0]=weekDialog(content,true);
     }
