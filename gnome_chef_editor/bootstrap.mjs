@@ -26,7 +26,9 @@ try{
   fs.writeFileSync(tmp,options.password+'\n',{mode:0o600,flag:'wx'});
   fs.chownSync(tmp,1000,1000);fs.renameSync(tmp,credential);
 }catch{fail('Cannot prepare dedicated private volume')}
-const env={PATH:'/usr/local/bin:/usr/bin:/bin',HOME:privateDir,LANG:'C.UTF-8',NODE_ENV:'production',NODE_OPTIONS:'--max-old-space-size=256',RED01_STATE:state,RED01_OWNER:options.owner,RED01_PASSWORD_FILE:credential,RED01_ORIGIN:url.origin,RED01_PORT:'8099',RED01_HA_INGRESS:'1'};
+const githubCredential=privateDir+'/github-token';
+if(options.live_catalog===true&&options.github_token){if(typeof options.github_token!=='string'||!/^github_pat_[A-Za-z0-9_]{20,250}$/.test(options.github_token))fail('Use a fine-grained GitHub PAT scoped to GNOME-Recipes');const tmp=githubCredential+'.new';if(fs.existsSync(tmp))fs.unlinkSync(tmp);fs.writeFileSync(tmp,options.github_token+'\n',{mode:0o600,flag:'wx'});fs.chownSync(tmp,1000,1000);fs.renameSync(tmp,githubCredential)}else if(fs.existsSync(githubCredential))fs.unlinkSync(githubCredential);
+const env={...(options.live_catalog===true?{RED01_LIVE_CATALOG:'1',...(fs.existsSync(githubCredential)?{RED01_GITHUB_TOKEN_FILE:githubCredential}:{})}:{}),PATH:'/usr/local/bin:/usr/bin:/bin',HOME:privateDir,LANG:'C.UTF-8',NODE_ENV:'production',NODE_OPTIONS:'--max-old-space-size=256',RED01_STATE:state,RED01_OWNER:options.owner,RED01_PASSWORD_FILE:credential,RED01_ORIGIN:url.origin,RED01_PORT:'8099',RED01_HA_INGRESS:'1'};
 if(fs.existsSync(state)&&!isRealDir(state))fail('Invalid existing state directory; do not overwrite');
 if(!fs.existsSync(state)){
   const result=spawnSync(process.execPath,[server,'init',source,base],{env,uid:1000,gid:1000,stdio:'inherit'});

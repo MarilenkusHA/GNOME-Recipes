@@ -13,6 +13,7 @@ import {validateConditional,choiceIdentity} from './conditional.mjs';
 import {ingressContext} from './ha-ingress.mjs';
 import {makeAuthor,emptyAuthor,validateAuthor,authorMarkdown} from './authoring.mjs';
 import {iconAliases} from './icons.mjs';
+import {makeGitHub,preparePublication,composeProductCollage,validateProduction,recordHash,gitBlobSha} from './production.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url));
 const root=path.resolve(process.env.RED01_STATE||'');
 if(!process.env.RED01_STATE||root===process.cwd()||root===path.resolve(here,'..'))throw Error('Set a dedicated RED01_STATE outside the source checkout');
@@ -21,7 +22,8 @@ const work=path.join(root,'repo'),marker=path.join(root,'RED01_ISOLATED');
 const childEnv={PATH:process.env.PATH||'/usr/bin:/bin',HOME:root,LANG:'C.UTF-8',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_TERMINAL_PROMPT:'0'};
 const git=(...args)=>execFileSync('git',['-c','core.hooksPath=/dev/null','-C',work,...args],{env:childEnv,encoding:'utf8',maxBuffer:32*1024*1024}).trim();
 const read=(p)=>fs.readFileSync(path.join(work,p),'utf8');
-const book=()=>{const catalog=JSON.parse(read('data.json'));for(const recipe of catalog)validateIngredientChoices(recipe);return catalog};
+let liveSnapshot=null,liveAt=0,liveLoading=null;
+const book=()=>{const catalog=liveSnapshot?.catalog??JSON.parse(read('data.json'));for(const recipe of catalog)validateIngredientChoices(recipe);return catalog};
 const choicesPath='.red01-test-choices.json';
 const BASE='5ba51a6a2fefc7072ac063ef32a089cb81bc48db';
 const hash=x=>createHash('sha256').update(x).digest('hex');
@@ -32,7 +34,7 @@ const idRegex=/^[1-9]\d{0,3}$/;
 const fail=(status,message,extra={})=>Object.assign(Error(message),{status,extra});
 const conditionalFixtures=JSON.parse(fs.readFileSync(path.join(here,'fixtures/conditional-v1/examples.json'),'utf8'));
 const fixtureRecipes=[...conditionalFixtures.recipes,conditionalFixtures.matrix.recipe].map(r=>({...r,title:'ТЕСТ — варианты '+r.id,category:'Тестовые примеры',markdown:'## Ингредиенты\n| Продукт | Количество |\n| --- | --- |\n'+r.ingredients.map(i=>'| '+i.name+' | '+i.quantity+' |').join('\n')}));
-const editorBook=()=>publicationEnabled?book():[...book(),...fixtureRecipes];
+const editorBook=()=>publicationEnabled||liveMode?book():[...book(),...fixtureRecipes];
 const getRecipe=id=>{const r=editorBook().find(x=>x.id===id);if(!r)throw fail(404,'Рецепт не найден');return r};
 const current=id=>{const recipe=getRecipe(id),groups=existingGroups(recipe);return {recipe,groups,base:rev(recipe,groups)}};
 const validateGroups=(recipe,groups)=>{if(!Array.isArray(groups)||groups.length>40||groups.some(g=>!g||!validChoiceId(g.id))||new Set(groups.map(g=>g.id)).size!==groups.length)throw fail(422,'Неверные группы');const canonical=groups.map(({id,mode,indices})=>({id,mode,indices}));preview(recipe,canonical);return canonical};
@@ -70,6 +72,11 @@ const haIngress=process.env.RED01_HA_INGRESS==='1';
 // Only the pre-existing isolated regression harness can exercise legacy publication.
 // Never enable it in an HA App, even with inherited test flags.
 const publicationEnabled=!haIngress&&process.env.RED01_TEST_FAULTS==='1';
+const liveMode=haIngress&&process.env.RED01_LIVE_CATALOG==='1';
+const githubToken=liveMode&&process.env.RED01_GITHUB_TOKEN_FILE?fs.readFileSync(process.env.RED01_GITHUB_TOKEN_FILE,'utf8').trim():'';
+const github=makeGitHub({token:githubToken});
+async function refreshLive(force=false){if(!liveMode)return;if(!force&&liveSnapshot&&Date.now()-liveAt<60000)return;if(!liveLoading)liveLoading=github.snapshot().then(s=>{for(const r of s.catalog)validateIngredientChoices(r);liveSnapshot=s;liveAt=Date.now()}).catch(()=>{throw fail(503,'Не удалось получить актуальный каталог GitHub. Черновики сохранены; повторите подключение.')}).finally(()=>liveLoading=null);await liveLoading}
+async function liveImage(asset){if(!liveMode)return null;const sha=liveSnapshot.entries.get(asset);if(!sha)throw fail(404,'Иллюстрация отсутствует');const local=path.join(work,asset);if(fs.existsSync(local)){const b=fs.readFileSync(local);if(gitBlobSha(b)===sha)return b}return github.readAt(liveSnapshot.ref,asset,sha)}
 const requirePublication=()=>{if(!publicationEnabled)throw fail(403,'Публикация выключена в РЕД-01.2D. Сохраняйте только черновик.')};
 if(haIngress&&(!secure||process.env.RED01_TEST_FAULTS==='1'))throw Error('HA Ingress requires HTTPS without fault injection');
 const origin=process.env.RED01_ORIGIN||'http://127.0.0.1:18789';
@@ -88,6 +95,7 @@ const all=(sql,...args)=>db.prepare(sql).all(...args);
 const saltFile=path.join(root,'auth-epoch-salt');if(!fs.existsSync(saltFile))fs.writeFileSync(saltFile,randomBytes(32),{mode:0o600,flag:'wx'});
 const fingerprint=scryptSync(JSON.stringify([owner,password,origin,haIngress]),fs.readFileSync(saltFile),32).toString('hex');const previousConfig=q('SELECT fingerprint FROM auth_config WHERE id=1');if(previousConfig?.fingerprint!==fingerprint){db.exec('DELETE FROM sessions; DELETE FROM login_attempts');run('INSERT OR REPLACE INTO auth_config VALUES(1,?)',fingerprint)}
 db.exec("CREATE TABLE IF NOT EXISTS author_drafts(id INTEGER PRIMARY KEY,revision INTEGER NOT NULL,source_base TEXT,legacy_revision INTEGER NOT NULL,source TEXT NOT NULL,doc TEXT NOT NULL,updated TEXT NOT NULL,create_key TEXT UNIQUE); CREATE TABLE IF NOT EXISTS author_assets(id TEXT PRIMARY KEY,recipe_id INTEGER NOT NULL,bytes BLOB NOT NULL)");
+db.exec('CREATE TABLE IF NOT EXISTS production_reviews(id INTEGER NOT NULL,revision INTEGER NOT NULL,real_id INTEGER NOT NULL,record_hash TEXT NOT NULL,number INTEGER NOT NULL,url TEXT NOT NULL,sha TEXT NOT NULL,PRIMARY KEY(id,revision)); CREATE TABLE IF NOT EXISTS author_archive(id INTEGER NOT NULL,revision INTEGER NOT NULL,source TEXT NOT NULL,doc TEXT NOT NULL,archived TEXT NOT NULL,PRIMARY KEY(id,revision))');
 const now=()=>new Date().toISOString();
 const draft=id=>{const d=q('SELECT * FROM drafts WHERE id=?',id);return d?{...d,payload:decode(d.payload)}:null};
 function authorRecord(id){
@@ -118,7 +126,26 @@ function productBytes(id,ref,saved=savedProductImages()){
  const row=q('SELECT recipe_id,bytes FROM author_assets WHERE id=?',ref.slice(6));
  return row&&(row.recipe_id===id||saved.has(ref))?row.bytes:null
 }
-function authorView(a){return {doc:a.doc,revision:a.revision,sourceBase:a.source_base,legacyRevision:a.legacy_revision,existing:a.source_base!==null,original:a.source,updated:a.updated,productImages:productLibrary()}}
+function reviewFor(a){const r=q('SELECT * FROM production_reviews WHERE id=? AND revision=?',a.id,a.revision);if(!r)return null;const real=liveSnapshot?.catalog.find(x=>x.id===r.real_id);return {...r,merged:!!real&&recordHash(real)===r.record_hash}}
+function authorView(a){return {doc:a.doc,revision:a.revision,sourceBase:a.source_base,legacyRevision:a.legacy_revision,existing:a.source_base!==null,original:a.source,updated:a.updated,productImages:productLibrary(),...(liveMode?{liveMode:true,canSubmit:!!githubToken,sourceRef:liveSnapshot?.ref,review:reviewFor(a)}:{})}}
+let submitBusy=false;
+async function submitAuthor(id,b){
+ if(!liveMode||!githubToken)throw fail(403,'Подключите GitHub в настройках приложения');
+ if(submitBusy)throw fail(409,'Другая публикация уже проверяется');submitBusy=true;
+ try{
+  await refreshLive(true);const a=authorRecord(id);if(b.revision!==a.revision||!a.revision)throw fail(409,'Сначала сохраните актуальный черновик');
+  const previous=reviewFor(a);if(previous)return previous;
+  ensureAuthorSource(a,b);const snap=liveSnapshot;
+  const candidate=preparePublication({raw:snap.raw,doc:a.doc,source:a.source,assetFor:asset=>q('SELECT bytes FROM author_assets WHERE id=? AND recipe_id=?',asset,id)?.bytes,productFor:ref=>productBytes(id,ref),compose:composeProductCollage});
+  await validateProduction(snap,candidate,github,work);
+  const branch='editor-review/recipe-'+id+'-'+hash(json([a.revision,a.source_base,a.doc])).slice(0,24);
+  const pr=await github.submit(snap,candidate,branch);
+  if(!/^https:\/\/github\.com\/MarilenkusHA\/GNOME-Recipes\/pull\/\d+$/.test(pr.url))throw Error('Не удалось подтвердить адрес проверки');
+  run('INSERT OR IGNORE INTO production_reviews VALUES(?,?,?,?,?,?,?)',id,a.revision,candidate.id,recordHash(candidate.recipe),pr.number,pr.url,pr.sha);
+  return reviewFor(a)
+ }catch(e){throw fail(e.status===409?409:422,e.message)}finally{submitBusy=false}
+}
+function archivePublished(id,b){if(!liveMode)throw fail(403,'Рабочий режим выключен');const a=authorRecord(id),r=reviewFor(a);if(!r?.merged||b.revision!==a.revision)throw fail(409,'Публикация ещё не подтверждена каталогом или черновик изменён');db.exec('BEGIN IMMEDIATE');try{run('INSERT OR IGNORE INTO author_archive VALUES(?,?,?,?,?)',id,a.revision,json(a.source),json(a.doc),now());run('DELETE FROM author_drafts WHERE id=? AND revision=?',id,a.revision);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}return {id:r.real_id}}
 function ensureAuthorSource(a,b){
  if(b.sourceBase!==a.source_base||b.legacyRevision!==a.legacy_revision)throw fail(409,'Исходный черновик изменился; откройте актуальную версию');
  if(a.source_base!==null&&(current(a.id).base!==a.source_base||(draft(a.id)?.revision??0)!==a.legacy_revision))throw fail(409,'Исходная книга или прежний черновик изменились');
@@ -142,7 +169,7 @@ function saveAuthor(id,b){
  return authorView(authorRecord(id))
 }
 function authorCatalog(query){
- const saved=all('SELECT id,doc FROM author_drafts').map(a=>decode(a.doc));
+ const saved=all('SELECT id,doc FROM author_drafts').map(a=>decode(a.doc)).filter(d=>!liveMode||d.id>=1000||editorBook().some(r=>r.id===d.id));
  const ids=new Set(saved.map(a=>a.id));
  const ordinary=search(editorBook().filter(r=>!ids.has(r.id)),query);
  const authored=search(saved.map(d=>({...d.meta,id:d.id,markdown:authorMarkdown(d)})),query).map(r=>({...r,authorDraft:true}));
@@ -321,23 +348,27 @@ const server=http.createServer(async(req,res)=>{let stage='ingress';try{
   }
   const t=requireOwner(req);
   if(p==='/api/logout'&&req.method==='POST'){await body(req);requireOwner(req);run('DELETE FROM sessions WHERE token=?',hash(t));return respond(res,200,{ok:true},{'Set-Cookie':cookie('',0,context.cookiePath)})}
-  if(p==='/api/profile'&&req.method==='GET')return respond(res,200,{owner,testOnly:true,publicationEnabled});
+  if(p==='/api/profile'&&req.method==='GET')return respond(res,200,{owner,testOnly:!liveMode,publicationEnabled,liveMode,canSubmit:liveMode&&!!githubToken});
+  if(liveMode&&(p==='/api/catalog'||p.startsWith('/api/recipe/')||p.startsWith('/api/author/')||p.startsWith('/api/photo/')))await refreshLive(false);
+  if(p==='/api/live-refresh'&&req.method==='POST'){await body(req);if(!liveMode)throw fail(403,'Рабочий режим выключен');await refreshLive(true);return respond(res,200,{ref:liveSnapshot.ref,count:liveSnapshot.catalog.length})}
   if(p==='/api/catalog'&&req.method==='GET')return respond(res,200,publicationEnabled?search(editorBook(),url.searchParams.get('q')||''):authorCatalog(url.searchParams.get('q')||''));
   if(p.startsWith('/api/author/')){
    if(publicationEnabled)throw fail(403,'Авторская мастерская доступна только в режиме приватных черновиков');
    if(p==='/api/author/new'&&req.method==='POST')return respond(res,201,newAuthor(await body(req)));
-   const a=p.match(/^\/api\/author\/([1-9]\d{0,3})(?:\/(asset|image|product-image)(?:\/([0-9a-f]{32}))?)?$/);
+   const a=p.match(/^\/api\/author\/([1-9]\d{0,3})(?:\/(asset|image|product-image|submit|archive)(?:\/([0-9a-f]{32}))?)?$/);
    if(!a)throw fail(404,'Неизвестный адрес мастерской');const aid=Number(a[1]),action=a[2];
    if(!action&&req.method==='GET')return respond(res,200,authorView(authorRecord(aid)));
    if(!action&&req.method==='POST')return respond(res,200,saveAuthor(aid,await body(req)));
+   if(action==='submit'&&!a[3]&&req.method==='POST'){const b=await body(req);requireOwner(req);return respond(res,200,await submitAuthor(aid,b))}
+   if(action==='archive'&&!a[3]&&req.method==='POST'){const b=await body(req);requireOwner(req);await refreshLive(true);return respond(res,200,archivePublished(aid,b))}
    if(action==='product-image'&&!a[3]&&req.method==='GET'){authorRecord(aid);const bytes=productBytes(aid,url.searchParams.get('ref'));if(!bytes)throw fail(404,'Фотография ингредиента отсутствует');return sendWebP(res,bytes)}
    if(action==='asset'&&!a[3]&&req.method==='POST')return respond(res,201,uploadAuthor(aid,await body(req,3000000)));
    if(action==='asset'&&a[3]&&req.method==='GET'){const row=q('SELECT bytes FROM author_assets WHERE recipe_id=? AND id=?',aid,a[3]);if(!row)throw fail(404,'Изображение отсутствует');return sendWebP(res,row.bytes)}
    if(action==='image'&&!a[3]&&req.method==='GET'){
     const a=authorRecord(aid),key=url.searchParams.get('key'),r=a.source;
     const asset=key==='dish'?r?.dishImage:key==='ingredients'?r?.ingredientImage:r?.stepGroups?.flatMap(g=>g.steps).find(s=>s.id===key)?.image;
-    if(!asset||!/^recipes\/(?:photos|ingredients|images)\/[a-zA-Z0-9_/-]+\.webp$/.test(asset)||asset.includes('..')||!fs.existsSync(path.join(work,asset)))throw fail(404,'Иллюстрация отсутствует');
-    return sendWebP(res,fs.readFileSync(path.join(work,asset)));
+    if(!asset||!/^recipes\/(?:photos|ingredients|images)\/[a-zA-Z0-9_/-]+\.webp$/.test(asset)||asset.includes('..')||(!liveMode&&!fs.existsSync(path.join(work,asset))))throw fail(404,'Иллюстрация отсутствует');
+    return sendWebP(res,liveMode?await liveImage(asset):fs.readFileSync(path.join(work,asset)));
    }
    throw fail(405,'Недопустимый метод');
   }
@@ -354,7 +385,7 @@ const server=http.createServer(async(req,res)=>{let stage='ingress';try{
   if(photo&&req.method==='GET'){
     const r=getRecipe(Number(photo[1])),asset=r.dishImage||r.stepGroups.flatMap(g=>g.steps).find(s=>s.image)?.image;
     if(!asset||!/^recipes\/(?:photos|images)\/[a-zA-Z0-9_/-]+\.webp$/.test(asset)||asset.includes('..'))throw fail(404,'Иллюстрация отсутствует');
-    const imagePath=path.join(work,asset);if(!fs.existsSync(imagePath))throw fail(404,'Иллюстрация отсутствует');const bytes=fs.readFileSync(imagePath);res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(bytes);
+    if(liveMode)return sendWebP(res,await liveImage(asset));const imagePath=path.join(work,asset);if(!fs.existsSync(imagePath))throw fail(404,'Иллюстрация отсутствует');const bytes=fs.readFileSync(imagePath);res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(bytes);
   }
   const match=p.match(/^\/api\/recipe\/([1-9]\d{0,3})(?:\/(draft|publish|history|retry))?$/);
   if(!match)throw fail(404,'Неизвестный адрес');const id=Number(match[1]),action=match[2];

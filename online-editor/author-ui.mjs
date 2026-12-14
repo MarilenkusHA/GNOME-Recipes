@@ -3,7 +3,7 @@ import {iconFor} from './icons.mjs';
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
 const clone=x=>JSON.parse(JSON.stringify(x));
 export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
- let d=clone(result.doc),savedDoc=clone(result.doc),revision=result.revision,dirty=false,saving=false,uploading=0,productImages=result.productImages??[];
+ let d=clone(result.doc),savedDoc=clone(result.doc),revision=result.revision,dirty=false,saving=false,uploading=0,productImages=result.productImages??[],review=result.review??null;
  const syncDirty=()=>{dirty=JSON.stringify(d)!==JSON.stringify(savedDoc);onDirty(dirty||saving||uploading>0)};
  const mark=()=>{syncDirty();note(dirty?'Авторский черновик: есть несохранённые изменения':'Нет несохранённых изменений')};
  const busy=()=>{if(saving||uploading){note('Дождитесь завершения сохранения или загрузки изображения.');return true}return false};
@@ -19,7 +19,7 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
  async function save(){
   if(busy())return false;saving=true;syncDirty();const snapshot=clone(d);note('Сохраняю авторский черновик…');try{
    const r=await api('author/'+d.id,{revision,sourceBase:result.sourceBase,legacyRevision:result.legacyRevision,doc:snapshot});revision=r.revision;
-   savedDoc=clone(snapshot);productImages=r.productImages??productImages;syncDirty();note(dirty?'Сохранена предыдущая версия; есть более свежие правки':'Авторский черновик сохранён · '+new Date(r.updated).toLocaleTimeString());return !dirty;
+   savedDoc=clone(snapshot);review=r.review??null;productImages=r.productImages??productImages;syncDirty();note(dirty?'Сохранена предыдущая версия; есть более свежие правки':'Авторский черновик сохранён · '+new Date(r.updated).toLocaleTimeString());return !dirty;
   }finally{saving=false;syncDirty()}
  }
  function imagePicker(key,label,originalPath){
@@ -90,7 +90,7 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
   app.replaceChildren();
   const bar=editControls();
   if(result.existing&&revision===0)bar.append(btn('Прежний редактор вариантов',()=>{if(busy())return;if(dirty){leaveWithoutSave(onLegacy);return}onDirty(false);onLegacy()}));
-  app.append(bar,el('h1',d.meta.title||'Новый рецепт'),el('p','Полный авторский черновик · '+(result.existing?'ID '+d.id:'Временный ID '+d.id)+' · публикация отключена.','warning'));
+  app.append(bar,el('h1',d.meta.title||'Новый рецепт'),el('p','Полный авторский черновик · '+(result.existing?'ID '+d.id:'Временный ID '+d.id)+(result.liveMode?' · актуальная книга GitHub; публикация через проверку.':' · публикация отключена.'),'warning'));
   if(d.legacyLocked)app.append(el('p','В этом рецепте есть связанные варианты. Название, основные данные и советы существующих шагов доступны; ингредиенты, инструкции и структура шагов защищены, чтобы не потерять условия.','warning'));
   const meta=el('section');meta.append(el('h2','Основные данные'));
   for(const [k,t,o] of [['title','Название рецепта',{max:200}],['category','Категория',{options:categories}],['cookingTime','Время приготовления',{max:80}],['catalogLabel','Подпись каталога',{max:22}],['catalogIcon','Иконка категории',{options:icons}],['yieldLabel','Выход блюда',{max:100}],['basePortions','Базовое количество порций (0 — без пересчёта)',{type:'number'}],['difficulty','Сложность',{options:['Легко','Средне','Сложно']}]]){
@@ -121,7 +121,7 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
   if(!d.legacyLocked)steps.append(btn('+ Добавить группу шагов',()=>add(d.stepGroups,{title:'Приготовление',alternative:false,steps:[]})));
   app.append(steps,generalAdvice());
   const notes=el('section');notes.append(el('h2','Заметки'),field('Дополнительные заметки',d.notes,v=>d.notes=v,{tag:'textarea',max:12000}));if(result.original?.markdown){const details=el('details');details.append(el('summary','Исходный Markdown (сохранён без изменений)'),el('pre',result.original.markdown));notes.append(details)}app.append(notes);
-  const preview=el('section');preview.append(el('h2','Предпросмотр'),btn('Проверить заполнение и показать рецепт',()=>{const p=authorReadiness(d);preview.querySelector('pre')?.remove();preview.append(el('pre',(p.length?'Не заполнено: '+p.join(', ')+'\n\n':'Основные поля заполнены; требуется проверка совместимости и иллюстраций.\n\n')+authorMarkdown(d)))}),btn('Сохранить черновик',save,'primary'));app.append(preview);
+  const preview=el('section');preview.append(el('h2','Предпросмотр'),btn('Проверить заполнение и показать рецепт',()=>{const p=authorReadiness(d);preview.querySelector('pre')?.remove();preview.append(el('pre',(p.length?'Не заполнено: '+p.join(', ')+'\n\n':'Основные поля заполнены; требуется проверка совместимости и иллюстраций.\n\n')+authorMarkdown(d)))}),btn('Сохранить черновик',save,'primary'));if(result.liveMode){const release=el('section');release.append(el('h2','Публикация в основную книгу'),el('p','Рецепт проверяется и отправляется в отдельную ветку GitHub. Основная книга обновится после успешной проверки и слияния Pull Request.','muted'));if(review){const link=el('a','Открыть Pull Request №'+review.number);link.href=review.url;link.target='_blank';link.rel='noopener noreferrer';release.append(link,el('p',review.merged?'Изменения найдены в основной книге.':'Отправлено на проверку; слияние ещё не подтверждено.'));if(review.merged)release.append(btn('Начать новый черновик опубликованного рецепта',async()=>{if(busy()||dirty)return;if(!confirm('Сохранить прежний черновик в архив и открыть опубликованный рецепт?'))return;const r=await api('author/'+d.id+'/archive',{revision});onDirty(false);location.hash='#/recipe/'+r.id+'/ingredients'}))}else{const submit=btn('Сохранить и отправить на публикацию',async()=>{if(busy())return;if(!confirm('Создать Pull Request для этого рецепта? Основная книга не изменится до слияния.'))return;if((dirty||!revision)&&!await save())return;saving=true;syncDirty();note('Проверка каталога и подготовка Pull Request…');try{review=await api('author/'+d.id+'/submit',{revision,sourceBase:result.sourceBase,legacyRevision:result.legacyRevision});render();note('Pull Request создан: №'+review.number)}finally{saving=false;syncDirty()}},'primary');submit.disabled=!result.canSubmit;release.append(submit);if(!result.canSubmit)release.append(el('p','Для отправки подключите токен GitHub в настройках HA. Не передавайте его в чат.','warning'))}app.append(preview,release)}else app.append(preview);
  }
  render();onDirty(false);note(result.revision?'Открыт сохранённый авторский черновик':'Открыта копия рецепта; сохраните черновик');
 }
