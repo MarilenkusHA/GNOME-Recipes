@@ -134,6 +134,8 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   assert.equal(linked.payload.ingredientChoices.groups[0].options[0].name,'Грецкие орехи');
   await b.reload();await open(b,3);
   assert.equal((await (await b.request.get(origin+'/api/recipe/3')).json()).draft.payload.ingredientChoices.groups[0].id,linked.payload.ingredientChoices.groups[0].id);
+  assert.equal((await b.request.get(origin+'/api/photo/903')).status(),404);
+  assert.equal((await b.request.get(origin+'/api/profile')).status(),200);
   await open(b,903);
   const wp=b.locator('#wire-preview');await wp.waitFor();
   assert.ok(!(await wp.innerText()).includes('Добавьте измельчённые грецкие орехи'));

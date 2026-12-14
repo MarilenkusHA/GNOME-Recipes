@@ -253,7 +253,7 @@ const server=http.createServer(async(req,res)=>{try{
   if(photo&&req.method==='GET'){
     const r=getRecipe(Number(photo[1])),asset=r.dishImage||r.stepGroups.flatMap(g=>g.steps).find(s=>s.image)?.image;
     if(!asset||!/^recipes\/(?:photos|images)\/[a-zA-Z0-9_/-]+\.webp$/.test(asset)||asset.includes('..'))throw fail(404,'Иллюстрация отсутствует');
-    res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(path.join(work,asset)));
+    const imagePath=path.join(work,asset);if(!fs.existsSync(imagePath))throw fail(404,'Иллюстрация отсутствует');const bytes=fs.readFileSync(imagePath);res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(bytes);
   }
   const match=p.match(/^\/api\/recipe\/([1-9]\d{0,3})(?:\/(draft|publish|history|retry))?$/);
   if(!match)throw fail(404,'Неизвестный адрес');const id=Number(match[1]),action=match[2];
@@ -263,5 +263,5 @@ const server=http.createServer(async(req,res)=>{try{
   if(req.method==='GET'&&action==='history')return respond(res,200,all('SELECT * FROM ops WHERE id=? ORDER BY created DESC',id).map(o=>({...opView(o),previous:decode(o.old)})));
   if(req.method==='POST'&&action==='retry'){const b=await body(req);requireOwner(req);requirePublication();const o=q("SELECT * FROM ops WHERE key=? AND id=? AND status IN ('partial','error')",b.key,id);if(!o)throw fail(409,'Нет операции для повтора');run("UPDATE ops SET status=?,error=NULL WHERE key=?",o.status==='partial'?'recorded':'accepted',o.key);return respond(res,202,{ok:true})}
   throw fail(405,'Недопустимый метод');
-}catch(e){respond(res,e.status||422,{error:e.status?e.message:'Операция отклонена',...e.extra})}});
+}catch(e){if(res.headersSent){res.destroy();return}respond(res,e.status||422,{error:e.status?e.message:'Операция отклонена',...e.extra})}});
 server.listen(Number(process.env.RED01_PORT||18789),haIngress?'0.0.0.0':'127.0.0.1',()=>console.log('RED01 isolated test server ready'));

@@ -14,7 +14,7 @@ export function renderVariantForm(form,s,{mutate,render,note}){
  const section=el('section');section.id='variant-form';section.append(el('h2','Варианты продуктов и условные инструкции'),el('p','Приватный черновик. В приложении пока не изменено. Проверенные wire-иконки ограничены четырьмя тестовыми продуктами.'));
  const [il,iq]=field('Поиск иконки в справочнике','');const found=el('div');iq.oninput=()=>{const q=iq.value.toLowerCase().replace(/ё/g,'е').trim();found.replaceChildren();if(!q)return;const hits=Object.entries(iconAliases).filter(([a,b])=>a.includes(q)||b.includes(q)).slice(0,20);for(const [a,b] of hits)found.append(el('p',a+' · '+b));if(!hits.length)found.append(el('p','Иконка отсутствует или не подтверждена'))};section.append(il,found);
  const r=actual(s),choices=r.ingredientChoices;
- function apply(fn){if(s.invalid.size){note('Сначала примените или отмените остальные поля');return}mutate(fn);render()}
+ function apply(fn,key){if([...s.invalid].some(k=>k!==key)){note('Сначала примените или отмените остальные поля');return}if(key)clear(key);mutate(fn);render()}
  function watch(input,key){input.addEventListener('input',()=>{s.invalid.add(key);note('Ввод ещё не применён. Нажмите кнопку применения или отмены.')});input.addEventListener('change',()=>{s.invalid.add(key)})}
  function clear(key){s.invalid.delete(key)}
  if(!choices&&s.groups.length) section.append(button('Связать группы с постоянными ID',()=>{
@@ -25,7 +25,7 @@ export function renderVariantForm(form,s,{mutate,render,note}){
   mapping.append(button('Подтвердить соответствия',()=>{
    try{const groups=s.groups.map(g=>{const options=fields.filter(x=>x.g.id===g.id).map(({row,x})=>{const p=registry.find(p=>p.id===x.value);if(!p)throw Error('Нет проверенной wire-иконки: '+row.name);return {id:uid(),productId:p.id,iconKey:p.iconKey,name:row.name,quantity:row.quantity,group:row.group||'Ингредиенты',shopping:true}});return {id:uid(),mode:g.mode,default:g.mode==='optional'?null:options[0].id,options}});
    const ids=groups.flatMap(g=>g.options.map(o=>o.productId));if(new Set(ids).size!==ids.length)throw Error('Повтор продукта');
-   clear('wire-mapping');apply(()=>{s.ingredientChoices={version:1,recipeId:s.id,groups}});
+   apply(()=>{s.ingredientChoices={version:1,recipeId:s.id,groups}},'wire-mapping');
    }catch(e){note(e.message)}
   }),button('Отменить соответствия',()=>{clear('wire-mapping');mapping.remove()}));
  }));
@@ -40,10 +40,10 @@ export function renderVariantForm(form,s,{mutate,render,note}){
     p.disabled=true; // identity changes require explicit migration
     const dirtyKey='variant-'+o.id;for(const x of [n,q,u,taste,group])watch(x,dirtyKey);
     row.append(nl,ql,ul,tl,gl,pl,button('Применить вариант',()=>{
-     try{const quantity=quantityText({...parts,amount:q.value,unit:u.value,taste:taste.checked});if(![n.value,quantity,group.value].every(v=>v.trim()&&[...v].length<=200))throw Error('Заполните все поля варианта');clear(dirtyKey);
-     apply(()=>{s.ingredientChoices=clone(choices);const target=s.ingredientChoices.groups.find(x=>x.id===g.id).options.find(x=>x.id===o.id);Object.assign(target,{name:n.value,quantity,group:group.value})});
+     try{const quantity=quantityText({...parts,amount:q.value,unit:u.value,taste:taste.checked});if(![n.value,quantity,group.value].every(v=>v.trim()&&[...v].length<=200))throw Error('Заполните все поля варианта');
+     apply(()=>{s.ingredientChoices=clone(choices);const target=s.ingredientChoices.groups.find(x=>x.id===g.id).options.find(x=>x.id===o.id);Object.assign(target,{name:n.value,quantity,group:group.value})},dirtyKey);
      }catch(e){note(e.message)}
-    }),button('Отменить вариант',()=>{clear(dirtyKey);render()}),button('Выше',()=>{if(s.invalid.size){note('Примените или отмените ввод');return}apply(()=>{s.ingredientChoices=clone(choices);const a=s.ingredientChoices.groups.find(x=>x.id===g.id).options,i=a.findIndex(x=>x.id===o.id);if(i>0)[a[i-1],a[i]]=[a[i],a[i-1]]})}));
+    }),button('Отменить вариант',()=>{if([...s.invalid].some(k=>k!==dirtyKey)){note('Сначала завершите другие поля');return}clear(dirtyKey);render()}),button('Выше',()=>{if(s.invalid.size){note('Примените или отмените ввод');return}apply(()=>{s.ingredientChoices=clone(choices);const a=s.ingredientChoices.groups.find(x=>x.id===g.id).options,i=a.findIndex(x=>x.id===o.id);if(i>0)[a[i-1],a[i]]=[a[i],a[i-1]]})}));
     box.append(row)
    }
    section.append(box)
@@ -59,10 +59,10 @@ export function renderVariantForm(form,s,{mutate,render,note}){
     const att=el('label','Подтверждаю безопасную базовую инструкцию, Markdown, предупреждения и совместимость всех вариантов');const safe=el('input');safe.type='checkbox';safe.checked=false;att.prepend(safe);editor.append(att);
     const variants=el('div');editor.append(button('Построить варианты',()=>{
      try{
-      const ids=refs.filter(c=>c.checked).map(c=>c.value),ws=combinations(choices,ids);variants.replaceChildren();const edits=[];
+      const ids=refs.filter(c=>c.checked).map(c=>c.value),ws=combinations(choices,ids);if(variants.children.length){note('Чтобы изменить состав комбинаций, отмените текущий ввод и откройте шаг заново.');return}variants.replaceChildren();const edits=[];
       for(const w of ws){const b=old?.branches.find(b=>Object.keys(b.when).length===ids.length&&ids.every(id=>b.when[id]===w[id]));const item=el('fieldset');item.append(el('legend',labelWhen(choices,w)));const [ol,o]=field('Краткий текст варианта',b?.overview),[tl,t]=field('Инструкция варианта',b?.text,'textarea'),[pl,p]=field('Дополнительный совет',b?.tip,'textarea');const absent=el('input');absent.type='checkbox';absent.checked=b?.tip===null;const al=el('label','Без дополнительного совета');al.prepend(absent);p.disabled=absent.checked;absent.onchange=()=>p.disabled=absent.checked;item.append(ol,tl,pl,al);variants.append(item);edits.push({w,o,t,p,absent})}
       variants.append(button('Сохранить условный шаг',()=>{
-       try{const ext=clone(r.conditionalInstructions??{version:1,recipeId:s.id,safeBase:true,steps:[]});ext.safeBase=safe.checked;const rule={stepId:step.id,groups:ids,branches:edits.map(e=>({when:e.w,overview:e.o.value,text:e.t.value,tip:e.absent.checked?null:e.p.value}))};ext.steps=ext.steps.filter(x=>x.stepId!==step.id);ext.steps.push(rule);validateConditional({...r,conditionalInstructions:ext});clear(dirtyKey);apply(()=>{s.ingredientChoices=clone(choices);s.conditionalInstructions=ext})}catch(e){note(e.message)}
+       try{const ext=clone(r.conditionalInstructions??{version:1,recipeId:s.id,safeBase:false,steps:[]});ext.safeBase=safe.checked;const rule={stepId:step.id,groups:ids,branches:edits.map(e=>({when:e.w,overview:e.o.value,text:e.t.value,tip:e.absent.checked?null:e.p.value}))};ext.steps=ext.steps.filter(x=>x.stepId!==step.id);ext.steps.push(rule);validateConditional({...r,conditionalInstructions:ext});apply(()=>{s.ingredientChoices=clone(choices);s.conditionalInstructions=ext},dirtyKey)}catch(e){note(e.message)}
       }),button('Отменить ввод',()=>{clear(dirtyKey);editor.remove()}))
      }catch(e){note(e.message)}
     }),variants);
