@@ -34,7 +34,7 @@ jobs:
       - name: Install local browser testing tools
         working-directory: chef/tests
         run: |
-          npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.65.2
           npx playwright install --with-deps chromium webkit
       - name: Chromium (localhost only)
         env:
