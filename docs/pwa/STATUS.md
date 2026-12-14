@@ -1,3 +1,13 @@
+# GNOME CHEF PWA — этап 03.1 / 04.0 R2
+
+14.12.2026. **CI SUCCESS 30/30; главная доступной части реализована, независимая и физическая приёмка открыты.**
+
+- Код 92af2026a273988d8bbcaccad5e16acd6a7b47a3; art e7729120b481cb069d42791ff03a8aed63d793fa; [CI](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49247343813); [снимки и JSON](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49247343813/artifacts/16732685927); [отчёт Астре](STAGE-04.0.md); [геометрия](HOME-04.0-SPEC.md). TEST https://gnome-chef-test.netlify.app/GNOME-Recipes/chef/; актуальный commit_ref проверить после публикации. API disabled. Shell v18. 12 public recipes / 111 images. Строгий choice v1, исходные editor fixtures, отказ повреждённого снимка. Никаких новых полей в книге.
+- Главная — start, явный catalog, 6 категорий, рецепт дня, рекомендации, runtime таймеры, условные inbox/family. Pantry/calculator и durable cooking, реальные inbox/notebook — открытые зависимости, не фиктивный успех. 04.1 не начат. Сведения о неподтверждённых E2E/физических проверках — в отчёте/LIMITS.
+- Только feature/chef-pwa-parity. Main/Android/editor/recipes/production/Supabase не менялись. Старые номера 04.1 в исходных матрицах для home заменены новым scope 04.0 R2; каталог и полный экран категорий не начаты.
+
+## Архив отчёта 03
+
 # GNOME CHEF PWA — этап 03
 
 14.12.2026. **Доступная часть синхронизации реализована; CI SUCCESS. Физическая приёмка и согласование нового контракта открыты.**

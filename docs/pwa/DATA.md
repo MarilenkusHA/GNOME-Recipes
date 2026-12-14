@@ -91,3 +91,6 @@ https://github.com/MarilenkusHA/GNOME-Recipes/blob/22a4c4d23bb017d08ecc95c1af29c
 
 ## Этап 03 — актуализация
 См. [STAGE-03.md](STAGE-03.md): источник web same-origin data.json; optional manifest (Git blob SHA-1 + size) при наличии, version SHA-256 bytes независимо от SW. Не требуется GitHub API. Strict gate отделён от legacy migration. Catalog metadata issued/accepted/version/source/manifest/checkedAt в той же IDB транзакции; scope data не меняется. chef/book.js — модель и pure choice projection, source-tagged contribution, legacy ingredients без выдуманных ID. 12/11, 91 шаг, 45 таймеров, 90 image refs, 3-rest без изображения. Не менять source. Runtime pin рецепта и таймера, не durable session. Неутверждённые linked fields отклоняются. CI https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49242807114.
+
+## 03.1 — choice v1 R2
+PWA strict 1–40 groups, ID 64 ASCII, Unicode code points 200, manifest icon evidence + transactional validation, exact editor e255742 fixtures. No catalog mutation. 92af2026a273988d8bbcaccad5e16acd6a7b47a3, [CI 30/30](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49247343813), [JSON report](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49247343813/artifacts/16732685927). Android 0d4b740 / editor original schema not changed; cross-branch release not approved.
