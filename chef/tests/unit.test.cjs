@@ -121,3 +121,23 @@ test('03 duration range, malformed fallback and exact original quantity at facto
  assert.equal(book.timeRange('неизвестно'),null);assert.equal(book.scale('1/2 шт.',1),'1/2 шт.');
  assert.equal(book.catalogValid([{id:1,title:'T',markdown:'## Приготовление\nСмешать',stepGroups:[{steps:'bad'}]}]),false);
 });
+
+test('03 bounded requests, absolute same-origin paths and global IDs',async()=>{
+ const x=cp(base);x.dishImage='https://test.invalid/chef-book/recipes/photos/a.png';
+ assert.equal(book.catalogValid([x],'https://test.invalid/chef-book/chef/'),true);
+ assert.equal(book.catalogValid([x],'https://other.invalid/chef-book/chef/'),false);
+ const other=cp(base);other.id=904;assert.equal(book.catalogValid([base,other]),false);
+ await assert.rejects(book.fetchBook(()=>new Promise(()=>{}),'https://test.invalid/chef/',{timeout:15}),/timeout/);
+ const ambiguous=cp(base);ambiguous.ingredients.push({name:'Грецкие орехи (по желанию)',quantity:'30 г'});ambiguous.ingredientChoices=optional;assert.equal(book.catalogValid([ambiguous]),false);
+});
+test('03 derived advanced route equipment, quantities and elapsed time',()=>{
+ const r=cp(base);r.methodGroups=[{id:'heat',required:true,defaultOptionId:'oven',options:[{id:'oven',equipment:['Духовка']},{id:'air',equipment:['Аэрогриль']}]}];
+ r.commonEquipment32=['Миска'];r.ingredientDetails=[{id:'salt',name:'Соль',quantity:{value:1,unit:'г'},quantityVariants:[{conditions:[{heat:['air']}],quantity:{value:2,unit:'г'}}]}];r.stepGroups[0].steps[0].timing={mode:'sequential',elapsedSeconds:{min:60,max:120}};
+ const p=book.methodProjection(r,{heat:'air'});assert.deepEqual(p.equipment,['Миска','Аэрогриль']);assert.equal(p.items[0].calculatedQuantity.value,2);assert.deepEqual(p.time,{minMinutes:1,maxMinutes:2,estimated:true});
+ assert.equal(book.methodProjection(r,{heat:'oven'}).items[0].calculatedQuantity.value,1);assert.equal(r.ingredientDetails[0].quantity.value,1);
+});
+test('03 real manifest bytes use Git SHA1 and exact data size',async()=>{
+ const bytes=fs.readFileSync(path.join(__dirname,'../../data.json')),manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../../recipes/sync-manifest.json')));
+ assert.equal(bytes.length,manifest.files['data.json'].size);assert.equal(await book.blobSHA(bytes),manifest.files['data.json'].sha);
+ for(const r of real)for(const ref of [...book.groups(r).flatMap(g=>g.steps.map(s=>s.image)),r.dishImage,r.ingredientImage].filter(Boolean)){assert.ok(manifest.files[ref],ref);assert.equal(fs.statSync(path.join(__dirname,'../../',ref)).size,manifest.files[ref].size)}
+});
