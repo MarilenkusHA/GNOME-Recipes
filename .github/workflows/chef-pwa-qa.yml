@@ -74,6 +74,14 @@ jobs:
         env:
           BRANCH: feature/chef-pwa-parity
         run: python3 chef-preview/build.py
+      - name: Chromium packaged TEST 04.1
+        env:
+          CHEF_BROWSER: chromium
+        run: node --test chef/tests/home41-package.test.cjs
+      - name: WebKit packaged TEST 04.1
+        env:
+          CHEF_BROWSER: webkit
+        run: node --test chef/tests/home41-package.test.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

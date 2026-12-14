@@ -236,3 +236,32 @@ main[data-home] .section-heading::before,main[data-home] .section-heading::after
 .home-tile,.home-suggestion-open,.home-timer-row,.home-next,.home-family,.home-dot{outline-offset:2px}
 @media(min-width:650px){.home-featured>.home-picture{min-height:175px}.home-family-side img{max-height:54px}.home-timer-heading{font-size:1.5rem!important}}
 @media(max-width:350px){.home-actions{grid-template-columns:repeat(4,minmax(0,1fr))}.home-actions .home-tile{padding:5px 1px}.home-day-badge img:last-child{width:20px}.home-timer-heading{grid-template-columns:16px minmax(0,auto) 16px!important}}
+
+/* Accessible reflow follows actual available em width, not device name or reduced fonts. */
+main[data-home]{container-type:inline-size}
+@container (max-width: 18rem){
+ .home-featured{grid-template-columns:minmax(0,1fr)}
+ .home-featured>.home-picture{min-height:0;aspect-ratio:1.75;height:auto;align-self:auto}
+ .home-featured-copy h2{hyphens:auto}
+ .home-day-badge span{flex:1}
+ .home-categories,.home-actions,.home-suggestions-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .home-categories .home-tile span{min-height:0}
+ .home-actions .home-tile{padding:7px 4px;justify-content:center}
+ .home-suggestion-open .home-picture{height:auto;aspect-ratio:1.6}
+ .home-suggestion-open strong{min-height:0}
+ .home-resume-head{display:grid;grid-template-columns:minmax(0,1fr) 44px}
+ .home-resume-head h3{grid-column:1/-1}
+ .home-resume-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+ .home-resume-row .home-picture{min-height:0;aspect-ratio:1.5}
+ .home-resume-row>button{grid-column:1/-1}
+ .home-timers{grid-template-columns:minmax(0,1fr)}
+ .home-timer-art{max-height:125px;width:100%;object-fit:contain}
+ .home-timer-heading{font-size:1.2rem!important}
+ .home-timer-line{font-size:.875rem}
+ .home-family{grid-template-columns:minmax(0,1fr) 44px}
+ .home-family>img{grid-column:1/-1;max-height:130px}
+ .home-family>div{line-height:1.3}
+ .home-book-status{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch}
+ .home-book-status p{width:100%;font-size:.8rem}
+ .home-book-status button{width:100%}
+}
