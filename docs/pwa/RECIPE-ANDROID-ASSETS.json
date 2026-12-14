@@ -1,0 +1,402 @@
+[
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/beef.webp",
+    "webPath": "chef/art/recipe-product-ingredients-beef.webp",
+    "sha256": "82f6ec59862ecc7505fb528f9caa2717ae3fc3700da3d746f2e89bfb6ace260e",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/butter.webp",
+    "webPath": "chef/art/recipe-product-ingredients-butter.webp",
+    "sha256": "67de67403afa08684e55120b0241c830995c1f86be818321349ee2b770b889a3",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/carrot.webp",
+    "webPath": "chef/art/recipe-product-ingredients-carrot.webp",
+    "sha256": "401229e7070ef4a88cf35d677e643656b38dc24844bd425bec09381aed0acbc8",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/cheese.webp",
+    "webPath": "chef/art/recipe-product-ingredients-cheese.webp",
+    "sha256": "903135c13d2854a46dfe1aaedb8b7c38d7c6c116def85f48349335739552ca87",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/chicken.webp",
+    "webPath": "chef/art/recipe-product-ingredients-chicken.webp",
+    "sha256": "824a44ac368267068ad0becb4cca20bd20dabda027565be73edc42b420c24e85",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/cream.webp",
+    "webPath": "chef/art/recipe-product-ingredients-cream.webp",
+    "sha256": "c4efdc1f96c6d877399311f9499429a82c1aaed5d6e245f03a6b0e24834fccdf",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/dry_pasta.webp",
+    "webPath": "chef/art/recipe-product-ingredients-dry_pasta.webp",
+    "sha256": "cd7a4171fb7a398aa3bf02a43aead78364917603f6f7366c3be1b117e6c9cfb6",
+    "size": [
+      418,
+      444
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/eggs.webp",
+    "webPath": "chef/art/recipe-product-ingredients-eggs.webp",
+    "sha256": "59e2137342eb18caf73b25c3ac65da82827be8f1c4680a0d6a2d1e20f2119983",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/fish.webp",
+    "webPath": "chef/art/recipe-product-ingredients-fish.webp",
+    "sha256": "e05fce96514157dedba0f98fe3b6cd2e1be66c99dd9418394e1ce5b1457d950c",
+    "size": [
+      418,
+      392
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/flour.webp",
+    "webPath": "chef/art/recipe-product-ingredients-flour.webp",
+    "sha256": "5c439cad53f593b1ee3bff8fbff4b7038347746a1f1aa40e81bfdf8806cc5622",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/garlic.webp",
+    "webPath": "chef/art/recipe-product-ingredients-garlic.webp",
+    "sha256": "06b3f454ab6ce395df0db1a7de735797ed4550b30874ab898bfdc5e60051b1d8",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/greens.webp",
+    "webPath": "chef/art/recipe-product-ingredients-greens.webp",
+    "sha256": "1a1656d95e7c22a5a6d06050bd47c0d654aa71483dc8b1e38b53286c9bef94bd",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/honey.webp",
+    "webPath": "chef/art/recipe-product-ingredients-honey.webp",
+    "sha256": "dfc1ede1df74ef3e525b07066c8d5f25c10e2af24f62aae44545a928959228df",
+    "size": [
+      418,
+      444
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/lemon.webp",
+    "webPath": "chef/art/recipe-product-ingredients-lemon.webp",
+    "sha256": "70dbff00579fbc5fe9e162b111dc61a792b6f240f9999be2ea1dee0a5b32721f",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/milk.webp",
+    "webPath": "chef/art/recipe-product-ingredients-milk.webp",
+    "sha256": "9d4dcbc76abd6089fe712f23b32548e0f412274ee5a70c6193499f12d6149bf5",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/mushrooms.webp",
+    "webPath": "chef/art/recipe-product-ingredients-mushrooms.webp",
+    "sha256": "c0ce3780946f7896b8a2debef974173189eadab0783a66fe6076c3d1d78f22ed",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/mustard.webp",
+    "webPath": "chef/art/recipe-product-ingredients-mustard.webp",
+    "sha256": "2007c9558e2948511d7b053ef991a66d6511d17fe4a70046e51c957771af4dcb",
+    "size": [
+      418,
+      444
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/onion.webp",
+    "webPath": "chef/art/recipe-product-ingredients-onion.webp",
+    "sha256": "d729a7fb3ca63facab57f541b77abba329903b74de643912ce866ab4b0834caf",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/pork.webp",
+    "webPath": "chef/art/recipe-product-ingredients-pork.webp",
+    "sha256": "7f42bbf7426a4bebccc2209a22e8567b2b478067aee32d69c5e399488c3b1477",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/potato.webp",
+    "webPath": "chef/art/recipe-product-ingredients-potato.webp",
+    "sha256": "a680d280e1b7d69cb396ee8e470a66e3e0bd19652bdc4b80abfc5b760209cddc",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/prunes.webp",
+    "webPath": "chef/art/recipe-product-ingredients-prunes.webp",
+    "sha256": "255cf45d4be303d93006c376c98950e9c2f55490bc1cd90dc7929fe474e5d9ee",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/rice.webp",
+    "webPath": "chef/art/recipe-product-ingredients-rice.webp",
+    "sha256": "5533480a8846961de8ea960b20dc3dce21e258d5384a496c7fe5963003bb2100",
+    "size": [
+      418,
+      392
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/salt.webp",
+    "webPath": "chef/art/recipe-product-ingredients-salt.webp",
+    "sha256": "40677624d0814986950956eda14bed8ab2bceb1be28c65527ce23a428ce731bd",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/shrimp.webp",
+    "webPath": "chef/art/recipe-product-ingredients-shrimp.webp",
+    "sha256": "700c27fe37ae248c44875b8aa61cd99ed15e5969e86740c0d53d1c54fd47ef59",
+    "size": [
+      418,
+      392
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/sour_cream.webp",
+    "webPath": "chef/art/recipe-product-ingredients-sour_cream.webp",
+    "sha256": "7a44df2382d37435e647ee342a66234a48eb7c09e3632f092c3a34ebf5dbf98b",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/soy_sauce.webp",
+    "webPath": "chef/art/recipe-product-ingredients-soy_sauce.webp",
+    "sha256": "06166cc0fea63f832b3d21b9d19fc6438b173a62701aa83285157218b4cc5eb5",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/spices.webp",
+    "webPath": "chef/art/recipe-product-ingredients-spices.webp",
+    "sha256": "83c31d3c5ad686eb9e5776415be7ebcbf01ffbc2f413ef8f2e3f114d68b19c48",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/sugar.webp",
+    "webPath": "chef/art/recipe-product-ingredients-sugar.webp",
+    "sha256": "369ed7d993d9e842ff74df200412cfa1da7763c2eef748052b53dee378fe2268",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/teriyaki.webp",
+    "webPath": "chef/art/recipe-product-ingredients-teriyaki.webp",
+    "sha256": "e3ec4cd93a69bbd0feb7e04dd0648136a08986d042f67d6605db72a50df15b8f",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/tomato.webp",
+    "webPath": "chef/art/recipe-product-ingredients-tomato.webp",
+    "sha256": "14a57bb59672980bd01b6191962abd00379aa9d8c95dfb7c5d3dcaa2fcd6ee9e",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/tomato_paste.webp",
+    "webPath": "chef/art/recipe-product-ingredients-tomato_paste.webp",
+    "sha256": "c6e1f151f98adc8c38da14209ff1501555691698406ff096b4eca8f54526dc1e",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/vegetable_oil.webp",
+    "webPath": "chef/art/recipe-product-ingredients-vegetable_oil.webp",
+    "sha256": "87ccf495361099982d928f0d4b711073264a03e05abdb5503f965917bbabb7ed",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/walnuts.webp",
+    "webPath": "chef/art/recipe-product-ingredients-walnuts.webp",
+    "sha256": "bc8264a9a3fba5fcc96b2878377891f33f2ee988a623a0594069d7451419f548",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/water.webp",
+    "webPath": "chef/art/recipe-product-ingredients-water.webp",
+    "sha256": "dc3e677fab7f05029b5169313151fce41fcc58822cec13d1d7f96d4f68839027",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/ingredients/yeast.webp",
+    "webPath": "chef/art/recipe-product-ingredients-yeast.webp",
+    "sha256": "2adcf1356aa9ea672a75035e7953a373318cb2ebc9e30b8e8fc7c2b083614240",
+    "size": [
+      418,
+      418
+    ]
+  },
+  {
+    "sourceRef": "1444a9224d14ab873f63f9f77f8d2c36d691f7f9",
+    "source": "recipes/product-icons/crab_sticks.webp",
+    "webPath": "chef/art/recipe-product-product_icons-crab_sticks.webp",
+    "sha256": "f45ba2c4b6d79f989c219b5d304bf12750acd428780b76ea5a7588a7646e396d",
+    "size": [
+      1254,
+      1254
+    ]
+  },
+  {
+    "sourceRef": "1444a9224d14ab873f63f9f77f8d2c36d691f7f9",
+    "source": "recipes/product-icons/kefir.webp",
+    "webPath": "chef/art/recipe-product-product_icons-kefir.webp",
+    "sha256": "9c2c9c80dadaf1bca247520446ff2626b278ba478c83f4f95282a575d4bb91f5",
+    "size": [
+      1254,
+      1254
+    ]
+  },
+  {
+    "sourceRef": "1444a9224d14ab873f63f9f77f8d2c36d691f7f9",
+    "source": "recipes/product-icons/mayonnaise.webp",
+    "webPath": "chef/art/recipe-product-product_icons-mayonnaise.webp",
+    "sha256": "d96f3b74a8c44ca9b3c06872b3fddc9c050e5676d50c45445cb8f6716ca1c44a",
+    "size": [
+      1254,
+      1254
+    ]
+  },
+  {
+    "sourceRef": "1444a9224d14ab873f63f9f77f8d2c36d691f7f9",
+    "source": "recipes/product-icons/nori.webp",
+    "webPath": "chef/art/recipe-product-product_icons-nori.webp",
+    "sha256": "987375ce7cf44352d92191d54c2e1d8485b8fdba2590150a8b699d11784b3295",
+    "size": [
+      1254,
+      1254
+    ]
+  },
+  {
+    "sourceRef": "1444a9224d14ab873f63f9f77f8d2c36d691f7f9",
+    "source": "recipes/product-icons/roe.webp",
+    "webPath": "chef/art/recipe-product-product_icons-roe.webp",
+    "sha256": "439bf9ba2c913ec98a67f5f3e0185e7349e5e23cbb68cf8e2eac165e85bf0ee7",
+    "size": [
+      1254,
+      1254
+    ]
+  }
+]
