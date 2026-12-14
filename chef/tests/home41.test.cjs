@@ -126,27 +126,27 @@ test(engine+' 04.1 day, empty/one/changed catalog, long title, missing art, retu
  await wait(p,()=>!syncing&&!photoLoading);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }finally{await other?.close();await ctx?.close();await b.close();await server.close()}
 });
+// Playwright waitForFunction may return a truthy Promise handle before its
+// resolved boolean is true. Poll evaluated, awaited results in Node instead.
+async function pollResult(page,predicate,arg,timeout=30000){
+ const until=Date.now()+timeout;let result;
+ do{result=await page.evaluate(predicate,arg);if(result)return result;await new Promise(r=>setTimeout(r,150))}while(Date.now()<until);
+ throw Error('Timed out waiting for actual worker state: '+JSON.stringify(result));
+}
 test(engine+' 04.1 actual v18 to v20 SW, cold and offline reopen without mixing shell',{timeout:120000},async()=>{
  const server=await listen('before'),b=await driver.launch({headless:true});let ctx;
  try{
  ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'allow'});const p=await ctx.newPage();await p.goto(server.url);await ready(p);await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload();await ready(p);await wait(p,()=>!!navigator.serviceWorker.controller);
  const old=await p.evaluate(()=>caches.keys());assert.ok(old.includes('gnome-chef-pwa-shell-v18'));const id=await p.locator('.home-featured').getAttribute('data-recipe-id');
- server.setMode('after');await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;await r.update()});await wait(p,async()=>!!(await navigator.serviceWorker.getRegistration()).waiting);
- assert.equal(await p.locator('.home-deferred-note').count(),0);await p.close();
- const q=await ctx.newPage();await q.goto(new URL('../outside/',server.url).href);
  const exact=crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'chef/chef.js'))).digest('hex');
  const target={scope:new URL(server.url).pathname,js:new URL('chef.js',server.url).href,cache:'gnome-chef-pwa-shell-v20',old:'gnome-chef-pwa-shell-v18',hash:exact};
- try{
-  const verified=await q.waitForFunction(async v=>{
-   const r=await navigator.serviceWorker.getRegistration(v.scope),keys=await caches.keys();
-   if(r?.active?.state!=='activated'||r.waiting||!keys.includes(v.cache)||keys.includes(v.old))return false;
-   const c=await caches.open(v.cache),res=await c.match(v.js);if(!res)return false;
-   const digest=await crypto.subtle.digest('SHA-256',await res.arrayBuffer());
-   const actual=[...new Uint8Array(digest)].map(n=>n.toString(16).padStart(2,'0')).join('');return actual===v.hash?actual:false
-  },target,{timeout:30000});
-  assert.equal(await verified.jsonValue(),exact);await verified.dispose();
- }catch(e){const detail=await q.evaluate(async v=>{const reg=await navigator.serviceWorker.getRegistration(v.scope),keys=await caches.keys();return {location:location.href,active:reg?.active?.state,waiting:reg?.waiting?.state,installing:reg?.installing?.state,keys,entries:await Promise.all(keys.map(async n=>({name:n,urls:(await (await caches.open(n)).keys()).map(r=>r.url)}))) }},target);console.error('SW activation evidence:',JSON.stringify(detail));throw e}
-
+ server.setMode('after');await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;await r.update()});
+ const staged=await pollResult(p,async v=>{const r=await navigator.serviceWorker.getRegistration(v.scope),keys=await caches.keys();if(r?.waiting?.state!=='installed'||!keys.includes(v.cache)||!keys.includes(v.old))return false;const res=await (await caches.open(v.cache)).match(v.js);if(!res)return false;const d=await crypto.subtle.digest('SHA-256',await res.arrayBuffer());return [...new Uint8Array(d)].map(n=>n.toString(16).padStart(2,'0')).join('')},target);
+ assert.equal(staged,exact,'waiting worker must have complete new bundle');
+ assert.equal(await p.locator('.home-deferred-note').count(),0);await p.close();
+ const q=await ctx.newPage();await q.goto(new URL('../outside/',server.url).href);
+ const installed=await pollResult(q,async v=>{const r=await navigator.serviceWorker.getRegistration(v.scope),keys=await caches.keys();if(r?.active?.state!=='activated'||r.waiting||r.installing||!keys.includes(v.cache)||keys.includes(v.old))return false;const res=await (await caches.open(v.cache)).match(v.js);if(!res)return false;const d=await crypto.subtle.digest('SHA-256',await res.arrayBuffer());return [...new Uint8Array(d)].map(n=>n.toString(16).padStart(2,'0')).join('')},target);
+ assert.equal(installed,exact,'activated worker must retain exact bundle');
  await q.goto(server.url);await ready(q);await q.locator('.home-deferred-note').waitFor();await wait(q,()=>!!navigator.serviceWorker.controller);const served=await q.evaluate(async()=>{const r=await fetch('./chef.js',{cache:'no-store'});if(!r.ok)throw Error('shell HTTP '+r.status);const hash=await crypto.subtle.digest('SHA-256',await r.arrayBuffer());return [...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('')});assert.equal(served,exact,'bundle served by active worker');assert.equal(await q.locator('.home-featured').getAttribute('data-recipe-id'),id);
  await wait(q,()=>!syncing&&!photoLoading);await ctx.setOffline(true);await q.reload({waitUntil:'domcontentloaded'});await q.locator('.home-featured').waitFor();assert.equal(await q.locator('.home-featured').getAttribute('data-recipe-id'),id);assert.equal(new URL(q.url()).hash,'#/home');await ctx.setOffline(false);
  }finally{await ctx?.close();await b.close();await server.close()}
