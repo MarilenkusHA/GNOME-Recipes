@@ -25,7 +25,7 @@ function validate(r){
   }
  }
 }
-function quantity(q,ratio){const m=/^(\\d+)(?:–(\\d+))? г$/.exec(q);return m?String(Number(m[1])*ratio)+(m[2]?'–'+Number(m[2])*ratio:'')+' г':q}
+function quantity(q,ratio){const m=/^(\d+)(?:–(\d+))? г$/.exec(q);return m?String(Number(m[1])*ratio)+(m[2]?'–'+Number(m[2])*ratio:'')+' г':q}
 function contribution(r,selection={},portions=r.basePortions){
  validate(r);
  const c=r.ingredientChoices;if(!c)return [];
@@ -58,4 +58,10 @@ test('invalid choices rejected, no guessing, previous snapshot and active cookin
 test('legacy catalog #011 remains unchanged; no implicit groups by product names',()=>{
  const r=book.find(x=>x.id===11),before=JSON.stringify(r);assert.equal(r.ingredientChoices,undefined);assert.equal(existingGroups(r)[0].mode,'one');assert.ok(rows(r).length);assert.equal(JSON.stringify(r),before);
  const synthetic={id:999,basePortions:4,ingredients:[{name:'Орехи по желанию',quantity:'30 г'}]};assert.deepEqual(contribution(synthetic),[]);
+});
+
+test('machine-readable variant vectors and local product images',()=>{
+ for(const c of f.variants){if(!c.expected.valid){assert.throws(()=>validate(c.recipe),c.id);continue}validate(c.recipe);assert.deepEqual(contribution(c.recipe,c.expected.selection),c.expected.purchases,c.id)}
+ for(const p of f.products)assert.match(readFileSync(new URL('./fixtures/choice-v1/'+p.image,import.meta.url),'utf8'),/<svg/);
+ const s=f.stateCases.manualPurchases;assert.deepEqual([...s.manual,...contribution(byId(s.recipeId),s.after)],s.expected);
 });
