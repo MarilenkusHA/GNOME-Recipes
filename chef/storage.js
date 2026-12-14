@@ -10,11 +10,13 @@
   const publicId=v=>typeof v==='string'&&/^[1-9]\d*$/.test(v)&&Number.isSafeInteger(Number(v));
   const recipeId=v=>publicId(v)||(typeof v==='string'&&v.startsWith('family-')&&uuid(v.slice(7)));
   const boolMap=v=>object(v)&&Object.entries(v).every(([k,x])=>k!=='__proto__'&&k!=='constructor'&&k!=='prototype'&&typeof x==='boolean');
-  function catalogValid(v){
-    return Array.isArray(v)&&v.length>0&&new Set(v.map(r=>r?.id)).size===v.length&&v.every(r=>object(r)&&Number.isSafeInteger(r.id)&&r.id>0&&typeof r.title==='string'&&r.title.trim()&&Array.isArray(r.stepGroups)&&r.stepGroups.every(g=>object(g)&&(!own(g,'steps')||Array.isArray(g.steps)&&g.steps.every(object))));
+  function legacyCatalogValid(v){
+    return Array.isArray(v)&&v.length>0&&new Set(v.map(r=>r?.id)).size===v.length&&v.every(r=>object(r)&&Number.isSafeInteger(r.id)&&r.id>0&&typeof r.title==='string'&&r.title.trim()&&(Array.isArray(r.stepGroups??r.groups)&&(r.stepGroups??r.groups).every(g=>object(g)&&(!own(g,'steps')||Array.isArray(g.steps)&&g.steps.every(object)))||typeof(r.markdown??r.sourceMarkdown)==='string'));
   }
+  const Book=typeof module!=='undefined'?require('./book.js'):root.ChefBook;
+  const catalogValid=Book.catalogValid;
   function valid(k,v){
-    if(k==='catalog-cache')return catalogValid(v);
+    if(k==='catalog-cache')return legacyCatalogValid(v);
     if(k==='favorites')return Array.isArray(v)&&v.every(recipeId);
     if(k==='plan')return Array.isArray(v)&&v.every(x=>object(x)&&recipeId(x.id)&&typeof x.title==='string'&&typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date));
     if(k==='shopping')return Array.isArray(v)&&v.every(x=>object(x)&&typeof x.title==='string'&&typeof x.checked==='boolean');
@@ -119,14 +121,15 @@
         const keys=Object.keys(items);
         if(!keys.length||keys.some(k=>!valid(k,items[k])))return false;
         const isCatalog=keys.includes('catalog-cache');
-        if(isCatalog&&keys.length!==1)return false;
+        if(isCatalog&&(keys.length!==1||!catalogValid(items['catalog-cache'])))return false;
         const expected=(isCatalog?state.catalog:record(state,who)).rev;
         try{
           const next=await transact('readwrite',(old,os,done)=>{
             if(!snapshotValid(old))throw Error('invalid snapshot');
             const cur=isCatalog?old.catalog:record(old,who);
             if(cur.rev!==expected)throw Error('stale revision');
-            const target={rev:cur.rev+1,data:{...cur.data,...items}};
+            if(isCatalog&&cur.accepted)throw Error('catalog requires ordered commit');
+            const target={...cur,rev:cur.rev+1,data:{...cur.data,...items}};
             if(isCatalog)old.catalog=target;else old.scopes[who]=target;
             os.put(old,KEY);fault('write-before-commit');done(old);
           });
@@ -136,6 +139,34 @@
           return true;
         }catch(e){problem=e;return false}
       });
+    }
+    function beginBook(){
+      return enqueue(async()=>{
+        if(mode!=='ready')return null;
+        try{return await transact('readwrite',(old,os,done)=>{
+          if(!snapshotValid(old))throw Error('invalid snapshot');
+          const ticket=(old.catalog.issued||0)+1;
+          if(!Number.isSafeInteger(ticket))throw Error('ticket overflow');
+          old.catalog.issued=ticket;os.put(old,KEY);done(ticket);
+        })}catch(e){problem=e;return null}
+      })
+    }
+    function commitBook(ticket,candidate){
+      let items;try{items=copy(candidate);if(!catalogValid(items.rows)||!Array.isArray(items.rows)||!/^[a-f0-9]{64}$/.test(items.hash)||!['same-origin','manifest-verified'].includes(items.source))return Promise.resolve('invalid')}catch{return Promise.resolve('invalid')}
+      return enqueue(async()=>{
+        if(mode!=='ready'||!Number.isSafeInteger(ticket)||ticket<1)return 'failed';
+        try{
+          const next=await transact('readwrite',(old,os,done)=>{
+            if(!snapshotValid(old))throw Error('invalid snapshot');
+            const cur=old.catalog;
+            if(ticket>(cur.issued||0)||ticket<=(cur.accepted||0)){done({status:'stale',catalog:cur});return}
+            const changed=cur.version!==items.hash||JSON.stringify(cur.data['catalog-cache'])!==JSON.stringify(items.rows);
+            const target={...cur,rev:cur.rev+(changed?1:0),accepted:ticket,version:items.hash,source:items.source,manifest:items.manifest??null,checkedAt:Date.now(),data:{'catalog-cache':items.rows}};
+            old.catalog=target;os.put(old,KEY);fault('book-before-commit');done({status:changed?'updated':'unchanged',catalog:target});
+          });
+          state={...state,catalog:next.catalog};return next.status
+        }catch(e){problem=e;return 'failed'}
+      })
     }
     function refresh(){
       return enqueue(async()=>{
@@ -157,8 +188,8 @@
         owner=nextOwner;return true;
       });
     }
-    return {init,get,write,refresh,switchOwner,whenIdle:()=>queue,get mode(){return mode},get owner(){return owner},get problem(){return problem},get report(){return copy(state?.migration)},close(){db?.close();db=null;mode='readonly'}};
+    return {init,get,write,beginBook,commitBook,refresh,switchOwner,whenIdle:()=>queue,get book(){const c=state?.catalog;return c?{version:c.version??null,source:c.source??'legacy',checkedAt:c.checkedAt??null,accepted:c.accepted??0}:null},get mode(){return mode},get owner(){return owner},get problem(){return problem},get report(){return copy(state?.migration)},close(){db?.close();db=null;mode='readonly'}};
   }
-  root.ChefStore={createStore,prepare,scanLegacy,valid,catalogValid,snapshotValid,publicId,uuid};
+  root.ChefStore={createStore,prepare,scanLegacy,valid,catalogValid,legacyCatalogValid,snapshotValid,publicId,uuid};
   if(typeof module!=='undefined')module.exports=root.ChefStore;
 })(globalThis);

@@ -1,0 +1,2569 @@
+{
+  "webRef": "ef84a56876c7986780ad89b6d676441b57a1ad4b",
+  "androidRef": "53887689c1c110941d6d7b78e24469df6750d9b2",
+  "web": [
+    {
+      "id": 1,
+      "title": "Белый хлеб на молоке в Kenwood BM450",
+      "basePortions": 0,
+      "difficulty": "Легко",
+      "ingredients": null,
+      "groups": [
+        {
+          "id": null,
+          "title": "Приготовление",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "1-1-1",
+              "image": "recipes/images/001/1-1-1.webp",
+              "timers": []
+            },
+            {
+              "id": "1-1-2",
+              "image": "recipes/images/001/1-1-2.webp",
+              "timers": []
+            },
+            {
+              "id": "1-1-3",
+              "image": "recipes/images/001/1-1-3.webp",
+              "timers": []
+            },
+            {
+              "id": "1-1-4",
+              "image": "recipes/images/001/1-1-4.webp",
+              "timers": [
+                {
+                  "minSeconds": 300,
+                  "maxSeconds": 600,
+                  "label": "Проверить колобок после начала замеса"
+                }
+              ]
+            },
+            {
+              "id": "1-1-5",
+              "image": "recipes/images/001/1-1-5.webp",
+              "timers": []
+            }
+          ]
+        }
+      ],
+      "dishImage": null,
+      "ingredientImage": null,
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 2,
+      "title": "Китайские паровые булочки маньтоу (馒头)",
+      "basePortions": 12,
+      "difficulty": "Средне",
+      "ingredients": null,
+      "groups": [
+        {
+          "id": null,
+          "title": "Приготовление",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "2-1-1",
+              "image": "recipes/images/002/2-1-1.webp",
+              "timers": []
+            },
+            {
+              "id": "2-1-2",
+              "image": "recipes/images/002/2-1-2.webp",
+              "timers": [
+                {
+                  "minSeconds": 180,
+                  "maxSeconds": 300,
+                  "label": "Ручной замес"
+                }
+              ]
+            },
+            {
+              "id": "2-1-3",
+              "image": "recipes/images/002/2-1-3.webp",
+              "timers": [
+                {
+                  "minSeconds": 1200,
+                  "maxSeconds": 1800,
+                  "label": "Расстойка"
+                }
+              ]
+            },
+            {
+              "id": "2-1-4",
+              "image": "recipes/images/002/2-1-4.webp",
+              "timers": [
+                {
+                  "minSeconds": 900,
+                  "maxSeconds": 1080,
+                  "label": "Готовить на пару"
+                },
+                {
+                  "minSeconds": 300,
+                  "maxSeconds": 300,
+                  "label": "Отдых под закрытой крышкой"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "Альтернативный замес в тестомесе с крюком",
+          "alternative": true,
+          "steps": [
+            {
+              "id": "2-2-1",
+              "image": "recipes/images/002/2-2-1.webp",
+              "timers": [
+                {
+                  "minSeconds": 180,
+                  "maxSeconds": 180,
+                  "label": "Замес"
+                }
+              ]
+            },
+            {
+              "id": "2-2-2",
+              "image": "recipes/images/002/2-2-2.webp",
+              "timers": [
+                {
+                  "minSeconds": 480,
+                  "maxSeconds": 600,
+                  "label": "Замес с маслом"
+                }
+              ]
+            },
+            {
+              "id": "2-2-3",
+              "image": "recipes/images/002/2-2-3.webp",
+              "timers": [
+                {
+                  "minSeconds": 2700,
+                  "maxSeconds": 3600,
+                  "label": "Первая расстойка"
+                }
+              ]
+            },
+            {
+              "id": "2-2-4",
+              "image": "recipes/images/002/2-2-4.webp",
+              "timers": [
+                {
+                  "minSeconds": 120,
+                  "maxSeconds": 180,
+                  "label": "Повторный замес"
+                }
+              ]
+            },
+            {
+              "id": "2-2-5",
+              "image": "recipes/images/002/2-2-5.webp",
+              "timers": [
+                {
+                  "minSeconds": 1200,
+                  "maxSeconds": 1800,
+                  "label": "Вторая расстойка"
+                }
+              ]
+            },
+            {
+              "id": "2-2-6",
+              "image": "recipes/images/002/2-2-6.webp",
+              "timers": [
+                {
+                  "minSeconds": 900,
+                  "maxSeconds": 1080,
+                  "label": "Готовить на пару"
+                },
+                {
+                  "minSeconds": 300,
+                  "maxSeconds": 300,
+                  "label": "Отдых под закрытой крышкой"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "dishImage": null,
+      "ingredientImage": null,
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 3,
+      "title": "Куриная грудка с черносливом, сыром и сметаной",
+      "basePortions": 4,
+      "difficulty": "Средне",
+      "ingredients": null,
+      "groups": [
+        {
+          "id": null,
+          "title": "Приготовление",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "3-1-1",
+              "image": "recipes/images/003/3-1-1.webp",
+              "timers": [
+                {
+                  "minSeconds": 600,
+                  "maxSeconds": 600,
+                  "label": "Замачивание чернослива"
+                }
+              ]
+            },
+            {
+              "id": "3-1-2",
+              "image": "recipes/images/003/3-1-2.webp",
+              "timers": []
+            },
+            {
+              "id": "3-1-3",
+              "image": "recipes/images/003/3-1-3.webp",
+              "timers": []
+            },
+            {
+              "id": "3-1-4",
+              "image": "recipes/images/003/3-1-4.webp",
+              "timers": []
+            },
+            {
+              "id": "3-1-5",
+              "image": "recipes/images/003/3-1-5.webp",
+              "timers": []
+            },
+            {
+              "id": "3-1-6",
+              "image": "recipes/images/003/3-1-6.webp",
+              "timers": []
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "Аэрогриль (вариант)",
+          "alternative": true,
+          "steps": [
+            {
+              "id": "3-air-1",
+              "image": "recipes/images/003/3-air-1.webp",
+              "timers": [
+                {
+                  "minSeconds": 1320,
+                  "maxSeconds": 1680,
+                  "label": "Аэрогриль"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "Духовка (вариант)",
+          "alternative": true,
+          "steps": [
+            {
+              "id": "3-oven",
+              "image": "recipes/images/003/3-oven.webp",
+              "timers": [
+                {
+                  "minSeconds": 1800,
+                  "maxSeconds": 2100,
+                  "label": "Духовка"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "После приготовления",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "3-rest",
+              "image": null,
+              "timers": [
+                {
+                  "minSeconds": 300,
+                  "maxSeconds": 300,
+                  "label": "Отдых"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "dishImage": null,
+      "ingredientImage": null,
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 4,
+      "title": "Куриные рулетики с черносливом, сливочным сыром и орехами",
+      "basePortions": 4,
+      "difficulty": "Средне",
+      "ingredients": null,
+      "groups": [
+        {
+          "id": null,
+          "title": "Приготовление",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "4-1-1",
+              "image": "recipes/images/004/4-1-1.webp",
+              "timers": []
+            },
+            {
+              "id": "4-1-2",
+              "image": "recipes/images/004/4-1-2.webp",
+              "timers": []
+            },
+            {
+              "id": "4-1-3",
+              "image": "recipes/images/004/4-1-3.webp",
+              "timers": [
+                {
+                  "minSeconds": 600,
+                  "maxSeconds": 600,
+                  "label": "Замачивание чернослива"
+                }
+              ]
+            },
+            {
+              "id": "4-1-4",
+              "image": "recipes/images/004/4-1-4.webp",
+              "timers": []
+            },
+            {
+              "id": "4-1-5",
+              "image": "recipes/images/004/4-1-5.webp",
+              "timers": []
+            },
+            {
+              "id": "4-1-6",
+              "image": "recipes/images/004/4-1-6.webp",
+              "timers": []
+            },
+            {
+              "id": "4-1-7",
+              "image": "recipes/images/004/4-1-7.webp",
+              "timers": []
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "Аэрогриль (вариант)",
+          "alternative": true,
+          "steps": [
+            {
+              "id": "4-air-1",
+              "image": "recipes/images/004/4-air-1.webp",
+              "timers": [
+                {
+                  "minSeconds": 1320,
+                  "maxSeconds": 1320,
+                  "label": "Аэрогриль 170 °C"
+                }
+              ]
+            },
+            {
+              "id": "4-air-2",
+              "image": "recipes/images/004/4-air-2.webp",
+              "timers": [
+                {
+                  "minSeconds": 300,
+                  "maxSeconds": 300,
+                  "label": "Аэрогриль 190 °C"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "Духовка (вариант)",
+          "alternative": true,
+          "steps": [
+            {
+              "id": "4-oven",
+              "image": "recipes/images/004/4-oven.webp",
+              "timers": [
+                {
+                  "minSeconds": 1500,
+                  "maxSeconds": 2100,
+                  "label": "Духовка"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "После приготовления",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "4-rest",
+              "image": "recipes/images/004/4-rest.webp",
+              "timers": [
+                {
+                  "minSeconds": 300,
+                  "maxSeconds": 420,
+                  "label": "Отдых"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "dishImage": null,
+      "ingredientImage": null,
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 5,
+      "title": "Ленивые хачапури на сковороде",
+      "basePortions": 0,
+      "difficulty": "Легко",
+      "ingredients": null,
+      "groups": [
+        {
+          "id": null,
+          "title": "Приготовление",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "5-1-1",
+              "image": "recipes/images/005/5-1-1.webp",
+              "timers": []
+            },
+            {
+              "id": "5-1-2",
+              "image": "recipes/images/005/5-1-2.webp",
+              "timers": []
+            },
+            {
+              "id": "5-1-3",
+              "image": "recipes/images/005/5-1-3.webp",
+              "timers": []
+            },
+            {
+              "id": "5-1-4",
+              "image": "recipes/images/005/5-1-4.webp",
+              "timers": [
+                {
+                  "minSeconds": 600,
+                  "maxSeconds": 600,
+                  "label": "Первая сторона"
+                }
+              ]
+            },
+            {
+              "id": "5-1-5",
+              "image": "recipes/images/005/5-1-5.webp",
+              "timers": [
+                {
+                  "minSeconds": 300,
+                  "maxSeconds": 300,
+                  "label": "Вторая сторона"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "dishImage": null,
+      "ingredientImage": null,
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 6,
+      "title": "Московские плюшки в форме сердечек",
+      "basePortions": 12,
+      "difficulty": "Средне",
+      "ingredients": null,
+      "groups": [
+        {
+          "id": null,
+          "title": "Замес",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "6-2-1",
+              "image": "recipes/images/006/6-2-1.webp",
+              "timers": []
+            },
+            {
+              "id": "6-2-2",
+              "image": "recipes/images/006/6-2-2.webp",
+              "timers": []
+            },
+            {
+              "id": "6-2-3",
+              "image": "recipes/images/006/6-2-3.webp",
+              "timers": [
+                {
+                  "minSeconds": 5400,
+                  "maxSeconds": 5400,
+                  "label": "Программа Тесто"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "Формовка сердечек",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "6-3-1",
+              "image": "recipes/images/006/6-3-1.webp",
+              "timers": []
+            },
+            {
+              "id": "6-3-2",
+              "image": "recipes/images/006/6-3-2.webp",
+              "timers": []
+            },
+            {
+              "id": "6-3-3",
+              "image": "recipes/images/006/6-3-3.webp",
+              "timers": []
+            },
+            {
+              "id": "6-3-4",
+              "image": "recipes/images/006/6-3-4.webp",
+              "timers": []
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "Расстойка и выпечка",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "6-4-1",
+              "image": "recipes/images/006/6-4-1.webp",
+              "timers": [
+                {
+                  "minSeconds": 1200,
+                  "maxSeconds": 1800,
+                  "label": "Расстойка"
+                }
+              ]
+            },
+            {
+              "id": "6-4-2",
+              "image": "recipes/images/006/6-4-2.webp",
+              "timers": [
+                {
+                  "minSeconds": 1080,
+                  "maxSeconds": 1500,
+                  "label": "Выпечка"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "dishImage": null,
+      "ingredientImage": null,
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 7,
+      "title": "Сочная свинина в аэрогриле с чесноком и горчицей",
+      "basePortions": 0,
+      "difficulty": "Легко",
+      "ingredients": null,
+      "groups": [
+        {
+          "id": null,
+          "title": "Приготовление",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "7-1-1",
+              "image": "recipes/images/007/7-1-1.webp",
+              "timers": []
+            },
+            {
+              "id": "7-1-2",
+              "image": "recipes/images/007/7-1-2.webp",
+              "timers": []
+            },
+            {
+              "id": "7-1-3",
+              "image": "recipes/images/007/7-1-3.webp",
+              "timers": [
+                {
+                  "minSeconds": 1800,
+                  "maxSeconds": 3600,
+                  "label": "Маринование"
+                }
+              ]
+            },
+            {
+              "id": "7-1-4",
+              "image": "recipes/images/007/7-1-4.webp",
+              "timers": []
+            },
+            {
+              "id": "7-1-5",
+              "image": "recipes/images/007/7-1-5.webp",
+              "timers": [
+                {
+                  "minSeconds": 1080,
+                  "maxSeconds": 1500,
+                  "label": "Приготовление в аэрогриле"
+                }
+              ]
+            },
+            {
+              "id": "7-1-6",
+              "image": "recipes/images/007/7-1-6.webp",
+              "timers": [
+                {
+                  "minSeconds": 120,
+                  "maxSeconds": 240,
+                  "label": "Подрумянивание при необходимости"
+                }
+              ]
+            },
+            {
+              "id": "7-1-7",
+              "image": "recipes/images/007/7-1-7.webp",
+              "timers": [
+                {
+                  "minSeconds": 300,
+                  "maxSeconds": 300,
+                  "label": "Отдых перед нарезкой"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "dishImage": null,
+      "ingredientImage": null,
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 8,
+      "title": "Цельнозерновой хлеб в Kenwood BM450",
+      "basePortions": 0,
+      "difficulty": "Легко",
+      "ingredients": null,
+      "groups": [
+        {
+          "id": null,
+          "title": "Приготовление",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "8-1-1",
+              "image": "recipes/images/008/8-1-1.webp",
+              "timers": []
+            },
+            {
+              "id": "8-1-2",
+              "image": "recipes/images/008/8-1-2.webp",
+              "timers": []
+            },
+            {
+              "id": "8-1-3",
+              "image": "recipes/images/008/8-1-3.webp",
+              "timers": []
+            },
+            {
+              "id": "8-1-4",
+              "image": "recipes/images/008/8-1-4.webp",
+              "timers": []
+            },
+            {
+              "id": "8-1-5",
+              "image": "recipes/images/008/8-1-5.webp",
+              "timers": [
+                {
+                  "minSeconds": 300,
+                  "maxSeconds": 420,
+                  "label": "Проверка после начала замеса"
+                }
+              ]
+            },
+            {
+              "id": "8-1-6",
+              "image": "recipes/images/008/8-1-6.webp",
+              "timers": []
+            }
+          ]
+        }
+      ],
+      "dishImage": null,
+      "ingredientImage": null,
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 9,
+      "title": "Паста с креветками в сливочно-пармезановом соусе",
+      "basePortions": 3,
+      "difficulty": "Легко",
+      "ingredients": null,
+      "groups": [
+        {
+          "id": null,
+          "title": "Приготовление",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "9-1-1",
+              "image": "recipes/images/009/9-1-1.webp",
+              "timers": []
+            },
+            {
+              "id": "9-1-2",
+              "image": "recipes/images/009/9-1-2.webp",
+              "timers": []
+            },
+            {
+              "id": "9-1-3",
+              "image": "recipes/images/009/9-1-3.webp",
+              "timers": [
+                {
+                  "minSeconds": 30,
+                  "maxSeconds": 30,
+                  "label": "Прогреть чеснок"
+                }
+              ]
+            },
+            {
+              "id": "9-1-4",
+              "image": "recipes/images/009/9-1-4.webp",
+              "timers": [
+                {
+                  "minSeconds": 180,
+                  "maxSeconds": 240,
+                  "label": "Сырые креветки"
+                },
+                {
+                  "minSeconds": 60,
+                  "maxSeconds": 120,
+                  "label": "ИЛИ варёно-мороженые креветки"
+                }
+              ]
+            },
+            {
+              "id": "9-1-5",
+              "image": "recipes/images/009/9-1-5.webp",
+              "timers": []
+            },
+            {
+              "id": "9-1-6",
+              "image": "recipes/images/009/9-1-6.webp",
+              "timers": []
+            },
+            {
+              "id": "9-1-7",
+              "image": "recipes/images/009/9-1-7.webp",
+              "timers": []
+            }
+          ]
+        }
+      ],
+      "dishImage": null,
+      "ingredientImage": null,
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 10,
+      "title": "Свиные рёбра в горчично-терияки соусе с рисом басмати",
+      "basePortions": 4,
+      "difficulty": "Средне",
+      "ingredients": null,
+      "groups": [
+        {
+          "id": null,
+          "title": "Приготовление рёбер",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "10-2-1",
+              "image": "recipes/images/010/10-2-1.webp",
+              "timers": []
+            },
+            {
+              "id": "10-2-2",
+              "image": "recipes/images/010/10-2-2.webp",
+              "timers": []
+            },
+            {
+              "id": "10-2-3",
+              "image": "recipes/images/010/10-2-3.webp",
+              "timers": []
+            },
+            {
+              "id": "10-2-4",
+              "image": "recipes/images/010/10-2-4.webp",
+              "timers": [
+                {
+                  "minSeconds": 7200,
+                  "maxSeconds": 7200,
+                  "label": "Запекание рёбер"
+                }
+              ]
+            },
+            {
+              "id": "10-2-5",
+              "image": "recipes/images/010/10-2-5.webp",
+              "timers": [
+                {
+                  "minSeconds": 600,
+                  "maxSeconds": 600,
+                  "label": "Подрумянивание"
+                }
+              ]
+            },
+            {
+              "id": "10-2-6",
+              "image": "recipes/images/010/10-2-6.webp",
+              "timers": []
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "Приготовление риса басмати",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "10-3-1",
+              "image": "recipes/images/010/10-3-1.webp",
+              "timers": []
+            },
+            {
+              "id": "10-3-2",
+              "image": "recipes/images/010/10-3-2.webp",
+              "timers": []
+            },
+            {
+              "id": "10-3-3",
+              "image": "recipes/images/010/10-3-3.webp",
+              "timers": [
+                {
+                  "minSeconds": 1200,
+                  "maxSeconds": 1200,
+                  "label": "Варка риса"
+                }
+              ]
+            },
+            {
+              "id": "10-3-4",
+              "image": "recipes/images/010/10-3-4.webp",
+              "timers": [
+                {
+                  "minSeconds": 300,
+                  "maxSeconds": 300,
+                  "label": "Отдых под крышкой"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "dishImage": null,
+      "ingredientImage": null,
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 11,
+      "title": "Ролл-торт в аэрогриле",
+      "basePortions": 4,
+      "difficulty": "Легко",
+      "ingredients": [
+        {
+          "group": "Ингредиенты",
+          "name": "Рис сухой",
+          "quantity": "200 г (1 кружка)"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Вода",
+          "quantity": "400 мл (2 кружки по 200 мл)"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Соль",
+          "quantity": "1 ч. л. или по вкусу"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Майонез",
+          "quantity": "2 ст. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Икра в сливочном соусе",
+          "quantity": "2 ст. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Крабовые палочки или красная рыба",
+          "quantity": "≈ 100 г (один вариант)"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Твёрдый сыр",
+          "quantity": "100 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Нори",
+          "quantity": "1 лист"
+        }
+      ],
+      "groups": [
+        {
+          "id": null,
+          "title": "Приготовление",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "11-1-1",
+              "image": "recipes/images/011/11-1-1.webp",
+              "timers": [
+                {
+                  "label": "Варка риса",
+                  "minSeconds": 900,
+                  "maxSeconds": 1200
+                }
+              ]
+            },
+            {
+              "id": "11-1-2",
+              "image": "recipes/images/011/11-1-2.webp",
+              "timers": []
+            },
+            {
+              "id": "11-1-3",
+              "image": "recipes/images/011/11-1-3.webp",
+              "timers": []
+            },
+            {
+              "id": "11-1-4",
+              "image": "recipes/images/011/11-1-4.webp",
+              "timers": [
+                {
+                  "label": "Запекание ролл-торта",
+                  "minSeconds": 600,
+                  "maxSeconds": 600
+                }
+              ]
+            },
+            {
+              "id": "11-1-5",
+              "image": "recipes/images/011/11-1-5.webp",
+              "timers": []
+            }
+          ]
+        }
+      ],
+      "dishImage": "recipes/photos/011.webp",
+      "ingredientImage": "recipes/ingredients/011.webp",
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 12,
+      "title": "Домашний батон на кефире",
+      "basePortions": 12,
+      "difficulty": "Легко",
+      "ingredients": [
+        {
+          "group": "Ингредиенты",
+          "name": "Пшеничная мука",
+          "quantity": "250 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Кефир",
+          "quantity": "1 стакан"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Растительное масло",
+          "quantity": "3 ст. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Сухие дрожжи",
+          "quantity": "1 ч. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Сахар",
+          "quantity": "1,5 ст. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Соль",
+          "quantity": "1 ч. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Куриное яйцо",
+          "quantity": "1 шт. (для смазывания)"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Сливочное масло",
+          "quantity": "по необходимости"
+        }
+      ],
+      "groups": [
+        {
+          "id": null,
+          "title": "Подготовка теста",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "12-1-1",
+              "image": "recipes/images/012/12-1-1.webp",
+              "timers": [
+                {
+                  "label": "Активация дрожжей",
+                  "minSeconds": 900,
+                  "maxSeconds": 900
+                }
+              ]
+            },
+            {
+              "id": "12-1-2",
+              "image": "recipes/images/012/12-1-2.webp",
+              "timers": [
+                {
+                  "label": "Первая расстойка",
+                  "minSeconds": 3600,
+                  "maxSeconds": 3600
+                }
+              ]
+            },
+            {
+              "id": "12-1-3",
+              "image": "recipes/images/012/12-1-3.webp",
+              "timers": [
+                {
+                  "label": "Вторая расстойка",
+                  "minSeconds": 1800,
+                  "maxSeconds": 1800
+                }
+              ]
+            },
+            {
+              "id": "12-1-4",
+              "image": "recipes/images/012/12-1-4.webp",
+              "timers": []
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "В духовке",
+          "alternative": true,
+          "steps": [
+            {
+              "id": "12-2-1",
+              "image": "recipes/images/012/12-2-1.webp",
+              "timers": [
+                {
+                  "label": "Выпечка в духовке",
+                  "minSeconds": 1800,
+                  "maxSeconds": 1800
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "В аэрогриле",
+          "alternative": true,
+          "steps": [
+            {
+              "id": "12-3-1",
+              "image": "recipes/images/012/12-3-1.webp",
+              "timers": [
+                {
+                  "label": "Выпечка в аэрогриле",
+                  "minSeconds": 1200,
+                  "maxSeconds": 1200
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "Завершение",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "12-4-1",
+              "image": "recipes/images/012/12-4-1.webp",
+              "timers": []
+            }
+          ]
+        }
+      ],
+      "dishImage": "recipes/photos/012.webp",
+      "ingredientImage": "recipes/ingredients/012.webp",
+      "methods": null,
+      "methodGroups": null
+    }
+  ],
+  "android": [
+    {
+      "id": 1,
+      "title": "Белый хлеб на молоке в Kenwood BM450",
+      "basePortions": 0,
+      "difficulty": "Легко",
+      "ingredients": [
+        {
+          "group": "Ингредиенты",
+          "name": "Вода комнатной температуры",
+          "quantity": "200 мл"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Молоко комнатной температуры",
+          "quantity": "100 мл"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Сливочное масло",
+          "quantity": "30 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Соль",
+          "quantity": "1,5 ч. л. без горки"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Сахар",
+          "quantity": "1,5 ст. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Мука Molino Grassi",
+          "quantity": "450 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Сухие дрожжи",
+          "quantity": "1 ч. л. без горки"
+        }
+      ],
+      "groups": [
+        {
+          "id": null,
+          "title": "Приготовление",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "1-1-1",
+              "image": "recipes/images/001/1-1-1.webp",
+              "timers": []
+            },
+            {
+              "id": "1-1-2",
+              "image": "recipes/images/001/1-1-2.webp",
+              "timers": []
+            },
+            {
+              "id": "1-1-3",
+              "image": "recipes/images/001/1-1-3.webp",
+              "timers": []
+            },
+            {
+              "id": "1-1-4",
+              "image": "recipes/images/001/1-1-4.webp",
+              "timers": [
+                {
+                  "minSeconds": 300,
+                  "maxSeconds": 600,
+                  "label": "Проверить колобок после начала замеса"
+                }
+              ]
+            },
+            {
+              "id": "1-1-5",
+              "image": "recipes/images/001/1-1-5.webp",
+              "timers": []
+            }
+          ]
+        }
+      ],
+      "dishImage": null,
+      "ingredientImage": null,
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 2,
+      "title": "Китайские паровые булочки маньтоу (馒头)",
+      "basePortions": 12,
+      "difficulty": "Средне",
+      "ingredients": [
+        {
+          "group": "Ингредиенты",
+          "name": "Мука пшеничная",
+          "quantity": "500 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Вода",
+          "quantity": "250 мл"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Сухие дрожжи",
+          "quantity": "5 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Сахар",
+          "quantity": "25 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Соль",
+          "quantity": "3 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Растительное масло",
+          "quantity": "10 г"
+        }
+      ],
+      "groups": [
+        {
+          "id": null,
+          "title": "Приготовление",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "2-1-1",
+              "image": "recipes/images/002/2-1-1.webp",
+              "timers": []
+            },
+            {
+              "id": "2-1-2",
+              "image": "recipes/images/002/2-1-2.webp",
+              "timers": [
+                {
+                  "minSeconds": 180,
+                  "maxSeconds": 300,
+                  "label": "Ручной замес"
+                }
+              ]
+            },
+            {
+              "id": "2-1-3",
+              "image": "recipes/images/002/2-1-3.webp",
+              "timers": [
+                {
+                  "minSeconds": 1200,
+                  "maxSeconds": 1800,
+                  "label": "Расстойка"
+                }
+              ]
+            },
+            {
+              "id": "2-1-4",
+              "image": "recipes/images/002/2-1-4.webp",
+              "timers": [
+                {
+                  "minSeconds": 900,
+                  "maxSeconds": 1080,
+                  "label": "Готовить на пару"
+                },
+                {
+                  "minSeconds": 300,
+                  "maxSeconds": 300,
+                  "label": "Отдых под закрытой крышкой"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "Альтернативный замес в тестомесе с крюком",
+          "alternative": true,
+          "steps": [
+            {
+              "id": "2-2-1",
+              "image": "recipes/images/002/2-2-1.webp",
+              "timers": [
+                {
+                  "minSeconds": 180,
+                  "maxSeconds": 180,
+                  "label": "Замес"
+                }
+              ]
+            },
+            {
+              "id": "2-2-2",
+              "image": "recipes/images/002/2-2-2.webp",
+              "timers": [
+                {
+                  "minSeconds": 480,
+                  "maxSeconds": 600,
+                  "label": "Замес с маслом"
+                }
+              ]
+            },
+            {
+              "id": "2-2-3",
+              "image": "recipes/images/002/2-2-3.webp",
+              "timers": [
+                {
+                  "minSeconds": 2700,
+                  "maxSeconds": 3600,
+                  "label": "Первая расстойка"
+                }
+              ]
+            },
+            {
+              "id": "2-2-4",
+              "image": "recipes/images/002/2-2-4.webp",
+              "timers": [
+                {
+                  "minSeconds": 120,
+                  "maxSeconds": 180,
+                  "label": "Повторный замес"
+                }
+              ]
+            },
+            {
+              "id": "2-2-5",
+              "image": "recipes/images/002/2-2-5.webp",
+              "timers": [
+                {
+                  "minSeconds": 1200,
+                  "maxSeconds": 1800,
+                  "label": "Вторая расстойка"
+                }
+              ]
+            },
+            {
+              "id": "2-2-6",
+              "image": "recipes/images/002/2-2-6.webp",
+              "timers": [
+                {
+                  "minSeconds": 900,
+                  "maxSeconds": 1080,
+                  "label": "Готовить на пару"
+                },
+                {
+                  "minSeconds": 300,
+                  "maxSeconds": 300,
+                  "label": "Отдых под закрытой крышкой"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "dishImage": null,
+      "ingredientImage": null,
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 3,
+      "title": "Куриная грудка с черносливом, сыром и сметаной",
+      "basePortions": 4,
+      "difficulty": "Средне",
+      "ingredients": [
+        {
+          "group": "Ингредиенты",
+          "name": "Куриное филе",
+          "quantity": "600 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Чернослив без косточек",
+          "quantity": "120 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Твёрдый сыр",
+          "quantity": "100 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Сметана 20%",
+          "quantity": "150 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Чеснок",
+          "quantity": "2–3 зубчика"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Сливочное масло",
+          "quantity": "20 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Горчица",
+          "quantity": "1 ч. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Паприка",
+          "quantity": "1 ч. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Соль, чёрный перец",
+          "quantity": "По вкусу"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Грецкие орехи (по желанию)",
+          "quantity": "30–40 г"
+        }
+      ],
+      "groups": [
+        {
+          "id": null,
+          "title": "Приготовление",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "3-1-1",
+              "image": "recipes/images/003/3-1-1.webp",
+              "timers": [
+                {
+                  "minSeconds": 600,
+                  "maxSeconds": 600,
+                  "label": "Замачивание чернослива"
+                }
+              ]
+            },
+            {
+              "id": "3-1-2",
+              "image": "recipes/images/003/3-1-2.webp",
+              "timers": []
+            },
+            {
+              "id": "3-1-3",
+              "image": "recipes/images/003/3-1-3.webp",
+              "timers": []
+            },
+            {
+              "id": "3-1-4",
+              "image": "recipes/images/003/3-1-4.webp",
+              "timers": []
+            },
+            {
+              "id": "3-1-5",
+              "image": "recipes/images/003/3-1-5.webp",
+              "timers": []
+            },
+            {
+              "id": "3-1-6",
+              "image": "recipes/images/003/3-1-6.webp",
+              "timers": []
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "Аэрогриль (вариант)",
+          "alternative": true,
+          "steps": [
+            {
+              "id": "3-air-1",
+              "image": "recipes/images/003/3-air-1.webp",
+              "timers": [
+                {
+                  "minSeconds": 1320,
+                  "maxSeconds": 1680,
+                  "label": "Аэрогриль"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "Духовка (вариант)",
+          "alternative": true,
+          "steps": [
+            {
+              "id": "3-oven",
+              "image": "recipes/images/003/3-oven.webp",
+              "timers": [
+                {
+                  "minSeconds": 1800,
+                  "maxSeconds": 2100,
+                  "label": "Духовка"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "После приготовления",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "3-rest",
+              "image": null,
+              "timers": [
+                {
+                  "minSeconds": 300,
+                  "maxSeconds": 300,
+                  "label": "Отдых"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "dishImage": null,
+      "ingredientImage": null,
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 4,
+      "title": "Куриные рулетики с черносливом, сливочным сыром и орехами",
+      "basePortions": 4,
+      "difficulty": "Средне",
+      "ingredients": [
+        {
+          "group": "Ингредиенты",
+          "name": "Куриное филе",
+          "quantity": "600 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Чернослив без косточек",
+          "quantity": "120 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Сливочный творожный сыр",
+          "quantity": "100 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Грецкие орехи",
+          "quantity": "40 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Чеснок",
+          "quantity": "2 зубчика"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Сливочное масло",
+          "quantity": "20 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Сметана",
+          "quantity": "2 ст. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Горчица",
+          "quantity": "1 ч. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Паприка",
+          "quantity": "1 ч. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Соль, перец",
+          "quantity": "По вкусу"
+        }
+      ],
+      "groups": [
+        {
+          "id": null,
+          "title": "Приготовление",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "4-1-1",
+              "image": "recipes/images/004/4-1-1.webp",
+              "timers": []
+            },
+            {
+              "id": "4-1-2",
+              "image": "recipes/images/004/4-1-2.webp",
+              "timers": []
+            },
+            {
+              "id": "4-1-3",
+              "image": "recipes/images/004/4-1-3.webp",
+              "timers": [
+                {
+                  "minSeconds": 600,
+                  "maxSeconds": 600,
+                  "label": "Замачивание чернослива"
+                }
+              ]
+            },
+            {
+              "id": "4-1-4",
+              "image": "recipes/images/004/4-1-4.webp",
+              "timers": []
+            },
+            {
+              "id": "4-1-5",
+              "image": "recipes/images/004/4-1-5.webp",
+              "timers": []
+            },
+            {
+              "id": "4-1-6",
+              "image": "recipes/images/004/4-1-6.webp",
+              "timers": []
+            },
+            {
+              "id": "4-1-7",
+              "image": "recipes/images/004/4-1-7.webp",
+              "timers": []
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "Аэрогриль (вариант)",
+          "alternative": true,
+          "steps": [
+            {
+              "id": "4-air-1",
+              "image": "recipes/images/004/4-air-1.webp",
+              "timers": [
+                {
+                  "minSeconds": 1320,
+                  "maxSeconds": 1320,
+                  "label": "Аэрогриль 170 °C"
+                }
+              ]
+            },
+            {
+              "id": "4-air-2",
+              "image": "recipes/images/004/4-air-2.webp",
+              "timers": [
+                {
+                  "minSeconds": 300,
+                  "maxSeconds": 300,
+                  "label": "Аэрогриль 190 °C"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "Духовка (вариант)",
+          "alternative": true,
+          "steps": [
+            {
+              "id": "4-oven",
+              "image": "recipes/images/004/4-oven.webp",
+              "timers": [
+                {
+                  "minSeconds": 1500,
+                  "maxSeconds": 2100,
+                  "label": "Духовка"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "После приготовления",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "4-rest",
+              "image": "recipes/images/004/4-rest.webp",
+              "timers": [
+                {
+                  "minSeconds": 300,
+                  "maxSeconds": 420,
+                  "label": "Отдых"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "dishImage": null,
+      "ingredientImage": null,
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 5,
+      "title": "Ленивые хачапури на сковороде",
+      "basePortions": 0,
+      "difficulty": "Легко",
+      "ingredients": [
+        {
+          "group": "Ингредиенты",
+          "name": "Яйцо",
+          "quantity": "1 шт."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Молоко",
+          "quantity": "200 мл"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Мука",
+          "quantity": "150 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Соль",
+          "quantity": "0,5 ч. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Сахар",
+          "quantity": "0,5 ч. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Разрыхлитель",
+          "quantity": "0,5 ч. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Сыр",
+          "quantity": "200 г"
+        }
+      ],
+      "groups": [
+        {
+          "id": null,
+          "title": "Приготовление",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "5-1-1",
+              "image": "recipes/images/005/5-1-1.webp",
+              "timers": []
+            },
+            {
+              "id": "5-1-2",
+              "image": "recipes/images/005/5-1-2.webp",
+              "timers": []
+            },
+            {
+              "id": "5-1-3",
+              "image": "recipes/images/005/5-1-3.webp",
+              "timers": []
+            },
+            {
+              "id": "5-1-4",
+              "image": "recipes/images/005/5-1-4.webp",
+              "timers": [
+                {
+                  "minSeconds": 600,
+                  "maxSeconds": 600,
+                  "label": "Первая сторона"
+                }
+              ]
+            },
+            {
+              "id": "5-1-5",
+              "image": "recipes/images/005/5-1-5.webp",
+              "timers": [
+                {
+                  "minSeconds": 300,
+                  "maxSeconds": 300,
+                  "label": "Вторая сторона"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "dishImage": null,
+      "ingredientImage": null,
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 6,
+      "title": "Московские плюшки в форме сердечек",
+      "basePortions": 12,
+      "difficulty": "Средне",
+      "ingredients": [
+        {
+          "group": "Ингредиенты для теста",
+          "name": "Молоко",
+          "quantity": "250 мл"
+        },
+        {
+          "group": "Ингредиенты для теста",
+          "name": "Мука",
+          "quantity": "500 г"
+        },
+        {
+          "group": "Ингредиенты для теста",
+          "name": "Сахар",
+          "quantity": "70 г"
+        },
+        {
+          "group": "Ингредиенты для теста",
+          "name": "Сливочное масло",
+          "quantity": "70 г"
+        },
+        {
+          "group": "Ингредиенты для теста",
+          "name": "Яйцо",
+          "quantity": "1 шт."
+        },
+        {
+          "group": "Ингредиенты для теста",
+          "name": "Сухие дрожжи",
+          "quantity": "7 г"
+        },
+        {
+          "group": "Ингредиенты для теста",
+          "name": "Соль",
+          "quantity": "½ ч. л."
+        },
+        {
+          "group": "Ингредиенты для теста",
+          "name": "Ванилин",
+          "quantity": "на кончике ножа"
+        },
+        {
+          "group": "Начинка",
+          "name": "Сахар",
+          "quantity": "100 г"
+        },
+        {
+          "group": "Начинка",
+          "name": "Сливочное масло",
+          "quantity": "40 г"
+        },
+        {
+          "group": "Начинка",
+          "name": "Корица",
+          "quantity": "по желанию"
+        }
+      ],
+      "groups": [
+        {
+          "id": null,
+          "title": "Замес",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "6-2-1",
+              "image": "recipes/images/006/6-2-1.webp",
+              "timers": []
+            },
+            {
+              "id": "6-2-2",
+              "image": "recipes/images/006/6-2-2.webp",
+              "timers": []
+            },
+            {
+              "id": "6-2-3",
+              "image": "recipes/images/006/6-2-3.webp",
+              "timers": [
+                {
+                  "minSeconds": 5400,
+                  "maxSeconds": 5400,
+                  "label": "Программа Тесто"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "Формовка сердечек",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "6-3-1",
+              "image": "recipes/images/006/6-3-1.webp",
+              "timers": []
+            },
+            {
+              "id": "6-3-2",
+              "image": "recipes/images/006/6-3-2.webp",
+              "timers": []
+            },
+            {
+              "id": "6-3-3",
+              "image": "recipes/images/006/6-3-3.webp",
+              "timers": []
+            },
+            {
+              "id": "6-3-4",
+              "image": "recipes/images/006/6-3-4.webp",
+              "timers": []
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "Расстойка и выпечка",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "6-4-1",
+              "image": "recipes/images/006/6-4-1.webp",
+              "timers": [
+                {
+                  "minSeconds": 1200,
+                  "maxSeconds": 1800,
+                  "label": "Расстойка"
+                }
+              ]
+            },
+            {
+              "id": "6-4-2",
+              "image": "recipes/images/006/6-4-2.webp",
+              "timers": [
+                {
+                  "minSeconds": 1080,
+                  "maxSeconds": 1500,
+                  "label": "Выпечка"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "dishImage": null,
+      "ingredientImage": null,
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 7,
+      "title": "Сочная свинина в аэрогриле с чесноком и горчицей",
+      "basePortions": 0,
+      "difficulty": "Легко",
+      "ingredients": [
+        {
+          "group": "Ингредиенты",
+          "name": "Свинина (лучше шея)",
+          "quantity": "800 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Чеснок",
+          "quantity": "4 зубчика"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Горчица",
+          "quantity": "1 ст. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Соевый соус",
+          "quantity": "2 ст. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Растительное масло",
+          "quantity": "1 ст. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Паприка",
+          "quantity": "1 ч. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Чёрный перец",
+          "quantity": "½ ч. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Соль",
+          "quantity": "по вкусу"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Мёд (по желанию)",
+          "quantity": "1 ч. л."
+        }
+      ],
+      "groups": [
+        {
+          "id": null,
+          "title": "Приготовление",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "7-1-1",
+              "image": "recipes/images/007/7-1-1.webp",
+              "timers": []
+            },
+            {
+              "id": "7-1-2",
+              "image": "recipes/images/007/7-1-2.webp",
+              "timers": []
+            },
+            {
+              "id": "7-1-3",
+              "image": "recipes/images/007/7-1-3.webp",
+              "timers": [
+                {
+                  "minSeconds": 1800,
+                  "maxSeconds": 3600,
+                  "label": "Маринование"
+                }
+              ]
+            },
+            {
+              "id": "7-1-4",
+              "image": "recipes/images/007/7-1-4.webp",
+              "timers": []
+            },
+            {
+              "id": "7-1-5",
+              "image": "recipes/images/007/7-1-5.webp",
+              "timers": [
+                {
+                  "minSeconds": 1080,
+                  "maxSeconds": 1500,
+                  "label": "Приготовление в аэрогриле"
+                }
+              ]
+            },
+            {
+              "id": "7-1-6",
+              "image": "recipes/images/007/7-1-6.webp",
+              "timers": [
+                {
+                  "minSeconds": 120,
+                  "maxSeconds": 240,
+                  "label": "Подрумянивание при необходимости"
+                }
+              ]
+            },
+            {
+              "id": "7-1-7",
+              "image": "recipes/images/007/7-1-7.webp",
+              "timers": [
+                {
+                  "minSeconds": 300,
+                  "maxSeconds": 300,
+                  "label": "Отдых перед нарезкой"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "dishImage": null,
+      "ingredientImage": null,
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 8,
+      "title": "Цельнозерновой хлеб в Kenwood BM450",
+      "basePortions": 0,
+      "difficulty": "Легко",
+      "ingredients": [
+        {
+          "group": "Ингредиенты",
+          "name": "Цельнозерновая мука",
+          "quantity": "500 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Вода",
+          "quantity": "340 мл"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Масло",
+          "quantity": "30 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Мёд",
+          "quantity": "25 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Соль",
+          "quantity": "10 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Сухие быстродействующие дрожжи",
+          "quantity": "7 г"
+        }
+      ],
+      "groups": [
+        {
+          "id": null,
+          "title": "Приготовление",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "8-1-1",
+              "image": "recipes/images/008/8-1-1.webp",
+              "timers": []
+            },
+            {
+              "id": "8-1-2",
+              "image": "recipes/images/008/8-1-2.webp",
+              "timers": []
+            },
+            {
+              "id": "8-1-3",
+              "image": "recipes/images/008/8-1-3.webp",
+              "timers": []
+            },
+            {
+              "id": "8-1-4",
+              "image": "recipes/images/008/8-1-4.webp",
+              "timers": []
+            },
+            {
+              "id": "8-1-5",
+              "image": "recipes/images/008/8-1-5.webp",
+              "timers": [
+                {
+                  "minSeconds": 300,
+                  "maxSeconds": 420,
+                  "label": "Проверка после начала замеса"
+                }
+              ]
+            },
+            {
+              "id": "8-1-6",
+              "image": "recipes/images/008/8-1-6.webp",
+              "timers": []
+            }
+          ]
+        }
+      ],
+      "dishImage": null,
+      "ingredientImage": null,
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 9,
+      "title": "Паста с креветками в сливочно-пармезановом соусе",
+      "basePortions": 3,
+      "difficulty": "Легко",
+      "ingredients": [
+        {
+          "group": "Ингредиенты",
+          "name": "Паста (фетучини, тальятелле или спагетти)",
+          "quantity": "250 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Креветки очищенные",
+          "quantity": "350–400 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Сливочное масло",
+          "quantity": "30 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Чеснок",
+          "quantity": "3 зубчика"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Сливки 20%",
+          "quantity": "200 мл"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Пармезан, мелко натёртый",
+          "quantity": "50 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Соль",
+          "quantity": "по вкусу"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Чёрный молотый перец",
+          "quantity": "по вкусу"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Вода от варки пасты",
+          "quantity": "50–100 мл, при необходимости"
+        }
+      ],
+      "groups": [
+        {
+          "id": null,
+          "title": "Приготовление",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "9-1-1",
+              "image": "recipes/images/009/9-1-1.webp",
+              "timers": []
+            },
+            {
+              "id": "9-1-2",
+              "image": "recipes/images/009/9-1-2.webp",
+              "timers": []
+            },
+            {
+              "id": "9-1-3",
+              "image": "recipes/images/009/9-1-3.webp",
+              "timers": [
+                {
+                  "minSeconds": 30,
+                  "maxSeconds": 30,
+                  "label": "Прогреть чеснок"
+                }
+              ]
+            },
+            {
+              "id": "9-1-4",
+              "image": "recipes/images/009/9-1-4.webp",
+              "timers": [
+                {
+                  "minSeconds": 180,
+                  "maxSeconds": 240,
+                  "label": "Сырые креветки"
+                },
+                {
+                  "minSeconds": 60,
+                  "maxSeconds": 120,
+                  "label": "ИЛИ варёно-мороженые креветки"
+                }
+              ]
+            },
+            {
+              "id": "9-1-5",
+              "image": "recipes/images/009/9-1-5.webp",
+              "timers": []
+            },
+            {
+              "id": "9-1-6",
+              "image": "recipes/images/009/9-1-6.webp",
+              "timers": []
+            },
+            {
+              "id": "9-1-7",
+              "image": "recipes/images/009/9-1-7.webp",
+              "timers": []
+            }
+          ]
+        }
+      ],
+      "dishImage": null,
+      "ingredientImage": null,
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 10,
+      "title": "Свиные рёбра в горчично-терияки соусе с рисом басмати",
+      "basePortions": 4,
+      "difficulty": "Средне",
+      "ingredients": [
+        {
+          "group": "Ингредиенты для рёбер",
+          "name": "Свиные рёбра",
+          "quantity": "1,2–1,4 кг"
+        },
+        {
+          "group": "Ингредиенты для рёбер",
+          "name": "Соус горчичный готовый",
+          "quantity": "100 г"
+        },
+        {
+          "group": "Ингредиенты для рёбер",
+          "name": "Соус терияки",
+          "quantity": "100 г"
+        },
+        {
+          "group": "Ингредиенты для рёбер",
+          "name": "Соль",
+          "quantity": "½ ч. л. или по вкусу"
+        },
+        {
+          "group": "Ингредиенты для рёбер",
+          "name": "Чёрный молотый перец",
+          "quantity": "½ ч. л."
+        },
+        {
+          "group": "Ингредиенты для риса",
+          "name": "Рис басмати (сухой)",
+          "quantity": "1 стакан, примерно 180–200 г"
+        },
+        {
+          "group": "Ингредиенты для риса",
+          "name": "Вода",
+          "quantity": "2 таких же стакана, примерно 400 мл"
+        },
+        {
+          "group": "Ингредиенты для риса",
+          "name": "Соль",
+          "quantity": "½ ч. л. или по вкусу"
+        }
+      ],
+      "groups": [
+        {
+          "id": null,
+          "title": "Приготовление рёбер",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "10-2-1",
+              "image": "recipes/images/010/10-2-1.webp",
+              "timers": []
+            },
+            {
+              "id": "10-2-2",
+              "image": "recipes/images/010/10-2-2.webp",
+              "timers": []
+            },
+            {
+              "id": "10-2-3",
+              "image": "recipes/images/010/10-2-3.webp",
+              "timers": []
+            },
+            {
+              "id": "10-2-4",
+              "image": "recipes/images/010/10-2-4.webp",
+              "timers": [
+                {
+                  "minSeconds": 7200,
+                  "maxSeconds": 7200,
+                  "label": "Запекание рёбер"
+                }
+              ]
+            },
+            {
+              "id": "10-2-5",
+              "image": "recipes/images/010/10-2-5.webp",
+              "timers": [
+                {
+                  "minSeconds": 600,
+                  "maxSeconds": 600,
+                  "label": "Подрумянивание"
+                }
+              ]
+            },
+            {
+              "id": "10-2-6",
+              "image": "recipes/images/010/10-2-6.webp",
+              "timers": []
+            }
+          ]
+        },
+        {
+          "id": null,
+          "title": "Приготовление риса басмати",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "10-3-1",
+              "image": "recipes/images/010/10-3-1.webp",
+              "timers": []
+            },
+            {
+              "id": "10-3-2",
+              "image": "recipes/images/010/10-3-2.webp",
+              "timers": []
+            },
+            {
+              "id": "10-3-3",
+              "image": "recipes/images/010/10-3-3.webp",
+              "timers": [
+                {
+                  "minSeconds": 1200,
+                  "maxSeconds": 1200,
+                  "label": "Варка риса"
+                }
+              ]
+            },
+            {
+              "id": "10-3-4",
+              "image": "recipes/images/010/10-3-4.webp",
+              "timers": [
+                {
+                  "minSeconds": 300,
+                  "maxSeconds": 300,
+                  "label": "Отдых под крышкой"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "dishImage": null,
+      "ingredientImage": null,
+      "methods": null,
+      "methodGroups": null
+    },
+    {
+      "id": 11,
+      "title": "Ролл-торт в аэрогриле",
+      "basePortions": 4,
+      "difficulty": "Легко",
+      "ingredients": [
+        {
+          "group": "Ингредиенты",
+          "name": "Рис сухой",
+          "quantity": "200 г (1 кружка)"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Вода",
+          "quantity": "400 мл (2 кружки по 200 мл)"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Соль",
+          "quantity": "1 ч. л. или по вкусу"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Майонез",
+          "quantity": "2 ст. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Икра в сливочном соусе",
+          "quantity": "2 ст. л."
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Крабовые палочки или красная рыба",
+          "quantity": "≈ 100 г (один вариант)"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Твёрдый сыр",
+          "quantity": "100 г"
+        },
+        {
+          "group": "Ингредиенты",
+          "name": "Нори",
+          "quantity": "1 лист"
+        }
+      ],
+      "groups": [
+        {
+          "id": null,
+          "title": "Приготовление",
+          "alternative": false,
+          "steps": [
+            {
+              "id": "11-1-1",
+              "image": "recipes/images/011/11-1-1.webp",
+              "timers": [
+                {
+                  "label": "Варка риса",
+                  "minSeconds": 900,
+                  "maxSeconds": 1200
+                }
+              ]
+            },
+            {
+              "id": "11-1-2",
+              "image": "recipes/images/011/11-1-2.webp",
+              "timers": []
+            },
+            {
+              "id": "11-1-3",
+              "image": "recipes/images/011/11-1-3.webp",
+              "timers": []
+            },
+            {
+              "id": "11-1-4",
+              "image": "recipes/images/011/11-1-4.webp",
+              "timers": [
+                {
+                  "label": "Запекание ролл-торта",
+                  "minSeconds": 600,
+                  "maxSeconds": 600
+                }
+              ]
+            },
+            {
+              "id": "11-1-5",
+              "image": "recipes/images/011/11-1-5.webp",
+              "timers": []
+            }
+          ]
+        }
+      ],
+      "dishImage": "recipes/photos/011.webp",
+      "ingredientImage": "recipes/ingredients/011.webp",
+      "methods": null,
+      "methodGroups": null
+    }
+  ],
+  "legacyPhotoAliases": {
+    "Белый хлеб на молоке в Kenwood BM450": 1,
+    "Китайские паровые булочки маньтоу (馒头)": 2,
+    "Куриная грудка с черносливом, сыром и сметаной": 3,
+    "Куриные рулетики с черносливом, сливочным сыром и орехами": 4,
+    "Ленивые хачапури на сковороде": 5,
+    "Московские плюшки в форме сердечек": 6,
+    "Сочная свинина в аэрогриле с чесноком и горчицей": 7,
+    "Цельнозерновой хлеб в Kenwood BM450": 8,
+    "Паста с креветками в сливочно-пармезановом соусе": 9,
+    "Свиные рёбра в горчично-терияки соусе с рисом басмати": 10,
+    "Ролл-торт в аэрогриле": 11
+  }
+}

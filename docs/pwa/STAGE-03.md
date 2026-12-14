@@ -1,0 +1,2 @@
+# PWA-03 — работа начата
+База ef84a56876c7986780ad89b6d676441b57a1ad4b; Android 53887689c1c110941d6d7b78e24469df6750d9b2; проект контракта ba4deb12c1bd7b83bb2a23ae93b3d1cd99a264fe. Синтетические данные только в тестах. Снимки данных из git show, не live. 12 web, 11 bundled; реальные формы в chef/tests/book-sources.json, Markdown и structured, legacy PHOTOS привязаны к известным ID. Проверка нового каталога отдельно от старого кэша. Рабочая ветка и TEST only, промежуточный push [skip netlify]. Финальный CI и ручная приёмка пока открыты.

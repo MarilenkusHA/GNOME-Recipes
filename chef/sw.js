@@ -1,8 +1,8 @@
 'use strict';
 // A version identifies the complete shell. Never reuse this cache name for changed shell bytes.
 const ROOT=new URL('./',self.location.href);
-const CACHE='gnome-chef-pwa-shell-v13', PUBLIC='gnome-chef-pwa-public-v13';
-const OLD=['gnome-chef-pwa-shell-v12','gnome-chef-pwa-public-v12','gnome-chef-pwa-shell-v11','gnome-chef-pwa-public-v11','gnome-chef-pwa-shell-v10','gnome-chef-pwa-public-v10','gnome-chef-pwa-shell-v9','gnome-chef-pwa-public-v9','gnome-chef-pwa-shell-v8','gnome-chef-pwa-public-v8','gnome-chef-pwa-v3','gnome-chef-pwa-shell-v4','gnome-chef-pwa-public-v4','gnome-chef-pwa-shell-v5','gnome-chef-pwa-public-v5','gnome-chef-pwa-shell-v6','gnome-chef-pwa-public-v6','gnome-chef-pwa-shell-v7','gnome-chef-pwa-public-v7'];
+const CACHE='gnome-chef-pwa-shell-v14', PUBLIC='gnome-chef-pwa-public-v14';
+const OLD=['gnome-chef-pwa-shell-v13','gnome-chef-pwa-public-v13','gnome-chef-pwa-shell-v12','gnome-chef-pwa-public-v12','gnome-chef-pwa-shell-v11','gnome-chef-pwa-public-v11','gnome-chef-pwa-shell-v10','gnome-chef-pwa-public-v10','gnome-chef-pwa-shell-v9','gnome-chef-pwa-public-v9','gnome-chef-pwa-shell-v8','gnome-chef-pwa-public-v8','gnome-chef-pwa-v3','gnome-chef-pwa-shell-v4','gnome-chef-pwa-public-v4','gnome-chef-pwa-shell-v5','gnome-chef-pwa-public-v5','gnome-chef-pwa-shell-v6','gnome-chef-pwa-public-v6','gnome-chef-pwa-shell-v7','gnome-chef-pwa-public-v7'];
 const CORE=['./art/header-home.webp','./art/header-profile.webp','./art/paper-mirror.png','./art/olive-left.png','./art/olive-right.png','./art/nav-home.png','./art/nav-recipes.png','./art/nav-cook.png','./art/nav-plan.png','./art/nav-profile.png','./art/nav-shopping.png','./art/bell.png','./art/settings.png','./art/footer-divider.png','./art/chef_hat.png','./art/MarckScript-Regular.ttf','./','./index.html','./chef.css','./chef.js','./manifest.webmanifest'];
 const urlFor=x=>new URL(x,ROOT).href;
 const shell=new Set(CORE.map(urlFor));
@@ -22,10 +22,11 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 self.addEventListener('message',e=>{
   if(e.data?.type==='CHEF_SHELL_VERSION'&&e.ports?.[0])e.ports[0].postMessage({chefShell:1});
 });
+function safeImagePath(path){try{const p=path.split('/').map(decodeURIComponent);return p.length>=3&&['photos','ingredients','images','product-icons'].includes(p[0])&&p.every(x=>x&&x!=='.'&&x!=='..'&&!/[\\/?#\u0000-\u001f]/.test(x))&&/\.(webp|png|jpe?g)$/i.test(p.at(-1))}catch{return false}}
 function publicAsset(u){
   const prefix=new URL('../recipes/',ROOT).pathname;
   return u.href===urlFor('./family-dinner.webp')||u.href===urlFor('../download/chef.webp')||u.href===urlFor('../download/family-cooking.webp')||
-    u.pathname.startsWith(prefix)&&/^(photos|ingredients|images|product-icons)\/[a-zA-Z0-9_/-]+\.(webp|png|jpe?g)$/.test(u.pathname.slice(prefix.length));
+    u.pathname.startsWith(prefix)&&safeImagePath(u.pathname.slice(prefix.length));
 }
 self.addEventListener('fetch',e=>{
   const r=e.request,u=new URL(r.url);
