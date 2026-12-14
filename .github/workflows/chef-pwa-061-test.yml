@@ -2,7 +2,7 @@ name: GNOME CHEF PWA 06.1 TEST preflight and HTTPS acceptance
 on:
   push:
     branches: [feature/chef-pwa-06-test-transfer]
-    paths: ['.github/workflows/chef-pwa-061-test.yml', 'chef-test-qa/**']
+    paths: ['.github/workflows/chef-pwa-061-initial-trigger.yml']
 permissions:
   contents: read
 concurrency:

@@ -1,0 +1,65 @@
+name: GNOME CHEF PWA 06.1 TEST HTTPS acceptance retry (NO DEPLOY)
+on:
+  push:
+    branches: [feature/chef-pwa-06-test-transfer]
+    paths: ['.github/workflows/chef-pwa-061-acceptance.yml', 'chef-test-qa/live.cjs', 'chef-test-qa/update.cjs']
+permissions:
+  contents: read
+concurrency:
+  group: chef-pwa-061-acceptance
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      CANDIDATE: 9452a894140624694847e47e93f146b1aa88a68a
+      OLD_DEPLOY_SHA: 632e75e57a64252293ce13972c763273be3199de
+      TEST_ORIGIN: https://gnome-chef-test.netlify.app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Rebuild exact previous and current native TEST packages without remote writes
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/qa061" "$RUNNER_TEMP/evidence061"
+          cp chef-test-qa/* "$RUNNER_TEMP/qa061/"
+          git switch -c feature/chef-pwa-parity "$OLD_DEPLOY_SHA"
+          python3 -m pip install --disable-pip-version-check Pillow==11.3.0
+          python3 chef-preview/build.py
+          cp .chef-preview-dist/build.json "$RUNNER_TEMP/evidence061/old-build.json"
+          python3 -c 'import json; x=json.load(open(".chef-preview-dist/build.json")); print(x); assert x["shell"]=="b925d6eab343c5c3" and x["production_api_enabled"] is False'
+          mv .chef-preview-dist "$RUNNER_TEMP/061-old-dist"
+          git switch --detach "$CANDIDATE"
+          git branch -D feature/chef-pwa-parity
+          git switch -c feature/chef-pwa-parity "$CANDIDATE"
+          git diff --exit-code 6d090a2d0d56d8952599afeec9db26b3d496571b HEAD -- chef chef-preview netlify.toml .github/workflows
+          node chef/tests/bundle.cjs --check
+          python3 chef-preview/build.py
+          cp .chef-preview-dist/build.json "$RUNNER_TEMP/evidence061/candidate-build.json"
+          python3 "$RUNNER_TEMP/qa061/https.py" package
+      - name: Verify permanent HTTPS SHA, exact bytes and response headers
+        run: python3 "$RUNNER_TEMP/qa061/https.py" live
+      - name: Install local browser testing tools
+        working-directory: chef/tests
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.65.2
+          npx playwright install --with-deps chromium webkit
+      - name: Real permanent HTTPS guest flows and screenshots (correct card button)
+        run: NODE_PATH="$PWD/chef/tests/node_modules" node "$RUNNER_TEMP/qa061/live.cjs" after
+      - name: Old actual deploy bytes to new package on isolated origin, Chromium and WebKit
+        run: NODE_PATH="$PWD/chef/tests/node_modules" node "$RUNNER_TEMP/qa061/update.cjs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chef-pwa-061-acceptance-screens
+          path: ${{ runner.temp }}/evidence061/
+          if-no-files-found: warn
