@@ -21,7 +21,7 @@ async function listen(){
    if(rel==='index.html'){res.writeHead(200,{'Content-Type':'text/html'}).end('<html>root cookbook sentinel</html>');return}
    const file=path.resolve(root,rel);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404).end();return}
    let body=version==='legacy'&&oldShell.has(rel)?oldShell.get(rel):fs.readFileSync(file);
-   if(version==='next'&&rel==='chef/sw.js')body=Buffer.from(body.toString().replaceAll('-v46','-v47').replace("const OLD=[","const OLD=['gnome-chef-pwa-shell-v46','gnome-chef-pwa-public-v46',"));
+   if(version==='next'&&rel==='chef/sw.js')body=Buffer.from(body.toString().replaceAll('-v46','-v49').replace("const OLD=[","const OLD=['gnome-chef-pwa-shell-v46','gnome-chef-pwa-public-v46',"));
    res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-cache','Content-Security-Policy':"connect-src 'self'"}).end(body);
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));origin='http://127.0.0.1:'+server.address().port+'/GNOME-Recipes/chef/';
@@ -111,8 +111,8 @@ test(engine+' stage01 at real prefix', {timeout:180000}, async()=>{
  await p.close();await p2.close();
  // New shell is installed after old clients close; no forced reload was used.
  const p3=await ctx.newPage();await p3.goto(new URL('../editor/',origin).href);
- await p3.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration('/GNOME-Recipes/chef/');return r?.active?.state==='activated'&&!r.waiting&&(await caches.keys()).includes('gnome-chef-pwa-shell-v47')},{},{timeout:20000});
- await p3.goto(origin);await p3.locator('.home-categories').waitFor();assert.equal(new URL(p3.url()).hash,'#/home');assert.ok((await p3.evaluate(()=>caches.keys())).includes('gnome-chef-pwa-shell-v47'));
+ await p3.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration('/GNOME-Recipes/chef/');return r?.active?.state==='activated'&&!r.waiting&&(await caches.keys()).includes('gnome-chef-pwa-shell-v49')},{},{timeout:20000});
+ await p3.goto(origin);await p3.locator('.home-categories').waitFor();assert.equal(new URL(p3.url()).hash,'#/home');assert.ok((await p3.evaluate(()=>caches.keys())).includes('gnome-chef-pwa-shell-v49'));
  }finally{await ctx?.close();await b?.close();await new Promise(resolve=>server.close(resolve));}
 });
 

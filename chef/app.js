@@ -162,16 +162,32 @@ function timerCount(n){const k=n%10,h=n%100;return n+' '+(h>=11&&h<=14?'акти
 function timerRecipe(v){return v.rid==null?null:v.snapshot?.recipe??recipes.find(r=>String(r.id)===String(v.rid))}
 function homeResume(v){if(v.durable){const s=cookRun(v.session);if(s)openCook(s);else show('timers');return}const r=timerRecipe(v);if(!r){show('timers');return}openRecipe(r);const id=v.snapshot?.stepId;if(id)requestAnimationFrame(()=>{if(page!=='recipe'||String(activeRecipe?.id)!==String(r.id))return;for(const x of main.querySelectorAll('.step'))if(x.dataset.stepId===id){if(x.closest('details'))x.closest('details').open=true;x.scrollIntoView({block:'start'});break}})}
 function homeCookingCard(){
-  if(cookState.sessions.length)return add(el('div','','cook-home-sessions'),...cookState.sessions.map(sessionCard));
+  if(cookState.sessions.length){
+    const sessions=[...cookState.sessions].sort((a,b)=>b.updated-a.updated||b.created-a.created),card=sessionCard(sessions[0],true);
+    if(sessions.length>1)card.append(btn('Все приготовления · '+sessions.length+' →',()=>show('cooking'),'home-all-cooking'));
+    return add(el('div','','cook-home-sessions'),card);
+  }
   const entry=activeTimerList().filter(([,v])=>timerRecipe(v)).at(-1);if(!entry)return null;
   const [id,v]=entry,r=timerRecipe(v),steps=groupList(r).flatMap(g=>g.steps||[]),pos=steps.findIndex(s=>String(s.id)===v.snapshot?.stepId),cancel=btn('×',()=>{dialog('Отменить приготовление?',el('p','Будут остановлены таймеры только этого блюда.'),btn('Отменить приготовление',()=>{for(const [k,t] of timers)if(t.rid===v.rid)timers.delete(k);closeDialog();redraw()},'primary'))},'small');cancel.setAttribute('aria-label','Отменить приготовление');
-  return add(el('section','','panel home-resume'),add(el('div','','home-resume-head'),el('h3','Продолжить готовить'),btn('К рецепту',()=>openRecipe(r),'small'),cancel),add(el('div','','home-resume-row'),homeCover(r),add(el('div'),el('strong',homeTitle(r)),el('p',pos>=0?'Шаг '+(pos+1)+' из '+steps.length+' · '+(steps[pos].title||''):'Активный таймер','muted'),el('p',r.cookingTime||'','muted')),btn(pos>=0?'К шагу':'К таймерам',()=>pos>=0?homeResume(v):show('timers'),'primary')))
+  return homeResumeCard(r,pos>=0?'Шаг '+(pos+1)+' из '+steps.length+' · '+(steps[pos].title||''):'Активный таймер',cancel,()=>pos>=0?homeResume(v):show('timers'),pos>=0?'К шагу':'К таймерам')
+}
+// Compact Android home-only presentation. The chooser keeps its full controls.
+function homeResumeCard(r,stage,cancel,onPlay,label='Продолжить'){
+  const card=el('section','','panel home-resume home-resume-compact'),head=el('div','','home-resume-head'),heading=el('h3','Продолжить готовить'),pot=el('span','','home-resume-pot');
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d','M7 8h10M4 10h16v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-7ZM2 12h2m16 0h2M10 5h4v3M5 10V8h14v2');svg.append(path);pot.append(svg);heading.prepend(pot);
+  const link=btn('К рецепту →',()=>openRecipe(r),'small home-recipe-link');cancel.classList.add('home-resume-cancel');
+  head.append(heading,link,cancel);
+  const play=btn('▶',onPlay,'home-resume-play');play.setAttribute('aria-label',label);
+  const copy=add(el('div','','home-resume-copy'),el('strong',homeTitle(r)),el('p',stage,'home-resume-stage'),el('p','◷  '+(r.cookingTime||'—'),'home-resume-duration'));
+  const row=add(el('div','','home-resume-row'),homeCover(r),copy,play);
+  row.addEventListener('click',e=>{if(!e.target.closest('button'))onPlay()});
+  card.append(head,row);return card
 }
 function homeTimers(){
   const active=activeTimerList();homeTimerSignature=active.map(([id,v])=>id+(v.durable?':'+ChefCooking.status(v)+':'+v.rev:'')).join('|');if(!active.length)return null;
   const sec=el('section','','panel home-timers'),pic=stageArt('home-timer-main');pic.className='home-timer-art';
-  const content=el('div','','home-timer-content'),title=heading('Таймеры','h3');title.classList.add('home-timer-heading');content.append(title,el('p',timerCount(active.length),'home-ribbon'));
-  for(const [id,v] of active.slice(0,2)){const r=timerRecipe(v);if(v.durable){const b=btn('',()=>homeResume(v),'home-timer-row');b.setAttribute('aria-label',(r?r.title+', ':'')+v.title+', '+(r?'открыть рецепт':'открыть таймеры'));const progress=el('progress');progress.max=v.duration;progress.value=ChefCooking.left(v);progress.dataset.cookProgress=v.run;progress.setAttribute('aria-label','Оставшееся время: '+v.title);b.append(r?homeCover(r):stageArt('home-timer'),add(el('div'),el('strong',r?homeTitle(r):v.title),cookClock(v,'home-clock'),progress));content.append(add(el('div','','home-durable-timer'),b,timerControls(v,{stop:false})));continue}const clock=el('strong',timerText(v.end),'home-clock');clock.dataset.homeEnd=String(v.end);const progress=el('progress');progress.setAttribute('aria-label','Оставшееся время: '+v.title);progress.max=Math.max(1,v.duration||v.end-Date.now());progress.value=Math.min(progress.max,Math.max(0,v.end-Date.now()));progress.dataset.homeEnd=String(v.end);
+  const content=el('div','','home-timer-content'),title=el('h3','','home-timer-heading');title.append(stageArt('home-timer-olive-left'),add(el('span','','home-timer-title'),stageArt('chef_hat'),el('span','Таймеры')),stageArt('home-timer-olive-right'));content.append(title,el('p',timerCount(active.length),'home-ribbon'));
+  for(const [id,v] of active.slice(0,2)){const r=timerRecipe(v);if(v.durable){const b=btn('',()=>homeResume(v),'home-timer-row');b.setAttribute('aria-label',(r?r.title+', ':'')+v.title+', '+(r?'открыть рецепт':'открыть таймеры'));const progress=el('progress');progress.max=v.duration;progress.value=ChefCooking.left(v);progress.dataset.cookProgress=v.run;progress.setAttribute('aria-label','Оставшееся время: '+v.title);const state=ChefCooking.status(v),name=(state==='paused'?'Пауза · ':state==='done'?'Время вышло · ':'')+(r?homeTitle(r):v.title);b.append(r?homeCover(r):stageArt('home-timer-small'),add(el('div'),add(el('div','','home-timer-line'),el('strong',name),add(el('span','','home-clock-face'),stageArt('home-timer-small'),cookClock(v,'home-clock'))),progress));const item=add(el('div','','home-durable-timer'),b);if(state==='done')item.append(timerControls(v,{stop:false}));content.append(item);continue}const clock=el('strong',timerText(v.end),'home-clock');clock.dataset.homeEnd=String(v.end);const progress=el('progress');progress.setAttribute('aria-label','Оставшееся время: '+v.title);progress.max=Math.max(1,v.duration||v.end-Date.now());progress.value=Math.min(progress.max,Math.max(0,v.end-Date.now()));progress.dataset.homeEnd=String(v.end);
     const b=btn('',()=>homeResume(v),'home-timer-row');b.setAttribute('aria-label',(r?r.title+', ':'')+v.title+', '+(r?'открыть рецепт':'открыть таймеры'));b.append(r?homeCover(r):stageArt('home-timer'),add(el('div'),add(el('div','','home-timer-line'),el('strong',r?homeTitle(r):v.title),add(el('span','','home-clock-face'),stageArt('home-timer-small'),clock)),progress));content.append(b)}
   if(active.length>2){const more=btn('Ещё '+(active.length-2)+' · Все таймеры',()=>show('timers'),'small');more.setAttribute('aria-label','Все таймеры');content.append(more)}
   sec.append(pic,content);return sec
@@ -204,7 +220,7 @@ function homeBridge(){
 }
 function activeTimerList(){return [...timers.entries()].filter(([,v])=>v.durable||v.end>Date.now())}
 function updateLiveNav(){const n=activeTimerList().length,live=$('#nav-live'),label=n?n+' тайм.':'',bell=$('#masthead-bell'),name=n?'Таймеры, активных: '+n:'Таймеры';if(live.textContent!==label)live.textContent=label;live.hidden=!n;$('#masthead-bell .timer-dot').hidden=!n;if(bell.getAttribute('aria-label')!==name)bell.setAttribute('aria-label',name)}
-function timerText(end){const sec=Math.max(0,Math.ceil((end-Date.now())/1000));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
+function timerText(end){return cookDigitalTime(Math.max(0,end-Date.now()))}
 
 function cookRun(id){return cookState.sessions.find(s=>s.run===id)}
 function currentRun(){return page==='cookRun'?cookRun(router?.state?.route.id):null}
@@ -315,7 +331,7 @@ async function launchCookTimer(s,key,definition,stepId=s?.stepId,expected=cookSt
  const t={run:crypto.randomUUID(),session:s?.run??null,stepId:s?stepId:null,slot:String(key),title:definition.label||'Таймер',duration,end:Date.now()+duration,remaining:duration,status:'running',notified:false,rev:0};
  const result=await cookChange({type:'timer',session:t.session,value:t},expected,{paint:false});if(result.ok){repaintCooking();return timers.get(result.run)}return null
 }
-function cookTimerText(t){const secs=Math.ceil(ChefCooking.left(t)/1000);return Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')}
+function cookTimerText(t){return cookDigitalTime(ChefCooking.left(t))}
 function cookClock(t,cls='cook-clock'){const x=el('strong',ChefCooking.status(t)==='done'?'Готово!':cookTimerText(t),cls);x.dataset.cookClock=t.run;return x}
 function timerControls(t,{stop=true}={}){
  const scope=cookStore.scope,run=t.run,rev=t.rev,st=ChefCooking.status(t),wrap=el('div','','cook-timer-controls');
@@ -339,8 +355,9 @@ function manualTimer(){
  const scope=cookStore.scope;
  dialog('Кухонный таймер',add(el('label','','cook-field'),el('span','Минуты'),input),name,btn('Запустить',async()=>{const min=Number(input.value);if(!Number.isFinite(min)||min<=0||min>10080){toast('Укажите время от 1 до 10080 минут');return}const t=await launchCookTimer(null,crypto.randomUUID(),{minSeconds:min*60,label:name.value.trim()||'Кухонный таймер'},null,scope);if(t){closeDialog();afterCookDialog(repaintCooking)}},'primary'))
 }
-function sessionCard(s){
+function sessionCard(s,compact=false){
  const route=ChefCooking.steps(s.recipe,s.settings.methods,s.settings.legacyRoute),i=route.findIndex(x=>x.id===s.stepId),count=cookState.timers.filter(t=>t.session===s.run).length;
+ if(compact){const cancel=btn('×',()=>stopCooking(s),'small');cancel.setAttribute('aria-label','Отменить приготовление '+s.recipe.title);const card=homeResumeCard(s.recipe,'Шаг '+(i+1)+' из '+route.length+' · '+(route[i]?.title||''),cancel,()=>openCook(s));card.classList.add('cook-session-card');return card}
  const row=add(el('article','','panel home-resume cook-session-card'),add(el('div','','home-resume-head'),el('h3','Продолжить готовить'),btn('К рецепту',()=>openRecipe(s.recipe),'small'),btn('×',()=>stopCooking(s),'small')),add(el('div','','home-resume-row'),homeCover(s.recipe),add(el('div'),el('strong',homeTitle(s.recipe)),el('p','Шаг '+(i+1)+' из '+route.length+' · '+(route[i]?.title||''),'muted'),el('p',count?timerCount(count):'Без таймеров','muted')),btn('Продолжить',()=>openCook(s),'primary')));
  row.querySelector('.home-resume-head button:last-child').setAttribute('aria-label','Отменить приготовление '+s.recipe.title);return row
 }
