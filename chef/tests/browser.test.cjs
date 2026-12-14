@@ -192,8 +192,8 @@ test(engine+' stage03 ordered network snapshots, active recipe, safe text and re
  assert.equal(await p.locator('.card h3').first().innerText(),removed[0].title);assert.equal(await p.locator('img[src="x"]').count(),0);
  await p.locator('.card .placeholder').first().waitFor({timeout:15000});
  assert.deepEqual(await p.evaluate(()=>[store.get('favorites',[]),store.get('plan',[]).map(x=>x.id),store.get('shopping',[]),store.get('steps:12',{})]),[['12','999'],['12'],[{title:'Ручная покупка',checked:true}],{'12-1-1':true}]);
- await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload({waitUntil:'domcontentloaded'});await wait(p,()=>typeof store!=='undefined'&&store?.book?.version&&!syncing);
- await ctx.setOffline(true);await p.evaluate(()=>sync());assert.equal(await p.evaluate(()=>recipes.length),11);assert.equal(await p.evaluate(()=>bookState),'failed');await ctx.setOffline(false);
+ await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload({waitUntil:'domcontentloaded'});await wait(p,()=>typeof store!=='undefined'&&ready&&store?.book?.version&&bookState==='fresh'&&!syncing&&!photoLoading);
+ await ctx.setOffline(true);await p.evaluate(()=>sync());await wait(p,()=>bookState==='failed'&&!syncing);assert.equal(await p.evaluate(()=>recipes.length),11);assert.equal(await p.evaluate(()=>bookState),'failed');await ctx.setOffline(false);
  bookOverride=full;await p.locator('#book-retry').click();await wait(p,()=>bookState==='fresh'&&!syncing&&recipes.length===12);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  const cold=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'allow'});try{const empty=await cold.newPage();offlineData=true;await empty.goto(origin);await wait(empty,()=>typeof store!=='undefined'&&bookState==='failed'&&!syncing);assert.equal(await empty.locator('#book-status').innerText(),'Книга недоступна. Проверьте интернет и повторите.');offlineData=false;await empty.locator('#book-retry').click();await wait(empty,()=>bookState==='fresh'&&!syncing&&recipes.length===12)}finally{offlineData=false;await cold.close()}
