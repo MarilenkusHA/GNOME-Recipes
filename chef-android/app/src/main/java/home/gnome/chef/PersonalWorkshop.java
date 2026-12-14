@@ -60,16 +60,17 @@ final class PersonalWorkshop {
         return pending;
     }
     static boolean locked(JSONObject j){return j!=null&&(j.has("deleteVersion")||j.has("receipt")||j.has("pendingLink"));}
-    JSONObject stage(String owner,String source,String request,JSONObject data)throws Exception{
-        uuid(request);
+    JSONObject stage(String owner,String source,String request,JSONObject data)throws Exception{return stage(owner,source,request,data,null);}
+    JSONObject stage(String owner,String source,String request,JSONObject data,String family)throws Exception{
+        uuid(request);if(family!=null&&"family".equals(data.optString("visibility")))uuid(family);
         JSONObject j=journal(owner,source);
         if(locked(j))throw new IllegalStateException("Сначала завершите предыдущую операцию с рецептом.");
         JSONObject pending=pending(j);
         if(pending!=null){
-            if(!request.equals(pending.getString("request"))||!same(data,pending.getJSONObject("payload")))
+            if(!request.equals(pending.getString("request"))||!same(data,pending.getJSONObject("payload"))||(family!=null&&!family.equals(pending.optString("family",null))))
                 throw new IllegalStateException("Сначала повторите незавершённую отправку.");
         }else{
-            j.getJSONArray("submissions").put(new JSONObject().put("request",request).put("payload",new JSONObject(data.toString())));
+            JSONObject row=new JSONObject().put("request",request).put("payload",new JSONObject(data.toString()));if(family!=null)row.put("family",family);j.getJSONArray("submissions").put(row);
             save(j);
         }
         return j;
@@ -77,7 +78,7 @@ final class PersonalWorkshop {
     JSONObject submit(String owner,String source)throws Exception{
         JSONObject j=journal(owner,source),row=pending(j);
         if(locked(j)||row==null)throw new IllegalStateException("Нет незавершённой отправки.");
-        JSONObject result=new JSONObject(transport.call(owner,"chef_workshop_personal_submit","p_source",source,"p_request",row.getString("request"),"p_data",row.getJSONObject("payload")));
+        JSONObject result=new JSONObject(row.has("family")?transport.call(owner,"chef_workshop_personal_submit_v2","p_family",row.getString("family"),"p_source",source,"p_request",row.getString("request"),"p_data",row.getJSONObject("payload")):transport.call(owner,"chef_workshop_personal_submit","p_source",source,"p_request",row.getString("request"),"p_data",row.getJSONObject("payload")));
         uuid(result.getString("id"));
         row.put("id",result.getString("id"));row.remove("payload");save(j);
         return result;
