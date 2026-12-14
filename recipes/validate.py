@@ -1,4 +1,5 @@
 """Validate canonical recipes (standard library only)."""
+import hashlib
 import json
 import re
 import sys
@@ -26,6 +27,9 @@ def artwork(v, expected):
     require(h[:4] == b"RIFF" and h[8:12] == b"WEBP", "Invalid WebP: " + expected)
 def main():
     data = json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
+    if not isinstance(data,list) or not data or any(not isinstance(r,dict) for r in data):
+        print("Invalid or empty catalog",file=sys.stderr)
+        return 1
     seen, steps_seen = set(), set()
     for r in data:
         rid = r.get("id")
@@ -36,8 +40,17 @@ def main():
         require(rid not in seen,label+": duplicate ID")
         seen.add(rid)
         strict = rid not in LEGACY
-        for k in ("title","category","markdown","cookingTime","catalogLabel","catalogIcon","yieldLabel","difficulty","recipeTip"):
+        for k in ("title","category","markdown","cookingTime","catalogLabel","catalogIcon","yieldLabel","difficulty"):
             require(nonempty(r.get(k)),label+": missing "+k)
+        require("recipeTip" not in r or isinstance(r["recipeTip"],str),label+": recipeTip type")
+        for item in r.get("ingredients",[]) or []:
+            if "image" in item:
+                value=item["image"]
+                if not isinstance(value,str) or not re.fullmatch(rf"recipes/images/{rid:03d}/ingredient-[a-f0-9]{{64}}\.webp",value):
+                    errors.append(label+": invalid ingredient image")
+                else:
+                    artwork(value,value)
+                    if (ROOT/value).is_file(): require(hashlib.sha256((ROOT/value).read_bytes()).hexdigest()==Path(value).stem.removeprefix("ingredient-"),label+": ingredient image hash")
         require(r.get("category") in CATEGORIES,label+": category")
         require(r.get("catalogIcon") in ICONS,label+": icon")
         require(len(r.get("catalogLabel") or "")<=22,label+": long label")
@@ -46,6 +59,7 @@ def main():
         require(integer(r.get("basePortions")) and 0<=r["basePortions"]<=60,label+": portions")
         if strict:
             artwork(r.get("dishImage"),f"recipes/photos/{rid:03d}.webp")
+        if r.get("ingredientImage"):
             artwork(r.get("ingredientImage"),f"recipes/ingredients/{rid:03d}.webp")
         groups = r.get("stepGroups")
         require(isinstance(groups,list) and bool(groups),label+": groups")

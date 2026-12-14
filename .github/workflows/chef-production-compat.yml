@@ -1,0 +1,49 @@
+name: GNOME CHEF production compatibility (NO DEPLOY)
+on:
+  push:
+    branches: [feature/chef-production-compat]
+permissions:
+  contents: read
+concurrency:
+  group: chef-production-compat
+  cancel-in-progress: false
+jobs:
+  editor-pwa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: sudo apt-get update -qq && sudo apt-get install -y python3-pil
+      - run: python3 recipes/validate.py
+      - run: node chef/tests/bundle.cjs --check && node --check chef/chef.js && node --check online-editor/server.mjs
+      - run: RED01_REQUIRE_PIL=1 node --test online-editor/production.test.mjs online-editor/authoring.test.mjs chef/tests/production-compat.test.cjs chef/tests/quick-ingredients-unit.test.cjs chef/tests/cooking-unit.test.cjs
+      - run: git diff --exit-code -- data.json recipes
+  android:
+    needs: editor-pwa
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-read-only: true
+      - name: Compile and run cooking and quick ingredient JVM regression
+        working-directory: chef-android
+        env:
+          CI: 'false'
+        run: gradle --no-daemon :app:verifyCookingLogic :app:verifyQuickIngredients :app:compileReleaseJavaWithJavac
+      - run: git diff --exit-code -- data.json recipes

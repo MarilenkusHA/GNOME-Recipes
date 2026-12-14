@@ -12,7 +12,7 @@ const prose=(v,max=4000)=>typeof v==='string'&&v.length<=max&&!/[\x00-\x08\x0b\x
 const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 export function makeAuthor(recipe,legacyGroups=[]){
  const meta=Object.fromEntries(metaFields.map(k=>[k,recipe[k]??(k==='basePortions'?0:'')]));
- return {id:recipe.id,meta,ingredients:rows(recipe).map(r=>({name:r.name,quantity:r.quantity,group:r.group||'Ингредиенты'})),stepGroups:clone(recipe.stepGroups??[]),notes:'',artwork:{},legacyLocked:!!(legacyGroups.length||recipe.ingredientChoices||recipe.conditionalInstructions||recipe.methodGroups)};
+ return {id:recipe.id,meta,ingredients:rows(recipe).map(r=>({name:r.name,quantity:r.quantity,group:r.group||'Ингредиенты',...((recipe.ingredients??[]).find(x=>x.name===r.name&&x.quantity===r.quantity&&x.group===r.group&&x.image)?{image:'canonical:'+(recipe.ingredients??[]).find(x=>x.name===r.name&&x.quantity===r.quantity&&x.group===r.group&&x.image).image}:{})})),stepGroups:clone(recipe.stepGroups??[]),notes:'',artwork:{},legacyLocked:!!(legacyGroups.length||recipe.ingredientChoices||recipe.conditionalInstructions||recipe.methodGroups)};
 }
 export function emptyAuthor(id){
  return {id,meta:{title:'Новый рецепт',category:'Основные блюда',cookingTime:'',catalogLabel:'',catalogIcon:'pot',yieldLabel:'',basePortions:1,difficulty:'Легко',recipeTip:''},ingredients:[{name:'',quantity:'',group:'Ингредиенты'}],stepGroups:[{title:'Приготовление',alternative:false,steps:[{id:id+'-1-1',title:'',text:'',timers:[]}]}],notes:'',artwork:{},legacyLocked:false};
@@ -22,7 +22,7 @@ export function validateAuthor(d,original){
  const m=d.meta;check(obj(m)&&Object.keys(m).sort().join()===metaFields.slice().sort().join(),'Неверные поля рецепта');
  check(line(m.title,200)&&categories.includes(m.category)&&line(m.cookingTime,80)&&line(m.catalogLabel,22)&&icons.includes(m.catalogIcon)&&line(m.yieldLabel,100)&&integer(m.basePortions,0,60)&&['Легко','Средне','Сложно'].includes(m.difficulty)&&prose(m.recipeTip,2000),'Проверьте основные данные рецепта');
  check(Array.isArray(d.ingredients)&&d.ingredients.length<=150,'Слишком много ингредиентов');
- for(const r of d.ingredients)check(obj(r)&&Object.keys(r).every(k=>['group','name','quantity','image'].includes(k))&&line(r.name,200)&&line(r.quantity,120)&&line(r.group,120)&&(r.image===undefined||typeof r.image==='string'&&/^(?:library:(?:ingredients|product_icons)\/[a-z0-9_]+|asset:[0-9a-f]{32})$/.test(r.image)),'Проверьте ингредиент или ссылку на его фотографию');
+ for(const r of d.ingredients)check(obj(r)&&Object.keys(r).every(k=>['group','name','quantity','image'].includes(k))&&line(r.name,200)&&line(r.quantity,120)&&line(r.group,120)&&(r.image===undefined||typeof r.image==='string'&&/^(?:library:(?:ingredients|product_icons)\/[a-z0-9_]+|asset:[0-9a-f]{32}|canonical:recipes\/images\/[0-9]{3}\/ingredient-[a-f0-9]{64}\.webp)$/.test(r.image)),'Проверьте ингредиент или ссылку на его фотографию');
  check(Array.isArray(d.stepGroups)&&d.stepGroups.length<=20,'Слишком много групп шагов');
  const oldSteps=new Map(original.stepGroups.flatMap(g=>g.steps).map(s=>[s.id,s])),seen=new Set();let count=0;
  for(const g of d.stepGroups){
@@ -54,9 +54,9 @@ export function authorReadiness(d){
 }
 export function authorMarkdown(d){
  const parts=['# '+d.meta.title];
- if(d.meta.recipeTip.trim())parts.push('','**Совет Гнома:** '+d.meta.recipeTip);
  let group=null;for(const r of d.ingredients){if(group!==r.group){group=r.group;parts.push('','## '+group,'','| Ингредиент | Количество |','| --- | --- |')}parts.push('| '+r.name+' | '+r.quantity+' |')}
  for(const g of d.stepGroups){parts.push('','## '+g.title,'');for(const [i,s] of g.steps.entries()){parts.push((i+1)+'. '+s.text.replace(/\r?\n/g,' '));for(const a of s.advice??[])if(a.text.trim())parts.push('   - '+(a.type==='warning'?'Предупреждение: ':'Совет Гнома: ')+a.text.replace(/\r?\n/g,' '))}}
+ if(d.meta.recipeTip.trim())parts.push('','## Совет Гнома','',d.meta.recipeTip);
  if(d.notes.trim())parts.push('','## Заметки','',d.notes);
  return parts.join('\n')+'\n';
 }
