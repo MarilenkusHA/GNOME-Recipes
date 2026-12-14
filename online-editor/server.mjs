@@ -11,6 +11,7 @@ import {candidate,checkAndroidFields,publicationBlock} from './compat.mjs';
 import {validateIngredientChoices,validChoiceId} from './choice-validator.mjs';
 import {validateConditional,choiceIdentity} from './conditional.mjs';
 import {ingressContext} from './ha-ingress.mjs';
+import {makeAuthor,emptyAuthor,validateAuthor,authorMarkdown} from './authoring.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url));
 const root=path.resolve(process.env.RED01_STATE||'');
 if(!process.env.RED01_STATE||root===process.cwd()||root===path.resolve(here,'..'))throw Error('Set a dedicated RED01_STATE outside the source checkout');
@@ -85,8 +86,56 @@ const run=(sql,...args)=>db.prepare(sql).run(...args);
 const all=(sql,...args)=>db.prepare(sql).all(...args);
 const saltFile=path.join(root,'auth-epoch-salt');if(!fs.existsSync(saltFile))fs.writeFileSync(saltFile,randomBytes(32),{mode:0o600,flag:'wx'});
 const fingerprint=scryptSync(JSON.stringify([owner,password,origin,haIngress]),fs.readFileSync(saltFile),32).toString('hex');const previousConfig=q('SELECT fingerprint FROM auth_config WHERE id=1');if(previousConfig?.fingerprint!==fingerprint){db.exec('DELETE FROM sessions; DELETE FROM login_attempts');run('INSERT OR REPLACE INTO auth_config VALUES(1,?)',fingerprint)}
+db.exec("CREATE TABLE IF NOT EXISTS author_drafts(id INTEGER PRIMARY KEY,revision INTEGER NOT NULL,source_base TEXT,legacy_revision INTEGER NOT NULL,source TEXT NOT NULL,doc TEXT NOT NULL,updated TEXT NOT NULL,create_key TEXT UNIQUE); CREATE TABLE IF NOT EXISTS author_assets(id TEXT PRIMARY KEY,recipe_id INTEGER NOT NULL,bytes BLOB NOT NULL)");
 const now=()=>new Date().toISOString();
 const draft=id=>{const d=q('SELECT * FROM drafts WHERE id=?',id);return d?{...d,payload:decode(d.payload)}:null};
+function authorRecord(id){
+ const a=q('SELECT * FROM author_drafts WHERE id=?',id);
+ if(a)return {...a,source:decode(a.source),doc:decode(a.doc)};
+ const c=current(id),d=draft(id);
+ if(d&&d.base!==c.base)throw fail(409,'Сначала разрешите конфликт прежнего черновика');
+ const recipe=d?validatePayload(id,d.payload).recipe:c.recipe;
+ const full={...recipe,...(d?.payload.ingredientChoices?{ingredientChoices:d.payload.ingredientChoices}:{}),...(d?.payload.conditionalInstructions?{conditionalInstructions:d.payload.conditionalInstructions}:{})};
+ return {id,revision:0,source_base:c.base,legacy_revision:d?.revision??0,source:full,doc:makeAuthor(full,d?.payload.groups??c.groups),updated:null};
+}
+function authorView(a){return {doc:a.doc,revision:a.revision,sourceBase:a.source_base,legacyRevision:a.legacy_revision,existing:a.source_base!==null,original:a.source,updated:a.updated}}
+function ensureAuthorSource(a,b){
+ if(b.sourceBase!==a.source_base||b.legacyRevision!==a.legacy_revision)throw fail(409,'Исходный черновик изменился; откройте актуальную версию');
+ if(a.source_base!==null&&(current(a.id).base!==a.source_base||(draft(a.id)?.revision??0)!==a.legacy_revision))throw fail(409,'Исходная книга или прежний черновик изменились');
+}
+function newAuthor(b){
+ if(typeof b?.key!=='string'||!/^[0-9a-f-]{36}$/.test(b.key))throw fail(422,'Неверный ключ создания');
+ const prior=q('SELECT id FROM author_drafts WHERE create_key=?',b.key);if(prior)return authorView(authorRecord(prior.id));
+ if(q('SELECT COUNT(*) AS n FROM author_drafts').n>=200)throw fail(422,'Лимит авторских черновиков');
+ const used=new Set([...editorBook().map(r=>r.id),...all('SELECT id FROM author_drafts').map(r=>r.id)]);let id=1000;while(used.has(id))id++;if(id>9999)throw fail(422,'Нет временного номера');
+ const doc=emptyAuthor(id);run('INSERT INTO author_drafts VALUES(?,?,?,?,?,?,?,?)',id,1,null,0,json(null),json(doc),now(),b.key);return authorView(authorRecord(id))
+}
+function saveAuthor(id,b){
+ const a=authorRecord(id);ensureAuthorSource(a,b);
+ if(!Number.isInteger(b.revision)||b.revision!==a.revision)throw fail(409,'Авторский черновик изменён в другой вкладке');
+ const original=a.source===null?emptyAuthor(id):makeAuthor(a.source,draft(id)?.payload.groups??current(id).groups);
+ try{validateAuthor(b.doc,original)}catch(e){throw fail(422,e.message)}
+ for(const asset of Object.values(b.doc.artwork))if(!q('SELECT id FROM author_assets WHERE id=? AND recipe_id=?',asset,id))throw fail(422,'Изображение не принадлежит этому черновику');
+ if(a.revision===0&&q('SELECT COUNT(*) AS n FROM author_drafts').n>=200)throw fail(422,'Лимит авторских черновиков');
+ run('INSERT INTO author_drafts VALUES(?,?,?,?,?,?,?,NULL) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,doc=excluded.doc,updated=excluded.updated',id,a.revision+1,a.source_base,a.legacy_revision,json(a.source),json(b.doc),now());
+ return authorView(authorRecord(id))
+}
+function authorCatalog(query){
+ const saved=all('SELECT id,doc FROM author_drafts').map(a=>decode(a.doc));
+ const ids=new Set(saved.map(a=>a.id));
+ const ordinary=search(editorBook().filter(r=>!ids.has(r.id)),query);
+ const authored=search(saved.map(d=>({...d.meta,id:d.id,markdown:authorMarkdown(d)})),query).map(r=>({...r,authorDraft:true}));
+ return [...ordinary,...authored].sort((a,b)=>a.id-b.id)
+}
+function uploadAuthor(id,b){
+ const a=authorRecord(id);ensureAuthorSource(a,b);
+ if(typeof b.data!=='string'||b.data.length>2796204||!/^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(b.data))throw fail(422,'Некорректный WebP');
+ const bytes=Buffer.from(b.data,'base64');
+ if(bytes.length<20||bytes.length>2097152||bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP'||bytes.readUInt32LE(4)!==bytes.length-8||!['VP8 ','VP8L','VP8X'].includes(bytes.toString('ascii',12,16)))throw fail(422,'Требуется корректный WebP до 2 МБ');
+ if(q('SELECT COUNT(*) AS n FROM author_assets WHERE recipe_id=?',id).n>=150||q('SELECT COALESCE(SUM(length(bytes)),0) AS n FROM author_assets').n+bytes.length>100*1024*1024)throw fail(413,'Лимит частного хранилища изображений');
+ const asset=randomBytes(16).toString('hex');run('INSERT INTO author_assets VALUES(?,?,?)',asset,id,bytes);return {asset}
+}
+const sendWebP=(res,bytes)=>{res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(Buffer.from(bytes))};
 const opView=o=>o?{key:o.key,id:o.id,status:o.status,created:o.created,error:o.error,result:o.result?decode(o.result):null}:null;
 const draftForTransition=id=>draft(id);
 function validatePayload(id,p,publish=false){
@@ -126,6 +175,7 @@ function validatePayload(id,p,publish=false){
   return {recipe,groups,blocked};
 }
 function saveDraft(id,p){
+  if(q('SELECT id FROM author_drafts WHERE id=?',id))throw fail(409,'Откройте полный авторский черновик; прежняя форма защищена от перезаписи');
   if(!Number.isInteger(p.revision)||p.revision<0)throw fail(422,'Неверная ревизия');
   const prior=draft(id);
   if((prior?.revision||0)!==p.revision)throw fail(409,'Черновик изменён в другой вкладке',{draft:prior});
@@ -220,7 +270,7 @@ if(publicationEnabled)setInterval(worker,1500).unref();
 function respond(res,status,data,headers={}){
   res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...headers});res.end(json(data));
 }
-async function body(req){let s='';for await(const chunk of req){s+=chunk;if(Buffer.byteLength(s)>256000)throw fail(413,'Слишком большой запрос')}try{return decode(s)}catch{throw fail(400,'Некорректный JSON')}}
+async function body(req,limit=256000){let s='';for await(const chunk of req){s+=chunk;if(Buffer.byteLength(s)>limit)throw fail(413,'Слишком большой запрос')}try{return decode(s)}catch{throw fail(400,'Некорректный JSON')}}
 function token(req){return /(?:^|;\s*)red01=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie||'')?.[1]}
 function requireOwner(req){const t=token(req);if(!t||!q('SELECT * FROM sessions WHERE token=? AND expires>?',hash(t),Date.now()))throw fail(401,'Необходим вход владельца');return t}
 const cookie=(t,age,cookiePath)=>'red01='+t+'; HttpOnly; SameSite=Strict; Path='+cookiePath+'; Max-Age='+age+(secure?'; Secure':'');
@@ -240,7 +290,7 @@ const server=http.createServer(async(req,res)=>{let stage='ingress';try{
   const url=new URL(req.url,origin),p=url.pathname;
   stage='dispatch';
   if(req.method!=='GET'&&(req.headers.origin!==origin||!String(req.headers['content-type']||'').startsWith('application/json')))throw fail(403,'Недопустимый источник запроса');
-  const staticFiles={'/':['index.html','text/html; charset=utf-8'],'/ui.mjs':['ui.mjs','text/javascript; charset=utf-8'],'/core.mjs':['core.mjs','text/javascript; charset=utf-8'],'/icons.mjs':['icons.mjs','text/javascript; charset=utf-8'],'/conditional.mjs':['conditional.mjs','text/javascript; charset=utf-8'],'/variant-form.mjs':['variant-form.mjs','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8']};
+  const staticFiles={'/':['index.html','text/html; charset=utf-8'],'/ui.mjs':['ui.mjs','text/javascript; charset=utf-8'],'/core.mjs':['core.mjs','text/javascript; charset=utf-8'],'/icons.mjs':['icons.mjs','text/javascript; charset=utf-8'],'/conditional.mjs':['conditional.mjs','text/javascript; charset=utf-8'],'/variant-form.mjs':['variant-form.mjs','text/javascript; charset=utf-8'],'/authoring.mjs':['authoring.mjs','text/javascript; charset=utf-8'],'/author-ui.mjs':['author-ui.mjs','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8']};
   if(req.method==='GET'&&Object.hasOwn(staticFiles,p)){const [name,type]=staticFiles[p];res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors "+context.frameAncestors+"; base-uri 'none'; form-action 'self'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});return res.end(fs.readFileSync(path.join(here,name)))}
   if(p==='/api/login'&&req.method==='POST'){
     const ip=req.socket.remoteAddress,previous=q('SELECT count,until FROM login_attempts WHERE ip=?',ip)||{count:0,until:0};
@@ -251,7 +301,24 @@ const server=http.createServer(async(req,res)=>{let stage='ingress';try{
   const t=requireOwner(req);
   if(p==='/api/logout'&&req.method==='POST'){await body(req);requireOwner(req);run('DELETE FROM sessions WHERE token=?',hash(t));return respond(res,200,{ok:true},{'Set-Cookie':cookie('',0,context.cookiePath)})}
   if(p==='/api/profile'&&req.method==='GET')return respond(res,200,{owner,testOnly:true,publicationEnabled});
-  if(p==='/api/catalog'&&req.method==='GET')return respond(res,200,search(editorBook(),url.searchParams.get('q')||''));
+  if(p==='/api/catalog'&&req.method==='GET')return respond(res,200,publicationEnabled?search(editorBook(),url.searchParams.get('q')||''):authorCatalog(url.searchParams.get('q')||''));
+  if(p.startsWith('/api/author/')){
+   if(publicationEnabled)throw fail(403,'Авторская мастерская доступна только в режиме приватных черновиков');
+   if(p==='/api/author/new'&&req.method==='POST')return respond(res,201,newAuthor(await body(req)));
+   const a=p.match(/^\/api\/author\/([1-9]\d{0,3})(?:\/(asset|image)(?:\/([0-9a-f]{32}))?)?$/);
+   if(!a)throw fail(404,'Неизвестный адрес мастерской');const aid=Number(a[1]),action=a[2];
+   if(!action&&req.method==='GET')return respond(res,200,authorView(authorRecord(aid)));
+   if(!action&&req.method==='POST')return respond(res,200,saveAuthor(aid,await body(req)));
+   if(action==='asset'&&!a[3]&&req.method==='POST')return respond(res,201,uploadAuthor(aid,await body(req,3000000)));
+   if(action==='asset'&&a[3]&&req.method==='GET'){const row=q('SELECT bytes FROM author_assets WHERE recipe_id=? AND id=?',aid,a[3]);if(!row)throw fail(404,'Изображение отсутствует');return sendWebP(res,row.bytes)}
+   if(action==='image'&&!a[3]&&req.method==='GET'){
+    const a=authorRecord(aid),key=url.searchParams.get('key'),r=a.source;
+    const asset=key==='dish'?r?.dishImage:key==='ingredients'?r?.ingredientImage:r?.stepGroups?.flatMap(g=>g.steps).find(s=>s.id===key)?.image;
+    if(!asset||!/^recipes\/(?:photos|ingredients|images)\/[a-zA-Z0-9_/-]+\.webp$/.test(asset)||asset.includes('..')||!fs.existsSync(path.join(work,asset)))throw fail(404,'Иллюстрация отсутствует');
+    return sendWebP(res,fs.readFileSync(path.join(work,asset)));
+   }
+   throw fail(405,'Недопустимый метод');
+  }
   if(p==='/api/operations'&&req.method==='GET')return respond(res,200,all('SELECT * FROM ops ORDER BY created DESC LIMIT 100').map(opView));
   if(p==='/api/test-client'&&req.method==='GET'){
     const m=verifyManifest(),catalog=decode(git('show',m.ref+':data.json'));

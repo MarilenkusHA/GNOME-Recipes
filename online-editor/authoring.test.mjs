@@ -1,0 +1,15 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {emptyAuthor,makeAuthor,validateAuthor,authorMarkdown,authorReadiness} from './authoring.mjs';
+import {readFileSync} from 'node:fs';
+test('new private recipe: editable title, recipeTip, ingredients, step advice and timer',()=>{
+ const original=emptyAuthor(1000),d=structuredClone(original);d.meta.title='Новый хлеб';d.meta.recipeTip='Совет Гнома';d.ingredients[0]={name:'Мука',quantity:'300 г',group:'Ингредиенты'};Object.assign(d.stepGroups[0].steps[0],{title:'Замес',text:'Замесить тесто',advice:[{type:'tip',text:'Проверьте тесто'},{type:'warning',text:'Осторожно'}],timers:[{label:'Замес',minSeconds:600,maxSeconds:900}]});
+ assert.deepEqual(validateAuthor(d,original),d);assert.match(authorMarkdown(d),/Новый хлеб/);assert.match(authorMarkdown(d),/Мука/);assert.ok(authorReadiness(d).includes('Время'));
+ const bad=structuredClone(d);bad.stepGroups[0].steps[0].timers[0].maxSeconds=1;assert.throws(()=>validateAuthor(bad,original),/таймера/);
+ bad.stepGroups[0].steps[0].timers=[];bad.id=999;assert.throws(()=>validateAuthor(bad,original));
+});
+test('existing recipe keeps original ID, photo and original data; linked groups cannot be silently changed',()=>{
+ const book=JSON.parse(readFileSync(new URL('../data.json',import.meta.url)));const r=book[0],a=makeAuthor(r),d=structuredClone(a);d.meta.title='Новое название';d.meta.recipeTip='Другой совет';d.stepGroups[0].steps[0].advice=[{type:'tip',text:'Совет шага'}];assert.deepEqual(validateAuthor(d,a),d);assert.equal(r.title,a.meta.title);
+ const bad=structuredClone(d);bad.stepGroups[0].steps[0].image='other';assert.throws(()=>validateAuthor(bad,a),/поле шага/);
+ const locked=makeAuthor(r,[{}]),l=structuredClone(locked);l.ingredients.pop();assert.throws(()=>validateAuthor(l,locked),/условные группы/);
+});
