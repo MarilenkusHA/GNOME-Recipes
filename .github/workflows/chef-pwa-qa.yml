@@ -91,6 +91,9 @@ jobs:
         env:
           CHEF_BROWSER: webkit
         run: node --test chef/tests/home41-package.test.cjs
+      - name: Verify 05 screenshot inventory
+        run: |
+          python3 chef/tests/cooking05-evidence.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

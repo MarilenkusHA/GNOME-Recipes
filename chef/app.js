@@ -230,8 +230,9 @@ function prepareCooking(r){
  const old=cookState.sessions.find(s=>s.recipe.id===r.id);if(old){openCook(old);return}
  const expected=cookStore.scope,form=el('div','','cook-setup'),portions=el('input');portions.type='number';portions.min='1';portions.max='10000';portions.step='1';portions.setAttribute('aria-label','Порции');
  if(r.basePortions>0){portions.value=String(r.basePortions);form.append(add(el('label','','cook-field'),el('span','Порции'),portions))}
- const methods=[],choices=[];
+ const methods=[],choices=[];let legacy=null;
  try{
+  const routes=ChefCooking.legacyRoutes(r);if(routes.length){legacy=selectField('Способ замеса / прибор',routes,routes[0].id);form.append(legacy.wrap)}
   for(const g of ChefBook.methodGroups(r)){const field=selectField(g.title||g.label||'Способ приготовления',g.options,g.defaultOptionId??null,!g.required);methods.push([g.id,field.sel]);form.append(field.wrap)}
   for(const g of ChefBook.choiceGroups(r)){const field=selectField(g.title||'Продукты',g.options,g.default,g.mode==='optional');choices.push([g.id,field.sel]);form.append(field.wrap)}
  }catch(e){toast('Рецепт несовместим.');return}
@@ -239,11 +240,11 @@ function prepareCooking(r){
  dialog('Начать готовить',form,btn('Начать',async()=>{
    const p=r.basePortions>0?Number(portions.value):null;if(p!==null&&(!Number.isInteger(p)||p<1||p>10000)){toast('Укажите количество порций');return}
    const chosen=Object.fromEntries(methods.map(([k,v])=>[k,v.value||null])),products=Object.fromEntries(choices.map(([k,v])=>[k,v.value||null]));
-   const s=await ensureCooking(r,{portions:p,methods:chosen,choices:products,equipment:equipment.value.trim()?[equipment.value.trim()]:[]},expected);if(!s)return;
+   const s=await ensureCooking(r,{portions:p,methods:chosen,choices:products,legacyRoute:legacy?.sel.value??null,equipment:equipment.value.trim()?[equipment.value.trim()]:[]},expected);if(!s)return;
    closeDialog();afterCookDialog(()=>openCook(s))
  },'primary'))
 }
-function afterCookDialog(fn){const start=Date.now();function check(){if(!router?.pending&&!router?.state?.modal){fn();return}if(Date.now()-start<3000)setTimeout(check,40)}check()}
+function afterCookDialog(fn){const start=performance.now();function check(){if(!router?.pending&&!router?.state?.modal){fn();return}if(performance.now()-start<3000)setTimeout(check,40)}check()}
 function stopCooking(s,complete=false){
  const scope=cookStore.scope;
  dialog(complete?'Завершить приготовление?':'Отменить приготовление?',el('p','Будут остановлены только таймеры этого приготовления. Другие блюда продолжат готовиться.'),btn(complete?'Завершить':'Отменить приготовление',async()=>{
@@ -281,7 +282,7 @@ function manualTimer(){
  dialog('Кухонный таймер',add(el('label','','cook-field'),el('span','Минуты'),input),name,btn('Запустить',async()=>{const min=Number(input.value);if(!Number.isFinite(min)||min<=0||min>10080){toast('Укажите время от 1 до 10080 минут');return}const t=await launchCookTimer(null,crypto.randomUUID(),{minSeconds:min*60,label:name.value.trim()||'Кухонный таймер'},null,scope);if(t){closeDialog();afterCookDialog(repaintCooking)}},'primary'))
 }
 function sessionCard(s){
- const route=ChefCooking.steps(s.recipe,s.settings.methods),i=route.findIndex(x=>x.id===s.stepId),count=cookState.timers.filter(t=>t.session===s.run).length;
+ const route=ChefCooking.steps(s.recipe,s.settings.methods,s.settings.legacyRoute),i=route.findIndex(x=>x.id===s.stepId),count=cookState.timers.filter(t=>t.session===s.run).length;
  const row=add(el('article','','panel home-resume cook-session-card'),add(el('div','','home-resume-head'),el('h3','Продолжить готовить'),btn('К рецепту',()=>openRecipe(s.recipe),'small'),btn('×',()=>stopCooking(s),'small')),add(el('div','','home-resume-row'),homeCover(s.recipe),add(el('div'),el('strong',homeTitle(s.recipe)),el('p','Шаг '+(i+1)+' из '+route.length+' · '+(route[i]?.title||''),'muted'),el('p',count?timerCount(count):'Без таймеров','muted')),btn('Продолжить',()=>openCook(s),'primary')));
  row.querySelector('.home-resume-head button:last-child').setAttribute('aria-label','Отменить приготовление '+s.recipe.title);return row
 }
@@ -296,7 +297,7 @@ function moveStep(s,target){
 function cookScreen(){
  const s=currentRun();main.dataset.cooking='true';
  if(!s){activeRecipe=null;main.replaceChildren(heading('Готовим'),panel(el('p','Приготовление недоступно для текущего профиля.'),btn('К рецептам',()=>show('catalog'),'primary')));return}
- activeRecipe=s.recipe;const route=ChefCooking.steps(s.recipe,s.settings.methods),i=route.findIndex(x=>x.id===s.stepId),step=route[i],scope=cookStore.scope;
+ activeRecipe=s.recipe;const route=ChefCooking.steps(s.recipe,s.settings.methods,s.settings.legacyRoute),i=route.findIndex(x=>x.id===s.stepId),step=route[i],scope=cookStore.scope;
  main.replaceChildren(btn('← К списку',backRecipe,'secondary'),heading(s.recipe.title));const warning=cookWarning();if(warning)main.append(warning);
  const picture=el('div','','cook-photo'),src=asset(step.image);if(src){const img=el('img');img.src=src;img.alt=step.title||'Шаг приготовления';img.onerror=()=>img.replaceWith(el('div','','placeholder'));picture.append(img)}else picture.append(el('div','','placeholder'));
  const bar=el('div','','cook-photo-bar'),active=cookState.timers.filter(t=>t.session===s.run&&t.stepId===s.stepId);
@@ -308,6 +309,7 @@ function cookScreen(){
  for(const [j,t] of (step.timers||[]).entries()){if(Number(t?.minSeconds)>0&&!active.some(x=>x.slot===step.id+':'+j))timersForStep.append(btn('Запустить · '+(t.label||'Таймер')+' · '+Math.ceil(t.minSeconds/60)+' мин',()=>launchCookTimer(s,step.id+':'+j,t,step.id,scope),'primary'))}
  if(timersForStep.childElementCount)main.append(timersForStep);
  const settings=el('details','','panel cook-products');settings.append(el('summary','Продукты и настройки'),el('p',s.settings.portions===null?'Исходное количество':'Порции: '+s.settings.portions),el('p',s.settings.equipment.length?'Приборы: '+s.settings.equipment.join(', '):'Прибор не указан'));
+ const legacy=ChefCooking.legacyRoutes(s.recipe).find(x=>x.id===s.settings.legacyRoute);if(legacy)settings.append(el('p','Вариант: '+legacy.title));
  for(const g of ChefBook.methodGroups(s.recipe)){const selected=g.options.find(o=>o.id===s.settings.methods[g.id]);if(selected)settings.append(el('p',(g.title||g.label||'Способ')+': '+(selected.title||selected.id)))}
  for(const [j,p] of s.products.entries()){const check=el('input');check.type='checkbox';check.checked=!!s.checked[j];check.onchange=()=>cookChange({type:'product',session:s.run,index:j,checked:check.checked},scope,{paint:false});settings.append(add(el('label','','ingredient'),check,el('span',p.name),el('strong',p.quantity)))}
  main.append(settings);const buttons=el('div','','cook-step-actions');if(i>0)buttons.append(btn('Предыдущий шаг',()=>moveStep(s,route[i-1].id),'secondary'));if(i+1<route.length)buttons.append(btn('Следующий шаг',()=>moveStep(s,route[i+1].id),'primary'));else buttons.append(btn('Завершить готовку',()=>stopCooking(s,true),'primary'));
@@ -335,7 +337,7 @@ function detail(r){activeRecipe=r;let usable=true;try{ChefBook.validateRecipe(r)
  const ing=ingredients(r),ip=panel(heading('Ингредиенты','h3'));const state=read('ingredients:'+r.id,{});ing.forEach(([n,q],i)=>{const label=el('label','','ingredient'),check=el('input');check.type='checkbox';check.checked=!!state[i];check.onchange=async()=>{const before=!!state[i];state[i]=check.checked;if(!await save('ingredients:'+r.id,state)){state[i]=before;check.checked=before}};label.append(check,el('span',n),el('strong',q));ip.append(label)});if(!ing.length)ip.append(el('p','Смотрите исходный рецепт ниже.','muted'));main.append(ip);
  const key='steps:'+r.id,done=read(key,{}),sp=panel(heading('Приготовление','h3'));for(const group of groupList(r)){const groupTitle=el('h3',(group.title||'Приготовление')+(group.alternative?' (вариант)':''));sp.append(groupTitle);(group.steps||[]).forEach((s,i)=>{const sid=String(s.id||group.title+'-'+i),block=el('section','','step'+(done[sid]?' done':'')),ch=el('input');block.dataset.stepId=sid;ch.type='checkbox';ch.checked=!!done[sid];ch.setAttribute('aria-label','Отметить шаг');ch.onchange=async()=>{const before=!!done[sid];done[sid]=ch.checked;if(!await save(key,done)){done[sid]=before;ch.checked=before}block.classList.toggle('done',ch.checked)};block.append(add(el('div','','step-heading'),ch,el('h3',s.title||'Шаг '+(i+1),'step-text')));const img=asset(s.image);if(img){const im=el('img','','step-img');im.src=img;im.alt=s.title||'Шаг приготовления';im.loading='lazy';im.onerror=()=>im.remove();block.append(im)}block.append(el('p',ChefBook.instruction(s),'step-text'));(Array.isArray(s.timers)?s.timers:[]).filter(t=>t&&typeof t==='object').forEach((t,j)=>{if((usable||!ChefStore.publicId(String(r.id)))&&ChefBook.instruction(s)&&Number(t.minSeconds)>0)block.append(btn('◷ '+(t.label||'Таймер')+' · '+Math.ceil(t.minSeconds/60)+' мин',()=>startTimer(r,sid+'-'+j,t,sid))) });sp.append(block)})}sp.append(btn('Сбросить прогресс',()=>dialog('Сбросить отметки?',el('p','Отметки шагов и ингредиентов этого рецепта будут очищены.'),btn('Сбросить',async()=>{if(!await saveMany({[key]:{},['ingredients:'+r.id]:{}}))return;for(const [k,v] of timers)if(!v.durable&&v.rid===String(r.id))timers.delete(k);closeDialog();detail(r)},'primary')),'secondary'));main.append(sp);if(r.recipeTip||r.tip)main.append(add(el('aside','','tip'),el('h3','Совет Гнома'),el('p',r.recipeTip||r.tip)));const original=el('details');if(!groupList(r).some(g=>(g.steps||[]).some(s=>ChefBook.instruction(s)))){original.open=true;main.append(el('p',ChefBook.markdownRoute(r)?'Используйте исходную инструкцию ниже.':'Инструкция неполная; дождитесь обновления книги.','muted'))}original.append(el('summary','Исходный рецепт'),el('div',r.markdown||r.sourceMarkdown||'','original'));main.append(panel(original))}
 async function startTimer(r,key,t,stepId=key){
- if(router?.state?.modal)return;const scope=cookStore.scope,s=await ensureCooking(r,{stepId},scope);if(!s)return;
+ if(router?.state?.modal)return;const scope=cookStore.scope;let legacyRoute=null;try{const candidates=ChefCooking.legacyRoutes(r).filter(x=>x.ids.includes(stepId));if(candidates.length===1)legacyRoute=candidates[0].id}catch(e){toast(e.message);return}const s=await ensureCooking(r,{stepId,legacyRoute},scope);if(!s)return;
  const actual=s.stepId;if(stepId!==key&&stepId!==actual){toast('Откройте сохранённый шаг приготовления.');openCook(s);return}
  const v=await launchCookTimer(s,key,t,actual,scope);if(!v)return;
  const label=cookClock(v,'timer');dialog(t.label||'Таймер',label,btn('Остановить',async()=>{const current=timers.get(v.run);if(current&&current.rev===v.rev){const result=await cookChange({type:'stop',run:v.run,rev:v.rev},scope,{paint:false});if(result.ok){closeDialog();afterCookDialog(repaintCooking)}}}));

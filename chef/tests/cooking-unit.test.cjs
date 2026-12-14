@@ -44,3 +44,11 @@ test('05 temporary mode and isolated owner transitions',async()=>{
  await s.switchOwner(account);assert.equal(s.snapshot().sessions.length,0);assert.equal((await s.change({type:'start',value:b},'guest')).reason,'owner-changed');
  await s.change({type:'start',value:b});await s.switchOwner(null);assert.deepEqual(s.snapshot().sessions.map(s=>s.run),[a.run]);await s.switchOwner(account);assert.deepEqual(s.snapshot().sessions.map(s=>s.run),[b.run]);
 });
+
+test('05 legacy method/device alternatives never execute mutually exclusive branches',()=>{
+ const mantou=book.find(x=>x.id===2),alt=make(mantou,{legacyRoute:'2-2-1'});
+ assert.equal(alt.stepId,'2-2-1');assert.ok(C.steps(alt.recipe,alt.settings.methods,alt.settings.legacyRoute).every(x=>x.id.startsWith('2-2-')));
+ const chicken=make(r,{legacyRoute:'3-oven'}),ids=C.steps(chicken.recipe,chicken.settings.methods,chicken.settings.legacyRoute).map(s=>s.id);
+ assert.ok(ids.includes('3-1-1')&&ids.includes('3-oven')&&ids.includes('3-rest'));assert.ok(!ids.includes('3-air-1'));
+ assert.throws(()=>make(r,{legacyRoute:'nonexistent'}));
+});

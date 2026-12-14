@@ -11,16 +11,31 @@
  const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
  const finite=x=>Number.isFinite(x)&&x>=0;
  const unique=(arr,fn)=>new Set(arr.map(fn)).size===arr.length;
- function steps(r,methods){return B.methodSteps(r,methods).filter(s=>s.timing?.mode!=='included')}
+ // The four legacy public recipes have explicit reviewed alternative groups.
+// Modern methodGroups remain governed by ChefBook, not inferred from titles.
+ function legacyRoutes(r){
+  if(B.methodGroups(r).length)return [];
+  const gs=B.groups(r),alts=gs.filter(g=>g.alternative&&g.steps.length);
+  if(!alts.length)return [];
+  if(r.id===2&&gs[0]?.steps[0]?.id==='2-1-1'&&alts.length===1&&alts[0].steps[0].id==='2-2-1')return [{id:'2-1-1',title:'Хлебопечка',ids:gs[0].steps.map(s=>s.id)},{id:'2-2-1',title:alts[0].title,ids:alts[0].steps.map(s=>s.id)}];
+  const known={3:['3-air-1','3-oven'],4:['4-air-1','4-oven'],12:['12-2-1','12-3-1']}[r.id];
+  if(!known||alts.length!==known.length||alts.some((g,i)=>g.steps[0].id!==known[i]))throw Error('Для альтернативных групп нужно выбрать подтверждённый маршрут');
+  return alts.map(g=>({id:g.steps[0].id,title:g.title,ids:gs.filter(x=>!x.alternative||x===g).flatMap(x=>x.steps.map(s=>s.id))}))
+ }
+ function steps(r,methods,legacyRoute=null){
+  const options=legacyRoutes(r),chosen=options.find(x=>x.id===(legacyRoute??options[0]?.id));
+  if(options.length&&!chosen||!options.length&&legacyRoute!=null)throw Error('Некорректный вариант приготовления');
+  return B.methodSteps(r,methods).filter(s=>s.timing?.mode!=='included'&&(!chosen||chosen.ids.includes(s.id)))
+ }
  function validSession(s){
   try{
    if(!obj(s)||!id(s.run)||!obj(s.recipe)||!Number.isSafeInteger(s.recipe.id)||s.recipe.id<=0||!hash(s.version)||!finite(s.created)||!finite(s.updated)||!obj(s.settings)||!obj(s.settings.methods)||!obj(s.settings.choices)||!Array.isArray(s.products)||!Array.isArray(s.settings.equipment)||!s.settings.equipment.every(text)||!obj(s.checked)||!Object.values(s.checked).every(v=>typeof v==='boolean')||!(s.settings.portions===null||Number.isFinite(s.settings.portions)&&s.settings.portions>0&&s.settings.portions<=10000))return false;
-   B.validateRecipe(s.recipe);const route=steps(s.recipe,s.settings.methods);B.choiceSelection(s.recipe,s.settings.choices);
+   B.validateRecipe(s.recipe);const route=steps(s.recipe,s.settings.methods,s.settings.legacyRoute);B.choiceSelection(s.recipe,s.settings.choices);
    return route.length>0&&route.some(t=>t.id===s.stepId)&&s.products.every(p=>obj(p)&&text(p.name)&&typeof p.quantity==='string')&&Object.keys(s.checked).every(k=>/^\d+$/.test(k)&&Number(k)<s.products.length)
   }catch{return false}
  }
  function validTimer(t,ss){
-  return obj(t)&&id(t.run)&&(t.session===null||id(t.session)&&ss.some(s=>s.run===t.session&&steps(s.recipe,s.settings.methods).some(x=>x.id===t.stepId)))&&(t.session!==null||t.stepId===null)&&text(t.slot)&&text(t.title)&&finite(t.duration)&&t.duration>0&&finite(t.end)&&finite(t.remaining)&&t.remaining<=t.duration&&['running','paused','done'].includes(t.status)&&typeof t.notified==='boolean'&&Number.isSafeInteger(t.rev)&&t.rev>=0
+  return obj(t)&&id(t.run)&&(t.session===null||id(t.session)&&ss.some(s=>s.run===t.session&&steps(s.recipe,s.settings.methods,s.settings.legacyRoute).some(x=>x.id===t.stepId)))&&(t.session!==null||t.stepId===null)&&text(t.slot)&&text(t.title)&&finite(t.duration)&&t.duration>0&&finite(t.end)&&finite(t.remaining)&&t.remaining<=t.duration&&['running','paused','done'].includes(t.status)&&typeof t.notified==='boolean'&&Number.isSafeInteger(t.rev)&&t.rev>=0
  }
  function recover(raw){
   if(raw===undefined)return fresh();
@@ -34,12 +49,12 @@
  const status=(t,now=Date.now())=>t.status==='running'&&left(t,now)===0?'done':t.status;
  function newSession(recipe,settings,version,run,now){
   B.validateRecipe(recipe);
-  const methods=B.methodSelection(recipe,settings.methods||{}),choices=B.choiceSelection(recipe,settings.choices||{}),route=steps(recipe,methods);
+  const methods=B.methodSelection(recipe,settings.methods||{}),choices=B.choiceSelection(recipe,settings.choices||{}),legacyRoute=settings.legacyRoute??legacyRoutes(recipe)[0]?.id??null,route=steps(recipe,methods,legacyRoute);
   if(!route.length)throw Error('У рецепта нет доступных шагов');
   const portions=settings.portions??(recipe.basePortions>0?recipe.basePortions:null);
   const products=B.projectIngredients(recipe,choices,portions).map(p=>({name:p.name,quantity:String(p.quantity??'')}));
   const equipment=[...new Set([...B.methodProjection(recipe,methods).equipment,...(settings.equipment||[])])];
-  const s={run,recipe:copy(recipe),version,created:now,updated:now,stepId:route.some(t=>t.id===settings.stepId)?settings.stepId:route[0].id,settings:{portions,methods:copy(methods),choices:copy(choices),equipment},products,checked:{}};
+  const s={run,recipe:copy(recipe),version,created:now,updated:now,stepId:route.some(t=>t.id===settings.stepId)?settings.stepId:route[0].id,settings:{portions,methods:copy(methods),choices:copy(choices),equipment,legacyRoute},products,checked:{}};
   if(!validSession(s))throw Error('Некорректная сессия приготовления');return s
  }
  function reduce(state,c,now){
@@ -55,7 +70,7 @@
    }
    case 'step': {
     if(!s||s.stepId!==c.from)return fail('stale-step');
-    const route=steps(s.recipe,s.settings.methods),i=route.findIndex(x=>x.id===c.to);
+    const route=steps(s.recipe,s.settings.methods,s.settings.legacyRoute),i=route.findIndex(x=>x.id===c.to);
     if(i<0||Math.abs(i-route.findIndex(x=>x.id===c.from))!==1)return fail('invalid-step');
     const active=n.timers.filter(t=>t.session===s.run&&t.stepId===s.stepId);
     if(active.length&&!['keep','stop'].includes(c.decision))return fail('timer-decision');
@@ -118,6 +133,6 @@
   function switchOwner(account){const who=owner(account);if(!who)return Promise.resolve(false);epoch++;scope=who;state=fresh();const g=epoch;return enqueue(async()=>{if(g!==epoch)return false;try{if(mode==='ready'){const next=await tx(who,null);if(g===epoch)state=next.state}else if(mode==='temporary')state=copy(temp.get(who)||fresh());else return false;return g===epoch}catch(e){problem=e;return false}})}
   return {init,refresh,change,switchOwner,snapshot:()=>copy(state),get scope(){return scope},get mode(){return mode},get problem(){return problem},close(){db?.close();db=null;mode='readonly'}}
  }
- root.ChefCooking={createStore,reduce,recover,fresh,newSession,validSession,validTimer,steps,left,status,owner};
+ root.ChefCooking={createStore,reduce,recover,fresh,newSession,validSession,validTimer,steps,legacyRoutes,left,status,owner};
  if(typeof module!=='undefined')module.exports=root.ChefCooking;
 })(globalThis);
