@@ -815,11 +815,11 @@
    if(editing&&!force&&!active?.protection){confirmDraft(()=>close({force:true}));return false}
    serial++;const prev=active;active=null;editing=null;if(prev){prev.dialog.close();prev.dialog.remove();if(prev.focus?.isConnected)prev.focus.focus({preventScroll:true});}return true;
   }
-  function modal(heading,render,{privateId=null,footer=[],keepEditing=false}={}){
+  function modal(heading,render,{privateId=null,footer=[],keepEditing=false,frame='v11'}={}){
    const focus=active?.focus||document.activeElement;
    if(!keepEditing)editing=null;
    if(active){active.dialog.close();active.dialog.remove();active=null}
-   const dialog=n('dialog','','family-v2-dialog'),head=n('header','','family-v2-head'),body=n('div','','family-v2-body'),foot=n('footer','','family-v2-foot');
+   const dialog=n('dialog','','family-v2-dialog frame-'+frame),head=n('header','','family-v2-head'),body=n('div','','family-v2-body'),foot=n('footer','','family-v2-foot');
    const h=n('h2',heading);h.id='family-v2-heading-'+(++serial);dialog.setAttribute('aria-labelledby',h.id);head.append(h,b('Закрыть',()=>close(),'secondary'));
    dialog.append(head,body,foot);foot.append(...footer);document.body.append(dialog);
    const token=serial;active={dialog,head,body,foot,focus,privateId,token,account:current().account,rights:rights(current()),protection:null};dialog.addEventListener('cancel',e=>{e.preventDefault();close()});render(body,foot);dialog.showModal();head.querySelector('button').focus();return active;
@@ -854,7 +854,7 @@
      line.append(choose,b('Управление',()=>manage(row.id),'secondary'));body.append(line);
     }
     if(s.canCreate)foot.append(b('Создать семью',createFamily,'primary'));foot.append(b('Вступить по приглашению',()=>joinCode()));
-   });
+   },{frame:'v1'});
   }
   function createFamily(){
    modal('Создать семью',(body,foot)=>{const [l,i]=label('Название семьи');i.placeholder='Мамина кухня';body.append(l);foot.append(b('Создать',async()=>{const ticket=serial;await state.create(i.value);if(ticket===serial)close({force:true});redraw()},'primary'))});
@@ -938,7 +938,7 @@
     async function save(){const ticket=serial;capture();if(!data.title.trim()||!data.preparation.trim()||data.ingredients.length+data.preparation.length+40>30000)throw Error('Заполните название и текст.');const ok=await state.scoped(id,'chef_notebook_save',{p_id:data.id,p_expected_updated:data.expected,p_title:data.title,p_ingredients:data.ingredients,p_preparation:data.preparation,p_photo:data.photo});if(ok!==true)throw Error('Записка изменена или недоступна. Черновик сохранён.');state.draft(id,draftKey,null);if(ticket===serial)editing=null;}
     editing={id,name:row.name,save,discard:()=>{state.draft(id,draftKey,null);editing=null},reopen:()=>note(id,item)};
     foot.append(b('Сохранить для семьи',async()=>{const ticket=serial;await save();if(ticket===serial)await notebook(id,{id:data.id,kind:'note',index:0})},'primary'),b('Сменить семью',()=>confirmDraft(()=>picker(next=>notebook(next)))));
-   },{privateId:id});
+   },{privateId:id,frame:'paper'});
   }
   function confirmDraft(next){
    const draft=editing;if(!draft){next();return}

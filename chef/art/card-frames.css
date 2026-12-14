@@ -1,0 +1,40 @@
+/* Generated from active Android NinePatch PNGs; original inner pixels are unchanged.
+   Keep the existing layout border and padding. CSS border-image paints the nine
+   sections behind content and preserves corners at Android xxxhdpi density.
+   Do not apply to catalog ChefRelief, selected family rows, recipe outlines,
+   notebook paper, round buttons, cooking photo or timer-specific frames. */
+:root {
+  --android-frame-v1:url('./card-frame-v1.png') 90 248 92 247 fill / 22.5px 62px 23px 61.75px / 0 stretch;
+  --android-frame-v11:url('./card-frame-v11.png') 64 64 64 64 fill / 16px 16px 16px 16px / 0 stretch;
+  --android-frame-featured:url('./card-frame-featured.png') 87 86 87 86 fill / 21.75px 21.5px 21.75px 21.5px / 0 stretch;
+}
+@supports (border-image-source: url('card-frame-v11.png')) {
+  main[data-home] .panel:not(.home-featured),
+  main[data-home] .home-tile,
+  main[data-home] .home-actions .home-tile:disabled,
+  .family-v2-card,
+  .cook-quiet,
+  body:has(nav button[data-page="family"][aria-current="page"]) main:has(> .family-v2-card) > .panel {
+    background:transparent;
+    border-color:transparent;
+    box-shadow:none;
+    border-image:var(--android-frame-v11);
+  }
+  main[data-home] .home-featured {
+    background:transparent;
+    border-color:transparent;
+    box-shadow:none;
+    border-image:var(--android-frame-featured);
+  }
+  .family-v2-dialog.frame-v1,.family-v2-dialog.frame-v11 {
+    background:transparent;
+    border-color:transparent;
+    box-shadow:0 12px 40px #3d2c1760;
+    border-image:var(--android-frame-v11);
+  }
+  .family-v2-dialog.frame-v1 {border-image:var(--android-frame-v1)}
+  .family-v2-dialog.frame-v1 .family-v2-head,.family-v2-dialog.frame-v1 .family-v2-foot,
+  .family-v2-dialog.frame-v11 .family-v2-head,.family-v2-dialog.frame-v11 .family-v2-foot {
+    background:transparent;
+  }
+}
