@@ -4,7 +4,7 @@ import java.io.IOException;
 
 /** Only fixed copy crosses the UI boundary. Never echo server messages or URLs. */
 final class FamilyFailure extends IOException {
-    enum Kind { FUNCTION, AUTH, MEMBERSHIP, ACCESS, OBJECT, NETWORK, SERVER, INPUT, SESSION, VERIFY_EMAIL, BOUND, TOO_LARGE, CHOOSE, DISABLED, UPDATE, OWNER_EXISTS, OTHER }
+    enum Kind { FUNCTION, AUTH, MEMBERSHIP, ACCESS, OBJECT, NETWORK, SERVER, INPUT, SESSION, VERIFY_EMAIL, BOUND, TOO_LARGE, CHOOSE, DISABLED, UPDATE, OWNER_EXISTS, UNBOUND_REQUEST, OTHER }
     final Kind kind;
     final boolean missingRpc;
 
@@ -32,6 +32,7 @@ final class FamilyFailure extends IOException {
             case DISABLED:return "Дополнительные членства пока отключены на сервере.";
             case UPDATE:return "Обновите приложение для работы с несколькими семьями.";
             case OWNER_EXISTS:return "У вас уже есть своя семья.";
+            case UNBOUND_REQUEST:return "В старой незавершённой заявке нет ID семьи. Необходимо проверить исходную семью перед повторной отправкой.";
             case SESSION:return "Не удалось прочитать данные входа. Проверьте авторизацию.";
             default:return "Не удалось выполнить операцию. Попробуйте позже.";
         }

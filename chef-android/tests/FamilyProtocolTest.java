@@ -36,6 +36,8 @@ public final class FamilyProtocolTest {
         ok("late old account response ignored",!FamilySelection.accepts(3,3,U,V,true,true));
         ok("logout and pause invalidate response",!FamilySelection.accepts(3,3,U,U,false,true)&&!FamilySelection.accepts(3,3,U,U,true,false));
         ok("account-specific saved family and reading position",!FamilySelection.key(U).equals(FamilySelection.key(V))&&!FamilySelection.positionKey(U,A).equals(FamilySelection.positionKey(U,B)));
+        ok("draft keys isolate account family and note",!FamilySelection.draftKey(U,A,R).equals(FamilySelection.draftKey(U,B,R))&&!FamilySelection.draftKey(U,A,R).equals(FamilySelection.draftKey(U,A,D))&&!FamilySelection.draftKey(U,A,R).equals(FamilySelection.draftKey(V,A,R)));
+        ok("reading leaf safely restored after layout size changes",FamilySelection.clampLeaf(7,3)==2&&FamilySelection.clampLeaf(-1,4)==0&&FamilySelection.clampLeaf(2,5)==2);
         ok("name validation Cyrillic trim and emoji",FamilySelection.name("  Мамина кухня  ").equals("Мамина кухня")&&FamilySelection.name("🙂".repeat(80)).codePointCount(0,160)==80);
         ok("reject blank control line breaks 81 symbols",invalid("  ")&&invalid("x\n")&&invalid("x\u2028")&&invalid("я".repeat(81)));
         f.answer=FamilyProtocol.args("family",B,"people",new JSONArray().put(FamilyProtocol.args("id",V,"name","V"))).toString();

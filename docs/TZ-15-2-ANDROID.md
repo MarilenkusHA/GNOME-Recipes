@@ -11,7 +11,7 @@ FamilyProtocol.java: typed request/response contract and fallback classification
 FamilyPicker.java: one scrollable selector, fixed actions, role/count/common/alias, invite list, separate management control.
 MainActivity.java: home/profile/notebook/roster/invite/send/inbox/workshop integration, explicit scoped identifiers, late callback rejection, private dialog revalidation, in-memory drafts by account/family.
 ChefPush.java: process-wide session epoch guard for asynchronous token registration and notification delivery. No private push payload or family name.
-PersonalWorkshop.java: persist family with pending new submissions, preserve previous receipt/deletion semantics. Historical pending family request without family UUID is blocked on v2 rather than reassigned; requires explicit user reconciliation, no guessing.
+PersonalWorkshop.java: persist family with pending new submissions, preserve previous receipt/deletion semantics. Historical pending family request without family UUID is blocked on both legacy and v2 rather than reassigned; requires explicit user reconciliation, no guessing. Public pending requests remain compatible.
 FamilyFailure.java: safe user-facing errors and missing-RPC detection.
 build.gradle, dedicated CI and tests: only compile/test integration, inherited 14.1 checks retained.
 
@@ -35,7 +35,7 @@ build.gradle, dedicated CI and tests: only compile/test integration, inherited 1
 ## Known limitations / separate acceptance
 * Installed 0.1.88 device is permanently bound to one personal account by accepted FamilyCloud.bind contract. Existing local personal recipes, favorites and purchases are device-level; removing binding would leak those datasets to another account. Preserve binding, clear private UI on logout, test stale different-account result. Actual login of another person on same installation remains blocked by design; needs separate approved account-partition migration. Test different account on a fresh isolated install.
 * Current v2 server has no gate-status RPC; support is detected by successful authenticated list, mutation authority remains server-side. No automatic fallback for disabled mode.
-* Private dialogs periodically revalidate membership and close on pause, revocation or network failure at check. Revocation is not push-instantaneous; 45s polling window, real offline/display QA needed. Notebook drafts retained in memory by account/family, not across process death. Reading index stored per account/family, intra-entry leaf not persisted. No new persistent private cache. Existing personal data remains unchanged.
+* Private dialogs periodically revalidate membership and close on pause, revocation or network failure at check. Revocation is not push-instantaneous; 45s polling window, real offline/display QA needed. Notebook drafts retained in memory by account/family/object, not across process death. Reading position stores account/family/object/kind and leaf; clamped after layout changes; deleted item falls back to safe entry. No new persistent private cache. Existing personal data remains unchanged.
 * Real GoTrue, FCM, actual display and layout on handset/tablet not exercised. Test only synthetic data. Server integration QA requires separately approved isolated endpoint with pinned v2 SQL; no production API calls in this task.
 * Version checks and action-specific family identity performed by server. No source modifications to cooking/IngredientChoices or existing recipe catalog. Existing owner-binding limitations and historical personal submission provenance are reported, not silently overridden.
 
@@ -45,6 +45,9 @@ Use a test-only build against approved isolated Auth/REST with A owner, B/C othe
 ## Rollback
 No deploy occurred. Discard candidate branch or revert its commits with normal git revert; do not reset or force-push. Do not remove server member rows or reintroduce unique(user_id) after activation. New preference keys only; older apps still use old single-family paths. Server gate stays false pending separate approval.
 
-CI workflow: GNOME CHEF Android TZ15.2 multi-family (COMPILE ONLY), artifacts Android-15-2-compatibility-report. Final exact SHA/run to be supplied from GitHub after SUCCESS; do not claim physical acceptance.
+CI workflow: GNOME CHEF Android TZ15.2 multi-family (COMPILE ONLY), artifacts Android-15-2-compatibility-report. No physical acceptance claimed.
 
 CI history: 49257924812 — all protocol fixtures passed; compile failed on missing parenthesis. 49258390892 — compile exposed local variable collision with RadioButton; corrected without changing tests. Push and durable send/retry fixture coverage strengthened before rerun.
+
+## Verified CI evidence before final hardening
+* c7b62a12d220eaf9fe8401fac815d226a913171a — [SUCCESS run 49258881969](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49258881969). 53 new protocol scenarios PASS, 70 IngredientChoices checks PASS, 107 IngredientCompatibility cases with 0 failures, review/release javac both SUCCESS; all inherited steps passed including exact editor fixtures and no APK. Artifact [16736847240](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49258881969/artifacts/16736847240). The final hardening commit adds two position/draft tests, safe historical pending request denial, explicit conflict handling, and refresh of stale family selectors. Re-run the same workflow on HEAD; final exact SHA and actual results are delivered separately to Astra. No tests removed.

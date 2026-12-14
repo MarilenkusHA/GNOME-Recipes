@@ -24,6 +24,8 @@ final class FamilySelection {
     private static boolean space(int c){return Character.isWhitespace(c)||Character.isSpaceChar(c);}
     static String key(String account){return "cloud:selectedFamily:"+account;}
     static String positionKey(String account,String family){return "cloud:familyPage:"+account+":"+family;}
+    static String draftKey(String account,String family,String object){return account+":"+family+":"+object;}
+    static int clampLeaf(int saved,int count){return count<=0?0:Math.min(count-1,Math.max(0,saved));}
     static boolean accepts(long captured,long now,String account,String current,boolean session,boolean foreground){
         return captured==now&&!account.isEmpty()&&account.equals(current)&&session&&foreground;
     }
