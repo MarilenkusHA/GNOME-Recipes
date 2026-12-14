@@ -1,8 +1,8 @@
 'use strict';
 // A version identifies the complete shell. Never reuse this cache name for changed shell bytes.
 const ROOT=new URL('./',self.location.href);
-const CACHE='gnome-chef-pwa-shell-v7', PUBLIC='gnome-chef-pwa-public-v7';
-const OLD=['gnome-chef-pwa-v3','gnome-chef-pwa-shell-v4','gnome-chef-pwa-public-v4','gnome-chef-pwa-shell-v5','gnome-chef-pwa-public-v5','gnome-chef-pwa-shell-v6','gnome-chef-pwa-public-v6'];
+const CACHE='gnome-chef-pwa-shell-v8', PUBLIC='gnome-chef-pwa-public-v8';
+const OLD=['gnome-chef-pwa-v3','gnome-chef-pwa-shell-v4','gnome-chef-pwa-public-v4','gnome-chef-pwa-shell-v5','gnome-chef-pwa-public-v5','gnome-chef-pwa-shell-v6','gnome-chef-pwa-public-v6','gnome-chef-pwa-shell-v7','gnome-chef-pwa-public-v7'];
 const CORE=['./index.html','./chef.css','./chef.js','./manifest.webmanifest'];
 const urlFor=x=>new URL(x,ROOT).href;
 const shell=new Set(CORE.map(urlFor));

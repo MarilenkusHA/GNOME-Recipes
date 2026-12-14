@@ -40,6 +40,8 @@ test('safe update requires idle app and exact scope',()=>{
 test('install identity and SW policy',()=>{
  const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../manifest.webmanifest')));
  assert.deepEqual([manifest.id,manifest.start_url,manifest.scope,manifest.display,manifest.lang],['./','./','./','standalone','ru']);
+ assert.match(manifest.name,/семейная кулинарная книга/);assert.equal(manifest.short_name,'GNOME CHEF');
+ const icon=fs.readFileSync(path.join(__dirname,'../../download/chef.webp'));assert.equal(icon.toString('ascii',0,4),'RIFF');assert.equal(icon.toString('ascii',8,12),'WEBP');
  const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),sw=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
  assert.match(html,/rel="apple-touch-icon" href="\.\.\/download\/chef.webp"/);
  assert.doesNotMatch(sw,/self\.skipWaiting\(|self\.clients\.claim\(/);

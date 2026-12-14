@@ -46,7 +46,7 @@
     return {schema:1,migration:{complete:false,keys:Object.keys(raw).length,quarantine},legacy:copy(raw),catalog,scopes:{guest:{rev:0,data:guest}}};
   }
   function snapshotValid(s){
-    return object(s)&&s.schema===1&&s.migration?.complete===true&&object(s.legacy)&&object(s.scopes)&&object(s.scopes.guest)&&object(s.catalog?.data)&&Object.entries(s.catalog.data).every(([k,v])=>k==='catalog-cache'&&valid(k,v))&&Object.entries(s.scopes).every(([owner,rec])=>(owner==='guest'||owner.startsWith('user:')&&uuid(owner.slice(5)))&&Number.isSafeInteger(rec?.rev)&&object(rec.data)&&Object.entries(rec.data).every(([k,v])=>k!=='catalog-cache'&&valid(k,v)));
+    return object(s)&&s.schema===1&&s.migration?.complete===true&&object(s.legacy)&&object(s.scopes)&&object(s.scopes.guest)&&Number.isSafeInteger(s.catalog?.rev)&&s.catalog.rev>=0&&object(s.catalog?.data)&&Object.entries(s.catalog.data).every(([k,v])=>k==='catalog-cache'&&valid(k,v))&&Object.entries(s.scopes).every(([owner,rec])=>(owner==='guest'||owner.startsWith('user:')&&uuid(owner.slice(5)))&&Number.isSafeInteger(rec?.rev)&&rec.rev>=0&&object(rec.data)&&Object.entries(rec.data).every(([k,v])=>k!=='catalog-cache'&&valid(k,v)));
   }
   function safeLocal(){try{return root.localStorage}catch{return null}}
   function createStore({idb=root.indexedDB,local=safeLocal(),name=DB,fault=()=>{}}={}){

@@ -26,7 +26,7 @@
     function go(route){
       if(!current||popping||current.modal)return false;
       const parsed=parseHash(routeHash(route));route=parsed.route;
-      if(routeHash(current.route)===routeHash(route))return false;
+      if(routeHash(current.route)===routeHash(route)){if(parsed.notice)notice(parsed.notice);return false}
       record();
       const next=entry(route,current.depth+1,current.route.page==='recipe'?current.source:current.route.page);
       if(route.page==='catalog'&&current.route.page==='catalog')next.view=current.view;
@@ -52,8 +52,9 @@
     function pop(e){
       popping=false;
       const previous=current;
-      let s=validState(e.state)?e.state:entry(parseHash(win.location.hash).route);
-      if(!validState(e.state))replace(s);
+      const parsed=parseHash(win.location.hash);
+      let s=validState(e.state)?e.state:entry(parsed.route);
+      if(!validState(e.state)){replace(s);if(parsed.notice)notice(parsed.notice)}
       // A forward navigation cannot resurrect a closed/private dialog.
       if(s.modal>0&&(!previous||routeHash(s.route)!==routeHash(previous.route)||s.modal>previous.modal)){s={...s,modal:0};replace(s)}
       if(s.transient&&(!previous||s.depth!==previous.depth||!previous.transient)){s={...s,transient:false,modal:0};replace(s)}
