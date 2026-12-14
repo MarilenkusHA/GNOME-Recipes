@@ -121,7 +121,8 @@ function savedProductImages(){
  }
  return result
 }
-function productLibrary(){return [...[...bundledProducts].map(([ref,p])=>({ref,names:p.names})),...[...savedProductImages()].map(([ref,names])=>({ref,names:names.length?names:['Загруженное фото']}))]}
+function canonicalProducts(){const result=new Map();for(const r of editorBook())for(const item of r.ingredients??[])if(typeof item.image==='string'&&/^recipes\/images\/[0-9]{3}\/ingredient-[a-f0-9]{64}\.webp$/.test(item.image)){const ref='canonical:'+item.image,names=result.get(ref)??[];if(!names.includes(item.name))names.push(item.name);result.set(ref,names)}return result}
+function productLibrary(){return [...[...canonicalProducts()].map(([ref,names])=>({ref,names})),...[...bundledProducts].map(([ref,p])=>({ref,names:p.names})),...[...savedProductImages()].map(([ref,names])=>({ref,names:names.length?names:['Загруженное фото']}))]}
 function productBytes(id,ref,saved=savedProductImages()){
  if(bundledProducts.has(ref))return fs.readFileSync(bundledProducts.get(ref).file);
  if(!/^asset:[0-9a-f]{32}$/.test(ref??''))return null;
@@ -139,7 +140,12 @@ async function submitAuthor(id,b){
   await refreshLive(true);const a=authorRecord(id);if(b.revision!==a.revision||!a.revision)throw fail(409,'Сначала сохраните актуальный черновик');
   const previous=reviewFor(a);if(previous){if(previous.revision!==a.revision)throw fail(409,'Предыдущий Pull Request ещё не закрыт');return previous;}
   ensureAuthorSource(a,b);const snap=liveSnapshot;
-  const candidate=preparePublication({raw:snap.raw,doc:a.doc,source:a.source,assetFor:asset=>q('SELECT bytes FROM author_assets WHERE id=? AND recipe_id=?',asset,id)?.bytes,productFor:ref=>productBytes(id,ref),compose:composeProductCollage});
+  const marker=snap.entries.get('recipes/editor-contract.json');
+  if(!marker)throw fail(409,'Новый контракт книги ещё не активирован. Сначала выпустите совместимые Android и PWA.');
+  const contract=JSON.parse((await github.readAt(snap.ref,'recipes/editor-contract.json',marker)).toString('utf8'));
+  if(contract.version!==2||contract.publicationEnabled!==true)throw fail(409,'Публикация нового формата выключена до приёмки клиентов.');
+  const photos=new Map();for(const row of a.doc.ingredients)if(row.image?.startsWith('canonical:')){if(!canonicalProducts().has(row.image))throw fail(422,'Неизвестная опубликованная фотография');photos.set(row.image,await liveImage(row.image.slice(10)))}
+  const candidate=preparePublication({raw:snap.raw,doc:a.doc,source:a.source,assetFor:asset=>q('SELECT bytes FROM author_assets WHERE id=? AND recipe_id=?',asset,id)?.bytes,productFor:ref=>photos.get(ref)??productBytes(id,ref),compose:composeProductCollage});
   await validateProduction(snap,candidate,github,work);
   const branch='editor-review/recipe-'+id+'-'+hash(json([a.revision,a.source_base,a.doc])).slice(0,24);
   const pr=await github.submit(snap,candidate,branch);
@@ -167,7 +173,7 @@ function saveAuthor(id,b){
  if(!Number.isInteger(b.revision)||b.revision!==a.revision)throw fail(409,'Авторский черновик изменён в другой вкладке');
  const original=a.source===null?emptyAuthor(id):makeAuthor(a.source,draft(id)?.payload.groups??current(id).groups);
  try{validateAuthor(b.doc,original)}catch(e){throw fail(422,e.message)}
- const savedImages=savedProductImages();for(const r of b.doc.ingredients)if(r.image&&!productBytes(id,r.image,savedImages))throw fail(422,'Фотография ингредиента отсутствует или недоступна');
+ const savedImages=savedProductImages();for(const r of b.doc.ingredients)if(r.image&&!canonicalProducts().has(r.image)&&!productBytes(id,r.image,savedImages))throw fail(422,'Фотография ингредиента отсутствует или недоступна');
  for(const asset of Object.values(b.doc.artwork))if(!q('SELECT id FROM author_assets WHERE id=? AND recipe_id=?',asset,id))throw fail(422,'Изображение не принадлежит этому черновику');
  if(a.revision===0&&q('SELECT COUNT(*) AS n FROM author_drafts').n>=200)throw fail(422,'Лимит авторских черновиков');
  run('INSERT INTO author_drafts VALUES(?,?,?,?,?,?,?,NULL) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,doc=excluded.doc,updated=excluded.updated',id,a.revision+1,a.source_base,a.legacy_revision,json(a.source),json(b.doc),now());
@@ -367,7 +373,7 @@ const server=http.createServer(async(req,res)=>{let stage='ingress';try{
    if(action==='submit'&&!a[3]&&req.method==='POST'){const b=await body(req);requireOwner(req);return respond(res,200,await submitAuthor(aid,b))}
    if(action==='release-review'&&!a[3]&&req.method==='POST'){const b=await body(req);requireOwner(req);return respond(res,200,await releaseClosedReview(aid,b))}
    if(action==='archive'&&!a[3]&&req.method==='POST'){const b=await body(req);requireOwner(req);await refreshLive(true);await refreshReview(aid);return respond(res,200,archivePublished(aid,b))}
-   if(action==='product-image'&&!a[3]&&req.method==='GET'){authorRecord(aid);const bytes=productBytes(aid,url.searchParams.get('ref'));if(!bytes)throw fail(404,'Фотография ингредиента отсутствует');return sendWebP(res,bytes)}
+   if(action==='product-image'&&!a[3]&&req.method==='GET'){authorRecord(aid);const ref=url.searchParams.get('ref');const bytes=canonicalProducts().has(ref)?(liveMode?await liveImage(ref.slice(10)):fs.readFileSync(path.join(work,ref.slice(10)))):productBytes(aid,ref);if(!bytes)throw fail(404,'Фотография ингредиента отсутствует');return sendWebP(res,bytes)}
    if(action==='asset'&&!a[3]&&req.method==='POST')return respond(res,201,uploadAuthor(aid,await body(req,3000000)));
    if(action==='asset'&&a[3]&&req.method==='GET'){const row=q('SELECT bytes FROM author_assets WHERE recipe_id=? AND id=?',aid,a[3]);if(!row)throw fail(404,'Изображение отсутствует');return sendWebP(res,row.bytes)}
    if(action==='image'&&!a[3]&&req.method==='GET'){

@@ -34,7 +34,6 @@ export function preparePublication({raw,doc,source,assetFor,productFor,compose})
  if(existing)requireThat(original&&equal(source,original),'Исходный рецепт или прежний черновик отличается от main. Необходима сверка, автоматическая перезапись запрещена.');
  validateAuthor(doc,existing?makeAuthor(original,existingGroups(original)):emptyAuthor(doc.id));
  const missing=authorReadiness(doc);requireThat(!missing.length,'Заполните: '+missing.join(', '));
- requireThat(doc.meta.recipeTip.trim(),'Текущий валидатор основной книги требует общий совет Гнома. Пустой совет пока можно сохранить только в черновике.');
  requireThat(/[\d].*(мин|ч)/.test(doc.meta.cookingTime),'Время приготовления должно содержать число и мин или ч');
  const id=existing?doc.id:Math.max(0,...catalog.map(r=>r.id))+1;requireThat(id>0&&id<=999,'Закончились ID, поддерживаемые текущими клиентами');
  const assets=new Map();const getUpload=key=>{const b=doc.artwork[key]&&assetFor(doc.artwork[key]);requireThat(!doc.artwork[key]||b,'Загруженное изображение недоступно: '+key);return b};
@@ -52,6 +51,7 @@ export function preparePublication({raw,doc,source,assetFor,productFor,compose})
   if(patches.length)recipe=apply(recipe,patches);
   if(doc.meta.title!==original.title){const first=recipe.markdown.split('\n')[0];requireThat(first==='# '+original.title,'Заголовок Markdown требует ручной сверки');recipe.markdown='# '+doc.meta.title+recipe.markdown.slice(first.length)}
   Object.assign(recipe,doc.meta);recipe.stepGroups=clone(doc.stepGroups);
+  if(doc.meta.recipeTip!==original.recipeTip){const section=/^## Совет Гнома[ \t]*\r?\n[\s\S]*?(?=^#{1,2} |(?![\s\S]))/m;const replacement=doc.meta.recipeTip.trim()?'## Совет Гнома\n\n'+doc.meta.recipeTip+'\n\n':'';if(section.test(recipe.markdown))recipe.markdown=recipe.markdown.replace(section,()=>replacement);else if(replacement)recipe.markdown=recipe.markdown.trimEnd()+'\n\n'+replacement}
   if(doc.notes.trim()){recipe.notes=[...recipe.notes,{title:'Заметки редактора',text:doc.notes}];recipe.markdown=recipe.markdown.trimEnd()+'\n\n## Заметки редактора\n\n'+doc.notes+'\n'}
  }else{
   recipe={id,...doc.meta,markdown:authorMarkdown(doc),ingredients:cleanRows(doc.ingredients),notes:doc.notes.trim()?[{title:'Заметки',text:doc.notes}]:[],stepGroups:clone(doc.stepGroups)};
@@ -61,19 +61,18 @@ export function preparePublication({raw,doc,source,assetFor,productFor,compose})
  if(!existing)requireThat(recipe.dishImage,'Загрузите фотографию блюда');
  const oldStepIds=doc.stepGroups.flatMap(g=>g.steps.map(s=>s.id)),steps=recipe.stepGroups.flatMap(g=>g.steps);
  for(const [i,s] of steps.entries()){const dest=assign(oldStepIds[i],pathFor(id,s.id));if(dest)s.image=dest;if(!existing)requireThat(s.image,'Загрузите иллюстрацию шага: '+s.title)}
- // Existing clients do not consume per-row image fields. Preserve their current exact icon semantics.
- // A collage can safely use approved individual images without changing the global product icon registry.
- const changedProductImages=doc.ingredients.some(r=>r.image);
- for(const r of doc.ingredients)if(r.image&&r.image!=='library:'+iconFor(r.name))throw Error('Индивидуальная фотография «'+r.name+'» сохранена в черновике. Для её публикации требуется поддержка нового поля в Android и PWA.');
- if(!existing||changedProductImages){
-  const legacyImage=assign('ingredients',pathFor(id,'ingredients'));
-  if(!legacyImage){
-   const parts=doc.ingredients.map(r=>{const b=productFor(r.image??('library:'+iconFor(r.name)));requireThat(b,'Нет фото ингредиента: '+r.name);return {name:r.name,bytes:Buffer.from(b)}});
-   const image=compose(parts);requireThat(image,'Не удалось составить иллюстрацию ингредиентов');assets.set(pathFor(id,'ingredients'),Buffer.from(image));
-  }
-  recipe.ingredientImage=pathFor(id,'ingredients');
+ // A content-addressed image is scoped to the real recipe ID and uses the existing sync path family.
+ for(const row of doc.ingredients){
+  const matches=recipe.ingredients.filter(r=>r.name===row.name&&r.quantity===row.quantity&&r.group===row.group);
+  if(matches.length!==1){requireThat(!row.image,'Неоднозначная привязка фото: '+row.name);continue}
+  const target=matches[0];
+  if(!row.image){delete target.image;continue}
+  const bytes=productFor(row.image);requireThat(bytes,'Недоступна фотография: '+row.name);
+  const buffer=Buffer.from(bytes),digest=createHash('sha256').update(buffer).digest('hex'),dest=pathFor(id,'ingredient-'+digest);
+  target.image=dest;assets.set(dest,buffer)
  }
- if(existing&&doc.artwork.ingredients&&!changedProductImages){const dest=assign('ingredients',pathFor(id,'ingredients'));if(dest)recipe.ingredientImage=dest}
+ // Legacy collage stays intact when present. New recipes need only a dish and their step illustrations.
+ if(doc.artwork.ingredients){const dest=assign('ingredients',pathFor(id,'ingredients'));if(dest)recipe.ingredientImage=dest}
  requireThat(Array.isArray(recipe.ingredients)&&Array.isArray(recipe.notes),'Структурированные ингредиенты и заметки обязательны');
  const output=existing?replaceRecord(raw,id,recipe):raw.slice(0,raw.lastIndexOf(']')).trimEnd()+(catalog.length?',':'')+'\n  '+JSON.stringify(recipe,null,2).split('\n').join('\n  ')+'\n]\n';
  const after=JSON.parse(output);requireThat(after.filter(r=>r.id===id).length===1&&catalog.every(r=>r.id===id||equal(after.find(a=>a.id===r.id),r)),'Посторонние рецепты изменены');
@@ -96,7 +95,7 @@ export function makeGitHub({token='',fetcher=fetch}={}){
  }
  const head=async()=>{const r=await request('/git/ref/heads/main');requireThat(shaOk(r.object?.sha),'Неверный HEAD основной книги');return r.object.sha};
  async function readAt(ref,p,expected,limit=4*1024*1024){
-  requireThat(shaOk(ref)&&(p==='data.json'||p==='recipes/validate.py'||allowedAsset(p)),'Недопустимый путь чтения');
+  requireThat(shaOk(ref)&&(p==='data.json'||p==='recipes/validate.py'||p==='recipes/editor-contract.json'||allowedAsset(p)),'Недопустимый путь чтения');
   const res=await fetcher(PUBLIC+'/'+ref+'/'+p,{redirect:'error',signal:AbortSignal.timeout(25000)});
   requireThat(res.ok,'Не удалось прочитать файл основной книги: '+p);const len=Number(res.headers.get('content-length'));requireThat(!len||len<=limit,'Файл превышает лимит');
   const bytes=Buffer.from(await res.arrayBuffer());requireThat(bytes.length<=limit&&(!expected||gitBlobSha(bytes)===expected),'Файл основной книги не совпадает с Git SHA: '+p);return bytes
@@ -130,7 +129,7 @@ export async function validateProduction(snap,candidate,github,localRoot){
  try{
   const validator=readFileSync(path.join(root,'recipes/validate.py'));requireThat(snap.entries.get('recipes/validate.py')===gitBlobSha(validator),'Валидатор основной книги изменился; сначала обновите редактор');
   put('recipes/validate.py',validator);put('data.json',candidate.raw);
-  const needed=new Set();for(const r of JSON.parse(candidate.raw)){if(r.id>10){needed.add(r.dishImage);needed.add(r.ingredientImage)}for(const g of r.stepGroups)for(const s of g.steps)if(s.image)needed.add(s.image)}
+  const needed=new Set();for(const r of JSON.parse(candidate.raw)){if(r.id>10)needed.add(r.dishImage);if(r.ingredientImage)needed.add(r.ingredientImage);for(const item of r.ingredients??[])if(item.image)needed.add(item.image);for(const g of r.stepGroups)for(const s of g.steps)if(s.image)needed.add(s.image)}
   for(const p of needed){requireThat(typeof p==='string'&&allowedAsset(p),'Отсутствует обязательная иллюстрация');let bytes=candidate.assets.get(p);if(!bytes){const local=path.join(localRoot,p),sha=snap.entries.get(p);requireThat(sha,'Отсутствует файл основной книги: '+p);if(existsSync(local)){const b=readFileSync(local);if(gitBlobSha(b)===sha)bytes=b}if(!bytes)bytes=await github.readAt(snap.ref,p,sha)}put(p,bytes)}
   for(const [p,b] of candidate.assets){put(p,b);requireThat(b.length<=2*1024*1024,'Изображение больше 2 МБ')}
   if(candidate.assets.size)execFileSync('python3',['-c',"from PIL import Image\nimport sys\nfor p in sys.argv[1:]:\n im=Image.open(p); assert im.format=='WEBP' and im.width>0 and im.height>0 and im.width*im.height<=20000000; im.verify()",...[...candidate.assets.keys()].map(p=>path.join(dir,p))],{timeout:20000,stdio:'pipe'});

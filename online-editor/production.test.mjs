@@ -9,9 +9,9 @@ const raw=readFileSync(new URL('../data.json',import.meta.url),'utf8'),book=JSON
 const opts={raw,source:recipe,assetFor:()=>null,productFor:()=>null,compose:()=>null};
 test('publication preserves all other records, original notes and legacy markdown, and binds advice',()=>{
  const d=makeAuthor(recipe);d.meta.recipeTip='Совет после правки';d.stepGroups[0].steps[0].advice=[{type:'tip',text:'Отдельный совет'}];
- const c=preparePublication({...opts,doc:d});assert.equal(c.recipe.markdown,recipe.markdown);assert.equal(c.recipe.stepGroups[0].steps[0].advice[0].text,'Отдельный совет');assert.ok(c.recipe.notes.length);assert.deepEqual(JSON.parse(c.raw).slice(1),book.slice(1));
+ const c=preparePublication({...opts,doc:d});assert.ok(c.recipe.markdown.includes('Совет после правки'));assert.equal(c.recipe.stepGroups[0].steps[0].advice[0].text,'Отдельный совет');assert.ok(c.recipe.notes.length);assert.deepEqual(JSON.parse(c.raw).slice(1),book.slice(1));
  const other=structuredClone(recipe);other.title+=' updated';assert.throws(()=>preparePublication({...opts,source:other,doc:d}),/отличается/);
- d.meta.recipeTip='';assert.throws(()=>preparePublication({...opts,doc:d}),/общий совет/);
+ d.meta.recipeTip='';assert.equal(preparePublication({...opts,doc:d}).recipe.recipeTip,'');
 });
 test('new recipe gets real ID and remaps step image, rejects missing photos and custom unsupported choices',()=>{
  const d=emptyAuthor(1000);Object.assign(d.meta,{title:'Тестовый хлеб',recipeTip:'Проверьте тесто',cookingTime:'30 мин',catalogLabel:'Хлеб',yieldLabel:'1 шт'});
@@ -19,8 +19,8 @@ test('new recipe gets real ID and remaps step image, rejects missing photos and 
  assert.throws(()=>preparePublication({...opts,source:null,doc:d}),/фотографию блюда/);
  d.artwork.dish='a'.repeat(32);d.artwork['1000-1-1']='b'.repeat(32);const fake=Buffer.from('fixture');
  const c=preparePublication({...opts,source:null,doc:d,assetFor:()=>fake,productFor:()=>fake,compose:()=>fake});
- assert.equal(c.id,Math.max(...book.map(r=>r.id))+1);assert.equal(c.recipe.stepGroups[0].steps[0].id,c.id+'-1-1');assert.equal(c.assets.size,3);assert.deepEqual(JSON.parse(c.raw).slice(0,-1),book);
- d.ingredients[0].image='asset:'+'c'.repeat(32);assert.throws(()=>preparePublication({...opts,source:null,doc:d,assetFor:()=>fake,productFor:()=>fake,compose:()=>fake}),/требуется поддержка/);
+ assert.equal(c.id,Math.max(...book.map(r=>r.id))+1);assert.equal(c.recipe.stepGroups[0].steps[0].id,c.id+'-1-1');assert.equal(c.assets.size,2);assert.deepEqual(JSON.parse(c.raw).slice(0,-1),book);
+ d.ingredients[0].image='asset:'+'c'.repeat(32);const custom=preparePublication({...opts,source:null,doc:d,assetFor:()=>fake,productFor:()=>fake});assert.match(custom.recipe.ingredients[0].image,/ingredient-[a-f0-9]{64}\.webp$/);assert.equal(custom.assets.size,3);assert.equal(custom.recipe.ingredientImage,undefined);
 });
 test('GitHub writes only a new review ref and PR, never main; stale head fails before write',async()=>{
  const sha='a'.repeat(40),tree='b'.repeat(40),commit='c'.repeat(40),calls=[];
@@ -56,7 +56,7 @@ test('real WebP collage and complete new recipe validate inside HA Docker', {ski
  for(const p of ['recipes/validate.py',...book.flatMap(r=>[...(r.id>10?[r.dishImage,r.ingredientImage]:[]),...r.stepGroups.flatMap(g=>g.steps.map(s=>s.image).filter(Boolean))])])entries.set(p,gitBlobSha(readFileSync(path.join(root,p))));
  const art=readFileSync(new URL('./product-images/ingredients-flour.webp',import.meta.url)),d=emptyAuthor(1000);
  Object.assign(d.meta,{title:'CI private recipe',recipeTip:'Проверьте тесто',cookingTime:'30 мин',catalogLabel:'Хлеб',yieldLabel:'1 шт'});
- d.ingredients[0]={name:'Мука',quantity:'100 г',group:'Ингредиенты'};Object.assign(d.stepGroups[0].steps[0],{title:'Замес',text:'Замесить тесто'});d.artwork.dish='a'.repeat(32);d.artwork['1000-1-1']='b'.repeat(32);
+ d.ingredients[0]={name:'Мука',quantity:'100 г',group:'Ингредиенты',image:'asset:'+'c'.repeat(32)};d.meta.recipeTip='';Object.assign(d.stepGroups[0].steps[0],{title:'Замес',text:'Замесить тесто'});d.artwork.dish='a'.repeat(32);d.artwork['1000-1-1']='b'.repeat(32);
  const c=preparePublication({...opts,source:null,doc:d,assetFor:()=>art,productFor:()=>art,compose:composeProductCollage});
  await validateProduction({entries,ref:'a'.repeat(40)},c,{readAt:()=>{throw Error('unexpected network')}},root);
  assert.equal(c.assets.size,3);
