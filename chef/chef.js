@@ -1238,11 +1238,11 @@ function homeCookingCard(){
 }
 // Compact Android home-only presentation. The chooser keeps its full controls.
 function homeResumeCard(r,stage,cancel,onPlay,label='Продолжить'){
-  const card=el('section','','panel home-resume home-resume-compact'),head=el('div','','home-resume-head'),heading=el('h3','Продолжить готовить'),pot=el('span','','home-resume-pot');
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d','M7 8h10M4 10h16v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-7ZM2 12h2m16 0h2M10 5h4v3M5 10V8h14v2');svg.append(path);pot.append(svg);heading.prepend(pot);
+  const card=el('section','','panel home-resume home-resume-compact'),head=el('div','','home-resume-head'),heading=el('h3','','home-resume-label'),pot=el('span','','home-resume-pot');
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d','M7 8h10M4 10h16v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-7ZM2 12h2m16 0h2M10 5h4v3M5 10V8h14v2');svg.append(path);pot.append(svg);heading.append(pot,el('span','Продолжить готовить','home-resume-heading-text'));
   const link=btn('К рецепту →',()=>openRecipe(r),'small home-recipe-link');cancel.classList.add('home-resume-cancel');
   head.append(heading,link,cancel);
-  const play=btn('▶',onPlay,'home-resume-play');play.setAttribute('aria-label',label);
+  const play=btn('',onPlay,'home-resume-play');const playSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');playSvg.setAttribute('viewBox','0 0 24 24');playSvg.setAttribute('aria-hidden','true');const triangle=document.createElementNS(playSvg.namespaceURI,'path');triangle.setAttribute('d','M7 4 20 12 7 20Z');playSvg.append(triangle);play.append(playSvg);play.setAttribute('aria-label',label);
   const copy=add(el('div','','home-resume-copy'),el('strong',homeTitle(r)),el('p',stage,'home-resume-stage'),el('p','◷  '+(r.cookingTime||'—'),'home-resume-duration'));
   const row=add(el('div','','home-resume-row'),homeCover(r),copy,play);
   row.addEventListener('click',e=>{if(!e.target.closest('button'))onPlay()});

@@ -29,6 +29,7 @@ jobs:
           git fetch origin 53887689c1c110941d6d7b78e24469df6750d9b2 e292920cc3c072d7817991b636ffb92e8f751cd5
           python3 -m pip install --disable-pip-version-check Pillow==11.3.0
           python3 chef/tools/extract-art.py
+          python3 chef/tools/extract-home-android-frames.py
       - name: Syntax and unit tests
         run: |
           node chef/tests/bundle.cjs --check

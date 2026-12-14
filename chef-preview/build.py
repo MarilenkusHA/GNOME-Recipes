@@ -19,6 +19,7 @@ if branch != EXPECTED and not (branch in ('feature/chef-multi-family-pwa', 'feat
     raise SystemExit(f"Refusing preview build from {branch!r}; expected {EXPECTED}")
 sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
 subprocess.run(["node", "chef/tests/bundle.cjs", "--check"], cwd=ROOT, check=True)
+subprocess.run(["python3", "chef/tools/extract-home-android-frames.py"], cwd=ROOT, check=True)
 if OUT.exists():
     shutil.rmtree(OUT)
 app = OUT / "GNOME-Recipes" / "chef"

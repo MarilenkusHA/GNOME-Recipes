@@ -351,3 +351,32 @@ main[data-home] .home-durable-timer+.home-durable-timer,main[data-home] .home-ti
  main[data-home] .home-timer-line{grid-template-columns:minmax(0,1fr)}
  main[data-home] .home-clock-face{justify-self:start}
 }
+
+/* Match Android home geometry; frame pixels come from its original NinePatch. */
+main[data-home] .home-resume-compact .home-resume-head{grid-template-columns:minmax(0,1fr) minmax(0,auto) 44px;gap:4px;margin-bottom:4px}
+main[data-home] .home-resume-compact h3{font-size:clamp(1rem,4.35vw,1.35rem);line-height:1.04}
+.home-resume-heading-text{display:block;min-width:0;max-width:13ch}
+main[data-home] .home-resume-compact .home-recipe-link{padding:3px 8px;font-size:clamp(.65rem,2.7vw,.95rem);min-width:44px}
+main[data-home] .home-resume-compact .home-recipe-link::before{inset:5px 0;background:none;border:0;border-image:var(--android-frame-v11);box-shadow:none;border-radius:0}
+main[data-home] .home-resume-compact .home-resume-cancel{position:relative;isolation:isolate;background:none;border:0;box-shadow:none;border-radius:0;font:700 1.25rem/1 system-ui}
+main[data-home] .home-resume-compact .home-resume-cancel::before{content:"";position:absolute;inset:2px;background:none;border:0;border-image:var(--android-frame-v11);z-index:-1}
+main[data-home] .home-resume-compact .home-resume-row{grid-template-columns:minmax(0,29fr) minmax(0,61fr) 44px;gap:7px}
+main[data-home] .home-resume-compact .home-resume-copy strong{font-size:clamp(.98rem,4.15vw,1.4rem)}
+.home-resume-play svg{width:20px;height:20px;fill:currentColor}
+.home-resume-play::before{background:radial-gradient(ellipse at 32% 19%,#ffffbc50,transparent 65%),linear-gradient(180deg,#bbbf59,#8d9e29 25%,#627711 82%,#435509);border-color:#879121}
+main[data-home] .home-timer-art{height:auto;max-height:none;align-self:center;width:100%}
+main[data-home] .home-timer-content{display:flex;flex-direction:column;justify-content:space-between;gap:2px}
+main[data-home] .home-timer-heading{margin:0;font-size:clamp(1rem,4.65vw,1.6rem)!important}
+main[data-home] .home-ribbon{width:76%;min-height:clamp(25px,9vw,42px);display:grid;place-items:center;margin:0 auto 2px;padding:4px 8px;font-weight:400;font-size:clamp(.74rem,3vw,1.12rem)}
+main[data-home] .home-ribbon::before{clip-path:none;filter:none;background:none;border:0;border-image:var(--android-home-ribbon)}
+main[data-home] .home-clock-face{background:none;border:0;box-shadow:none;border-image:var(--android-home-time-plate);padding:3px 5px}
+main[data-home] .home-clock-face .home-clock{font-weight:400;font-size:clamp(.84rem,3.55vw,1.2rem)}
+main[data-home] .home-timer-row{padding:3px 0 2px}
+main[data-home] .home-timer-line{font-size:clamp(.76rem,3vw,1.1rem)}
+@container(max-width:18rem){
+ main[data-home] .home-resume-compact .home-resume-head{grid-template-columns:minmax(0,1fr) 44px}
+ .home-resume-heading-text{max-width:none}
+ main[data-home] .home-resume-compact .home-resume-row{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+ main[data-home] .home-timer-art{max-height:100px}
+ main[data-home] .home-ribbon{width:92%}
+}
