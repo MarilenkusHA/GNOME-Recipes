@@ -114,6 +114,8 @@ jobs:
             sleep "$((attempt * 30))"
           done
           exit 1
+      - name: Install image decoder for original artwork checks
+        run: python3 -m pip install --disable-pip-version-check Pillow
       - name: Verify four approved cooking characters in APK
         run: python3 chef-android/tests/validate_cooking_art.py
       - name: Verify notebook font packaged
