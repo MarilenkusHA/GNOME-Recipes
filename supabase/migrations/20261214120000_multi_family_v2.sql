@@ -277,21 +277,21 @@ create function public.chef_inbox_v2(p_delivery uuid default null) returns jsonb
  where d.recipient_id=auth.uid() and chef_private.is_member(d.family_id) and d.read_at is null and (p_delivery is null or d.id=p_delivery)
  and (c.id is not null or b.object_id is not null)
 $$;
-create or replace function public.chef_inbox(p_delivery uuid default null) returns jsonb language plpgsql volatile security definer set search_path='' as $
+create or replace function public.chef_inbox(p_delivery uuid default null) returns jsonb language plpgsql volatile security definer set search_path='' as $$
 begin
  perform chef_private.family_single_v2(auth.uid());
  return public.chef_inbox_v2(p_delivery);
-end $;
-create function chef_private.legacy_family_read_v2() returns boolean language plpgsql stable security definer set search_path='' as $
+end $$;
+create function chef_private.legacy_family_read_v2() returns boolean language plpgsql stable security definer set search_path='' as $$
 begin
  if auth.uid() is null then return false; end if;
  if (select count(*) from public.chef_members where user_id=auth.uid())>1 then raise exception 'client update required' using errcode='55000'; end if;
  return true;
-end $;
+end $$;
 revoke all on function chef_private.legacy_family_read_v2() from public,anon,authenticated;
 grant execute on function chef_private.legacy_family_read_v2() to authenticated;
 alter policy chef_family_read on public.chef_families using (chef_private.legacy_family_read_v2() and chef_private.is_member(id));
-create function chef_private.family_shared_write_v2() returns trigger language plpgsql security definer set search_path='' as $
+create function chef_private.family_shared_write_v2() returns trigger language plpgsql security definer set search_path='' as $$
 declare u uuid:=auth.uid(); f uuid;
 begin
  if u is null then if tg_op='DELETE' then return old; else return new; end if; end if;
@@ -303,7 +303,7 @@ begin
  return old; end if;
  if new.author_id<>u then raise exception 'author required' using errcode='42501'; end if;
  return new;
-end $;
+end $$;
 revoke all on function chef_private.family_shared_write_v2() from public,anon,authenticated;
 create trigger chef_shared_scoped_write_v2 before insert or delete on public.chef_shared_recipes for each row execute function chef_private.family_shared_write_v2();
 
