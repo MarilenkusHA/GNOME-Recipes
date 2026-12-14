@@ -34,8 +34,8 @@ jobs:
       PGDATABASE: postgres
       PGPASSWORD: local-test-only
       CHEF_TEST_JWT_SECRET: local-isolated-secret-not-production-20261214
-      AUDIT_REPORTS: ${{ runner.temp }}/family-audit-reports
-      AUDIT_SOURCES: ${{ runner.temp }}/family-audit-sources
+      AUDIT_REPORTS: /tmp/family-audit-reports
+      AUDIT_SOURCES: /tmp/family-audit-sources
     steps:
       - uses: actions/checkout@v4
         with:
@@ -133,5 +133,5 @@ jobs:
         if: always()
         with:
           name: TZ15-4A-isolated-audit
-          path: ${{ runner.temp }}/family-audit-reports/
+          path: /tmp/family-audit-reports/
           if-no-files-found: error
