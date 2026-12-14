@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Build source pin is checked independently of the Dockerfile and runtime clone.
-expected_source="4bd14a1fbe9498a0ffad9556f37b1a9eed360530"
+expected_source="20e9a96709c8108ea6c15ab87ef2759b00619203"
 actual_source=$(docker run --rm --entrypoint git red01-ha:ci -c safe.directory=/opt/red01/source -C /opt/red01/source rev-parse HEAD)
 test "$actual_source" = "$expected_source"
-for rel in online-editor/server.mjs online-editor/ui.mjs online-editor/core.mjs online-editor/ha-ingress.mjs online-editor/choice-validator.mjs online-editor/choice-contract.test.mjs online-editor/fixtures/choice-v1/examples.json online-editor/fixtures/choice-v1/schema.json online-editor/fixtures/choice-v1/boundaries.json; do
+for rel in online-editor/server.mjs online-editor/ui.mjs online-editor/core.mjs online-editor/conditional.mjs online-editor/variant-form.mjs online-editor/conditional.test.mjs online-editor/fixtures/conditional-v1/examples.json online-editor/fixtures/conditional-v1/schema.json online-editor/ha-ingress.mjs online-editor/choice-validator.mjs online-editor/choice-contract.test.mjs online-editor/fixtures/choice-v1/examples.json online-editor/fixtures/choice-v1/schema.json online-editor/fixtures/choice-v1/boundaries.json; do
   actual=$(docker run --rm --entrypoint sha256sum red01-ha:ci "/opt/red01/source/$rel" | cut -d" " -f1)
   expected=$(git show "$expected_source:$rel" | sha256sum | cut -d" " -f1)
   test "$actual" = "$expected"
@@ -84,6 +84,41 @@ const c=await fetch(base+'/api/test-client/catalog',{headers}),bytes=Buffer.from
 assert.ok(JSON.parse(bytes).find(x=>x.id===4).markdown.split('\n').includes('| Грецкие орехи | 40 г |'));
 assert.deepEqual(await (await fetch(base+'/api/operations',{headers})).json(),[]);
 console.log('PASS: restart preserves restored #004 draft and #003 optional; no publication operations');
+JS
+# Conditional v1 persisted in the actual pinned image, not the public catalog.
+docker exec -i "$peer" node --input-type=module - <<'JS'
+import assert from 'node:assert/strict';import fs from 'node:fs';import {randomUUID} from 'node:crypto';
+const cfg=JSON.parse(fs.readFileSync('/ci/data/options.json','utf8')),origin=cfg.https_origin,base='http://172.30.32.3:8099',h={'x-ingress-path':'/api/hassio_ingress/CI-test-token_123456789','x-hass-source':'core.ingress','x-forwarded-host':'ha.example.invalid','x-forwarded-proto':'https'};
+let cookie='';async function req(path,data){return fetch(base+path,{headers:{...h,...(cookie?{cookie}:{}),...(data?{origin,'content-type':'application/json'}:{})},...(data?{method:'POST',body:JSON.stringify(data)}:{})})}
+assert.equal((await req('/api/recipe/903')).status,401);
+const login=await req('/api/login',{owner:cfg.owner,password:cfg.password});assert.equal(login.status,200);cookie=login.headers.get('set-cookie').split(';')[0];
+assert.equal((await req('/api/photo/903')).status,404);assert.equal((await req('/api/profile')).status,200);
+const c=await (await req('/api/recipe/903')).json(),e=structuredClone(c.recipe.conditionalInstructions);
+e.steps[0].branches[0].overview='CI: без добавок';
+const payload={base:c.base,revision:0,patch:[],groups:[],ingredientChoices:c.recipe.ingredientChoices,conditionalInstructions:e};
+const invalid=structuredClone(payload);invalid.conditionalInstructions.safeBase=false;
+assert.equal((await req('/api/recipe/903/draft',invalid)).status,422);
+assert.equal((await (await req('/api/recipe/903')).json()).draft,null);
+const d=await req('/api/recipe/903/draft',payload);assert.equal(d.status,200);assert.equal((await d.json()).revision,1);
+assert.equal((await req('/api/recipe/903/publish',{revision:1,key:randomUUID()})).status,403);
+const q=await (await req('/api/recipe/904')).json(),choices=structuredClone(q.recipe.ingredientChoices);choices.groups[0].options.reverse();
+const one=await req('/api/recipe/904/draft',{base:q.base,revision:0,patch:[],groups:[],ingredientChoices:choices,conditionalInstructions:q.recipe.conditionalInstructions});
+assert.equal(one.status,200);assert.equal((await one.json()).payload.ingredientChoices.groups[0].default,'fish');
+const catalog=await (await req('/api/test-client/catalog')).json();assert.ok(!catalog.some(r=>[903,904,905].includes(r.id)));
+assert.deepEqual(await (await req('/api/operations')).json(),[]);
+console.log('PASS: #903 explicit safeBase, missing image 404, #904 reorder stable default, publication denied, no fixture in canonical catalog');
+JS
+docker restart -t 130 "$app" >/dev/null
+docker exec -i "$peer" node --input-type=module - <<'JS'
+import assert from 'node:assert/strict';import fs from 'node:fs';
+const cfg=JSON.parse(fs.readFileSync('/ci/data/options.json','utf8')),origin=cfg.https_origin,base='http://172.30.32.3:8099',h={'x-ingress-path':'/api/hassio_ingress/CI-test-token_123456789','x-hass-source':'core.ingress','x-forwarded-host':'ha.example.invalid','x-forwarded-proto':'https'};
+for(let i=0;i<80;i++){try{if((await fetch(base+'/api/profile',{headers:h})).status===401)break}catch{}await new Promise(r=>setTimeout(r,500))}
+const login=await fetch(base+'/api/login',{method:'POST',headers:{...h,origin,'content-type':'application/json'},body:JSON.stringify({owner:cfg.owner,password:cfg.password})});assert.equal(login.status,200);const headers={...h,cookie:login.headers.get('set-cookie').split(';')[0]};
+const a=await (await fetch(base+'/api/recipe/903',{headers})).json(),b=await (await fetch(base+'/api/recipe/904',{headers})).json();
+assert.equal(a.draft.payload.conditionalInstructions.steps[0].branches[0].overview,'CI: без добавок');
+assert.equal(b.draft.payload.ingredientChoices.groups[0].options[0].id,'crab');assert.equal(b.draft.payload.ingredientChoices.groups[0].default,'fish');
+assert.deepEqual(await (await fetch(base+'/api/operations',{headers})).json(),[]);
+console.log('PASS: conditional v1 drafts survive actual container restart and fresh owner session');
 JS
 docker exec "$app" sh -c 'test -z "$(git -c safe.directory=/data/red01-private/state/repo -C /data/red01-private/state/repo remote)"'
 docker exec "$app" sh -c 'test "$(git -c safe.directory=/data/red01-private/state/repo -C /data/red01-private/state/repo rev-parse HEAD)" = "5ba51a6a2fefc7072ac063ef32a089cb81bc48db"'

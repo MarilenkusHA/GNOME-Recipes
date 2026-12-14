@@ -1,10 +1,10 @@
 # Fixed source commit; no GitHub credentials at build or runtime.
 FROM node:24-bookworm-slim
-ARG BUILD_VERSION=0.1.3
+ARG BUILD_VERSION=0.1.4
 ARG BUILD_ARCH=amd64
 LABEL io.hass.version="${BUILD_VERSION}" io.hass.type="app" io.hass.arch="${BUILD_ARCH}"
 RUN apt-get update && apt-get install -y --no-install-recommends git python3 ca-certificates util-linux && rm -rf /var/lib/apt/lists/*
-RUN mkdir -p /opt/red01/source && git -C /opt/red01/source init && git -C /opt/red01/source fetch --no-tags https://github.com/MarilenkusHA/GNOME-Recipes.git 4bd14a1fbe9498a0ffad9556f37b1a9eed360530 && git -C /opt/red01/source checkout --detach FETCH_HEAD && test "$(git -C /opt/red01/source rev-parse HEAD)" = "4bd14a1fbe9498a0ffad9556f37b1a9eed360530" && chown -R node:node /opt/red01/source && chmod -R a-w /opt/red01/source
+RUN mkdir -p /opt/red01/source && git -C /opt/red01/source init && git -C /opt/red01/source fetch --no-tags https://github.com/MarilenkusHA/GNOME-Recipes.git 20e9a96709c8108ea6c15ab87ef2759b00619203 && git -C /opt/red01/source checkout --detach FETCH_HEAD && test "$(git -C /opt/red01/source rev-parse HEAD)" = "20e9a96709c8108ea6c15ab87ef2759b00619203" && chown -R node:node /opt/red01/source && chmod -R a-w /opt/red01/source
 COPY bootstrap.mjs /opt/red01/bootstrap.mjs
 RUN chmod 0444 /opt/red01/bootstrap.mjs
 ENV NODE_ENV=production

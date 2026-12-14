@@ -7,3 +7,28 @@
 
 ## Промежуточные CI
 647983d58aab9fbd66b809b480b7a1ef4a6c7f09 — run 49276608926, 17/17 Node PASS, browser FAIL: synthetic photo path missing, headers already sent, server crash. c5d0399fa1a3ece8a4f7d678425e2dc7ba576cfa — run 49277007735, 17/17 Node PASS, browser same failure, old image PASS. Второй коммит добавил подтверждение иконок, staged form и новые browser tests; исправление читает фото до отправки заголовков, отсутствующий файл 404, после ответа при исключении не отправляет второй заголовок; тест проверяет 404 и последующий профиль. Не ослабляли старые проверки. Запуски последовательные.
+
+## Проверенный программный этап
+20e9a96709c8108ea6c15ab87ef2759b00619203 — [CI 49277379285](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49277379285) SUCCESS, 17/17 Node, 1/1 расширенный Chromium, 12 рецептов / 91 шаг / 10 прежних исключений; пять screenshots. Контейнер в этом прогоне ещё 0.1.3. Упаковка 0.1.4 закрепляет этот SHA; новый контейнерный smoke проверяет точные байты conditional.mjs, variant-form.mjs, тестов и обоих Android fixtures, #903/#904 draft и повторный вход после restart. Публикация выключена в owner/HA, старый регрессионный режим только isolated. Никаких изменений рабочего HA.
+
+| Сценарий | Ожидание | Результат программного CI | Доказательство |
+|---|---|---|---|
+| №003 optional | имя без пометки только после подтверждения, отдельная группа | PASS | browser.test.mjs: linked.payload, reload ID |
+| №004 40→41→40 | серверный черновик, новый контекст, неизменная книга | PASS | сохранённый regression браузера |
+| №903 off/on | отсутствие добавления орехов при off, точный текст Android | PASS | browser + conditional.test.mjs exact cases |
+| №904 fish/crab | правильный текст и покупки; stable default/ID | PASS | browser + exact projection |
+| №905 матрица двух групп | 4 комбинации, неизменные метаданные | PASS | conditional.test.mjs |
+| safeBase / полнота / дубли / удалённые ссылки / лимит | отказ без замены сохранённого черновика | PASS | unit + browser 422 |
+| Смена порядка и отмена | порядок восстановлен, ID/default не изменены | PASS | browser |
+| Потеря сети и конфликт двух вкладок | без ложного ACK/перезаписи | PASS | старый regression |
+| Гость/чужой аккаунт, logout и expiration | 401 | PASS | сохранённые regression |
+| Фото фикстуры отсутствует | 404, сервер не падает | PASS | browser |
+| Повторный вход и рестарт тестового процесса | условный draft сохранён | PASS | browser |
+| Изолированный каталог | SHA/HEAD неизменны | PASS | browser git + git diff |
+| Реальный HA App 0.1.4 / внешний HTTPS / Ingress | полный вход владельца, сохранение | BLOCKED | не установлено, нет стабильного HTTPS |
+
+## Воспроизведение
+Полная история checkout, Node 24, Python 3, Chromium Playwright 1.56.1, отдельный temp state. `python3 recipes/validate.py`; `node --test online-editor/editor.test.mjs online-editor/ha-ingress.test.mjs online-editor/choice-contract.test.mjs online-editor/conditional.test.mjs`; browser: профильный workflow устанавливает Playwright в temp и задаёт RED01_PLAYWRIGHT_MODULE/RED01_SCREENSHOTS; `node --test online-editor/browser.test.mjs`. Образ: `docker build --platform linux/amd64 --tag red01-ha:ci gnome_chef_editor`; `bash gnome_chef_editor/ci-draft-smoke.sh`. Никаких запусков на реальном HA. Workflow branches/path ограничены feature/chef-online-editor и online-editor/gnome_chef_editor/repository.yaml/workflow, contents read.
+
+## Ограничения и откат
+Четыре подтверждённых тестовых productId/iconKey; поиск по legacy aliases показывает существующие имена/пути, не универсальный wire registry и не визуальный выбор всех иконок. Связывание старых строк требует подтверждения, но не мигрирует публичные ингредиенты. После conditional запрет изменения ID/default/удаления без миграции; изменение условных ветвей и порядка разрешено. Семантическую безопасность текста подтверждает автор, алгоритм проверяет только структуру. Базовые advice/warnings и таймеры сохраняются; предпросмотр не является Android UI/TTS. Не проверены реальные Android/PWA, покупка и готовка на устройстве, иконки вне test registry, изменение ID после публикации, реальные HA Ingress/HTTPS. Неприменённая форма остаётся в текущей вкладке; закрывать только после серверного ACK. Условный конфликт не сливается автоматически; сохранить локальную вкладку и сравнить с актуальной. Нет публичной публикации. Откат — revert соответствующих коммитов только своей ветки, без force; если впоследствии установка согласована, cold backup только App до Update, восстановить backup/предыдущий pin 0.1.3, не удалять /data и не перезапускать Core. Не изменять чужие ветки и root DNS. Версия 0.1.4 не установлена и не опубликована.
