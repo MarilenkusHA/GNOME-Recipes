@@ -112,7 +112,7 @@ final class FamilyCloud {
             throw new FamilyFailure(FamilyFailure.Kind.BOUND);
         }
         if(!prefs.edit().putString("cloud:owner",id).putString("cloud:email",user.getString("email")).commit())throw new IOException("Не удалось сохранить привязку");
-        storeSession(session,id);sessionEpoch++;
+        storeSession(session,id);sessionEpoch++;confirmed=new JSONArray();confirmedAccount="";lastV2=false;
     }
     private void storeSession(JSONObject session,String id)throws Exception{
         long expires=session.optLong("expires_at",System.currentTimeMillis()/1000+session.optLong("expires_in",3600));
@@ -168,10 +168,13 @@ final class FamilyCloud {
         }
     }
     void logout()throws Exception{
-        synchronized(LOCK){try{device(null);}catch(Exception ignored){}try{if(hasSession())req("POST","/auth/v1/logout?scope=local",access(),null,null);}finally{file.delete();sessionEpoch++;}}
+        synchronized(LOCK){try{device(null);}catch(Exception ignored){}try{if(hasSession())req("POST","/auth/v1/logout?scope=local",access(),null,null);}finally{file.delete();sessionEpoch++;confirmed=new JSONArray();confirmedAccount="";lastV2=false;}}
     }
     // Capability is proven on each fresh authenticated list. Only exact missing-function codes allow legacy.
     private volatile boolean lastV2=false;
+    private volatile JSONArray confirmed=new JSONArray();private volatile String confirmedAccount="";
+    String familyName(String id,boolean common){if(!hasSession()||!account().equals(confirmedAccount))return "";JSONArray a=confirmed;for(int i=0;i<a.length();i++){JSONObject f=a.optJSONObject(i);if(f!=null&&id.equals(f.optString("id")))return common?f.optString("name"):label(f);}return "";}
+    boolean multiple(){return hasSession()&&account().equals(confirmedAccount)&&confirmed.length()>1;}
     boolean supportsV2(){return lastV2;}
     JSONArray families()throws Exception{synchronized(LOCK){
         JSONArray rows;
@@ -186,7 +189,7 @@ final class FamilyCloud {
             if(!ids.add(id)||(!role.equals("owner")&&!role.equals("member"))||role.equals("owner")!=account().equals(f.getString("owner_id")))throw new FamilyFailure(FamilyFailure.Kind.ACCESS);
             if(role.equals("owner")&&++owners>1)throw new FamilyFailure(FamilyFailure.Kind.ACCESS);
         }
-        selected(rows);return rows;
+        selected(rows);confirmed=rows;confirmedAccount=account();return rows;
     }}
     private boolean v2(JSONArray rows){return lastV2;}
     JSONObject selected(JSONArray rows)throws JSONException{
