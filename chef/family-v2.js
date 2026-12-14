@@ -1,4 +1,4 @@
-/* TZ 15-3: isolated family protocol and account-scoped state. No production configuration. */
+/* Account-scoped family protocol; only the known production API and isolated loopback QA. */
 (function(root,factory){
  const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.ChefFamilyV2=api;
 })(typeof globalThis==='object'?globalThis:this,function(){
@@ -23,7 +23,8 @@
  }
  function transport({origin,access,apikey,fetcher=globalThis.fetch}){
   const base=new URL(origin);
-  if(!['127.0.0.1','localhost','[::1]'].includes(base.hostname)||!['http:','https:'].includes(base.protocol)||base.username||base.password||base.pathname!=='/'||base.search||base.hash)throw fail('configuration','Разрешён только изолированный локальный API.');
+  const local=['127.0.0.1','localhost','[::1]'].includes(base.hostname)&&['http:','https:'].includes(base.protocol),production=base.origin==='https://xekbzeeiohkuboxveezn.supabase.co'&&typeof apikey==='string'&&/^sb_publishable_[A-Za-z0-9_-]+$/.test(apikey);
+  if(!(local||production)||base.username||base.password||base.pathname!=='/'||base.search||base.hash)throw fail('configuration','Недопустимый адрес семейного API.');
   if(typeof access!=='function'||typeof apikey!=='string'||!apikey)throw fail('configuration','Нет конфигурации локального API.');
   async function request(path,body,options={}){
    if(!/^\/rest\/v1\/(?:rpc\/[a-z0-9_]+|chef_[a-z0-9_]+)(?:\?[^#]*)?$/.test(path))throw fail('configuration','Недопустимый путь API.');
