@@ -15,6 +15,7 @@
   }
   const Book=typeof module!=='undefined'?require('./book.js'):root.ChefBook;
   const catalogValid=Book.catalogValid;
+  function choiceEvidence(rows,source,icons){const used=rows.flatMap(r=>Book.choiceGroups(r).flatMap(g=>g.options.map(o=>o.iconKey)));return !used.length||source==='manifest-verified'&&Array.isArray(icons)&&used.every(i=>icons.includes(i))}
   function valid(k,v){
     if(k==='catalog-cache')return legacyCatalogValid(v);
     if(k==='favorites')return Array.isArray(v)&&v.every(recipeId);
@@ -50,7 +51,7 @@
   function catalogMetaValid(c){
     if(c.issued!=null&&(!Number.isSafeInteger(c.issued)||c.issued<0))return false;
     if(c.accepted==null)return true;
-    return Number.isSafeInteger(c.accepted)&&c.accepted>0&&c.accepted<=c.issued&&/^[a-f0-9]{64}$/.test(c.version)&&Number.isFinite(c.checkedAt)&&c.checkedAt>0&&['same-origin','manifest-verified'].includes(c.source)&&catalogValid(c.data['catalog-cache'])&&(c.source==='same-origin'?c.manifest==null:object(c.manifest)&&/^[a-f0-9]{40}$/.test(c.manifest.ref)&&/^[a-f0-9]{40}$/.test(c.manifest.blob));
+    return Number.isSafeInteger(c.accepted)&&c.accepted>0&&c.accepted<=c.issued&&/^[a-f0-9]{64}$/.test(c.version)&&Number.isFinite(c.checkedAt)&&c.checkedAt>0&&['same-origin','manifest-verified'].includes(c.source)&&catalogValid(c.data['catalog-cache'])&&choiceEvidence(c.data['catalog-cache'],c.source,c.choiceIcons)&&(c.source==='same-origin'?c.manifest==null:object(c.manifest)&&/^[a-f0-9]{40}$/.test(c.manifest.ref)&&/^[a-f0-9]{40}$/.test(c.manifest.blob));
   }
   function snapshotValid(s){
     return object(s)&&s.schema===1&&s.migration?.complete===true&&object(s.legacy)&&object(s.scopes)&&object(s.scopes.guest)&&Number.isSafeInteger(s.catalog?.rev)&&s.catalog.rev>=0&&object(s.catalog?.data)&&catalogMetaValid(s.catalog)&&Object.entries(s.catalog.data).every(([k,v])=>k==='catalog-cache'&&valid(k,v))&&Object.entries(s.scopes).every(([owner,rec])=>(owner==='guest'||owner.startsWith('user:')&&uuid(owner.slice(5)))&&Number.isSafeInteger(rec?.rev)&&rec.rev>=0&&object(rec.data)&&Object.entries(rec.data).every(([k,v])=>k!=='catalog-cache'&&valid(k,v)));
@@ -126,7 +127,7 @@
         const keys=Object.keys(items);
         if(!keys.length||keys.some(k=>!valid(k,items[k])))return false;
         const isCatalog=keys.includes('catalog-cache');
-        if(isCatalog&&(keys.length!==1||!catalogValid(items['catalog-cache'])))return false;
+        if(isCatalog&&(keys.length!==1||!catalogValid(items['catalog-cache'])||!choiceEvidence(items['catalog-cache'],'same-origin',null)))return false;
         const expected=(isCatalog?state.catalog:record(state,who)).rev;
         try{
           const next=await transact('readwrite',(old,os,done)=>{
@@ -157,7 +158,7 @@
       })
     }
     function commitBook(ticket,candidate){
-      let items;try{items=copy(candidate);if(!catalogValid(items.rows)||!Array.isArray(items.rows)||!/^[a-f0-9]{64}$/.test(items.hash)||!['same-origin','manifest-verified'].includes(items.source)||(items.source==='manifest-verified'&&(!object(items.manifest)||!/^[a-f0-9]{40}$/.test(items.manifest.ref)||!/^[a-f0-9]{40}$/.test(items.manifest.blob)))||(items.source==='same-origin'&&items.manifest!=null))return Promise.resolve('invalid')}catch{return Promise.resolve('invalid')}
+      let items;try{items=copy(candidate);if(!catalogValid(items.rows)||!Array.isArray(items.rows)||!choiceEvidence(items.rows,items.source,items.choiceIcons)||!/^[a-f0-9]{64}$/.test(items.hash)||!['same-origin','manifest-verified'].includes(items.source)||(items.source==='manifest-verified'&&(!object(items.manifest)||!/^[a-f0-9]{40}$/.test(items.manifest.ref)||!/^[a-f0-9]{40}$/.test(items.manifest.blob)))||(items.source==='same-origin'&&items.manifest!=null))return Promise.resolve('invalid')}catch{return Promise.resolve('invalid')}
       return enqueue(async()=>{
         if(mode!=='ready'||!Number.isSafeInteger(ticket)||ticket<1)return 'failed';
         try{
@@ -166,7 +167,7 @@
             const cur=old.catalog;
             if(ticket>(cur.issued||0)||ticket<=(cur.accepted||0)){done({status:'stale',catalog:cur});return}
             const changed=cur.version!==items.hash||JSON.stringify(cur.data['catalog-cache'])!==JSON.stringify(items.rows);
-            const target={...cur,rev:cur.rev+(changed?1:0),accepted:ticket,version:items.hash,source:items.source,manifest:items.manifest??null,checkedAt:Date.now(),data:{'catalog-cache':items.rows}};
+            const target={...cur,rev:cur.rev+(changed?1:0),accepted:ticket,version:items.hash,source:items.source,manifest:items.manifest??null,choiceIcons:items.choiceIcons??null,checkedAt:Date.now(),data:{'catalog-cache':items.rows}};
             old.catalog=target;os.put(old,KEY);fault('book-before-commit');done({status:changed?'updated':'unchanged',catalog:target});
           });
           state={...state,catalog:next.catalog};return next.status

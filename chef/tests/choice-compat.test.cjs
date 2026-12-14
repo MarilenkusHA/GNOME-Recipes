@@ -21,9 +21,25 @@ test('04.0 compatibility: exact editor fixtures and boundary cases',()=>{
  ['group-repeat',r=>r.ingredientChoices.groups.push(clone(r.ingredientChoices.groups[0])),false]
  ]){const r=clone(orig);mutate(r);run(name,r,expected,gate)}
  for(const k of ['id','productId'])for(const n of [64,65]){const r=clone(orig),v='a'.repeat(n);r.ingredientChoices.groups[0].options[0][k]=v;run('independent-'+k+'-'+n,r,n===64,x=>gate(x,{...reg,[v]:{iconKey:'walnut'}}))}
+ for(const v of ['a'.repeat(64),'a'.repeat(65),'a.b','a:b','a b','a\n','constructor','prototype']){const r=clone(orig);r.ingredientChoices.groups[0].id=v;run('group-id-'+JSON.stringify(v),r,v==='a'.repeat(64),gate)}
+ for(const k of ['id','productId']){const r=clone(fixture.recipes[1]),o=r.ingredientChoices.groups[0].options;o[1][k]=o[0][k];run('duplicate-'+k,r,false,gate)}
+ for(const v of fixture.variants){run('editor-variant-'+v.id,v.recipe,v.expected.valid,gate);if(v.expected.purchases){run('editor-purchases-'+v.id,v.recipe,v.expected.purchases,r=>book.projectIngredients(r,v.expected.selection,4,reg).filter(i=>i.choiceGroupId&&i.shopping).map(i=>[i.productId,i.quantity]))}}
  const manual={title:'Ручная покупка',checked:true};
  let list=[manual];for(const portions of [4,8,4]){list=book.replaceContribution(list,orig,{extras:'walnut'},portions,reg);run('shopping-'+portions,list,[manual.title,'Соль — По вкусу','Перец — По вкусу','Грецкие орехи — '+(portions===8?'60–80':'30–40')+' г'],x=>x.map(i=>i.title))}
  list=book.replaceContribution(list,orig,{},4,reg);run('shopping-off',list,[manual.title,'Соль — По вкусу','Перец — По вкусу'],x=>x.map(i=>i.title));run('manual-row',list,manual,x=>x[0]);
  fs.mkdirSync(path.resolve(__dirname,'../../.chef-visual'),{recursive:true});fs.writeFileSync(path.resolve(__dirname,'../../.chef-visual/choice-v1-report.json'),JSON.stringify(report,null,2));
  assert.deepEqual(report.filter(x=>!x.pass).map(x=>({name:x.name,expected:x.expected,actual:x.actual})),[]);
+});
+
+test('04.0 malformed choice rejects fetchBook before storage; valid icon evidence required',async()=>{
+ const r={...clone(fixture.recipes[0]),title:'Тест',stepGroups:[{title:'Шаг',steps:[{id:'choice-test',text:'Смешать'}]}]};
+ const base='https://chef.invalid/GNOME-Recipes/chef/';
+ async function candidate(row,manifest=true){
+   const bytes=new TextEncoder().encode(JSON.stringify([row]));
+   const m={schema:1,ref:'a'.repeat(40),files:{'data.json':{size:bytes.length,sha:await book.blobSHA(bytes)},'recipes/product-icons/walnut.webp':{}},iconRules:{walnut:{}}};
+   return book.fetchBook(async url=>url.endsWith('data.json')?new Response(bytes):manifest?new Response(JSON.stringify(m)):new Response('',{status:404}),base);
+ }
+ const good=await candidate(r);assert.deepEqual(good.choiceIcons,['walnut']);
+ await assert.rejects(candidate(r,false),/registry/);
+ const broken=clone(r);broken.ingredientChoices.groups=[];await assert.rejects(candidate(broken),/ingredientChoices/);
 });

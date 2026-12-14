@@ -41,13 +41,13 @@
   }catch{return null}
  }
  const validAsset=(v,base)=>base?assetPath(v,base)!==null:root.location?.href?assetPath(v,root.location.href)!==null:assetPath(v,'https://chef.invalid/GNOME-Recipes/chef/')!==null||assetPath(v,'https://chef.invalid/chef/')!==null;
- const choiceId=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(v)&&!['constructor','prototype'].includes(v);
- const choiceIcon=v=>typeof v==='string'&&/^[a-z][a-z0-9_]{0,63}$/.test(v);
+ const choiceId=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(v)&&!/[\r\n]/.test(v)&&!['constructor','prototype'].includes(v);
+ const choiceIcon=v=>typeof v==='string'&&/^[a-z][a-z0-9_]{0,63}$/.test(v)&&!/[\r\n]/.test(v);
  const choiceText=v=>text(v)&&Array.from(v).length<=200;
  function choiceGroups(r,registry=null){
   if(!own(r,'ingredientChoices'))return [];
   const c=r.ingredientChoices;
-  check(obj(c)&&c.version===1&&c.recipeId===r.id&&Array.isArray(c.groups)&&c.groups.length>=1&&c.groups.length<=40,'unsupported ingredientChoices');
+  check(obj(c)&&c.version===1&&Number.isSafeInteger(r.id)&&r.id>0&&c.recipeId===r.id&&Array.isArray(c.groups)&&c.groups.length>=1&&c.groups.length<=40,'unsupported ingredientChoices');
   const keys=(o,allowed)=>Object.keys(o).every(k=>allowed.includes(k));
   check(keys(c,['version','recipeId','groups']),'unagreed choice links');
   const seen=new Set(),optionIds=new Set(),products=new Set(),base=ingredients(r);
@@ -183,15 +183,15 @@
   const options={cache:'no-store',credentials:'omit',redirect:'error'};
   const bytes=await bounded(fetcher,new URL('../data.json',base).href,options,timeout,async r=>{check(r.ok,'catalog HTTP '+r.status);const n=await r.arrayBuffer();check(n.byteLength>0&&n.byteLength<=16*1024*1024,'catalog size');return n});
   const rows=validate(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)),base);
-  const hash=await digest('SHA-256',bytes);let manifest=null,source='same-origin',res;
+  const hash=await digest('SHA-256',bytes);let manifest=null,source='same-origin',res;const choiceIcons=new Set();
   try{res=await bounded(fetcher,new URL('../recipes/sync-manifest.json',base).href,options,timeout,async r=>({ok:r.ok,status:r.status,body:r.ok?await r.text():null}))}catch{}
   if(res?.ok){check(res.body.length<=2*1024*1024,'manifest size');const m=JSON.parse(res.body);check(obj(m)&&m.schema===1&&/^[a-f0-9]{40}$/.test(m.ref)&&obj(m.files)&&obj(m.files['data.json']),'manifest schema');
    const d=m.files['data.json'];check(d.size===bytes.byteLength&&d.sha===await blobSHA(bytes),'manifest/data mismatch');
-   for(const row of rows)for(const g of choiceGroups(row))for(const o of g.options)check(obj(m.iconRules)&&own(m.iconRules,o.iconKey)&&obj(m.files['recipes/product-icons/'+o.iconKey+'.webp']),'unverified choice icon');
+   for(const row of rows)for(const g of choiceGroups(row))for(const o of g.options){check(obj(m.iconRules)&&own(m.iconRules,o.iconKey)&&obj(m.files['recipes/product-icons/'+o.iconKey+'.webp']),'unverified choice icon');choiceIcons.add(o.iconKey)}
    manifest={ref:m.ref,blob:d.sha};source='manifest-verified'
   }else if(res&&![404,403,401,503,502,504].includes(res.status))fail('manifest HTTP '+res.status);
   if(!manifest)check(rows.every(r=>!own(r,'ingredientChoices')),'choice registry unavailable');
-  return {rows,hash,source,manifest}
+  return {rows,hash,source,manifest,...(choiceIcons.size?{choiceIcons:[...choiceIcons]}:{})}
  }
  root.ChefBook={methodQuantity,methodProjection,timeRange,validate,catalogValid,validateRecipe,unpack,model,ingredients,markdownIngredients,markdownRoute,instruction,groups,quantity,scale,difficulty,assetPath,choiceGroups,choiceSelection,projectIngredients,replaceContribution,methodGroups,methodSelection,methodSteps,pinRecipe,legacyPhotos,digest,blobSHA,fetchBook};
  if(typeof module!=='undefined')module.exports=root.ChefBook;
@@ -214,6 +214,7 @@
   }
   const Book=typeof module!=='undefined'?require('./book.js'):root.ChefBook;
   const catalogValid=Book.catalogValid;
+  function choiceEvidence(rows,source,icons){const used=rows.flatMap(r=>Book.choiceGroups(r).flatMap(g=>g.options.map(o=>o.iconKey)));return !used.length||source==='manifest-verified'&&Array.isArray(icons)&&used.every(i=>icons.includes(i))}
   function valid(k,v){
     if(k==='catalog-cache')return legacyCatalogValid(v);
     if(k==='favorites')return Array.isArray(v)&&v.every(recipeId);
@@ -249,7 +250,7 @@
   function catalogMetaValid(c){
     if(c.issued!=null&&(!Number.isSafeInteger(c.issued)||c.issued<0))return false;
     if(c.accepted==null)return true;
-    return Number.isSafeInteger(c.accepted)&&c.accepted>0&&c.accepted<=c.issued&&/^[a-f0-9]{64}$/.test(c.version)&&Number.isFinite(c.checkedAt)&&c.checkedAt>0&&['same-origin','manifest-verified'].includes(c.source)&&catalogValid(c.data['catalog-cache'])&&(c.source==='same-origin'?c.manifest==null:object(c.manifest)&&/^[a-f0-9]{40}$/.test(c.manifest.ref)&&/^[a-f0-9]{40}$/.test(c.manifest.blob));
+    return Number.isSafeInteger(c.accepted)&&c.accepted>0&&c.accepted<=c.issued&&/^[a-f0-9]{64}$/.test(c.version)&&Number.isFinite(c.checkedAt)&&c.checkedAt>0&&['same-origin','manifest-verified'].includes(c.source)&&catalogValid(c.data['catalog-cache'])&&choiceEvidence(c.data['catalog-cache'],c.source,c.choiceIcons)&&(c.source==='same-origin'?c.manifest==null:object(c.manifest)&&/^[a-f0-9]{40}$/.test(c.manifest.ref)&&/^[a-f0-9]{40}$/.test(c.manifest.blob));
   }
   function snapshotValid(s){
     return object(s)&&s.schema===1&&s.migration?.complete===true&&object(s.legacy)&&object(s.scopes)&&object(s.scopes.guest)&&Number.isSafeInteger(s.catalog?.rev)&&s.catalog.rev>=0&&object(s.catalog?.data)&&catalogMetaValid(s.catalog)&&Object.entries(s.catalog.data).every(([k,v])=>k==='catalog-cache'&&valid(k,v))&&Object.entries(s.scopes).every(([owner,rec])=>(owner==='guest'||owner.startsWith('user:')&&uuid(owner.slice(5)))&&Number.isSafeInteger(rec?.rev)&&rec.rev>=0&&object(rec.data)&&Object.entries(rec.data).every(([k,v])=>k!=='catalog-cache'&&valid(k,v)));
@@ -325,7 +326,7 @@
         const keys=Object.keys(items);
         if(!keys.length||keys.some(k=>!valid(k,items[k])))return false;
         const isCatalog=keys.includes('catalog-cache');
-        if(isCatalog&&(keys.length!==1||!catalogValid(items['catalog-cache'])))return false;
+        if(isCatalog&&(keys.length!==1||!catalogValid(items['catalog-cache'])||!choiceEvidence(items['catalog-cache'],'same-origin',null)))return false;
         const expected=(isCatalog?state.catalog:record(state,who)).rev;
         try{
           const next=await transact('readwrite',(old,os,done)=>{
@@ -356,7 +357,7 @@
       })
     }
     function commitBook(ticket,candidate){
-      let items;try{items=copy(candidate);if(!catalogValid(items.rows)||!Array.isArray(items.rows)||!/^[a-f0-9]{64}$/.test(items.hash)||!['same-origin','manifest-verified'].includes(items.source)||(items.source==='manifest-verified'&&(!object(items.manifest)||!/^[a-f0-9]{40}$/.test(items.manifest.ref)||!/^[a-f0-9]{40}$/.test(items.manifest.blob)))||(items.source==='same-origin'&&items.manifest!=null))return Promise.resolve('invalid')}catch{return Promise.resolve('invalid')}
+      let items;try{items=copy(candidate);if(!catalogValid(items.rows)||!Array.isArray(items.rows)||!choiceEvidence(items.rows,items.source,items.choiceIcons)||!/^[a-f0-9]{64}$/.test(items.hash)||!['same-origin','manifest-verified'].includes(items.source)||(items.source==='manifest-verified'&&(!object(items.manifest)||!/^[a-f0-9]{40}$/.test(items.manifest.ref)||!/^[a-f0-9]{40}$/.test(items.manifest.blob)))||(items.source==='same-origin'&&items.manifest!=null))return Promise.resolve('invalid')}catch{return Promise.resolve('invalid')}
       return enqueue(async()=>{
         if(mode!=='ready'||!Number.isSafeInteger(ticket)||ticket<1)return 'failed';
         try{
@@ -365,7 +366,7 @@
             const cur=old.catalog;
             if(ticket>(cur.issued||0)||ticket<=(cur.accepted||0)){done({status:'stale',catalog:cur});return}
             const changed=cur.version!==items.hash||JSON.stringify(cur.data['catalog-cache'])!==JSON.stringify(items.rows);
-            const target={...cur,rev:cur.rev+(changed?1:0),accepted:ticket,version:items.hash,source:items.source,manifest:items.manifest??null,checkedAt:Date.now(),data:{'catalog-cache':items.rows}};
+            const target={...cur,rev:cur.rev+(changed?1:0),accepted:ticket,version:items.hash,source:items.source,manifest:items.manifest??null,choiceIcons:items.choiceIcons??null,checkedAt:Date.now(),data:{'catalog-cache':items.rows}};
             old.catalog=target;os.put(old,KEY);fault('book-before-commit');done({status:changed?'updated':'unchanged',catalog:target});
           });
           state={...state,catalog:next.catalog};return next.status

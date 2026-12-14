@@ -98,7 +98,7 @@ copy("ui_v11/icons/action_next.webp","home-next.png","Главная 04.0",True)
 copy("ui_v11/decor/featured_olive_pepper.webp","home-featured-olive.png","Главная 04.0",True)
 copy("ui_v12/decor/timer_main_art.webp","home-timer-main.png","Главная 04.0",True)
 copy("ui_v1/decor/family_notebook.webp","home-family.png","Главная 04.0",True)
-copy("decor/footer_divider.webp","home-footer.png","Главная 04.0",True)
+copy("ui_v11/decor/footer_divider.webp","home-footer.png","Главная 04.0",True)
 DOC.mkdir(parents=True,exist_ok=True)
 with (DOC/"ASSETS-02.csv").open("w",encoding="utf-8",newline="") as out:
     w=csv.writer(out,delimiter=";");w.writerow(["Android ID","Оригинал","Bytes","SHA256 оригинала","Web path","SHA256 web","Размер px","Alpha bbox","Экран","Лицензия","Android SHA"]);w.writerows(rows)

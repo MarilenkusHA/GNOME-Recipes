@@ -174,6 +174,8 @@ test(engine+' stage03 ordered network snapshots, active recipe, safe text and re
   const reopened=ChefStore.createStore({name:n,local:null});await reopened.init();const retry=await reopened.commitBook(await reopened.beginBook(),candidate),saved=reopened.get('catalog-cache',[]);reopened.close();return {result,after,retry,len:saved.length}
  });
  assert.deepEqual(tx,{result:'failed',after:[],retry:'updated',len:12});
+ const choiceTx=await p.evaluate(async()=>{const n='chef-choice-fault-'+Date.now(),s=ChefStore.createStore({name:n,local:null});await s.init();const old=recipes[0],ticket=await s.beginBook();await s.commitBook(ticket,{rows:[old],hash:'a'.repeat(64),source:'same-origin'});const r={...JSON.parse(JSON.stringify(old)),ingredientChoices:{version:1,recipeId:old.id,groups:[]}};const bad=await s.commitBook(await s.beginBook(),{rows:[r],hash:'b'.repeat(64),source:'same-origin'});const unchanged=JSON.stringify(s.get('catalog-cache',[]))===JSON.stringify([old]);s.close();const reopen=ChefStore.createStore({name:n,local:null});await reopen.init();const saved=JSON.stringify(reopen.get('catalog-cache',[]))===JSON.stringify([old]);reopen.close();return {bad,unchanged,saved}});
+ assert.deepEqual(choiceTx,{bad:'invalid',unchanged:true,saved:true});
  // Open actual recipe, start timer and keep its immutable original through deletion.
  await p.evaluate(()=>openRecipe(recipes.find(x=>x.id===12)));await p.locator('main h2').waitFor();
  await p.evaluate(()=>startTimer(activeRecipe,'12-1-1-qa',{minSeconds:120,label:'Проверка снимка'}));
