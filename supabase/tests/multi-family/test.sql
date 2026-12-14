@@ -34,6 +34,8 @@ set role authenticated;
 select test.actor('a');
 select test.ok(public.chef_join_v2(test.id('B-a'))=test.id('B'),'owner can join B');
 select test.ok(public.chef_join_v2(test.id('B-a'))=test.id('B'),'retry same invite idempotent');
+select test.ok(public.chef_preview_invite_v2(test.id('B-a'))->>'family_id'=test.id('B')::text,'accepted token can reopen current membership');
+select test.ok(public.chef_preview_invite_v2(test.id('B-a'))->>'already_member'='true','accepted preview indicates existing membership');
 select test.ok(public.chef_join_v2(test.id('C-a'))=test.id('C'),'owner can join C with duplicate name');
 select test.ok(jsonb_array_length(public.chef_my_families_v2())=3,'three memberships');
 select test.err('select public.chef_create_family_v2(''second'',test.uid(''second2''))','23505');
@@ -92,6 +94,7 @@ select test.ok(public.chef_book(test.id('B'),null,null)='[]'::jsonb,'no former B
 select test.err('select public.chef_notebook_page(test.id(''B''))','42501');
 select test.err('select public.chef_workshop_submit_v2(test.id(''B''),test.uid(''forbidden''),test.data())','42501');
 select test.err('select public.chef_join_v2(test.id(''B-a''))','42501');
+select test.ok(public.chef_preview_invite_v2(test.id('B-a')) is null,'revoked membership cannot reopen accepted token');
 select test.actor('b');
 insert into test.saved(name,id) values('B-a-new',public.chef_invite(test.id('B'),'a@example.invalid'));
 select test.actor('a');
@@ -111,8 +114,8 @@ select test.err('select public.chef_join_v2(test.id(''B-expired''))','42501');
 select test.actor('b');
 insert into test.saved(name,id) values('B-race',public.chef_invite(test.id('B'),'invite-race@example.invalid'));
 insert into test.saved(name,id) values('B-revoke',public.chef_invite(test.id('B'),'outsider@example.invalid'));
--- Simulate deployed revoke path (owner-scoped DELETE, no user data in logs).
-select public.chef_invite(test.id('B'),'outsider@example.invalid');
+select test.ok(public.chef_revoke_invite(test.id('B'),'outsider@example.invalid',
+ (select (x->>'expires_at')::timestamptz from jsonb_array_elements(public.chef_admin_roster(test.id('B'))->'invites') x where x->>'email'='outsider@example.invalid')),'actual owner revoke RPC');
 select test.actor('outsider');
 select test.ok(public.chef_preview_invite_v2(test.id('B-revoke')) is null,'revoked/replaced preview hidden');
 reset role;

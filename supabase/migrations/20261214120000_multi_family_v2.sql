@@ -154,9 +154,15 @@ create function public.chef_pending_invites_v2() returns jsonb language sql stab
  where i.expires_at>now() and not chef_private.is_member(i.family_id)
 $$;
 create function public.chef_preview_invite_v2(p_token uuid) returns jsonb language sql stable security definer set search_path='' as $$
- select jsonb_build_object('name',f.name,'expires_at',i.expires_at,'already_member',chef_private.is_member(i.family_id))
+ select coalesce(
+ (select jsonb_build_object('name',f.name,'expires_at',i.expires_at,'already_member',chef_private.is_member(i.family_id),
+ 'family_id',case when chef_private.is_member(i.family_id) then f.id end)
  from chef_private.invites i join public.chef_families f on f.id=i.family_id join auth.users u on u.id=auth.uid() and u.email_confirmed_at is not null and lower(u.email)=i.email
- where i.token=p_token and i.expires_at>now()
+ where i.token=p_token and i.expires_at>now()),
+ (select jsonb_build_object('name',f.name,'expires_at',null,'already_member',true,'family_id',f.id)
+ from chef_private.family_join_receipts r join public.chef_families f on f.id=r.family_id
+ join auth.users u on u.id=r.user_id and u.email_confirmed_at is not null
+ where r.token=p_token and r.user_id=auth.uid() and chef_private.is_member(r.family_id)))
 $$;
 create function public.chef_join_v2(p_token uuid) returns uuid language plpgsql security definer set search_path='' as $$
 declare u uuid:=auth.uid(); f uuid; actual text; intended text;
@@ -228,6 +234,15 @@ begin
  return v;
 end $$;
 
+-- Reconcile the deployed owner-revoke RPC, which was absent from the source branch history.
+create or replace function public.chef_revoke_invite(p_family uuid,p_email text,p_expires_at timestamptz) returns boolean language plpgsql security definer set search_path='' as $$
+begin
+ if auth.uid() is null or not chef_private.is_owner(p_family) then raise exception 'owner required' using errcode='42501'; end if;
+ delete from chef_private.invites where family_id=p_family and email=lower(btrim(p_email)) and expires_at=p_expires_at and expires_at>now();
+ return found;
+end $$;
+revoke all on function public.chef_revoke_invite(uuid,text,timestamptz) from public,anon,authenticated;
+grant execute on function public.chef_revoke_invite(uuid,text,timestamptz) to authenticated;
 create table chef_private.family_send_receipts(
  sender_id uuid not null references auth.users on delete cascade,request_id uuid not null,
  family_id uuid not null references public.chef_families on delete cascade,

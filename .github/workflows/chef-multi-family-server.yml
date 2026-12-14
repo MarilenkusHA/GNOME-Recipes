@@ -55,8 +55,24 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/family_access.sql
       - name: Verify multi-family permissions, aliases, invitations and deliveries
         run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/multi-family/test.sql
+      - name: Verify push queue, revocation and payload privacy
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/multi-family/push.sql
+          python3 server/test_push.py
       - name: Concurrent requests
         run: python3 supabase/tests/multi-family/race.py
+      - name: Real isolated PostgREST API (synthetic JWT, no external service)
+        env:
+          CHEF_TEST_JWT_SECRET: local-isolated-secret-not-production-20261214
+        run: |
+          set -euo pipefail
+          docker run --rm -d --name chef15-rest --network host \
+            -e PGRST_DB_URI=postgres://chef_test_authenticator:local-test-only@127.0.0.1:5432/postgres \
+            -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \
+            -e PGRST_JWT_SECRET="$CHEF_TEST_JWT_SECRET" -e PGRST_SERVER_PORT=54330 \
+            postgrest/postgrest:v12.2.12
+          trap 'docker logs chef15-rest || true; docker rm -f chef15-rest || true' EXIT
+          python3 supabase/tests/multi-family/rest.py
       - name: Disable and verify existing data
         run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/multi-family/disable.sql
       - name: Restore synthetic backup and check membership count

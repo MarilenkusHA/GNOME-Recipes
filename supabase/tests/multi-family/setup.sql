@@ -5,7 +5,7 @@ create schema auth;
 grant usage on schema auth to anon,authenticated;
 create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb not null default '{}'::jsonb);
 create table auth.sessions(id uuid primary key,user_id uuid not null references auth.users on delete cascade);
-create function auth.uid() returns uuid language sql stable set search_path='' as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+create function auth.uid() returns uuid language sql stable set search_path='' as $$select coalesce(nullif(current_setting('request.jwt.claim.sub',true),''),nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid$$;
 create function auth.jwt() returns jsonb language sql stable set search_path='' as $$select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}'::jsonb)$$;
 create schema test;
 grant usage on schema test to authenticated;
@@ -28,3 +28,5 @@ $$;
 insert into auth.users(id,email,email_confirmed_at) select test.uid(x),x||'@example.invalid',now()
 from unnest(array['a','b','c','both','onlya','onlyb','outsider','race','retry','invite-race','unconfirmed','gate-user','backup-user']) x;
 update auth.users set email_confirmed_at=null where id=test.uid('unconfirmed');
+create role chef_test_authenticator noinherit login password 'local-test-only';
+grant anon,authenticated to chef_test_authenticator;
