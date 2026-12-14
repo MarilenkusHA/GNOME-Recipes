@@ -80,3 +80,43 @@ CHEF_BROWSER=webkit node --test chef/tests/family-browser.test.cjs
 - Прямой git clone из текущей среды заблокирован DNS; использовался подключённый GitHub, полноценные проверки — GitHub Actions. Рабочий API намеренно выключен.
 
 Безопасный откат: не выпускать кандидат; при необходимости отдельный revert в этой же ветке, без force/reset и изменения production. Следующий ТЗ не начинать.
+
+## 8. Итоговый расширенный прогон — SUCCESS
+
+Исполняемый SHA: [6067b9b5f35191f0867742c40c03824c9093e6dd](https://github.com/MarilenkusHA/GNOME-Recipes/commit/6067b9b5f35191f0867742c40c03824c9093e6dd).
+
+[GitHub Actions 49279636392](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49279636392), job 151618788870: completed / success; проверены все шаги и 3894 строки логов. 55/55 Node/Playwright tests PASS, 0 fail, 0 cancelled, 0 skipped: 35 unit/HTTP (включая 15 новых), 8+8 inherited browser, 1+1 packaged, 1+1 actual PostgREST browser suites. Два реальных браузерных набора включают по 12 записей результатов; это 24 сценарных записи, НЕ дополнительные 24 самостоятельных Node-теста. Дополнительно прошли pinned SQL family_access.sql, multi-family/test.sql, push.sql и python3 server/test_push.py. Node 20 deprecation warning у GitHub Actions не является отказом проверки.
+
+### Изменения после первого SUCCESS
+
+- 5221e43caf6d339f6e8830e294016ff98ce2cd64: account-scoped logout signal через localStorage, без сохранения токена; другая вкладка закрывает приватный контекст.
+- 6c137f770051085f6099bc719e9339b5add3bce4: при подтверждённом исключении удалить черновики только отозванного членства; не восстанавливать при повторном вступлении.
+- fe8e32e15f5fed46317f723dfe947d6d0a8b901a: отдельные retry UUID для каждой операции доставки, защита от позднего открытия invitation/inbox, скрытие email-подобного owner_name в picker.
+- a705d57cede55a13674f6311121f84371a574cda, 89145f6a337cc526f48373cb11d0367e3535a2fc: добавлены actual duplicate send / busy / cross-tab logout, regression revoked draft.
+- 1dedec1d5b138bdc13e627664f0f21e0bfb10bb4, 00f5a57d42a95d06c6771a1ba29dce7b3c95b5c1, 549184cd85f6d6c13cb800587dff571c129921e9: shell v24, прежние тесты версии и lifecycle сохранены (следующая тестовая версия v25).
+- a61b14e639bb9274a308aa23fb03979c38764221: дополнительно pinned SQL/push tests и проверка состава артефакта, SHA256 всех 28 PNG.
+- 6067b9b5f35191f0867742c40c03824c9093e6dd: bundle regenerated; на этом SHA выполнен итоговый CI.
+
+### Дополненная матрица
+
+| Сценарий | Ожидание | Результат | Доказательство |
+|---|---|---|---|
+| Повтор запроса send и одна непрочитанная доставка | Повтор UUID = sent, новый UUID при занятом получателе = busy | PASS actual REST | family-browser.test.cjs обе среды; pinned SQL test.sql |
+| Выход из второй вкладки | Вторая вкладка теряет session и приватный notebook | PASS actual browser | 12 scenario records на движок |
+| Повторное вступление после отзыва | Старый черновик не восстанавливается | PASS unit | family-v2.test.cjs |
+| Push очередь | Корректное устройство, отсутствие двойного claim до retry, защита нового токена от старого ответа, revoked delivery не блокирует | PASS isolated SQL + Python | push.sql, server/test_push.py; NOTICE PASS и PASS routing, receipts, transient errors, invalidation, batch exclusion and URI checks |
+| Приватный ответ на старый push | Сессия/членство отозваны, контент не открывается и stale ack запрещён | PASS isolated SQL | push.sql |
+| Состав артефакта | 14 PNG на каждом движке, два results.json, нет JS errors и внешних запросов | PASS | verified 28 PNG files; family-acceptance-manifest.json с SHA256 |
+| Границы изменений | Diff только разрешённых файлов | PASS | Verify branch boundaries, compare от 98719fb |
+
+Артефакт: [16746588546](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49279636392/artifacts/16746588546), chef-tz15-3-pwa-screens-and-results, 121615062 bytes, expired=false. Проверены успешная загрузка, формат/размер файлов и их SHA256 в manifest, а также JSON результатов. Изображения покадрово визуально не просмотрены. Прежний артефакт 16747696268 сохранён отдельно.
+
+### Итоговые ограничения и незакрытая приёмка
+
+Статус автоматического CI — SUCCESS. Статус полного ТЗ — кандидат на независимую проверку, не production-ready. Дополнения к разделу 7: cross-tab logout, actual repeated request и isolated server push теперь подтверждены; GoTrue/FCM/Web Push на устройстве НЕ проверены. Отдельная реальная доставка из UI со сменой адресата, смена пользователя на той же физической установке, возврат из фона, весь цикл save/discard/stay, ввод с системной клавиатурой, оригинальное Android-перелистывание, загрузка закрытого фото и отдельные представления семейных результатов/медиа требуют дополнительной реализации или проверки. Контракт chef_send имеет только public/recipe/note; не придуман отдельный RPC передачи фото. Периодическое переподтверждение членства закрывает открытый диалог при переходе в loading, черновик остаётся в памяти при отсутствии сети; это UX-ограничение. Retry receipts в памяти, не гарантируют сохранение между перезапусками приложения. Не выдавать локальный transport с synthetic auth за реальный GoTrue.
+ 
+Ручная проверка Астрой: скачать артефакт, проверить family-v2/chromium и family-v2/webkit, manifest и results.json; сверить код с двумя фиксированными ревизиями. На отдельном стенде с тестовыми аккаунтами: войти с 0 семей, создать свою; получить и явно принять два приглашения; открыть picker, поменять общее/личное имя; сравнить А/Б в блокноте, испытать черновик, revoke в другом аккаунте, повторную доставку и выход из второй вкладки. На физическом iPhone/iPad повторить в портретной/альбомной ориентации с увеличенным текстом, клавиатурой и Home Screen. Для этого нужно разрешение владельца на отдельный изолированный HTTPS-стенд для устройств (сейчас allowlist — loopback); не отключать production guard и не публиковать общий TEST. 
+   
+Референсные проверки: server pinned [49251134465](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49251134465) SUCCESS; Android pinned [49259575244](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49259575244) SUCCESS compile-only. Это справочные результаты других направлений, не доказательство физической PWA.
+ 
+После исполняемого SHA 6067b9b5 добавлен только этот финальный отчёт. Для проверки: `git diff --name-only 6067b9b5f35191f0867742c40c03824c9093e6dd HEAD` должен вывести только docs/pwa/TZ-15-3-PWA.md. Документация не входит в path filter workflow; новый CI не нужен. Никаких merge, deploy, publish и перехода к следующему ТЗ.
