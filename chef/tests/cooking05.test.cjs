@@ -8,9 +8,11 @@ async function listen(initial='after'){
  let mode=initial;
  const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost'),prefix='/GNOME-Recipes/';
   if(!u.pathname.startsWith(prefix)){res.writeHead(404).end();return}
-  let rel=u.pathname.slice(prefix.length);if(rel==='chef/')rel='chef/index.html';
+  let rel=u.pathname.slice(prefix.length);if(rel==='outside/'){res.writeHead(200,{'Content-Type':'text/html'}).end('<!doctype html><title>QA outside SW scope</title>');return}if(rel==='chef/')rel='chef/index.html';
   const file=path.resolve(root,rel);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404).end();return}
-  res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-cache','Content-Security-Policy':"connect-src 'self'"}).end(mode==='before'&&before.has(rel)?before.get(rel):fs.readFileSync(file))
+  let bytes=mode==='before'&&before.has(rel)?before.get(rel):fs.readFileSync(file);
+  if(mode==='next'&&rel==='chef/sw.js')bytes=Buffer.from(bytes.toString().replaceAll('-v22','-v23').replace('const OLD=[',"const OLD=['gnome-chef-pwa-shell-v22','gnome-chef-pwa-public-v22',"));
+  res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-cache','Content-Security-Policy':"connect-src 'self'"}).end(bytes)
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));return {url:'http://127.0.0.1:'+server.address().port+'/GNOME-Recipes/chef/',setMode:v=>mode=v,close:()=>new Promise(r=>server.close(r))}
 }
@@ -101,5 +103,25 @@ test(engine+' 05 IDB abort, damaged row isolation, temporary mode and no private
   return {aborted:aborted.ok,good:snapshot.sessions.length,quarantine:snapshot.quarantine.length,after:after.sessions.length,afterQuarantine:after.quarantine.length,checked:after.sessions.find(x=>x.run===b.run).checked[0],mode:temp.mode,tempCount:temp.snapshot().sessions.length,denied,exactClaims,exactAcks};
  });
  assert.deepEqual(result,{aborted:false,good:2,quarantine:2,after:2,afterQuarantine:2,checked:true,mode:'temporary',tempCount:1,denied:true,exactClaims:1,exactAcks:1});
+ }finally{await ctx?.close();await b.close();await server.close()}
+});
+
+async function pollResult(page,predicate,arg,timeout=30000){const limit=Date.now()+timeout;do{const value=await page.evaluate(predicate,arg);if(value)return value;await new Promise(r=>setTimeout(r,150))}while(Date.now()<limit);throw Error('SW did not reach expected state')}
+test(engine+' 05 saved session and active timer survive actual v22→v23 shell activation, home ack does not navigate',{timeout:120000},async()=>{
+ const server=await listen(),b=await driver.launch({headless:true});let ctx;
+ try{
+ ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'allow'});await clock(ctx);
+ const p=await ctx.newPage();await p.goto(server.url);await ready(p);await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload();await ready(p);await wait(p,()=>!!navigator.serviceWorker.controller);
+ const run=await setup(p,3,8);const timer=await p.evaluate(()=>launchCookTimer(currentRun(),'qa-update',{label:'QA обновление',minSeconds:120}));
+ await p.getByRole('button',{name:'Следующий шаг'}).click();await p.getByRole('button',{name:'Оставить таймеры'}).click();await p.locator('dialog').waitFor({state:'hidden'});await wait(p,()=>currentRun().stepId==='3-1-2');
+ const before=await p.evaluate(()=>({sessions:cookState.sessions,timers:cookState.timers}));server.setMode('next');await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;await r.update()});
+ const scope=new URL(server.url).pathname;
+ await pollResult(p,async scope=>{const r=await navigator.serviceWorker.getRegistration(scope),keys=await caches.keys();return r?.waiting?.state==='installed'&&keys.includes('gnome-chef-pwa-shell-v22')&&keys.includes('gnome-chef-pwa-shell-v23')},scope);
+ assert.deepEqual(await p.evaluate(()=>({sessions:cookState.sessions,timers:cookState.timers})),before);await p.close();
+ const q=await ctx.newPage();await q.goto(new URL('../outside/',server.url).href);
+ await pollResult(q,async scope=>{const r=await navigator.serviceWorker.getRegistration(scope),keys=await caches.keys();return r?.active?.state==='activated'&&!r.waiting&&!r.installing&&keys.includes('gnome-chef-pwa-shell-v23')&&!keys.includes('gnome-chef-pwa-shell-v22')},scope);
+ await q.goto(server.url);await ready(q);await wait(q,()=>!!navigator.serviceWorker.controller);assert.deepEqual(await q.evaluate(()=>({sessions:cookState.sessions,timers:cookState.timers})),before);
+ await q.locator('.cook-session-card').getByRole('button',{name:'Продолжить'}).click();assert.equal(await q.evaluate(()=>currentRun().run),run);assert.equal(await q.evaluate(()=>currentRun().stepId),'3-1-2');
+ await q.locator('nav button[data-page="home"]').click();await q.evaluate(()=>window.__qaNow+=121000);await q.locator('.home-durable-timer').getByRole('button',{name:'Подтвердить таймер QA обновление'}).waitFor();await q.locator('.home-durable-timer').getByRole('button',{name:'Подтвердить таймер QA обновление'}).click();await wait(q,()=>cookState.timers.length===0);assert.equal(await q.evaluate(()=>page),'home');assert.equal(await q.evaluate(()=>cookState.sessions[0].run),run);assert.ok(timer.run);
  }finally{await ctx?.close();await b.close();await server.close()}
 });
