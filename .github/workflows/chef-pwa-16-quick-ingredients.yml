@@ -1,4 +1,4 @@
-name: GNOME CHEF vector timer PWA (NO DEPLOY)
+name: GNOME CHEF vector timer PWA TEST gated deployment
 on:
   push:
     branches: [feature/chef-pwa-vector-timer-test]
@@ -47,3 +47,49 @@ jobs:
             .chef-visual/cooking-visual/
           include-hidden-files: true
           if-no-files-found: warn
+  deploy-test:
+    needs: verify
+    if: github.ref == 'refs/heads/feature/chef-pwa-vector-timer-test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fast-forward only isolated TEST branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin feature/chef-pwa-parity
+          test "$(git rev-parse FETCH_HEAD)" = 24640b9585502bca27258880a0d55e5a6857c96e
+          git merge-base --is-ancestor FETCH_HEAD HEAD
+          git push origin HEAD:refs/heads/feature/chef-pwa-parity
+      - name: Verify published isolated HTTPS site
+        env:
+          EXPECTED: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, time, urllib.request
+          origin='https://gnome-chef-test.netlify.app/'
+          def get(path):
+              req=urllib.request.Request(origin+path+'?verify='+str(time.time_ns()),headers={'Cache-Control':'no-cache','Accept-Encoding':'identity'})
+              with urllib.request.urlopen(req,timeout=20) as r:
+                  assert r.status==200 and r.geturl().startswith(origin)
+                  return r.read()
+          for _ in range(60):
+              try:
+                  m=json.loads(get('build.json'))
+                  if m.get('sha')==os.environ['EXPECTED']: break
+                  print('Current TEST:',m.get('sha'),flush=True)
+              except Exception as e: print(e,flush=True)
+              time.sleep(8)
+          else: raise RuntimeError('Expected TEST deployment not visible')
+          assert m['branch']=='feature/chef-pwa-parity' and m['production_api_enabled'] is False
+          css=get('GNOME-Recipes/chef/art/cooking-reading.css')
+          assert css==pathlib.Path('chef/art/cooking-reading.css').read_bytes()
+          assert b'cook-lcd-short-active.png' not in css and b'linear-gradient' in css
+          assert b'TEST' in get('GNOME-Recipes/chef/')
+          print('PASS: exact vector timer CSS, current TEST commit and production isolation')
+          PY
