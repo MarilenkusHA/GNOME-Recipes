@@ -42,8 +42,15 @@ main[data-cooking]{display:block;padding-top:3px;padding-bottom:calc(var(--nav-s
 .cook-reading-footer .cook-back-step{color:#71862f;background:linear-gradient(#fffdf0,#f6ebce);border-radius:12px}
 .cook-reading-footer .cook-next-step{border-radius:22px;background:linear-gradient(#aebf4a,#718a23 70%,#536c13);color:#fffdf3}
 .cook-reading-footer button span{min-width:0;overflow-wrap:anywhere}
-.cook-reading-footer button span:nth-child(2){flex:1;text-align:center}
-.cook-reading-footer .cook-next-step span:first-child{flex:1;text-align:center}
-.cook-reading-footer .cook-next-step span:nth-child(2){flex:0}
+.cook-reading-footer .cook-back-step span:nth-child(2){flex:1 1 0;text-align:center}
+.cook-reading-footer .cook-next-step span:first-child{flex:1 1 0;text-align:center;min-width:0}
+.cook-reading-footer .cook-next-step span:nth-child(2){flex:0 0 auto;min-width:1em;text-align:right}
 @media(min-width:650px){.cook-reading-photo>img,.cook-reading-photo>.placeholder{max-height:420px}.cook-reading-bar{min-height:76px}.cook-lcd{width:min(100%,190px)}.cook-lcd.is-long{width:min(100%,300px)}}
 @media(max-width:350px){.cook-reading-bar .cook-photo-timer{grid-template-columns:minmax(0,1fr) minmax(75px,42%)}.cook-photo-controls .cook-timer-start{font-size:.72rem}.cook-reading-footer button{font-size:.94rem}}
+
+/* Place the translucent panel on the lower edge of the photograph, as in Android.
+   For several timers or enlarged text, keep the entire panel in normal flow. */
+.cook-reading-photo:has(>img) .cook-reading-bar:has(.cook-segments),.cook-reading-photo:has(>img) .cook-reading-bar:has(.cook-photo-timer:only-child){position:relative;margin-top:-30px}
+.cook-reading-photo:has(>img) .cook-reading-bar:has(.cook-photo-timer:only-child){margin-top:-22px}
+.cook-reading-bar .cook-voice{align-self:stretch}
+@media(max-width:350px){.cook-reading-photo:has(>img) .cook-reading-bar:has(.cook-segments),.cook-reading-photo:has(>img) .cook-reading-bar:has(.cook-photo-timer:only-child){margin-top:-16px}}
