@@ -86,5 +86,48 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   const restored=JSON.parse(await (await newPage.request.get(origin+'/api/test-client/catalog')).body());assert.equal(restored.find(r=>r.id===4).ingredients.find(i=>i.name==='Грецкие орехи').quantity,'40 г');
   for(const rec of original.filter(x=>x.id!==4))assert.deepEqual(restored.find(x=>x.id===rec.id),rec);
   await next.close();
+  // Owner mode (no test flag): isolated publication/worker off, no catalog writes.
+  await stop();delete env.RED01_TEST_FAULTS;await start();
+  const owner=await browser.newContext({ignoreHTTPSErrors:true}),p=await owner.newPage();
+  const guest=await browser.newContext({ignoreHTTPSErrors:true});
+  for(const endpoint of ['profile','catalog','recipe/4','recipe/4/history','photo/4','operations','test-client','test-client/catalog']){
+    assert.equal((await guest.request.get(origin+'/api/'+endpoint)).status(),401,endpoint);
+  }
+  assert.equal((await guest.request.post(origin+'/api/login',{headers:{origin},data:{owner:'outsider',password}})).status(),401);
+  await guest.close();await login(p);await open(p,4);
+  const immutable=git('rev-parse','HEAD');
+  const getDraft=async page=>(await (await page.request.get(origin+'/api/recipe/4')).json()).draft;
+  assert.equal(await p.locator('#publish').isDisabled(),true);
+  assert.match(await p.locator('#publication-warning').textContent(),/Публикация выключена/);
+  await (await findRow(p,'Грецкие орехи')).getByLabel('Количество или диапазон').fill('41');await saved(p);
+  assert.equal((await getDraft(p)).payload.patch.find(x=>x.kind==='row').quantity,'41 г');
+  const d=await getDraft(p);
+  assert.equal((await p.request.post(origin+'/api/recipe/4/publish',{headers:{origin},data:{revision:d.revision,key:randomUUID()}})).status(),403);
+  assert.equal((await p.request.post(origin+'/api/recipe/4/retry',{headers:{origin},data:{key:opKey}})).status(),403);
+  await p.close();await owner.close();
+  const reopened=await browser.newContext({ignoreHTTPSErrors:true}),a=await reopened.newPage();await login(a);await open(a,4);
+  assert.equal(await (await findRow(a,'Грецкие орехи')).getByLabel('Количество или диапазон').inputValue(),'41');
+  const b=await reopened.newPage();await open(b,4);
+  await (await findRow(a,'Грецкие орехи')).getByLabel('Количество или диапазон').fill('40');await saved(a);
+  await (await findRow(b,'Грецкие орехи')).getByLabel('Количество или диапазон').fill('43');
+  await b.locator('#conflict').waitFor();
+  await b.locator('#conflict select').first().selectOption('server');
+  await b.getByRole('button',{name:'Применить выбранные изменения'}).click();await saved(b);
+  await b.reload();await open(b,4);assert.equal(await (await findRow(b,'Грецкие орехи')).getByLabel('Количество или диапазон').inputValue(),'40');
+  // Simulated network interruption: failure is visible, input retained, no server ACK.
+  await b.route('**/api/recipe/4/draft',route=>route.abort('internetdisconnected'));
+  await (await findRow(b,'Грецкие орехи')).getByLabel('Количество или диапазон').fill('44');
+  await b.waitForFunction(()=>document.querySelector('#status').textContent.includes('Нет связи с сервером'));
+  assert.equal(await (await findRow(b,'Грецкие орехи')).getByLabel('Количество или диапазон').inputValue(),'44');
+  await b.unroute('**/api/recipe/4/draft');
+  await b.getByRole('button',{name:'Сохранить черновик'}).click();await saved(b);
+  await (await findRow(b,'Грецкие орехи')).getByLabel('Количество или диапазон').fill('40');await saved(b);
+  await b.screenshot({path:path.join(out,'red01-2d-draft-only.png'),fullPage:true});
+  await open(b,3);assert.equal(await b.locator('.ingredient').nth(9).locator('input').first().inputValue(),'Грецкие орехи');
+  assert.equal(await b.locator('#preview input[type=checkbox]').count(),1);
+  assert.equal(await b.locator('#publish').isDisabled(),true);
+  assert.equal(git('rev-parse','HEAD'),immutable);
+  await reopened.close();
+
  }finally{if(browser)await browser.close();if(proxy)await new Promise(resolve=>proxy.close(resolve));await stop();rmSync(dir,{recursive:true,force:true})}
 });

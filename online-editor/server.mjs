@@ -61,6 +61,10 @@ const password=process.env.RED01_PASSWORD_FILE?fs.readFileSync(process.env.RED01
 if(!owner||password.length<20||password.length>256)throw Error('Configure test owner and strong password outside Git');
 const secure=process.env.RED01_LOOPBACK_HTTP!=='1';
 const haIngress=process.env.RED01_HA_INGRESS==='1';
+// Only the pre-existing isolated regression harness can exercise legacy publication.
+// Never enable it in an HA App, even with inherited test flags.
+const publicationEnabled=!haIngress&&process.env.RED01_TEST_FAULTS==='1';
+const requirePublication=()=>{if(!publicationEnabled)throw fail(403,'Публикация выключена в РЕД-01.2D. Сохраняйте только черновик.')};
 if(haIngress&&(!secure||process.env.RED01_TEST_FAULTS==='1'))throw Error('HA Ingress requires HTTPS without fault injection');
 const origin=process.env.RED01_ORIGIN||'http://127.0.0.1:18789';
 if(secure&&(new URL(origin).protocol!=='https:'||new URL(origin).origin!==origin))throw Error('HTTPS required');
@@ -116,6 +120,7 @@ function saveDraft(id,p){
   return {...draft(id),blocked:checked.blocked};
 }
 function enqueue(id,p){
+  requirePublication();
   if(typeof p.key!=='string'||!/^[a-f0-9-]{36}$/.test(p.key))throw fail(422,'Неверный ключ операции');
   const existing=q('SELECT * FROM ops WHERE key=?',p.key);
   if(existing){if(existing.id!==id||decode(existing.payload).revision!==p.revision)throw fail(409,'Ключ уже использован');return opView(existing)}
@@ -148,6 +153,7 @@ function fault(name){
   if(fs.existsSync(file)&&fs.readFileSync(file,'utf8').trim()===name){fs.unlinkSync(file);throw Error('Injected test fault '+name)}
 }
 function worker(){
+  if(!publicationEnabled)return;
   if(q("SELECT key FROM ops WHERE status='partial' LIMIT 1"))return;
   const o=q("SELECT * FROM ops WHERE status IN ('accepted','checking','recorded') ORDER BY CASE status WHEN 'recorded' THEN 0 WHEN 'checking' THEN 1 ELSE 2 END,created,key LIMIT 1");if(!o)return;
   let committed=false;
@@ -193,7 +199,7 @@ function worker(){
     run('UPDATE ops SET status=?,error=? WHERE key=?',committed?'partial':e.status===409?'conflict':'error',e.status===409?'Конфликт версии рецепта':committed?'Каталог записан, проверка манифеста не завершена':'Проверка кандидата не пройдена',o.key);
   }
 }
-setInterval(worker,1500).unref();
+if(publicationEnabled)setInterval(worker,1500).unref();
 
 function respond(res,status,data,headers={}){
   res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...headers});res.end(json(data));
@@ -216,7 +222,7 @@ const server=http.createServer(async(req,res)=>{try{
   }
   const t=requireOwner(req);
   if(p==='/api/logout'&&req.method==='POST'){await body(req);requireOwner(req);run('DELETE FROM sessions WHERE token=?',hash(t));return respond(res,200,{ok:true},{'Set-Cookie':cookie('',0,context.cookiePath)})}
-  if(p==='/api/profile'&&req.method==='GET')return respond(res,200,{owner,testOnly:true});
+  if(p==='/api/profile'&&req.method==='GET')return respond(res,200,{owner,testOnly:true,publicationEnabled});
   if(p==='/api/catalog'&&req.method==='GET')return respond(res,200,search(book(),url.searchParams.get('q')||''));
   if(p==='/api/operations'&&req.method==='GET')return respond(res,200,all('SELECT * FROM ops ORDER BY created DESC LIMIT 100').map(opView));
   if(p==='/api/test-client'&&req.method==='GET'){
@@ -239,7 +245,7 @@ const server=http.createServer(async(req,res)=>{try{
   if(req.method==='POST'&&action==='draft'){const b=await body(req);requireOwner(req);return respond(res,200,saveDraft(id,b))}
   if(req.method==='POST'&&action==='publish'){const b=await body(req);requireOwner(req);return respond(res,202,enqueue(id,b))}
   if(req.method==='GET'&&action==='history')return respond(res,200,all('SELECT * FROM ops WHERE id=? ORDER BY created DESC',id).map(o=>({...opView(o),previous:decode(o.old)})));
-  if(req.method==='POST'&&action==='retry'){const b=await body(req);requireOwner(req);const o=q("SELECT * FROM ops WHERE key=? AND id=? AND status IN ('partial','error')",b.key,id);if(!o)throw fail(409,'Нет операции для повтора');run("UPDATE ops SET status=?,error=NULL WHERE key=?",o.status==='partial'?'recorded':'accepted',o.key);return respond(res,202,{ok:true})}
+  if(req.method==='POST'&&action==='retry'){const b=await body(req);requireOwner(req);requirePublication();const o=q("SELECT * FROM ops WHERE key=? AND id=? AND status IN ('partial','error')",b.key,id);if(!o)throw fail(409,'Нет операции для повтора');run("UPDATE ops SET status=?,error=NULL WHERE key=?",o.status==='partial'?'recorded':'accepted',o.key);return respond(res,202,{ok:true})}
   throw fail(405,'Недопустимый метод');
 }catch(e){respond(res,e.status||422,{error:e.status?e.message:'Операция отклонена',...e.extra})}});
 server.listen(Number(process.env.RED01_PORT||18789),haIngress?'0.0.0.0':'127.0.0.1',()=>console.log('RED01 isolated test server ready'));
