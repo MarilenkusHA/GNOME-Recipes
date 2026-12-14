@@ -21,6 +21,7 @@
     if(k==='favorites')return Array.isArray(v)&&v.every(recipeId);
     if(k==='plan')return Array.isArray(v)&&v.every(x=>object(x)&&recipeId(x.id)&&typeof x.title==='string'&&typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date));
     if(k==='shopping')return Array.isArray(v)&&v.every(x=>object(x)&&typeof x.title==='string'&&typeof x.checked==='boolean');
+    if(k.startsWith('recipe-note:'))return publicId(k.slice(12))&&typeof v==='string'&&v.length<=10000;
     if(k.startsWith('ingredients:'))return recipeId(k.slice(12))&&boolMap(v)&&Object.keys(v).every(i=>/^\d+$/.test(i));
     if(k.startsWith('steps:'))return recipeId(k.slice(6))&&boolMap(v);
     return false;
