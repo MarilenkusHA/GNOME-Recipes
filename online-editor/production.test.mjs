@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {makeAuthor,emptyAuthor} from './authoring.mjs';
-import {preparePublication,makeGitHub,gitBlobSha,validateProduction,composeProductCollage} from './production.mjs';
+import {preparePublication,makeGitHub,gitBlobSha,validateProduction,composeProductCollage,reviewMatches,recordHash} from './production.mjs';
 const raw=readFileSync(new URL('../data.json',import.meta.url),'utf8'),book=JSON.parse(raw),recipe=book[0];
 const opts={raw,source:recipe,assetFor:()=>null,productFor:()=>null,compose:()=>null};
 test('publication preserves all other records, original notes and legacy markdown, and binds advice',()=>{
@@ -60,4 +60,14 @@ test('real WebP collage and complete new recipe validate inside HA Docker', {ski
  const c=preparePublication({...opts,source:null,doc:d,assetFor:()=>art,productFor:()=>art,compose:composeProductCollage});
  await validateProduction({entries,ref:'a'.repeat(40)},c,{readAt:()=>{throw Error('unexpected network')}},root);
  assert.equal(c.assets.size,3);
+});
+
+test('image-only publication is never marked merged until exact PR and asset bytes are confirmed',()=>{
+ const asset='recipes/photos/001.webp',sha='a'.repeat(40),commit='b'.repeat(40),r={real_id:recipe.id,record_hash:recordHash(recipe),sha:commit,asset_proof:JSON.stringify({[asset]:sha})};
+ const snap={catalog:[recipe],entries:new Map([[asset,sha]])};
+ assert.equal(reviewMatches(r,snap,{merged:false,sha:commit}),false);
+ assert.equal(reviewMatches(r,snap,{merged:true,sha:'c'.repeat(40)}),false);
+ assert.equal(reviewMatches(r,{...snap,entries:new Map([[asset,'c'.repeat(40)]])},{merged:true,sha:commit}),false);
+ assert.equal(reviewMatches(r,snap,{merged:true,sha:commit}),true);
+ assert.equal(reviewMatches({...r,asset_proof:null},snap,{merged:true,sha:commit}),false)
 });

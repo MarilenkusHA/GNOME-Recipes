@@ -6,3 +6,5 @@
 - External GitHub permission and actual HA token configuration must be accepted by the owner; do not claim end-to-end live acceptance based on mock transport tests. No production catalog changes in this branch.
 
 0.1.13: submitting freezes the revision until the exact merged catalog record is visible or the original PR is verified closed without merge. Completed author and legacy drafts are archived transactionally; a later edit starts a new revision. Real canonical validator and a generated WebP collage are exercised in Docker. No direct main writes.
+
+0.1.14: a recipe is reported published only after GitHub confirms the exact PR head was merged and the main snapshot matches the record hash and every changed image blob. Older unproven receipts fail closed.

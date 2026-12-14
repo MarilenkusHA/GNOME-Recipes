@@ -19,6 +19,11 @@ const shaOk=s=>typeof s==='string'&&/^[0-9a-f]{40}$/.test(s);
 const allowedAsset=p=>/^recipes\/(?:photos|ingredients|images)\/[A-Za-z0-9_/-]+\.webp$/.test(p)&&!p.includes('..');
 export const gitBlobSha=b=>{const bytes=Buffer.from(b);return createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')};
 export const recordHash=r=>createHash('sha256').update(JSON.stringify(r)).digest('hex');
+export function reviewMatches(review,snapshot,status){
+ if(!review||!snapshot||!status?.merged||status.sha!==review.sha||!review.asset_proof)return false;
+ const record=snapshot.catalog.find(r=>r.id===review.real_id);if(!record||recordHash(record)!==review.record_hash)return false;
+ const proof=JSON.parse(review.asset_proof);return Object.entries(proof).every(([p,sha])=>allowedAsset(p)&&shaOk(sha)&&snapshot.entries.get(p)===sha)
+}
 const stepIds=groups=>groups.map(g=>[g.title,g.alternative,g.steps.map(s=>s.id)]);
 const cleanRows=rs=>rs.map(({name,quantity,group})=>({name,quantity,group}));
 const pathFor=(rid,key)=>key==='dish'?'recipes/photos/'+String(rid).padStart(3,'0')+'.webp':key==='ingredients'?'recipes/ingredients/'+String(rid).padStart(3,'0')+'.webp':'recipes/images/'+String(rid).padStart(3,'0')+'/'+key+'.webp';

@@ -13,7 +13,7 @@ import {validateConditional,choiceIdentity} from './conditional.mjs';
 import {ingressContext} from './ha-ingress.mjs';
 import {makeAuthor,emptyAuthor,validateAuthor,authorMarkdown} from './authoring.mjs';
 import {iconAliases} from './icons.mjs';
-import {makeGitHub,preparePublication,composeProductCollage,validateProduction,recordHash,gitBlobSha} from './production.mjs';
+import {makeGitHub,preparePublication,composeProductCollage,validateProduction,recordHash,gitBlobSha,reviewMatches} from './production.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url));
 const root=path.resolve(process.env.RED01_STATE||'');
 if(!process.env.RED01_STATE||root===process.cwd()||root===path.resolve(here,'..'))throw Error('Set a dedicated RED01_STATE outside the source checkout');
@@ -96,6 +96,8 @@ const saltFile=path.join(root,'auth-epoch-salt');if(!fs.existsSync(saltFile))fs.
 const fingerprint=scryptSync(JSON.stringify([owner,password,origin,haIngress]),fs.readFileSync(saltFile),32).toString('hex');const previousConfig=q('SELECT fingerprint FROM auth_config WHERE id=1');if(previousConfig?.fingerprint!==fingerprint){db.exec('DELETE FROM sessions; DELETE FROM login_attempts');run('INSERT OR REPLACE INTO auth_config VALUES(1,?)',fingerprint)}
 db.exec("CREATE TABLE IF NOT EXISTS author_drafts(id INTEGER PRIMARY KEY,revision INTEGER NOT NULL,source_base TEXT,legacy_revision INTEGER NOT NULL,source TEXT NOT NULL,doc TEXT NOT NULL,updated TEXT NOT NULL,create_key TEXT UNIQUE); CREATE TABLE IF NOT EXISTS author_assets(id TEXT PRIMARY KEY,recipe_id INTEGER NOT NULL,bytes BLOB NOT NULL)");
 db.exec('CREATE TABLE IF NOT EXISTS production_reviews(id INTEGER NOT NULL,revision INTEGER NOT NULL,real_id INTEGER NOT NULL,record_hash TEXT NOT NULL,number INTEGER NOT NULL,url TEXT NOT NULL,sha TEXT NOT NULL,PRIMARY KEY(id,revision)); CREATE TABLE IF NOT EXISTS author_archive(id INTEGER NOT NULL,revision INTEGER NOT NULL,source TEXT NOT NULL,doc TEXT NOT NULL,archived TEXT NOT NULL,PRIMARY KEY(id,revision)); CREATE TABLE IF NOT EXISTS author_archive_v2(archive_id INTEGER PRIMARY KEY,id INTEGER NOT NULL,revision INTEGER NOT NULL,source TEXT NOT NULL,doc TEXT NOT NULL,review TEXT NOT NULL,legacy TEXT NOT NULL,archived TEXT NOT NULL); CREATE TABLE IF NOT EXISTS production_review_history(archive_id INTEGER PRIMARY KEY,id INTEGER NOT NULL,review TEXT NOT NULL,archived TEXT NOT NULL)');
+if(!all('PRAGMA table_info(production_reviews)').some(x=>x.name==='asset_proof'))db.exec('ALTER TABLE production_reviews ADD COLUMN asset_proof TEXT');
+if(!all('PRAGMA table_info(production_reviews)').some(x=>x.name==='merged_verified'))db.exec('ALTER TABLE production_reviews ADD COLUMN merged_verified INTEGER NOT NULL DEFAULT 0');
 const now=()=>new Date().toISOString();
 const draft=id=>{const d=q('SELECT * FROM drafts WHERE id=?',id);return d?{...d,payload:decode(d.payload)}:null};
 function authorRecord(id){
@@ -126,7 +128,8 @@ function productBytes(id,ref,saved=savedProductImages()){
  const row=q('SELECT recipe_id,bytes FROM author_assets WHERE id=?',ref.slice(6));
  return row&&(row.recipe_id===id||saved.has(ref))?row.bytes:null
 }
-function reviewFor(a){const r=q('SELECT * FROM production_reviews WHERE id=? ORDER BY revision DESC LIMIT 1',a.id);if(!r)return null;const real=liveSnapshot?.catalog.find(x=>x.id===r.real_id);return {...r,merged:!!real&&recordHash(real)===r.record_hash}}
+function reviewFor(a){const r=q('SELECT * FROM production_reviews WHERE id=? ORDER BY revision DESC LIMIT 1',a.id);if(!r)return null;return {...r,merged:reviewMatches(r,liveSnapshot,{merged:r.merged_verified===1,sha:r.sha})}}
+async function refreshReview(id){if(!liveMode)return;const r=q('SELECT * FROM production_reviews WHERE id=? ORDER BY revision DESC LIMIT 1',id);if(!r)return;let verified=false;try{verified=reviewMatches(r,liveSnapshot,await github.pull(r.number))}catch{}run('UPDATE production_reviews SET merged_verified=? WHERE id=? AND revision=?',verified?1:0,id,r.revision)}
 function authorView(a){return {doc:a.doc,revision:a.revision,sourceBase:a.source_base,legacyRevision:a.legacy_revision,existing:a.source_base!==null,original:a.source,updated:a.updated,productImages:productLibrary(),...(liveMode?{liveMode:true,canSubmit:!!githubToken,sourceRef:liveSnapshot?.ref,review:reviewFor(a)}:{})}}
 let submitBusy=false;
 async function submitAuthor(id,b){
@@ -141,7 +144,7 @@ async function submitAuthor(id,b){
   const branch='editor-review/recipe-'+id+'-'+hash(json([a.revision,a.source_base,a.doc])).slice(0,24);
   const pr=await github.submit(snap,candidate,branch);
   if(!/^https:\/\/github\.com\/MarilenkusHA\/GNOME-Recipes\/pull\/\d+$/.test(pr.url))throw Error('Не удалось подтвердить адрес проверки');
-  run('INSERT OR IGNORE INTO production_reviews VALUES(?,?,?,?,?,?,?)',id,a.revision,candidate.id,recordHash(candidate.recipe),pr.number,pr.url,pr.sha);
+  run('INSERT OR IGNORE INTO production_reviews(id,revision,real_id,record_hash,number,url,sha,asset_proof,merged_verified) VALUES(?,?,?,?,?,?,?,?,0)',id,a.revision,candidate.id,recordHash(candidate.recipe),pr.number,pr.url,pr.sha,json(Object.fromEntries([...candidate.assets].map(([p,b])=>[p,gitBlobSha(b)]))));
   return reviewFor(a)
  }catch(e){throw fail(e.status===409?409:422,e.message)}finally{submitBusy=false}
 }
@@ -359,11 +362,11 @@ const server=http.createServer(async(req,res)=>{let stage='ingress';try{
    if(p==='/api/author/new'&&req.method==='POST')return respond(res,201,newAuthor(await body(req)));
    const a=p.match(/^\/api\/author\/([1-9]\d{0,3})(?:\/(asset|image|product-image|submit|archive|release-review)(?:\/([0-9a-f]{32}))?)?$/);
    if(!a)throw fail(404,'Неизвестный адрес мастерской');const aid=Number(a[1]),action=a[2];
-   if(!action&&req.method==='GET')return respond(res,200,authorView(authorRecord(aid)));
+   if(!action&&req.method==='GET'){await refreshReview(aid);return respond(res,200,authorView(authorRecord(aid)))}
    if(!action&&req.method==='POST')return respond(res,200,saveAuthor(aid,await body(req)));
    if(action==='submit'&&!a[3]&&req.method==='POST'){const b=await body(req);requireOwner(req);return respond(res,200,await submitAuthor(aid,b))}
    if(action==='release-review'&&!a[3]&&req.method==='POST'){const b=await body(req);requireOwner(req);return respond(res,200,await releaseClosedReview(aid,b))}
-   if(action==='archive'&&!a[3]&&req.method==='POST'){const b=await body(req);requireOwner(req);await refreshLive(true);return respond(res,200,archivePublished(aid,b))}
+   if(action==='archive'&&!a[3]&&req.method==='POST'){const b=await body(req);requireOwner(req);await refreshLive(true);await refreshReview(aid);return respond(res,200,archivePublished(aid,b))}
    if(action==='product-image'&&!a[3]&&req.method==='GET'){authorRecord(aid);const bytes=productBytes(aid,url.searchParams.get('ref'));if(!bytes)throw fail(404,'Фотография ингредиента отсутствует');return sendWebP(res,bytes)}
    if(action==='asset'&&!a[3]&&req.method==='POST')return respond(res,201,uploadAuthor(aid,await body(req,3000000)));
    if(action==='asset'&&a[3]&&req.method==='GET'){const row=q('SELECT bytes FROM author_assets WHERE recipe_id=? AND id=?',aid,a[3]);if(!row)throw fail(404,'Изображение отсутствует');return sendWebP(res,row.bytes)}
