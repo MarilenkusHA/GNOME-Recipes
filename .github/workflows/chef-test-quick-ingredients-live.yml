@@ -1,0 +1,59 @@
+name: GNOME CHEF verify published TZ16 quick ingredients
+on:
+  push:
+    branches: [feature/chef-pwa-06-test-transfer]
+    paths: ['.github/workflows/chef-test-quick-ingredients-live.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7565aad7528127a2680de9ec3ef7d532921b359e
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify permanent HTTPS exact TZ16 assets and isolation
+        env:
+          EXPECTED: 7565aad7528127a2680de9ec3ef7d532921b359e
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,urllib.request,hashlib,time,pathlib
+          import os
+          origin='https://gnome-chef-test.netlify.app/'
+          prefix='GNOME-Recipes/chef/'
+          def get(path):
+              req=urllib.request.Request(origin+path+'?verify='+str(time.time_ns()),headers={'Cache-Control':'no-cache','Accept-Encoding':'identity'})
+              with urllib.request.urlopen(req,timeout=20) as r:
+                  assert r.status==200 and r.geturl().startswith(origin)
+                  return r.read(),r.headers
+          for i in range(40):
+              try:
+                  body,_=get('build.json')
+                  m=json.loads(body)
+                  if m.get('sha')==os.environ['EXPECTED']: break
+                  print('Current',m.get('sha'),flush=True)
+              except Exception as e: print(e,flush=True)
+              time.sleep(5)
+          else: raise RuntimeError('Expected deployment not found')
+          assert m['branch']=='feature/chef-pwa-parity' and m['production_api_enabled'] is False
+          print('LIVE BUILD',m)
+          html,h=get(prefix)
+          assert b'./art/quick-ingredients.css' in html and b'TEST' in html
+          assert "connect-src 'self'" in h['Content-Security-Policy']
+          for path in ['art/quick-ingredients.css','art/cooking-reading.css','art/method-dialog.css','art/recipe-page.css','art/catalog.css','art/card-frames.css','family-v2.css','chef.css']+[x['webPath'].removeprefix('chef/') for x in json.loads(pathlib.Path('docs/pwa/QUICK-INGREDIENTS-ASSETS.json').read_text())]:
+              raw,_=get(prefix+path)
+              assert raw==pathlib.Path('chef',path).read_bytes(),path
+              print('HTTPS exact',path,hashlib.sha256(raw).hexdigest())
+          sw,h=get(prefix+'sw.js')
+          for path in ['quick-ingredients.css']+[pathlib.Path(x['webPath']).name for x in json.loads(pathlib.Path('docs/pwa/QUICK-INGREDIENTS-ASSETS.json').read_text())]:
+              assert path.encode() in sw,path
+          assert 'no-store' in h['Cache-Control']
+          print('PASS permanent HTTPS, TZ16 ingredient viewer, worker precache, TEST isolation')
+          PY
