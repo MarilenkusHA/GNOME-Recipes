@@ -22,7 +22,7 @@ jobs:
       - run: python3 recipes/validate.py
       - run: node --check online-editor/server.mjs
       - run: node --check online-editor/ui.mjs
-      - run: node --test online-editor/editor.test.mjs online-editor/ha-ingress.test.mjs
+      - run: node --test online-editor/editor.test.mjs online-editor/ha-ingress.test.mjs online-editor/choice-contract.test.mjs
       - name: Install pinned browser QA dependency
         run: |
           npm install --prefix "$RUNNER_TEMP/red01-browser" --no-save --ignore-scripts playwright@1.56.1

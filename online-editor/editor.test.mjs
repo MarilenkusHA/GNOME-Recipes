@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {DatabaseSync} from 'node:sqlite';
 import assert from 'node:assert/strict';
 import {readFileSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -63,7 +64,18 @@ test('isolated HTTP API, private draft, restart, publication, manifest and resto
  const fresh=(await req('recipe/4')).value, row=rows(fresh.recipe).find(x=>x.name==='Грецкие орехи');const p4=[{kind:'row',index:row.index,oldName:row.name,oldQuantity:row.quantity,name:row.name,quantity:'41 г'}];const d4=await req('recipe/4/draft',{base:fresh.base,revision:0,patch:p4,groups:[]});assert.equal(d4.status,200);const k4=randomUUID();writeFileSync(path.join(state,'fault'),'validation');const before=git('rev-parse','HEAD');assert.equal((await req('recipe/4/publish',{revision:d4.value.revision,key:k4})).status,202);let failed;for(let i=0;i<100;i++){failed=(await req('recipe/4/history')).value.find(x=>x.key===k4);if(failed?.status==='error')break;await delay(200)}assert.equal(failed.status,'error');assert.equal(git('rev-parse','HEAD'),before);writeFileSync(path.join(state,'fault'),'transport');assert.equal((await req('recipe/4/retry',{key:k4})).status,202);await delay(2500);assert.equal(git('rev-parse','HEAD'),before);assert.equal((await req('recipe/4/retry',{key:k4})).status,202);await published(4,k4);
  assert.equal(readFileSync(path.join(source,'data.json'),'utf8'),raw);
  const oldCookie=cookie;assert.equal((await req('logout',{})).status,200);cookie=oldCookie;assert.equal((await req('recipe/3')).status,401);assert.equal((await req('recipe/3/draft',{base:current.base,revision:0,patch,groups})).status,401);
- const login2=await req('login',{owner:'test-owner',password},false);assert.equal(login2.status,200);cookie=login2.cookie.split(';')[0];const revoked=cookie;await stop();env.RED01_PASSWORD=randomBytes(24).toString('hex');await start();assert.equal((await req('recipe/3')).status,401);assert.equal((await req('login',{owner:'test-owner',password},false)).status,401);const freshLogin=await req('login',{owner:'test-owner',password:env.RED01_PASSWORD},false);assert.equal(freshLogin.status,200);assert.ok(!logs.includes(password)&&!logs.includes(env.RED01_PASSWORD)&&!logs.includes(revoked.split('=')[1]));
+ const login2=await req('login',{owner:'test-owner',password},false);assert.equal(login2.status,200);cookie=login2.cookie.split(';')[0];const revoked=cookie;await stop();env.RED01_PASSWORD=randomBytes(24).toString('hex');await start();assert.equal((await req('recipe/3')).status,401);assert.equal((await req('login',{owner:'test-owner',password},false)).status,401);const freshLogin=await req('login',{owner:'test-owner',password:env.RED01_PASSWORD},false);assert.equal(freshLogin.status,200);
+ // Exercise real server expiry and origin change on the same isolated state.
+ cookie=freshLogin.cookie.split(';')[0];
+ {const db=new DatabaseSync(path.join(state,'private.sqlite'));try{db.prepare('UPDATE sessions SET expires=?').run(Date.now()-1000)}finally{db.close()}}
+ assert.equal((await req('profile')).status,401);
+ const valid=await req('login',{owner:'test-owner',password:env.RED01_PASSWORD},false);assert.equal(valid.status,200);cookie=valid.cookie.split(';')[0];
+ await stop();env.RED01_ORIGIN='http://127.0.0.1:18790';await start();
+ assert.equal((await req('profile')).status,401);
+ assert.equal((await req('login',{owner:'test-owner',password:env.RED01_PASSWORD},false)).status,403);
+ const newOriginLogin=await fetch(origin+'/api/login',{method:'POST',headers:{origin:env.RED01_ORIGIN,'content-type':'application/json'},body:JSON.stringify({owner:'test-owner',password:env.RED01_PASSWORD})});assert.equal(newOriginLogin.status,200);
+ cookie=newOriginLogin.headers.get('set-cookie').split(';')[0];assert.equal((await req('profile')).status,200);
+assert.ok(!logs.includes(password)&&!logs.includes(env.RED01_PASSWORD)&&!logs.includes(revoked.split('=')[1]));
  }finally{await stop();rmSync(dir,{recursive:true,force:true})}
 });
 
