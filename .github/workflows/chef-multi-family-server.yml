@@ -62,8 +62,8 @@ jobs:
       - name: Restore synthetic backup and check membership count
         run: |
           set -euo pipefail
-          pg_dump -Fc -f "$RUNNER_TEMP/chef15.dump"
+          docker exec "${{ job.services.postgres.id }}" pg_dump -U postgres -d postgres -Fc > "$RUNNER_TEMP/chef15.dump"
           createdb chef15_restore
-          pg_restore --exit-on-error -d chef15_restore "$RUNNER_TEMP/chef15.dump"
+          docker exec -i "${{ job.services.postgres.id }}" pg_restore -U postgres --exit-on-error -d chef15_restore < "$RUNNER_TEMP/chef15.dump"
           test "$(psql -XAt -c 'select count(*) from public.chef_members')" = "$(psql -XAt -d chef15_restore -c 'select count(*) from public.chef_members')"
           test "$(psql -XAt -d chef15_restore -c 'select enabled from chef_private.multi_family_gate')" = f
