@@ -51,7 +51,7 @@ assert.equal((await req('/api/recipe/4/draft',payload)).status,409);
 assert.equal((await req('/api/recipe/4/publish',{revision:1,key:randomUUID()})).status,403);
 assert.equal((await req('/api/recipe/4/retry',{key:randomUUID()})).status,403);
 assert.deepEqual(await (await req('/api/recipe/4/history')).json(),[]);
-const c=await req('/api/test-client/catalog'),bytes=Buffer.from(await c.arrayBuffer());assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),c.headers.get('x-git-blob'));assert.equal(JSON.parse(bytes).find(x=>x.id===4).ingredients.find(x=>x.name==='Грецкие орехи').quantity,'40 г');
+const c=await req('/api/test-client/catalog'),bytes=Buffer.from(await c.arrayBuffer());assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),c.headers.get('x-git-blob'));assert.ok(JSON.parse(bytes).find(x=>x.id===4).markdown.split('\n').includes('| Грецкие орехи | 40 г |'));
 assert.equal((await req('/api/logout',{})).status,200);assert.equal((await req('/api/profile')).status,401);
 console.log('PASS: owner-only API, publish/retry forbidden, stale revision rejected, #004 draft 41 g; catalog still 40 g');
 JS
@@ -81,7 +81,7 @@ const login=await fetch(base+'/api/login',{method:'POST',headers:{...h,origin,'c
 const n=await (await fetch(base+'/api/recipe/3',{headers})).json();assert.equal(n.draft.revision,1);assert.equal(n.draft.payload.groups[0].mode,'optional');assert.equal(n.draft.payload.patch[0].name,'Грецкие орехи');assert.ok(n.draft.blocked);
 const r=await (await fetch(base+'/api/recipe/4',{headers})).json();assert.equal(r.draft.revision,2);assert.deepEqual(r.draft.payload.patch,[]);assert.equal(r.rows.find(x=>x.name==='Грецкие орехи').quantity,'40 г');
 const c=await fetch(base+'/api/test-client/catalog',{headers}),bytes=Buffer.from(await c.arrayBuffer());assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),c.headers.get('x-git-blob'));
-assert.equal(JSON.parse(bytes).find(x=>x.id===4).ingredients.find(x=>x.name==='Грецкие орехи').quantity,'40 г');
+assert.ok(JSON.parse(bytes).find(x=>x.id===4).markdown.split('\n').includes('| Грецкие орехи | 40 г |'));
 assert.deepEqual(await (await fetch(base+'/api/operations',{headers})).json(),[]);
 console.log('PASS: restart preserves restored #004 draft and #003 optional; no publication operations');
 JS

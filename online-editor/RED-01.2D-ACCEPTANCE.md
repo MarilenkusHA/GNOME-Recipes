@@ -26,3 +26,6 @@ Read-only проверка при старте 09:37 UTC: HEAD совпадае�
 
 ## Сдача
 Ветка https://github.com/MarilenkusHA/GNOME-Recipes/tree/feature/chef-online-editor . Программные изменения: online-editor/server.mjs, ui.mjs, browser.test.mjs. Упаковка: Dockerfile, config.yaml, DOCS.md, CHANGELOG.md, новый ci-draft-smoke.sh, .github/workflows/red01-editor-test.yml, этот акт. Артефакты CI: red01-editor-screenshots (в том числе red01-2d-draft-only.png), red01-choice-report. Финальная упаковка и её CI указываются отдельно в сдаче по фактическому результату. РЕД-01.3 не начат. Реальный этап остаётся открытым, не закрывать по зелёному CI.
+
+### Исправление контейнерной проверки
+Упаковка 98955c5fd2d98b7826d7a1bc411840b5d7d64401, CI [49257027633](https://github.com/MarilenkusHA/GNOME-Recipes/actions/runs/49257027633): isolated SUCCESS, сборка amd64 и exact source SHA PASS; ha-app остановился на ошибке нового теста TypeError reading find. В исходном рецепте #004 фиксированной базы отсутствует ingredients; исходная строка Markdown «| Грецкие орехи | 40 г |». Обе проверки теперь сверяют эту точную строку и сохраняют проверку blob SHA и неизменного HEAD. Программный source SHA 4bd14a1fbe9498a0ffad9556f37b1a9eed360530 и версия 0.1.3 не изменены; повторный CI проверяет упаковку целиком. Это исправление теста, не ослабление проверки и не изменение рецепта.
