@@ -1,0 +1,208 @@
+name: GNOME CHEF interface acceptance and signed Android 0.1.91
+on:
+  push:
+    branches: [feature/chef-art04-production-android]
+    paths: ['.github/workflows/chef-production-release.yml', 'chef/**', 'chef-android/**', 'online-editor/**', 'recipes/validate.py']
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: sudo apt-get update -qq && sudo apt-get install -y python3-pil
+      - run: python3 recipes/validate.py && node chef/tests/bundle.cjs --check
+      - run: RED01_REQUIRE_PIL=1 node --test online-editor/editor.test.mjs online-editor/ha-ingress.test.mjs online-editor/choice-contract.test.mjs online-editor/conditional.test.mjs online-editor/authoring.test.mjs online-editor/production.test.mjs chef/tests/production-compat.test.cjs chef/tests/quick-ingredients-unit.test.cjs chef/tests/cooking-unit.test.cjs chef/tests/family-v2.test.cjs
+      - run: node online-editor/production-fixture.mjs .compat-qa
+      - name: Install browser QA
+        run: |
+          npm install --prefix "$RUNNER_TEMP/red01-browser" --no-save --ignore-scripts playwright@1.56.1
+          npm install --prefix chef/tests --no-save --no-package-lock --ignore-scripts playwright@1.65.2
+          chef/tests/node_modules/.bin/playwright install --with-deps chromium webkit
+          "$RUNNER_TEMP/red01-browser/node_modules/.bin/playwright" install chromium
+      - name: Editor interface and saved drafts
+        env:
+          RED01_PLAYWRIGHT_MODULE: ${{ runner.temp }}/red01-browser/node_modules/playwright/index.mjs
+          RED01_SCREENSHOTS: ${{ runner.temp }}/red01-screenshots
+        run: node --test online-editor/browser.test.mjs
+      - name: PWA interface Chromium and WebKit
+        run: |
+          CHEF_BROWSER=chromium node --test chef/tests/production-interface.test.cjs chef/tests/quick-ingredients.test.cjs
+          CHEF_BROWSER=webkit node --test chef/tests/production-interface.test.cjs chef/tests/quick-ingredients.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: production-interface-screens
+          path: |
+            .chef-visual/
+            ${{ runner.temp }}/red01-screenshots/
+          include-hidden-files: true
+          if-no-files-found: warn
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-read-only: true
+      - name: ART-04 actual catalog parser tests
+        run: |
+          set -euo pipefail
+          for url in https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar https://maven-central.storage-download.googleapis.com/maven2/org/json/json/20240303/json-20240303.jar https://maven.aliyun.com/repository/central/org/json/json/20240303/json-20240303.jar; do
+            if curl -fsSL --connect-timeout 10 --max-time 40 --retry 1 "$url" -o /tmp/json.jar && jar tf /tmp/json.jar | grep -Fxq org/json/JSONObject.class; then break; fi
+            rm -f /tmp/json.jar
+          done
+          test -s /tmp/json.jar
+          src=chef-android/app/src/main/java/home/gnome/chef
+          mkdir -p /tmp/art04
+          javac -encoding UTF-8 -cp /tmp/json.jar -sourcepath chef-android/app/src/main/java -d /tmp/art04 "$src"/{PartialArtwork,RecipeCatalogNormalize,IngredientChoices,ConditionalInstructions,CombinedRecipeRules,RecipePageRules,MethodDialogRules,RecipeMethodGroups}.java chef-android/tests/PartialArtworkTest.java
+          java -cp /tmp/art04:/tmp/json.jar home.gnome.chef.PartialArtworkTest
+      - name: Real editor fixture on Android JVM
+        working-directory: chef-android
+        env:
+          CI: 'false'
+        run: |
+          for attempt in 1 2 3; do
+            if gradle --no-daemon :app:verifyProductionInterface :app:verifyQuickIngredients :app:verifyCookingLogic; then exit 0; fi
+            sleep "$((attempt * 15))"
+          done
+          exit 1
+      - run: git diff --exit-code -- data.json recipes
+  build:
+    needs: qa
+    if: github.ref == 'refs/heads/feature/chef-art04-production-android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Fetch unchanged canonical artwork for compile prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin b03d963e0ded6b8e675d6cf419588fcb02f8a24e
+          git show FETCH_HEAD:data.json > data.json
+          test "$(git hash-object data.json)" = "$(jq -er .sourceBlob chef-android/app/src/main/assets/recipes.json)"
+          for dir in images ingredients product-icons photos; do
+            if git cat-file -e FETCH_HEAD:recipes/"$dir" 2>/dev/null; then git archive FETCH_HEAD recipes/"$dir" | tar -x; fi
+          done
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+          cache-read-only: true
+      - name: Restore persistent review signing key
+        env:
+          CHEF_DEBUG_KEYSTORE_B64: ${{ secrets.CHEF_DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$CHEF_DEBUG_KEYSTORE_B64" ]; then
+            umask 077
+            key="$RUNNER_TEMP/gnome-chef-signing.jks"
+            printf '%s' "$CHEF_DEBUG_KEYSTORE_B64" | base64 --decode > "$key"
+            keytool -list -keystore "$key" -storepass android -alias androiddebugkey >/dev/null
+            echo "CHEF_SIGNING_FILE=$key" >> "$GITHUB_ENV"
+            echo "Persistent signing key restored"
+          else
+            echo "::error::Persistent signing key is required"
+            exit 1
+          fi
+      - name: Restore Firebase Android configuration
+        env:
+          CHEF_FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.CHEF_FIREBASE_GOOGLE_SERVICES_JSON }}
+        run: |
+          set -eu
+          if [ -n "$CHEF_FIREBASE_GOOGLE_SERVICES_JSON" ]; then
+            umask 077
+            printf %s "$CHEF_FIREBASE_GOOGLE_SERVICES_JSON" > chef-android/app/google-services.json
+            jq -e '[.client[].client_info.android_client_info.package_name] | (index("home.gnome.chef") != null and index("home.gnome.chef.review.home") != null)' chef-android/app/google-services.json >/dev/null
+          else
+            echo "::error::Firebase Android configuration is required for this release."
+            exit 1
+          fi
+      - name: Build signed release
+        working-directory: chef-android
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            log="$RUNNER_TEMP/chef-gradle-$attempt.log"
+            if gradle --no-daemon --refresh-dependencies :app:assembleRelease 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            if ! grep -Eq 'Received status code (429|502|503|504) from server|Could not find (com.google.errorprone|org.jetbrains.kotlin|org.jetbrains.kotlinx|com.google.guava)' "$log" || [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            echo "::warning::Temporary dependency repository failure; retry $attempt of 2."
+            sleep "$((attempt * 30))"
+          done
+          exit 1
+      - name: Verify actual APK signing certificate
+        run: |
+          set -eu
+          expected=$(keytool -exportcert -keystore "$CHEF_SIGNING_FILE" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
+          tool=$(find "${ANDROID_HOME:?}/build-tools" -type f -name apksigner | sort -V | tail -1)
+          test -n "$tool"
+          "$tool" verify --verbose --print-certs chef-android/app/build/outputs/apk/release/app-release.apk > /tmp/chef-signature.txt
+          cat /tmp/chef-signature.txt
+          actual=$(sed -nE 's/^(Signer #1|V2 Signer):? certificate SHA-256 digest: ([0-9a-fA-F]{64})$/\2/p' /tmp/chef-signature.txt | tr '[:upper:]' '[:lower:]' | sort -u)
+          test "$actual" = '6fe1c1c41732b2776d1f6d2095dcf40d4d3478551804d3321c955d54d12fdba6'
+          test -n "$expected" && test "$actual" = "$expected"
+          echo "Verified persistent certificate SHA-256: $actual"
+      - name: Verify package and prepare test artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          tool=$(find "${ANDROID_HOME:?}/build-tools" -type f -name aapt | sort -V | tail -1)
+          apk=chef-android/app/build/outputs/apk/release/app-release.apk
+          "$tool" dump badging "$apk" > /tmp/chef-badging.txt
+          grep -q "^package: name='home.gnome.chef.review.home' versionCode='93' versionName='0.1.91'" /tmp/chef-badging.txt
+          if grep -q application-debuggable /tmp/chef-badging.txt; then exit 1; fi
+          mkdir -p device-test
+          cp "$apk" device-test/GNOME-CHEF-ART04-93.apk
+          cd device-test
+          sha256sum GNOME-CHEF-ART04-93.apk > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GNOME-CHEF-ART04-93
+          path: device-test/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: GNOME-CHEF-ART04-93
+      - name: Publish new stable tag and verify public asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS.txt
+          mv GNOME-CHEF-ART04-93.apk GNOME-CHEF.apk
+          sha=$(sha256sum GNOME-CHEF.apk | cut -d' ' -f1)
+          if gh release view gnome-chef-93 >/dev/null 2>&1; then exit 1; fi
+          gh release create gnome-chef-93 GNOME-CHEF.apk --target "$GITHUB_SHA" --latest=false --title "GNOME CHEF 0.1.91" --notes "Поддержка явно отмеченных рецептов с неполной графикой (ART-04), сохранение прежней совместимости. Обновляйте без удаления приложения."
+          gh api "repos/$GH_REPO/releases/tags/gnome-chef-93" > release.json
+          jq -e --arg d "sha256:$sha" '.draft==false and .prerelease==false and any(.assets[]; .name=="GNOME-CHEF.apk" and .state=="uploaded" and .digest==$d)' release.json
+          gh release download gnome-chef-93 -p GNOME-CHEF.apk -D verified
+          echo "$sha  verified/GNOME-CHEF.apk" | sha256sum -c -
