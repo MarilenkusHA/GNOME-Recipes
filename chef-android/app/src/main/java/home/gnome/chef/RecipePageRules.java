@@ -6,6 +6,13 @@ final class RecipePageRules {
     static String normalized(String text) {
         return text.toLowerCase(Locale.ROOT).replace('ё','е').trim().replaceAll("\\s+"," ");
     }
+    static boolean optionalIngredient(String name,String quantity){
+        return normalized(name.replace('\u00a0',' ')).contains("(по желанию)")||
+               normalized(quantity.replace('\u00a0',' ')).equals("по желанию");
+    }
+    static String optionalName(String name){
+        return name.replaceAll("(?iu)\\s*\\(по\\s+желанию\\)","").trim();
+    }
     static boolean toTaste(String quantity){
         return normalized(quantity.replace('\u00a0',' ')).contains("по вкусу");
     }

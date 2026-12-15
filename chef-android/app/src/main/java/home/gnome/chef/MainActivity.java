@@ -1554,6 +1554,35 @@ public final class MainActivity extends Activity {
         amount.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);amount.setPadding(dp(4),dp(3),dp(4),dp(3));
         row.addView(amount,new LinearLayout.LayoutParams(-2,-2));return row;
     }
+    private boolean legacyOptional(JSONObject item,JSONObject detail){
+        return item.optBoolean("optional",false)||(detail!=null&&detail.optBoolean("optional",false))||
+            RecipePageRules.optionalIngredient(item.optString("name"),item.optString("quantity"));
+    }
+    private String optionalShoppingKey(JSONObject recipe,int index,JSONObject item){
+        String stable=item.optString("id","");
+        if(stable.isEmpty())stable=index+":"+RecipePageRules.normalized(item.optString("name"));
+        return "recipeUi:optionalShopping:"+IngredientChoices.owner(ingredientAccount())+":"+recipe.optInt("id")+":"+stable;
+    }
+    private boolean optionalShoppingSelected(JSONObject recipe,int index,JSONObject item,JSONObject detail){
+        return !legacyOptional(item,detail)||prefs.getBoolean(optionalShoppingKey(recipe,index,item),false);
+    }
+    private void recipeOptionalShoppingRow(LinearLayout parent,JSONObject recipe,int index,JSONObject item,JSONObject detail){
+        String key=optionalShoppingKey(recipe,index,item),owner=ingredientAccount();
+        String name=RecipePageRules.optionalName(item.optString("name"));
+        String amount=recipePageAmount(recipe,item,detail,null);
+        LinearLayout row=horizontal();row.setMinimumHeight(dp(48));row.setPadding(dp(4),dp(2),dp(4),dp(2));
+        row.setBackground(recipeGlaze(false,9));
+        CheckBox mark=new CheckBox(this);mark.setButtonTintList(android.content.res.ColorStateList.valueOf(RECIPE_GREEN));
+        mark.setContentDescription(name+", по желанию");mark.setChecked(prefs.getBoolean(key,false));
+        mark.setOnCheckedChangeListener((v,checked)->{
+            if(owner.equals(ingredientAccount()))prefs.edit().putBoolean(key,checked).apply();
+        });
+        row.addView(mark,new LinearLayout.LayoutParams(dp(42),dp(48)));
+        View ingredient=recipePageIngredient(name,amount,false,item.optString("image"));
+        row.addView(ingredient,new LinearLayout.LayoutParams(0,-2,1));
+        click(ingredient,name+", по желанию",()->mark.setChecked(!mark.isChecked()));
+        add(parent,row,3);
+    }
     private View recipePageRadio(boolean checked){
         return new View(this){
             final android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -1663,7 +1692,8 @@ public final class MainActivity extends Activity {
                 if(detail!=null&&detail.has("shopping")&&(detail.isNull("shopping")&&choice==null||!detail.isNull("shopping")&&!detail.optBoolean("shopping",true)))continue;
                 if(choice!=null&&!choice.optBoolean("shopping",true))continue;String name=choice==null?item.optString("name"):choice.optString("name");
                 if(RecipePageRules.normalized(name).equals("вода от варки пасты"))continue;
-                if(detail==null&&(RecipePageRules.normalized(name).contains("(по желанию)")||RecipePageRules.normalized(item.optString("quantity")).equals("по желанию")))continue;
+                if(!optionalShoppingSelected(recipe,i,item,detail))continue;
+                if(legacyOptional(item,detail))name=RecipePageRules.optionalName(name);
                 desired.put(new JSONObject().put("id",UUID.randomUUID().toString()).put("source",recipe.optInt("id")+":"+i).put("name",name).put("quantity",recipePageAmount(recipe,item,detail,choice)).put("recipe",recipe.optString("title")).put("checked",false));
             }
         }catch(JSONException e){return;}finally{methodProjection=null;methodProjectionId=-1;}
@@ -1686,7 +1716,8 @@ public final class MainActivity extends Activity {
             String name=choice==null?item.optString("name"):choice.optString("name");
             if(RecipePageRules.normalized(name).equals("вода от варки пасты"))continue;
             if(detail!=null&&detail.has("shopping")&&detail.isNull("shopping")&&choice==null){unresolved.add(name);continue;}
-            if(detail==null&&(RecipePageRules.normalized(name).contains("(по желанию)")||RecipePageRules.normalized(item.optString("quantity")).equals("по желанию")))continue;
+            if(!optionalShoppingSelected(recipe,i,item,detail))continue;
+                if(legacyOptional(item,detail))name=RecipePageRules.optionalName(name);
             String source=recipe.optInt("id")+":"+i;
             JSONObject previous=existing.get(source);
             if(previous!=null){
@@ -1871,11 +1902,12 @@ public final class MainActivity extends Activity {
         }
         JSONArray items=recipe.optJSONArray("ingredients");
         if(items==null)return;
-        String group="";ArrayList<Integer> alternateIndices=new ArrayList<>();
+        String group="";ArrayList<Integer> alternateIndices=new ArrayList<>(),optionalIndices=new ArrayList<>();
         for(int i=0;i<items.length();i++){
             JSONObject item=items.optJSONObject(i);if(item==null||!recipeIngredientVisible(recipe,i,item))continue;
             JSONObject detail=recipePageDetail(recipe,i);
             if(!recipePageChoices(recipe,item,detail).isEmpty()){alternateIndices.add(i);continue;}
+            if(legacyOptional(item,detail)){optionalIndices.add(i);continue;}
             String next=item.optString("group");
             if(!group.equals(next)){group=next;if(!group.isEmpty()&&!group.equalsIgnoreCase("Ингредиенты"))
                 add(body,recipePageText(group,17,Typeface.BOLD_ITALIC,RECIPE_GREEN),5);}
@@ -1886,6 +1918,12 @@ public final class MainActivity extends Activity {
         for(int i:alternateIndices){
             JSONObject item=items.optJSONObject(i),detail=recipePageDetail(recipe,i);
             recipePageAlternative(body,recipe,i,item,detail,recipePageChoices(recipe,item,detail));
+        }
+        if(!optionalIndices.isEmpty()){
+            LinearLayout optionalPanel=column();optionalPanel.setPadding(dp(6),dp(4),dp(6),dp(4));optionalPanel.setBackground(recipeGlaze(false,12));
+            add(optionalPanel,recipePageText("По желанию",16,Typeface.BOLD_ITALIC,RECIPE_GREEN),3);
+            for(int i:optionalIndices)recipeOptionalShoppingRow(optionalPanel,recipe,i,items.optJSONObject(i),recipePageDetail(recipe,i));
+            add(body,optionalPanel,6);
         }
         add(body,recipePageButton("Добавить продукты в покупки","basket",false,()->recipePageShopping(recipe)),10);
     }
@@ -4824,6 +4862,9 @@ public final class MainActivity extends Activity {
         for(int i=0;i<list.length();i++){JSONObject item=list.optJSONObject(i);if(item!=null)existing.add(item.optString("source"));}
         for(int i=0;i<ingredients.length();i++){
             JSONObject ingredient=ingredients.optJSONObject(i);if(ingredient==null)continue;
+            JSONObject detail=recipePageDetail(r,i);
+            if(!optionalShoppingSelected(r,i,ingredient,detail)||!ingredient.optBoolean("shopping",true)||
+               (detail!=null&&!detail.isNull("shopping")&&!detail.optBoolean("shopping",true)))continue;
             String source=r.optInt("id")+":"+i;
             String quantity=ingredient.optString("quantity");
             double factor=Quantity.parse(prefs.getString("appliedFactor:"+r.optInt("id"),"1"));
@@ -4832,7 +4873,7 @@ public final class MainActivity extends Activity {
             try{
                 JSONObject item=new JSONObject();
                 item.put("id",UUID.randomUUID().toString()).put("source",source)
-                    .put("name",ingredient.optString("name")).put("quantity",scaled==null?quantity:scaled)
+                    .put("name",legacyOptional(ingredient,detail)?RecipePageRules.optionalName(ingredient.optString("name")):ingredient.optString("name")).put("quantity",scaled==null?quantity:scaled)
                     .put("recipe",r.optString("title")).put("checked",false);
                 list.put(item);
             }catch(JSONException ignored){}

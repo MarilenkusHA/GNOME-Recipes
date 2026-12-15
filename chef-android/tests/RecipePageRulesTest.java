@@ -18,6 +18,12 @@ public final class RecipePageRulesTest {
         expect(RecipePageRules.ingredientNames("Соль, перец","по вкусу")[1].equals("Перец"),"pepper retained");
         expect(RecipePageRules.legacyAlternatives("Соль или перец","по вкусу (один вариант)").length==0,"taste before choice");
         expect(RecipePageRules.compactAmount("1 ч. л. или по вкусу").endsWith("по вкусу"),"full amount");
+        expect(RecipePageRules.optionalIngredient("Грецкие орехи (по желанию)","30–40 г"),"optional name");
+        expect(RecipePageRules.optionalIngredient("Корица","по желанию"),"optional amount");
+        expect(RecipePageRules.optionalIngredient("Мёд (ПО ЖЕЛАНИЮ)","1 ч. л."),"optional capitalization");
+        expect(!RecipePageRules.optionalIngredient("Соль","по вкусу"),"to taste is not optional");
+        expect(!RecipePageRules.optionalIngredient("Сахар","100 г"),"ordinary ingredient");
+        expect(RecipePageRules.optionalName("Мёд (по желанию)").equals("Мёд"),"clean shopping name");
         System.out.println("PASS recipe page rules");
     }
 }

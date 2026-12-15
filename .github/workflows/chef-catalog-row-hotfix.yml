@@ -23,6 +23,8 @@ jobs:
           mkdir -p /tmp/catalog-tests
           javac -encoding UTF-8 -d /tmp/catalog-tests chef-android/app/src/main/java/home/gnome/chef/CatalogPageRules.java chef-android/tests/CatalogPageRulesTest.java
           java -cp /tmp/catalog-tests home.gnome.chef.CatalogPageRulesTest
+          javac -encoding UTF-8 -d /tmp/catalog-tests chef-android/app/src/main/java/home/gnome/chef/{Quantity,RecipePageRules,RecipePageIcons}.java chef-android/tests/RecipePageRulesTest.java
+          java -cp /tmp/catalog-tests home.gnome.chef.RecipePageRulesTest
           python3 - <<'PY'
           from pathlib import Path
           p=Path('chef-android/app/src/main/java/home/gnome/chef')
@@ -42,6 +44,12 @@ jobs:
           assert 'drawRecipeTimeline(timeline,recipe,steps,allRecipeSteps)' in src
           assert '"Свернуть шаги":"Все шаги"' in src
           assert '()->recipePageStart(recipe)' in src
+          assert 'new CheckBox(this)' in src[src.index('private void recipeOptionalShoppingRow'):src.index('private View recipePageRadio')]
+          assert src.count('if(!optionalShoppingSelected(recipe,i,item,detail))continue;') == 2
+          assert 'if(!optionalShoppingSelected(r,i,ingredient,detail)' in src
+          assert 'prefs.getBoolean(optionalShoppingKey(recipe,index,item),false)' in src
+          assert 'optionalIndices.add(i)' in src
+          print('OPTIONAL SHOPPING SOURCE CONTRACT PASS')
           print('INLINE RECIPE STEPS SOURCE CONTRACT PASS')
           print('CATALOG ROW SOURCE CONTRACT PASS')
           PY
