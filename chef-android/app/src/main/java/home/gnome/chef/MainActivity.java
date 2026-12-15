@@ -7216,7 +7216,7 @@ public final class MainActivity extends Activity {
         LinearLayout titleRow=horizontal();titleRow.setGravity(Gravity.CENTER);
         titleRow.addView(uiV12()?profileArt12("decor/profile_family_olive_left",56):home11Art("decor/heading_olive_left",32),new LinearLayout.LayoutParams(dp(largeLayout()?74:48),dp(largeLayout()?60:40)));
         LinearLayout title=horizontal();title.setGravity(Gravity.CENTER);int ribbon=getResources().getIdentifier("chef087_parchment_ribbon","drawable",getPackageName());if(ribbon!=0)title.setBackgroundResource(ribbon);else title.setBackground(bg(0xffefd39b,0xffd5b37a));title.setPadding(dp(8),dp(3),dp(8),dp(3));
-        if(uiV12())title.addView(profileArt12("icons/profile_family_house",22),new LinearLayout.LayoutParams(dp(20),dp(20)));else addIcon(title,"home",0xff62482d,19);TextView header=masterTitle("Мои семьи",largeLayout()?24:19);header.setPadding(dp(5),0,dp(5),0);title.addView(header,new LinearLayout.LayoutParams(-2,-2));
+        if(uiV12())title.addView(profileArt12("icons/profile_family_house",22),new LinearLayout.LayoutParams(dp(20),dp(20)));else addIcon(title,"home",0xff62482d,19);TextView header=masterTitle(loaded&&familyCloud.multiple()?"Мои семьи":family!=null?"Моя семья":"Семья",largeLayout()?24:19);header.setPadding(dp(5),0,dp(5),0);title.addView(header,new LinearLayout.LayoutParams(-2,-2));
         titleRow.addView(title,new LinearLayout.LayoutParams(0,dp(36),1));
         titleRow.addView(uiV12()?profileArt12("decor/profile_family_olive_right",56):home11Art("decor/heading_olive_right",32),new LinearLayout.LayoutParams(dp(largeLayout()?74:48),dp(largeLayout()?60:40)));add(card,titleRow,0);
         LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
@@ -7228,8 +7228,13 @@ public final class MainActivity extends Activity {
         if(family==null){
             TextView hint=homeText(!familyCloud.hasSession()?"Войдите, чтобы готовить вместе.":loaded?(familyCloud.multiple()?"Выберите семью":"Вы пока не состоите в семье"):"Загрузка состава семьи…",14,false);
             hint.setTextColor(MUTED);add(copy,hint,0);
-            if(!familyCloud.hasSession()||loaded)add(copy,profileAction("Мои семьи","family",true,false,true,this::accountMenu),7);
-            if(loaded&&familyCloud.hasSession()&&!familyCloud.multiple()){add(copy,reviewCapsule("Создать семью","family",false,false,this::createFamilyDialog),5);add(copy,reviewCapsule("Вступить по приглашению","family",false,false,()->cloudPrompt("Код приглашения","Вставьте код от родственника",token->previewFamilyInvite(token,false))),5);}
+            if(!familyCloud.hasSession()){
+                add(copy,reviewCapsule("Вход","family",true,false,()->accountCredentials(false)),7);
+                add(copy,reviewCapsule("Регистрация","family",false,false,()->accountCredentials(true)),5);
+            }else if(loaded){
+                if(familyCloud.multiple())add(copy,profileAction("Мои семьи","family",true,false,true,this::familyMenu),7);
+                else {add(copy,reviewCapsule("Создать семью","family",true,false,this::createFamilyDialog),5);add(copy,reviewCapsule("Присоединиться к семье","family",false,false,()->cloudPrompt("Код приглашения","Введите код приглашения",token->previewFamilyInvite(token,false))),5);}
+            }
         }else{
             final String familyId=family.optString("id");
             String account=prefs.getString("cloud:owner","");boolean owner=account.equals(family.optString("owner_id"));
