@@ -71,7 +71,7 @@ jobs:
           CI: 'false'
         run: |
           for attempt in 1 2 3; do
-            if gradle --no-daemon :app:verifyProductionInterface :app:verifyQuickIngredients :app:verifyCookingLogic; then exit 0; fi
+            if gradle --no-daemon :app:verifyProductionInterface :app:verifyQuickIngredients :app:verifyCookingLogic :app:verifyPartialArtwork; then exit 0; fi
             sleep "$((attempt * 15))"
           done
           exit 1

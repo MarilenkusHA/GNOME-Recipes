@@ -536,3 +536,11 @@ tasks.register('verifyQuickIngredients', JavaExec) {
  mainClass = 'home.gnome.chef.ProductionInterfaceTest'
  args rootProject.file('../.compat-qa').absolutePath, file('src/main/assets/recipes.json').absolutePath
  }
+
+// ART-04 uses the same parser in the production regression suite.
+tasks.named('compileRecipeLogicTest') { source files('src/main/java/home/gnome/chef/PartialArtwork.java','../tests/PartialArtworkTest.java') }
+tasks.register('verifyPartialArtwork', JavaExec) {
+    dependsOn 'compileRecipeLogicTest'
+    classpath = files(recipeLogicClasses) + configurations.recipeLogicTest
+    mainClass = 'home.gnome.chef.PartialArtworkTest'
+}
