@@ -199,7 +199,7 @@ public final class MainActivity extends Activity {
         screen=target;return true;
     }
     @Override public void onBackPressed(){if(screen.equals("recipe")&&returnFromDelivery())return;if(backFromTimers())return;if(pageZoom!=null&&pageZoom.isZoomed()){pageZoom.reset();return;}if(screen.equals("catalog")&&categoriesState.consumeReturn()){navigate("categories");return;}if(screen.equals("categories")){categoriesState.reset();navigate("home");return;}if(screen.equals("recipe")&&planReturnRecipe!=-1&&recipeId==planReturnRecipe){returnToPlan();return;}
-        if(screen.equals("memberCatalog")){navigate("profile");return;}if(screen.equals("cookTimer")){returnToCooking();return;}if(screen.equals("shopping")){String target=NavigationSection.shoppingReturn(shoppingReturnScreen);if((target.equals("recipe")||target.equals("recipeSteps")||target.equals("calculator"))&&recipe()==null)target="catalog";navigate(target);return;}if(!screen.equals("home")){screen=(screen.equals("cook")||screen.equals("cookComplete")||screen.equals("calculator")||screen.equals("recipeSteps"))?"recipe":screen.equals("recipe")?"catalog":"home";render();}else super.onBackPressed();}
+        if(screen.equals("memberCatalog")){navigate("profile");return;}if(screen.equals("cookTimer")){returnToCooking();return;}if(screen.equals("shopping")){String target=NavigationSection.shoppingReturn(shoppingReturnScreen);if((target.equals("recipe")||target.equals("calculator"))&&recipe()==null)target="catalog";navigate(target);return;}if(!screen.equals("home")){screen=(screen.equals("cook")||screen.equals("cookComplete")||screen.equals("calculator"))?"recipe":screen.equals("recipe")?"catalog":"home";render();}else super.onBackPressed();}
     private int dp(float v){return (int)(getResources().getDisplayMetrics().density*v+0.5f);}
     private static final int REVIEW_DEMO_ID=2147483000;
     private JSONObject methodReviewDemo;
@@ -298,6 +298,8 @@ public final class MainActivity extends Activity {
     }
 
     private void render() {
+        // Migrate saved navigation from the retired standalone steps screen.
+        if("recipeSteps".equals(screen)){screen=recipe()!=null?"recipe":"catalog";allRecipeSteps=true;}
         if(screen.equals("categories")){
             if(categoriesPreviousSoftInput<0)categoriesPreviousSoftInput=getWindow().getAttributes().softInputMode;
             getWindow().setSoftInputMode((categoriesPreviousSoftInput&~WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST)|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
@@ -370,7 +372,6 @@ public final class MainActivity extends Activity {
         }
         switch (screen) {
             case "recipe": if (recipe()!=null) showRecipe(recipe()); break;
-            case "recipeSteps": if (recipe()!=null) showRecipeSteps(recipe()); break;
             case "cook":
             case "cookTimer": if (recipe()!=null) showCook(recipe()); break;
             case "cookComplete": if(recipe()!=null)showCookingComplete(recipe());break;
@@ -503,7 +504,7 @@ public final class MainActivity extends Activity {
 
     private void addHeaderControls(){
         // Retain navigation and timer shortcuts without overlaying either illustration.
-        boolean back=Arrays.asList("recipe","recipeSteps","cook","cookTimer","calculator","pantry","categories","timers").contains(screen);
+        boolean back=Arrays.asList("recipe","cook","cookTimer","calculator","pantry","categories","timers").contains(screen);
         boolean bell=!screen.equals("timers");
         // The plan and shopping share a single centered divider band with the bell.
         // The original rose artwork is 1200x402; visible alpha is only 178px high.
@@ -2096,38 +2097,16 @@ public final class MainActivity extends Activity {
         edit.apply();return checkpointCooking(true,false);
     }
 
-    private ArrayList<String> recipePageOverview(JSONObject recipe,ArrayList<JSONObject> steps){
-        if(ConditionalInstructions.present(recipe)){
-            ArrayList<String> lines=new ArrayList<>();
-            for(JSONObject step:steps)lines.add(conditionalOverview(recipe,step));
-            return lines;
+    private void drawRecipeTimeline(LinearLayout timeline,JSONObject recipe,ArrayList<JSONObject> steps,boolean expanded){
+        timeline.removeAllViews();
+        int count=expanded?steps.size():Math.min(6,steps.size());
+        for(int i=0;i<count;i++){
+            JSONObject step=steps.get(i);
+            String label=(ConditionalInstructions.present(recipe)?conditionalOverview(recipe,step):step.optString("title")).trim();
+            recipePageTimeline(timeline,label.isEmpty()?"Этап "+(i+1):label,i+1,i==count-1);
         }
-        JSONArray overview=recipe.optJSONArray("overview");
-        if(overview==null)overview=recipePageMetadata(recipe).optJSONArray("overview");
-        ArrayList<String> lines=new ArrayList<>();ArrayList<String> ordered=new ArrayList<>();
-        for(JSONObject step:steps)ordered.add(step.optString("id"));
-        int cursor=0;boolean valid=overview!=null&&!ordered.isEmpty();
-        for(int i=0;valid&&i<overview.length();i++){
-            JSONObject stage=overview.optJSONObject(i);if(stage!=null&&(!methodAllows(recipe,stage)||hasMethodGroups(recipe)&&!stage.isNull("methodId")&&!stage.optString("methodId").equals(selectedMethods(recipe).optString("legacy-method"))))continue;JSONArray ids=stage==null?null:stage.optJSONArray("stepIds");
-            if(ids==null||ids.length()==0){valid=false;break;}
-            int matched=0;for(int j=0;j<ids.length();j++)if(ordered.contains(ids.optString(j)))matched++;
-            if(matched==0)continue;
-            if(!hasMethodGroups(recipe)&&matched!=ids.length()){valid=false;break;}
-            for(int j=0;j<ids.length();j++){
-                if(hasMethodGroups(recipe)&&!ordered.contains(ids.optString(j)))continue;
-                if(cursor>=ordered.size()||!ordered.get(cursor).equals(ids.optString(j))){valid=false;break;}cursor++;
-            }
-            String label=stage.optString("text").trim();if(label.isEmpty()){valid=false;break;}
-            lines.add(label);
-        }
-        if(valid&&cursor==ordered.size()&&!lines.isEmpty())return lines;
-        lines.clear();
-        for(int i=0;i<Math.min(6,steps.size());i++){
-            String label=steps.get(i).optString("title").trim();lines.add(label.isEmpty()?"Этап "+(i+1):label);
-        }
-        return lines;
     }
-    private void recipePageTimeline(String label,int number,boolean last){
+    private void recipePageTimeline(LinearLayout timeline,String label,int number,boolean last){
         LinearLayout row=horizontal();row.setGravity(Gravity.TOP);
         FrameLayout track=new FrameLayout(this);
         row.addView(track,new LinearLayout.LayoutParams(dp(34),-1));
@@ -2139,7 +2118,7 @@ public final class MainActivity extends Activity {
         track.addView(badge,new FrameLayout.LayoutParams(diameter,diameter,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
         TextView description=recipePageText(label,largeLayout()?21:16,Typeface.NORMAL,RECIPE_INK);
         description.setTextScaleX(.92f);description.getPaint().setFakeBoldText(true);
-        description.setPadding(dp(5),dp(1),0,dp(6));description.setMinimumHeight(diameter+dp(5));row.addView(description,new LinearLayout.LayoutParams(0,-2,1));add(body,row,0);
+        description.setPadding(dp(5),dp(1),0,dp(6));description.setMinimumHeight(diameter+dp(5));row.addView(description,new LinearLayout.LayoutParams(0,-2,1));add(timeline,row,0);
     }
     private void recipePageStart(JSONObject recipe){
         int id=recipe.optInt("id");if(!canStartSession(id))return;
@@ -2206,11 +2185,19 @@ public final class MainActivity extends Activity {
         TextView summary=recipePageText(RecipePageRules.steps(steps.size())+(time.isEmpty()||time.equals("—")?"":" · "+time),largeLayout()?20:17,Typeface.BOLD,RECIPE_INK);summary.setGravity(Gravity.CENTER);add(body,summary,3);
         TextView hint=recipePageText("Краткий обзор. Подробные инструкции, фотографии и таймеры — в режиме готовки.",largeLayout()?19:14,Typeface.ITALIC,RECIPE_INK);
         hint.setGravity(Gravity.CENTER);hint.setTextScaleX(.93f);hint.setPadding(dp(8),0,dp(8),dp(9));add(body,hint,4);
-        ArrayList<String> overview=recipePageOverview(recipe,steps);
-        for(int i=0;i<overview.size();i++)recipePageTimeline(overview.get(i),i+1,i==overview.size()-1);
-        if(overview.size()<steps.size()&&steps.size()>6){
-            TextView all=recipePageText("Все шаги",13,Typeface.NORMAL,RECIPE_GREEN);all.setGravity(Gravity.CENTER);
-            all.setMinimumHeight(dp(44));click(all,"Все шаги",()->navigate("recipeSteps"));add(body,all,1);
+        LinearLayout timeline=column();
+        add(body,timeline,0);
+        drawRecipeTimeline(timeline,recipe,steps,allRecipeSteps);
+        if(steps.size()>6){
+            TextView all=recipePageText(allRecipeSteps?"Свернуть шаги":"Все шаги",13,Typeface.NORMAL,RECIPE_GREEN);
+            all.setGravity(Gravity.CENTER);all.setMinimumHeight(dp(44));
+            click(all,all.getText().toString(),()->{
+                allRecipeSteps=!allRecipeSteps;
+                drawRecipeTimeline(timeline,recipe,steps,allRecipeSteps);
+                String label=allRecipeSteps?"Свернуть шаги":"Все шаги";
+                all.setText(label);all.setContentDescription(label);
+            });
+            add(body,all,1);
         }
         add(body,recipePageButton(hasActiveCookingForRecipe(recipe.optInt("id"))?"Продолжить приготовление":"Начать готовить","pot",true,()->recipePageStart(recipe)),5);
         addRestartCooking(recipe);
@@ -2330,30 +2317,6 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void showRecipeSteps(JSONObject recipe) {
-        LinearLayout top=horizontal();int size=largeLayout()?96:67;
-        top.addView(photo(recipe,size),new LinearLayout.LayoutParams(dp(size+18),dp(size)));
-        LinearLayout labels=column();labels.setPadding(dp(9),0,0,0);
-        add(labels,homeText("Все шаги",largeLayout()?27:23,true),0);
-        add(labels,homeText(recipe.optString("title"),largeLayout()?17:14,true),3);
-        add(labels,subdued(knownRecipeTime(recipe),13),3);
-        top.addView(labels,new LinearLayout.LayoutParams(0,-2,1));add(body,top,5);
-        catalogDivider(body,"decor/divider_rose",Math.min(330,getResources().getConfiguration().screenWidthDp-36),69,39,4);
-        if(!conditionalSelectionReady(recipe))add(body,recipePageText("Выбор ингредиента не подтверждён. Показан общий безопасный текст.",15,Typeface.BOLD,RECIPE_INK),5);
-
-        JSONArray groups=MethodDialogRules.stepGroups(recipe);int number=0;
-        for(int i=0;groups!=null&&i<groups.length();i++){
-            JSONObject group=groups.optJSONObject(i);if(group==null||!visibleGroup(group))continue;
-            LinearLayout panel=recipePanel(body);
-            recipeSectionHeading(panel,group.optString("title").replace(" (вариант)",""),"catalog",null);
-            JSONArray steps=group.optJSONArray("steps");
-            for(int j=0;steps!=null&&j<steps.length();j++){JSONObject step=steps.optJSONObject(j);if(step!=null&&methodStepVisible(recipe,step)&&(!hasMethodGroups(recipe)||RecipeMethodGroups.actionable(step)))add(panel,recipeStepCard(conditionalStep(recipe,step),++number,false),5);}
-        }
-        recipeAdvice(recipe);
-        add(body,recipeAction(hasActiveCookingForRecipe(recipe.optInt("id"))?"Продолжить приготовление":"Начать готовить","arrowRight",true,()->recipePageStart(recipe)),8);
-        addRestartCooking(recipe);
-    }
-
     private ImageView.ScaleType stepImageScaleType(String path) {
         // Keep the entire approved bread illustration visible in the existing image slot.
         return path.startsWith("recipe_images/001/")
@@ -2432,8 +2395,9 @@ public final class MainActivity extends Activity {
         return catalogRecipe(id);
     }
     private void navigate(String page) {
+        if("recipeSteps".equals(page)){page="recipe";allRecipeSteps=true;}
         if(quickIngredientsDialog!=null)quickIngredientsDialog.dismiss();
-        if(deliveryReturn!=null&&!Arrays.asList("recipe","recipeSteps","calculator","timers","shopping").contains(page))deliveryReturn=null;
+        if(deliveryReturn!=null&&!Arrays.asList("recipe","calculator","timers","shopping").contains(page))deliveryReturn=null;
         if(screen.equals("categories")&&scroll!=null){
             categoriesState.scrollY=scroll.getScrollY();
             if(page.equals("timers")){previousTimerScreen=screen;previousTimerY=categoriesState.scrollY;previousTimerKey=timerKey;}

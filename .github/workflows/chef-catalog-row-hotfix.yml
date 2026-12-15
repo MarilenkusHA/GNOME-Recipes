@@ -33,6 +33,16 @@ jobs:
           assert 'present?-1:0' not in src
           assert 'super.onMeasure(widthMeasureSpec, heightMeasureSpec)' in row
           assert 'params.height != ViewGroup.LayoutParams.WRAP_CONTENT' in row
+          assert 'showRecipeSteps(' not in src
+          assert 'navigate("recipeSteps")' not in src
+          assert 'case "recipeSteps":' not in src
+          assert 'int count=expanded?steps.size():Math.min(6,steps.size())' in src
+          assert 'timeline.removeAllViews()' in src
+          assert 'allRecipeSteps=!allRecipeSteps' in src
+          assert 'drawRecipeTimeline(timeline,recipe,steps,allRecipeSteps)' in src
+          assert '"Свернуть шаги":"Все шаги"' in src
+          assert '()->recipePageStart(recipe)' in src
+          print('INLINE RECIPE STEPS SOURCE CONTRACT PASS')
           print('CATALOG ROW SOURCE CONTRACT PASS')
           PY
       - name: Fetch unchanged canonical artwork for compile prerequisites

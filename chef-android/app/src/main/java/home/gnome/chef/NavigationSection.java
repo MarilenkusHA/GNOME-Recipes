@@ -37,11 +37,12 @@ final class NavigationSection {
     static String shoppingReturn(String origin){
         if(origin==null)return "home";
         switch(origin){
+            case "recipeSteps":
+                return "recipe";
             case "home":
             case "catalog":
             case "categories":
             case "recipe":
-            case "recipeSteps":
             case "calculator":
             case "plan":
             case "profile":
