@@ -1014,20 +1014,49 @@
   const posKey=(account,id)=>'gnome-chef-family-v2:position:'+account+':'+id;
   function position(id){try{return JSON.parse(localStorage.getItem(posKey(current().account,id))||'null')||{index:0}}catch{return {index:0}}}
   function remember(id,x){try{localStorage.setItem(posKey(current().account,id),JSON.stringify(x))}catch{}}
-  async function notebook(id,where=null,temporary=false){
-   const row=state.item(id),loc=where||position(id),v=modal('Семейные секреты',(body,foot)=>{body.append(p('Загрузка…'));if(!temporary)foot.append(b(title(row)+' ▾',()=>picker(next=>notebook(next))))},{privateId:id});
-   const result=await state.scoped(id,'chef_notebook_page',{p_index:Number.isInteger(loc.index)?loc.index:0,p_id:loc.id||null,p_kind:loc.kind||null},{selected:!temporary});if(!valid(v))return;
-   if(!result||!Number.isInteger(result.total)||!Number.isInteger(result.index))throw Error('Страница не подтверждена сервером.');
-   const item=result.item;v.body.replaceChildren(n('h3',title(row)));if(row.alias&&row.alias!==row.name)v.body.append(p('Общее: '+row.name));
-   if(!item)v.body.append(p('Здесь пока нет записей.'));
-   else{
-    const sheet=n('article','','family-v2-notebook');sheet.append(n('h3',item.title||'Записка'));if(item.ingredients)sheet.append(p(item.ingredients));sheet.append(p(item.preparation||item.body||''));if(typeof item.photo==='string'&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(item.photo)){const img=n('img');img.src=item.photo;img.alt='Семейная фотография';sheet.append(img)}
-    v.body.append(sheet);v.body.append(b('Отправить участнику семьи',()=>share({family:id,kind:item.kind||'note',id:item.id})));
-    if(item.kind==='note'&&item.author_id===current().account)v.body.append(b('Редактировать записку',()=>note(id,item)));
+  function notebookSelector(v){
+   if(!valid(v)||!v.notebook)return;
+   const box=v.notebook.selector,s=current();box.replaceChildren();box.hidden=v.notebook.temporary||s.status!=='ready'||s.rows.length<2;
+   if(box.hidden)return;
+   const row=s.rows.find(r=>r.id===v.privateId);if(!row){box.hidden=true;return}
+   const select=n('select');select.setAttribute('aria-label','Сменить семью');select.disabled=!!v.notebook.loading;
+   for(const family of s.rows){const option=n('option',title(family));option.value=family.id;select.append(option)}
+   select.value=row.id;select.onchange=async()=>{if(!valid(v)||v.notebook.loading)return;const next=select.value;select.value=v.privateId;if(next!==v.privateId)try{await loadNotebook(v,next,null,true)}catch(e){if(e.kind!=='stale')notify(e.message||'Ошибка семейного сервера.')}};box.append(select)
+  }
+  async function loadNotebook(v,id,where=null,switchFamily=false){
+   if(!valid(v))return;
+   const oldId=v.privateId,temporary=v.notebook.temporary,loc=where||position(id),ticket=++v.notebook.ticket;
+   const scope=state.scope(id);v.notebook.loading=true;notebookSelector(v);
+   for(const button of v.body.querySelectorAll('button'))button.disabled=true;
+   try{
+    let result=await state.scoped(id,'chef_notebook_page',{p_index:Number.isInteger(loc.index)?loc.index:0,p_id:loc.id||null,p_kind:loc.kind||null},{selected:!temporary&&!switchFamily});
+    if(result?.total>0&&!result.item&&loc.id)result=await state.scoped(id,'chef_notebook_page',{p_index:0,p_id:null,p_kind:null},{selected:!temporary&&!switchFamily});
+    if(!valid(v)||v.notebook.ticket!==ticket)return;
+    state.guard(scope,true);
+    if(!result||!Number.isInteger(result.total)||result.total<0||!Number.isInteger(result.index)||result.index<0||result.total>0&&!result.item)throw Error('Страница не подтверждена сервером.');
+    const row=state.item(id);
+    if(switchFamily){v.privateId=id;v.rights=rights(current());state.select(id)}
+    const item=result.item;v.body.replaceChildren();
+    if(!item)v.body.append(p('Здесь пока нет записей.'));
+    else{
+     const sheet=n('article','','family-v2-notebook');sheet.append(n('h3',item.title||'Записка'));if(item.ingredients)sheet.append(p(item.ingredients));sheet.append(p(item.preparation||item.body||''));if(typeof item.photo==='string'&&/^data:image\\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(item.photo)){const img=n('img');img.src=item.photo;img.alt='Семейная фотография';sheet.append(img)}
+     v.body.append(sheet);v.body.append(b('Отправить участнику семьи',()=>share({family:id,kind:item.kind||'note',id:item.id})));
+     if(item.kind==='note'&&item.author_id===current().account)v.body.append(b('Редактировать записку',()=>note(id,item)));
+    }
+    if(!temporary)remember(id,{index:result.index,id:item?.id||null,kind:item?.kind||null});
+    const nav=n('div','','family-v2-actions');if(result.index>0)nav.append(b('← Предыдущая',()=>loadNotebook(v,id,{index:result.index-1})));if(result.index+1<result.total)nav.append(b('Следующая →',()=>loadNotebook(v,id,{index:result.index+1})));v.body.append(nav);
+    v.notebook.add.onclick=null;v.notebook.add.replaceWith(v.notebook.add=b('Добавить записку',()=>note(id),'primary'));v.body.scrollTop=0;
+   }finally{
+    if(valid(v)&&v.notebook.ticket===ticket){v.notebook.loading=false;notebookSelector(v);for(const button of v.body.querySelectorAll('button'))button.disabled=false}
    }
-   if(!temporary)remember(id,{index:result.index,id:item?.id||null,kind:item?.kind||null});
-   const nav=n('div','','family-v2-actions');if(result.index>0)nav.append(b('← Предыдущая',()=>notebook(id,{index:result.index-1},temporary)));if(result.index+1<result.total)nav.append(b('Следующая →',()=>notebook(id,{index:result.index+1},temporary)));v.body.append(nav);
-   v.foot.append(b('Добавить записку',()=>note(id),'primary'));
+  }
+  async function notebook(id,where=null,temporary=false){
+   state.item(id);
+   if(!temporary&&current().selected?.id!==id)state.select(id);
+   const v=modal('Семейные секреты',(body,foot)=>{body.append(p('Загрузка…'))},{privateId:id});
+   const selector=n('div','','family-v2-notebook-selector'),add=b('Добавить записку',()=>note(id),'primary');v.foot.append(selector,add);
+   v.notebook={selector,add,temporary,ticket:0,loading:false};notebookSelector(v);
+   try{await loadNotebook(v,id,where)}catch(e){if(valid(v)&&!v.body.querySelector('article')){v.body.replaceChildren(p('Не удалось загрузить записки.'),b('Повторить',()=>loadNotebook(v,id,where)))}throw e}
   }
   function note(id,item=null){
    const row=state.item(id),draftKey=item?.id||'new',old=state.draft(id,draftKey),data=old||{id:item?.id||crypto.randomUUID(),expected:item?.updated_at||null,title:item?.title||'',ingredients:item?.ingredients||'',preparation:item?.preparation||item?.body||'',photo:item?.photo||''};
@@ -1037,7 +1066,7 @@
     for(const input of [t,i,prep])input.addEventListener('input',capture);
     async function save(){const ticket=serial;capture();if(!data.title.trim()||!data.preparation.trim()||data.ingredients.length+data.preparation.length+40>30000)throw Error('Заполните название и текст.');const ok=await state.scoped(id,'chef_notebook_save',{p_id:data.id,p_expected_updated:data.expected,p_title:data.title,p_ingredients:data.ingredients,p_preparation:data.preparation,p_photo:data.photo});if(ok!==true)throw Error('Записка изменена или недоступна. Черновик сохранён.');state.draft(id,draftKey,null);if(ticket===serial)editing=null;}
     editing={id,name:row.name,save,discard:()=>{state.draft(id,draftKey,null);editing=null},reopen:()=>note(id,item)};
-    foot.append(b('Сохранить для семьи',async()=>{const ticket=serial;await save();if(ticket===serial)await notebook(id,{id:data.id,kind:'note',index:0})},'primary'),b('Сменить семью',()=>confirmDraft(()=>picker(next=>notebook(next)))));
+    foot.append(b('Сохранить для семьи',async()=>{const ticket=serial;await save();if(ticket===serial)await notebook(id,{id:data.id,kind:'note',index:0})},'primary'));if(current().rows.length>1)foot.append(b('Сменить семью',()=>confirmDraft(()=>picker(next=>notebook(next)))));
    },{privateId:id,frame:'paper'});
   }
   function confirmDraft(next){
@@ -1105,7 +1134,7 @@
    if(active.account!==s.account||['signed-out','session','denied'].includes(s.status)){suspend();return}
    if(s.status!=='ready'){protect(statusText(s));return}
    if(active.privateId&&!s.rows.some(r=>r.id===active.privateId&&active.rights.split('|').includes(r.id+':'+r.role))||!active.privateId&&active.rights!==rights(s)){suspend();return}
-   unprotect();
+   unprotect();if(active?.notebook)notebookSelector(active);
   }
   return {profile,picker,manage,preview,notebook,share,inbox,openInbox,suspend,reconcile,close,protect,isOpen:()=>!!active};
  }
@@ -1292,7 +1321,7 @@ function homeTimers(){
   if(active.length>2){const more=btn('Ещё '+(active.length-2)+' · Все таймеры',()=>show('timers'),'small');more.setAttribute('aria-label','Все таймеры');content.append(more)}
   sec.append(pic,content);return sec
 }
-function homeFamilyCard(){if(!session?.user?.id||!family||family.verifiedOwner!==session.user.id)return null;const s=familyState.snapshot(),b=btn('',()=>s.status==='ready'&&s.selected?cloud(()=>familyUI.notebook(s.selected.id)):show('family'),'home-family panel');b.append(stageArt('home-family'),add(el('div'),el('h3','Семейные секреты'),el('p','Записки с домашней кухни'),el('small',family.name)),add(el('span','','home-family-side'),stageArt('home-family-olive'),stageArt('home-next')));if(s.rows.length>1){const group=el('section','','family-v2-home');group.append(b,btn(family.name+' ▾',()=>familyUI.picker(),'family-v2-home-switch'));return group}return b}
+function homeFamilyCard(){const s=familyState.snapshot();if(!session?.user?.id||s.account!==session.user.id||s.status!=='ready'||!s.rows.length)return null;const b=btn('',()=>{const now=familyState.snapshot();if(now.status!=='ready'||!now.rows.length)return;return now.selected?cloud(()=>familyUI.notebook(now.selected.id)):familyUI.picker(id=>familyUI.notebook(id))},'home-family panel');b.append(stageArt('home-family'),add(el('div'),el('h3','Семейные секреты'),el('p','Записки с домашней кухни')),add(el('span','','home-family-side'),stageArt('home-family-olive'),stageArt('home-next')));return b}
 function homeSuggestions(list){
   const count=Math.min(12,list.length-1);if(count<1)return null;const pages=Math.ceil(count/3),wrap=el('section','','home-suggestions'),row=el('div','','home-suggestions-row'),dots=el('div','','home-dots');
   function paint(){homePage=Math.min(Math.max(0,homePage),pages-1);const start=Math.min(homePage*3,Math.max(0,count-3));row.replaceChildren();dots.replaceChildren();
@@ -1313,7 +1342,7 @@ function homeBridge(){
   const warning=cookWarning();if(warning)main.append(warning);const resume=homeCookingCard();if(resume)main.append(resume);const timer=homeTimers();if(timer)main.append(timer);
   main.append(heading('Категории рецептов'));
   const categories=el('div','','home-categories');for(const [label,key,icon] of [['Первые блюда','Супы','soups'],['Основные блюда','Основные блюда','main-dishes'],['Салаты','Салаты','salads'],['Выпечка','Выпечка','baking'],['Десерты','Десерты','desserts'],['Все категории','','cookbook']])categories.append(homeTile(label,'home-'+icon,()=>openHomeCategory(key)));main.append(categories);
-  const familyCard=homeFamilyCard();if(familyCard)main.append(familyCard);else if(session&&familyState.snapshot().status==='ready'&&familyState.snapshot().rows.length>1)main.append(panel(heading('Семейные секреты','h3'),btn('Выберите семью ▾',()=>familyUI.picker(id=>familyUI.notebook(id)),'primary')));const suggestions=homeSuggestions(list);if(suggestions)main.append(suggestions);
+  const familyCard=homeFamilyCard();if(familyCard)main.append(familyCard);const suggestions=homeSuggestions(list);if(suggestions)main.append(suggestions);
   const quick=el('div','','home-actions');quick.append(homeTile('Таймеры','home-timer',()=>show('timers')),homeTile('Список покупок','nav-shopping',()=>show('shopping')),homeTile('Продукты дома','home-pantry',()=>{},false),homeTile('Калькулятор рецептов','home-calculator',()=>{},false));main.append(quick);
   const note=el('p','Продукты дома и калькулятор будут доступны на следующих этапах.','muted home-deferred-note');note.id='home-deferred-note';main.append(note);
   const status=el('p','','muted');status.id='book-status';status.setAttribute('role','status');const retry=btn('Обновить книгу',sync,'small');retry.id='book-retry';main.append(add(el('div','','home-book-status'),status,retry));const divider=stageArt('home-footer');divider.className='divider-art home-footer';main.append(divider);updateBookStatus()

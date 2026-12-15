@@ -307,3 +307,5 @@ html.account-frozen body{visibility:hidden!important}
 .masthead-brand{position:absolute;inset:0 auto auto 0;width:100%;height:auto;aspect-ratio:4;display:block;pointer-events:none;z-index:1}.masthead-brand[hidden]{display:none}
 
 .recipe-product-choice{min-width:0;margin:6px 0;padding:6px 8px;border:1px solid #af9f40;border-radius:10px}.recipe-product-choice legend{color:#626d36;font-weight:700;padding:0 6px}.recipe-product-choice-row{display:flex;align-items:center;gap:6px;min-height:44px}.recipe-product-choice-row>input{flex:0 0 auto;accent-color:#68763c;width:19px;height:19px;margin:0}.recipe-product-choice-row>.recipe-ingredient-row{flex:1;min-width:0}
+
+.family-v2-notebook-selector{width:100%;min-width:0}.family-v2-notebook-selector[hidden]{display:none}.family-v2-notebook-selector select{width:100%;max-width:100%;min-height:44px;background:#fff9e8;border:1px solid #bca272;border-radius:12px;padding:8px;color:#59472e;font:inherit}
