@@ -5,6 +5,9 @@ on:
     paths: ['.github/workflows/chef-family-code-android.yml', 'chef-android/**']
 permissions:
   contents: read
+concurrency:
+  group: chef-android-permanent-family-code
+  cancel-in-progress: true
 jobs:
   qa:
     runs-on: ubuntu-24.04
@@ -93,7 +96,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          git fetch --depth=1 origin b03d963e0ded6b8e675d6cf419588fcb02f8a24e
+          git show FETCH_HEAD:data.json > data.json
           test "$(git hash-object data.json)" = "$(jq -er .sourceBlob chef-android/app/src/main/assets/recipes.json)"
+          for dir in images ingredients product-icons photos; do
+            if git cat-file -e FETCH_HEAD:recipes/"$dir" 2>/dev/null; then git archive FETCH_HEAD recipes/"$dir" | tar -x; fi
+          done
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
