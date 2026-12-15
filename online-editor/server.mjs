@@ -262,7 +262,7 @@ function authorCatalog(query){
  const saved=all('SELECT id,doc FROM author_drafts').map(a=>decode(a.doc)).filter(d=>!liveMode||d.id>=1000||editorBook().some(r=>r.id===d.id));
  const ids=new Set(saved.map(a=>a.id));
  const ordinary=search(editorBook().filter(r=>!ids.has(r.id)),query);
- const authored=search(saved.map(d=>{const view=authorView(authorRecord(d.id));return {...view.doc.meta,id:d.id,markdown:authorMarkdown(view.doc),status:view.status}}),query).map(r=>({...r,authorDraft:true}));
+ const authored=search(saved.map(d=>({...d.meta,id:d.id,markdown:authorMarkdown(d)})),query).map(r=>({...r,authorDraft:true,status:authorView(authorRecord(r.id)).status}));
  return [...ordinary,...authored].sort((a,b)=>a.id-b.id)
 }
 function uploadAuthor(id,b){
