@@ -1722,11 +1722,11 @@ public final class MainActivity extends Activity {
             JSONObject previous=existing.get(source);
             if(previous!=null){
                 if(choice!=null&&!RecipePageRules.normalized(previous.optString("name")).equals(RecipePageRules.normalized(name))){
-                    final String oldId=previous.optString("id"),oldName=previous.optString("name"),amount=recipePageAmount(recipe,item,detail,choice);
+                    final String oldId=previous.optString("id"),oldName=previous.optString("name"),selectedName=name,amount=recipePageAmount(recipe,item,detail,choice);
                     chefAlert().setTitle("Заменить продукт в покупках?")
                         .setMessage("Вместо «"+oldName+"» будет добавлено: "+name+".")
                         .setPositiveButton("Заменить",(d,w)->{
-                            JSONArray latest=RecipeShoppingRules.replace(localArray(recipeShoppingKey(recipe)),source,oldId,oldName,name,amount);
+                            JSONArray latest=RecipeShoppingRules.replace(localArray(recipeShoppingKey(recipe)),source,oldId,oldName,selectedName,amount);
                             if(latest!=null){saveArray(recipeShoppingKey(recipe),latest);recipePageShoppingLegacy(recipe);}
                             else Toast.makeText(this,"Список покупок изменился. Повтори действие.",Toast.LENGTH_LONG).show();
                         }).setNegativeButton("Оставить как есть",null).show();return;
