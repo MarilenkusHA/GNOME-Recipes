@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {makeAuthor,emptyAuthor,authorChoiceGroups} from './authoring.mjs';
-import {preparePublication,makeGitHub,gitBlobSha,validateProduction,composeProductCollage,reviewMatches,recordHash,mergeAuthorValue} from './production.mjs';
+import {preparePublication,makeGitHub,gitBlobSha,validateProduction,composeProductCollage,reviewMatches,recordHash,mergeAuthorValue,hasPublicationChanges} from './production.mjs';
 const raw=readFileSync(new URL('../data.json',import.meta.url),'utf8'),book=JSON.parse(raw),recipe=book[0];
 const opts={raw,source:recipe,assetFor:()=>null,productFor:()=>null,compose:()=>null};
 test('publication preserves all other records, original notes and legacy markdown, and binds advice',()=>{
@@ -40,6 +40,26 @@ test('GitHub writes only a new review ref and PR, never main; stale head fails b
  assert.deepEqual(calls.filter(c=>c[1]==='POST').map(c=>c[0]),['/git/trees','/git/commits','/git/refs','/pulls']);assert.equal(calls.find(c=>c[0]==='/git/refs')[2].ref,'refs/heads/editor-review/recipe-1-'+'d'.repeat(24));
  calls.length=0;await assert.rejects(github.submit({ref:'f'.repeat(40),tree},candidate,'editor-review/recipe-1-'+'d'.repeat(24)),/изменилась/);assert.ok(calls.every(c=>c[1]==='GET'));
  assert.match(gitBlobSha(Buffer.from('x')),/^[a-f0-9]{40}$/)
+});
+
+
+test('semantic no-op is rejected, including legacy baking normalization',()=>{
+ for(const id of [4,12]){
+  const source=book.find(row=>row.id===id),doc=makeAuthor(source,existingGroups(source));
+  assert.throws(()=>preparePublication({...opts,raw,source,doc}),/Нет изменений/);
+ }
+ const source=book.find(row=>row.id===12),doc=makeAuthor(source,existingGroups(source));doc.meta.recipeTip+=' Новый совет';
+ const candidate=preparePublication({...opts,raw,source,doc});
+ assert.equal(candidate.recipe.category,'Выпечка');assert.equal(doc.meta.category,'Выпечка');
+});
+
+test('Git tree delta ignores re-uploaded identical resource bytes and detects real changes',()=>{
+ const bytes=Buffer.from('same image bytes'),path='recipes/photos/001.webp',sha=gitBlobSha(bytes);
+ const snap={raw,entries:new Map([[path,sha]])};
+ assert.equal(hasPublicationChanges(snap,{raw,assets:new Map([[path,bytes]])}),false);
+ assert.equal(hasPublicationChanges(snap,{raw,assets:new Map([[path,Buffer.from('changed')]])}),true);
+ assert.equal(hasPublicationChanges(snap,{raw:raw+' ',assets:new Map()}),true);
+ assert.equal(hasPublicationChanges(snap,{raw,textFiles:new Map([['recipes/product-icons/index.json','{}']]),assets:new Map()}),true);
 });
 
 test('real canonical validator runs on isolated complete catalog and leaves source untouched',async()=>{
