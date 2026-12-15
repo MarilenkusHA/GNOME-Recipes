@@ -21,6 +21,12 @@ const shaOk=s=>typeof s==='string'&&/^[0-9a-f]{40}$/.test(s);
 const allowedAsset=p=>/^recipes\/(?:photos|ingredients|images|product-icons)\/[A-Za-z0-9_/-]+\.webp$/.test(p)&&!p.includes('..');
 export const gitBlobSha=b=>{const bytes=Buffer.from(b);return createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')};
 export const recordHash=r=>createHash('sha256').update(JSON.stringify(r)).digest('hex');
+export function hasPublicationChanges(snap,candidate){
+ if(candidate.raw!==snap.raw)return true;
+ for(const [p,content] of candidate.textFiles??[])if(snap.entries.get(p)!==gitBlobSha(Buffer.from(content)))return true;
+ for(const [p,bytes] of candidate.assets??[])if(snap.entries.get(p)!==gitBlobSha(bytes))return true;
+ return false;
+}
 export function reviewMatches(review,snapshot,status){
  if(!review||!snapshot||!status?.merged||status.sha!==review.sha||!review.asset_proof)return false;
  const record=snapshot.catalog.find(r=>r.id===review.real_id);if(!record||recordHash(record)!==review.record_hash)return false;
