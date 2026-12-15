@@ -1,9 +1,9 @@
 from pathlib import Path
-import json, subprocess, sys
+import json, os, subprocess, sys
 root=Path(__file__).resolve().parents[2]
 reports=root/'chef-android/app/build/reports'
 stable='ed4ab19b9edb92109078c48b8dfa709e6211fba7'
-base='8a90fc9f23b62d98deaea9dda0330bc6058739f6'
+base=os.environ.get('CHEF_14_4_BASE','8a90fc9f23b62d98deaea9dda0330bc6058739f6')
 def show(rev,path):
     return subprocess.check_output(['git','show',f'{rev}:{path}'],cwd=root)
 def report(name):

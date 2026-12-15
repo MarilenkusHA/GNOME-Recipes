@@ -16,6 +16,7 @@ final class RecipeSync {
     private static final String BASE="https://raw.githubusercontent.com/MarilenkusHA/GNOME-Recipes/";
     private static final String MANIFEST=BASE+"main/recipes/sync-manifest.json";
     private static final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private static final BookRefreshPolicy.Flight refreshFlight=new BookRefreshPolicy.Flight();
     private static volatile JSONObject current;
     private static volatile JSONArray bundled;
     private static final long MAX_FILE=16L*1024*1024, MAX_TOTAL=512L*1024*1024;
@@ -46,21 +47,35 @@ final class RecipeSync {
         catch(Exception e){current=null;}
         return book();
     }
-    static JSONArray book()throws JSONException {
-        JSONObject s=current; JSONArray a=s==null?bundled:s.getJSONArray("recipes");
-        return new JSONArray(a.toString());
+    static final class Snapshot {
+        final JSONArray recipes;
+        final String version;
+        Snapshot(JSONArray recipes,String version){this.recipes=recipes;this.version=version;}
     }
+    static Snapshot snapshot()throws JSONException {
+        JSONObject s=current;
+        JSONArray a=s==null?bundled:s.getJSONArray("recipes");
+        return new Snapshot(new JSONArray(a.toString()),s==null?"bundled":s.optString("version","bundled"));
+    }
+    static JSONArray book()throws JSONException {return snapshot().recipes;}
     static String version(){JSONObject s=current;return s==null?"bundled":s.optString("version","bundled");}
-    static void refresh(Context context,Runnable callback){
+    static void refresh(Context context,java.util.function.Consumer<Boolean> callback){
         Context c=context.getApplicationContext();
+        if(!refreshFlight.join(callback))return;
         worker.execute(()->{
-            try{update(c);}catch(Exception e){Log.w("RecipeSync","Keeping last verified book",e);}
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(callback);
+            boolean ok=false;
+            try{update(c);ok=true;}catch(Exception e){Log.w("RecipeSync","Keeping last verified book",e);}
+            final boolean success=ok;
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
+                for(java.util.function.Consumer<Boolean> listener:refreshFlight.complete())listener.accept(success);
+            });
         });
     }
     private static HttpURLConnection connect(String url)throws Exception{
         HttpURLConnection conn=(HttpURLConnection)new URL(url).openConnection();
         conn.setInstanceFollowRedirects(false);conn.setConnectTimeout(10000);conn.setReadTimeout(20000);
+        conn.setUseCaches(false);
+        conn.setRequestProperty("Cache-Control","no-cache");
         conn.setRequestProperty("User-Agent","GNOME-CHEF");
         if(conn.getResponseCode()!=200){conn.disconnect();throw new IOException("HTTP recipe sync");}
         return conn;
@@ -127,10 +142,20 @@ final class RecipeSync {
         return best==null?null:"product_icons/"+best;
     }
     private static void update(Context c)throws Exception{
-        byte[] bytes=download(MANIFEST,2*1024*1024);JSONObject m=json(bytes);
+        byte[] bytes=download(MANIFEST+"?check="+System.currentTimeMillis(),2*1024*1024);JSONObject m=json(bytes);
         if(m.getInt("schema")!=1)throw new IOException("schema");
         String ref=m.getString("ref"),version=hash(bytes);if(!sha(ref))throw new IOException("ref");
         JSONObject old=current;if(old!=null&&version.equals(old.optString("version")))return;
+        // Old schema-1 cache entries have no ref. After the first verified upgrade,
+        // never let an earlier or divergent Git revision replace the active book.
+        String previous=old==null?"":old.optString("ref");
+        if(!previous.isEmpty()){
+            if(!sha(previous)||previous.equals(ref))throw new IOException("stale manifest");
+            JSONObject range=json(download("https://api.github.com/repos/MarilenkusHA/GNOME-Recipes/compare/"+previous+"..."+ref+"?per_page=1",2*1024*1024));
+            if(!BookRefreshPolicy.advances(previous,ref,range.optString("status"),
+                    range.getJSONObject("merge_base_commit").getString("sha"),range.getInt("behind_by")))
+                throw new IOException("stale or divergent manifest");
+        }
         JSONObject files=m.getJSONObject("files"),rules=m.getJSONObject("iconRules"),art=new JSONObject();
         if(files.length()>5000)throw new IOException("file count");
         long total=0;
@@ -166,7 +191,7 @@ final class RecipeSync {
             }
             art.put(target,new JSONObject().put("sha",h).put("size",n).put("bundled",embedded));
         }
-        JSONObject next=new JSONObject().put("version",version).put("apkVersion",apkVersion(c)).put("recipes",recipes).put("art",art).put("iconRules",rules);
+        JSONObject next=new JSONObject().put("ref",ref).put("version",version).put("apkVersion",apkVersion(c)).put("recipes",recipes).put("art",art).put("iconRules",rules);
         AtomicFile file=state(c);FileOutputStream stream=file.startWrite();
         try{stream.write(next.toString().getBytes(StandardCharsets.UTF_8));file.finishWrite(stream);}catch(Exception e){file.failWrite(stream);throw e;}
         current=next;

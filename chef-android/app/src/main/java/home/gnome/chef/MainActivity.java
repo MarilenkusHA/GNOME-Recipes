@@ -34,17 +34,84 @@ public final class MainActivity extends Activity {
         recordRecipeView(r);recipeId=pendingPushRecipe;pendingPushRecipe=-1;screen="recipe";focusStep="";allRecipeSteps=false;return true;
     }
     private void applySyncedBook() throws JSONException {
-        JSONArray next=RecipeSync.book();JSONArray local=migratePersonalRecipes();
+        RecipeSync.Snapshot snapshot=RecipeSync.snapshot();
+        JSONArray next=snapshot.recipes;JSONArray local=migratePersonalRecipes();
         for(int i=0;i<local.length();i++)next.put(local.getJSONObject(i));
-        recipes=next;appliedBookVersion=RecipeSync.version();
+        recipes=next;appliedBookVersion=snapshot.version;
+    }
+    private static final long BOOK_CHECK_INTERVAL_MS=30_000L;
+    private static final BookRefreshPolicy.PollOwner BOOK_POLLER=new BookRefreshPolicy.PollOwner();
+    private final Runnable releaseBookResources=this::releaseBookPollingResources;
+    private boolean bookChecking;
+    private String bookCheckError="";
+    private TextView bookStatus;
+    private android.net.ConnectivityManager bookConnectivity;
+    private android.net.ConnectivityManager.NetworkCallback bookNetworkCallback;
+    private final Runnable bookPoll=new Runnable(){
+        @Override public void run(){
+            if(!foreground||isFinishing()||isDestroyed())return;
+            refreshBook();
+            handler.postDelayed(this,BOOK_CHECK_INTERVAL_MS);
+        }
+    };
+    private void startBookPolling(){
+        BOOK_POLLER.claim(releaseBookResources);
+        handler.removeCallbacks(bookPoll);
+        handler.postDelayed(bookPoll,BOOK_CHECK_INTERVAL_MS);
+        if(bookNetworkCallback!=null)return;
+        bookConnectivity=(android.net.ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+        if(bookConnectivity==null)return;
+        final android.net.ConnectivityManager.NetworkCallback callback=new android.net.ConnectivityManager.NetworkCallback(){
+            @Override public void onAvailable(android.net.Network network){
+                handler.post(()->{if(foreground&&bookNetworkCallback==this)refreshBook();});
+            }
+        };
+        try{bookNetworkCallback=callback;bookConnectivity.registerDefaultNetworkCallback(callback);}
+        catch(RuntimeException e){bookNetworkCallback=null;}
+    }
+    private void stopBookPolling(){BOOK_POLLER.release(releaseBookResources);}
+    private void releaseBookPollingResources(){
+        handler.removeCallbacks(bookPoll);
+        if(bookNetworkCallback!=null&&bookConnectivity!=null)try{bookConnectivity.unregisterNetworkCallback(bookNetworkCallback);}catch(RuntimeException ignored){}
+        bookNetworkCallback=null;
+    }
+    private void updateBookStatus(){
+        if(bookStatus==null||!bookStatus.isAttachedToWindow())return;
+        long checked=prefs.getLong("book:lastSuccessfulCheck",0);
+        String last=checked==0?"Проверка ещё не выполнена":"Проверено: "+java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.MEDIUM).format(new Date(checked));
+        bookStatus.setText((bookChecking?"Проверяем книгу… · ":bookCheckError.isEmpty()?"":"Не удалось обновить · ")+last);
+    }
+    private void addBookSyncControls(){
+        LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
+        bookStatus=homeText("",11,false);bookStatus.setTextColor(MUTED);
+        row.addView(bookStatus,new LinearLayout.LayoutParams(0,-2,1));
+        row.addView(shoppingButton("Обновить книгу","",false,this::refreshBook),new LinearLayout.LayoutParams(-2,-2));
+        add(body,row,8);updateBookStatus();
+        bookStatus.post(this::updateBookStatus);
+    }
+    private boolean bookRefreshScreen(){
+        return screen.equals("home")||screen.equals("catalog")||screen.equals("categories");
     }
     private void refreshBook(){
-        RecipeSync.refresh(this,()->{
+        if(bookChecking||recipes==null||isFinishing()||isDestroyed())return;
+        bookChecking=true;updateBookStatus();
+        RecipeSync.refresh(this,success->{
+            bookChecking=false;
             if(isFinishing()||isDestroyed()||recipes==null)return;
-            if(!screen.equals("cook")&&!screen.equals("cookTimer")){
+            bookCheckError=success?"":"sync";
+            if(success)prefs.edit().putLong("book:lastSuccessfulCheck",System.currentTimeMillis()).apply();
+            updateBookStatus();
+            // The verified snapshot may be committed while an editor, dialog or cooking session is open.
+            // Apply it only on a safe foreground screen; normal navigation also applies it.
+            if(foreground&&hasWindowFocus()&&!(getCurrentFocus() instanceof EditText)&&bookRefreshScreen()){
                 boolean changed=!appliedBookVersion.equals(RecipeSync.version());
-                if(changed){try{applySyncedBook();art=new Art(this);}catch(JSONException ignored){}}
-                if(openPendingPush())render();else if(changed&&scroll!=null)renderAtSameScroll();
+                if(changed){try{applySyncedBook();art=new Art(this);}catch(JSONException e){changed=false;}}
+                if(openPendingPush())render();
+                else if(changed&&scroll!=null){
+                    if(screen.equals("catalog")&&catalogPageGrid!=null){
+                        catalogPageRemember();catalogPageRefresh(true);
+                    }else renderAtSameScroll();
+                }
             }
         });
     }
@@ -166,6 +233,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){
         super.onResume();
         startInbox();
+        startBookPolling();
         if(memberCatalogResume){memberCatalogResume=false;if(screen.equals("profile"))render();}
         if(returnNotebookPhoto!=null){NotebookForm form=returnNotebookPhoto;returnNotebookPhoto=null;handler.post(form::resume);}
         if(recipes!=null){refreshBook();if(planNotificationPermission==null||planNotificationPermission!=planNotificationsAllowed())planRestoreReminders();}
@@ -177,8 +245,9 @@ public final class MainActivity extends Activity {
         handler.removeCallbacks(tick);handler.post(tick);
         handler.removeCallbacks(refreshHomeDate);handler.post(refreshHomeDate);
     }
-    @Override protected void onPause(){checkpointCooking(false,false);stopInbox();handler.removeCallbacks(tick);handler.removeCallbacks(refreshHomeDate);super.onPause();}
+    @Override protected void onPause(){stopBookPolling();checkpointCooking(false,false);stopInbox();handler.removeCallbacks(tick);handler.removeCallbacks(refreshHomeDate);super.onPause();}
     @Override protected void onDestroy() {
+        stopBookPolling();
         if(quickIngredientsDialog!=null)quickIngredientsDialog.dismiss();
         if (speech!=null) speech.shutdown();
         super.onDestroy();
@@ -308,9 +377,10 @@ public final class MainActivity extends Activity {
         if(screen.equals("memberCatalog")&&memberCatalogItems==null)screen="profile";
         if(screen.equals("memberCatalog")){getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);memberCatalogWindow=true;}
         else if(memberCatalogWindow)clearMemberCatalog();
-        if(!screen.equals("cook")&&!screen.equals("cookTimer")&&!appliedBookVersion.equals(RecipeSync.version())){
+        if(!screen.equals("cook")&&!screen.equals("cookTimer")&&!screen.equals("cookComplete")&&!appliedBookVersion.equals(RecipeSync.version())){
             try{applySyncedBook();art=new Art(this);}catch(JSONException ignored){}
         }
+        bookStatus=null;
         clocks.clear();
         clearInbox();inboxSlot=null;
         homeFamilyRefresh=null;
@@ -386,6 +456,7 @@ public final class MainActivity extends Activity {
             case "home": showHome(); break;
             default: showCatalog();
         }
+        if(home)addBookSyncControls();
         if((cooking||screen.equals("cookComplete"))&&cookingFooter!=null){
             shell.setClipChildren(false);
             shell.addView(cookingFooter,new LinearLayout.LayoutParams(-1,-2));
@@ -787,6 +858,7 @@ public final class MainActivity extends Activity {
         catalogPageCategoryLabel=(TextView)category.getChildAt(0);catalogPageSortLabel=(TextView)sort.getChildAt(0);
         selectors.addView(category,new LinearLayout.LayoutParams(0,-1,1));
         LinearLayout.LayoutParams sortSlot=new LinearLayout.LayoutParams(0,-1,1);sortSlot.leftMargin=dp(7);selectors.addView(sort,sortSlot);add(body,selectors,8);
+        addBookSyncControls();
         LinearLayout heading=catalogPageHeading("Все рецепты");catalogPageTitle=(TextView)heading.getChildAt(1);add(body,heading,9);
         catalogPageCount=catalogPageText("",12,Typeface.NORMAL,0xff806247);add(body,catalogPageCount,0);
         catalogPageGrid=column();catalogPageGrid.setClipChildren(false);catalogPageGrid.setClipToPadding(false);add(body,catalogPageGrid,4);
