@@ -261,7 +261,7 @@ function authorCatalog(query){
  const saved=all('SELECT id,doc FROM author_drafts').map(a=>decode(a.doc)).filter(d=>!liveMode||d.id>=1000||editorBook().some(r=>r.id===d.id));
  const ids=new Set(saved.map(a=>a.id));
  const ordinary=search(editorBook().filter(r=>!ids.has(r.id)),query);
- const authored=search(saved.map(d=>({...d.meta,id:d.id,markdown:authorMarkdown(d)})),query).map(r=>({...r,authorDraft:true}));
+ const authored=search(saved.map(d=>{const view=authorView(authorRecord(d.id));return {...view.doc.meta,id:d.id,markdown:authorMarkdown(view.doc),status:view.status}}),query).map(r=>({...r,authorDraft:true}));
  return [...ordinary,...authored].sort((a,b)=>a.id-b.id)
 }
 function uploadAuthor(id,b){
@@ -438,7 +438,9 @@ const server=http.createServer(async(req,res)=>{let stage='ingress';try{
   const t=requireOwner(req);
   if(p==='/api/logout'&&req.method==='POST'){await body(req);requireOwner(req);run('DELETE FROM sessions WHERE token=?',hash(t));return respond(res,200,{ok:true},{'Set-Cookie':cookie('',0,context.cookiePath)})}
   if(p==='/api/profile'&&req.method==='GET')return respond(res,200,{owner,testOnly:!liveMode,publicationEnabled,liveMode,canSubmit:liveMode&&!!githubToken});
-  if(liveMode&&(p==='/api/catalog'||p.startsWith('/api/recipe/')||p.startsWith('/api/author/')||p.startsWith('/api/photo/')))await refreshLive(false);
+  if(liveMode&&(p==='/api/catalog'||p.startsWith('/api/recipe/')||p.startsWith('/api/author/')||p.startsWith('/api/photo/'))){
+   try{await refreshLive(false)}catch(e){if(!(p.startsWith('/api/author/')&&req.method==='GET'&&!p.includes('/asset/')&&!p.includes('/image')))throw e}
+  }
   if(p==='/api/live-refresh'&&req.method==='POST'){await body(req);if(!liveMode)throw fail(403,'Рабочий режим выключен');await refreshLive(true);return respond(res,200,{ref:liveSnapshot.ref,count:liveSnapshot.catalog.length})}
   if(p==='/api/agent-drafts'&&req.method==='GET')return respond(res,200,await listAgentDrafts());
   if(p==='/api/agent-draft'&&req.method==='GET'){
@@ -457,7 +459,13 @@ const server=http.createServer(async(req,res)=>{let stage='ingress';try{
    if(p==='/api/author/new'&&req.method==='POST')return respond(res,201,newAuthor(await body(req)));
    const a=p.match(/^\/api\/author\/([1-9]\d{0,3})(?:\/(asset|image|product-image|submit|archive|release-review)(?:\/([0-9a-f]{32}))?)?$/);
    if(!a)throw fail(404,'Неизвестный адрес мастерской');const aid=Number(a[1]),action=a[2];
-   if(!action&&req.method==='GET'){await refreshLive(true);await refreshReview(aid);return respond(res,200,authorView(authorRecord(aid)))}
+   if(!action&&req.method==='GET'){
+    let sourceError=null;try{await refreshLive(true)}catch(e){sourceError=e}
+    if(!sourceError)await refreshReview(aid);
+    const view=authorView(authorRecord(aid));
+    if(sourceError){view.status={state:'unknown',label:'Статус неизвестен',explanation:'Не удалось получить актуальную основную книгу. Черновик сохранён; публикация заблокирована до восстановления связи.',changes:view.status?.changes??[],missing:view.status?.missing??[]};view.canSubmit=false;view.serverStatusKnown=false}
+    return respond(res,200,view)
+   }
    if(!action&&req.method==='POST'){await refreshLive(true);return respond(res,200,saveAuthor(aid,await body(req)))};
    if(action==='submit'&&!a[3]&&req.method==='POST'){const b=await body(req);requireOwner(req);return respond(res,200,await submitAuthor(aid,b))}
    if(action==='release-review'&&!a[3]&&req.method==='POST'){const b=await body(req);requireOwner(req);return respond(res,200,await releaseClosedReview(aid,b))}
