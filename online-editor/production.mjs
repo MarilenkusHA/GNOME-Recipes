@@ -10,6 +10,7 @@ import {androidFields} from './compat.mjs';
 import {authorReadiness,authorMarkdown,authorIngredientMarkdown,authorChoiceGroups,canEditAuthorIngredients,migrateAuthorChoices,makeAuthor,emptyAuthor,validateAuthor} from './authoring.mjs';
 import {iconFor} from './icons.mjs';
 import {repairArtwork} from './artwork-repair.mjs';
+import {describeAuthorChanges} from './status.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const API='https://api.github.com/repos/MarilenkusHA/GNOME-Recipes';
 const PUBLIC='https://raw.githubusercontent.com/MarilenkusHA/GNOME-Recipes';
@@ -102,6 +103,7 @@ export function preparePublication({raw,doc,source,assetFor,productFor,compose})
  const original=existing?catalog.find(r=>r.id===doc.id):null;
  if(existing){requireThat(original,'Рецепт удалён из основной книги; черновик сохранён.');doc=migrateAuthorChoices(clone(doc),source);if(!equal(source,original))doc=rebaseAuthor(source,doc,original);}
  validateAuthor(doc,existing?makeAuthor(original,existingGroups(original)):emptyAuthor(doc.id));
+ if(existing){const baseline=makeAuthor(original,existingGroups(original)),assetsBaseline={dishImage:original.dishImage??null,ingredientImage:original.ingredientImage??null};const changes=describeAuthorChanges({...baseline,publishedAssets:assetsBaseline},{...doc,publishedAssets:assetsBaseline});requireThat(changes.changed,'Нет изменений: рецепт уже совпадает с опубликованной версией.');}
  // The old category remains readable in saved drafts, but newly published records use the canonical name.
  if(doc.meta.category==='Домашняя выпечка')doc={...doc,meta:{...doc.meta,category:'Выпечка'}};
  const missing=authorReadiness(doc);requireThat(!missing.length,'Заполните: '+missing.join(', '));
