@@ -28,7 +28,7 @@ test(engine+' TZ17 catalog ingestion, three actual independent routes, five opti
  await p.waitForFunction(()=>!syncing&&!photoLoading&&bookState==='failed');
  assert.equal(await p.evaluate(()=>currentRun().stepId),id);assert.equal(await p.evaluate(()=>cookState.timers[0].status),'paused');assert.equal(await p.evaluate(()=>navigator.onLine),false);
  await ctx.setOffline(false);await p.waitForFunction(()=>!syncing&&!photoLoading&&bookState==='fresh');
- await p.getByRole('button',{name:'Следующий шаг',exact:true}).click();await p.getByRole('button',{name:'Оставить таймеры'}).click();await p.waitForFunction(id=>currentRun()?.stepId===id,fixture.id+'-finish');
+ await p.getByRole('button',{name:'Следующий шаг',exact:true}).click();await p.getByRole('button',{name:'Оставить таймеры'}).click();await p.waitForFunction(id=>currentRun()?.stepId===id,fixture.id+'-finish');await p.locator('#dialog').waitFor({state:'hidden'});await p.waitForFunction(()=>document.querySelector('.cook-segments')?.getAttribute('aria-valuenow')==='3');
  await p.getByRole('button',{name:'Предыдущий шаг',exact:true}).click();await p.waitForFunction(id=>currentRun()?.stepId===id,id);assert.equal(await p.evaluate(()=>cookState.timers.length),1);
  assert.deepEqual(errors,[]);results.push({id:fixture.id,option:name,route:id,restore:true,offline:true,ingredients:true});console.log('PASS '+engine+' '+fixture.id+' '+name);
  }finally{await ctx.close()}}
