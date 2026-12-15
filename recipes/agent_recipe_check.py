@@ -45,12 +45,17 @@ def verify_recipe(recipe, root, *, assembly=False):
     if not assembly:
         need(not missing, "Missing recipe artwork ("+str(len(missing))+"): "+", ".join(missing))
     present = set()
+    seen_steps = {}
     for path, kind in assets.items():
         if path in missing:
             continue
         data = (root / path).read_bytes()
         present.add(path)
         validate_art(path, data, kind)
+        if kind == "step":
+            digest = hashlib.sha256(data).hexdigest()
+            need(digest not in seen_steps, "Duplicate step artwork: " + path + " / " + seen_steps.get(digest, ""))
+            seen_steps[digest] = path
         if "/ingredient-" in path:
             need(hashlib.sha256(data).hexdigest() == Path(path).stem[11:], "Invalid ingredient image hash")
     return (present, missing) if assembly else present
