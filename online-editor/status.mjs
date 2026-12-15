@@ -1,6 +1,6 @@
 // RED-02: compare the semantic author document with the currently published recipe.
 const text = value => String(value ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').trim();
-const category = value => value === 'Домашняя выпечка' ? 'Выпечка' : text(value);
+const category = value => {const normalized=text(value);return normalized==='Домашняя выпечка'?'Выпечка':normalized};
 const ordered = value => Array.isArray(value) ? value : [];
 const stable = value => {
   if (Array.isArray(value)) return value.map(stable);
@@ -8,17 +8,17 @@ const stable = value => {
   return value;
 };
 const equal = (a,b) => JSON.stringify(stable(a)) === JSON.stringify(stable(b));
-const normalizeTimer = timer => ({
+const normalizeTimer = timer => ({...stable(timer??{}),
   label:text(timer?.label),minSeconds:timer?.minSeconds??null,maxSeconds:timer?.maxSeconds??null
 });
-const normalizeAdvice = list => ordered(list).map(item => ({type:item?.type??'tip',text:text(item?.text)}));
-const normalizeStep = step => ({
+const normalizeAdvice = list => ordered(list).map(item => ({...stable(item??{}),type:item?.type??'tip',text:text(item?.text)}));
+const normalizeStep = step => ({...stable(step??{}),
   id:step?.id??null,title:text(step?.title),text:text(step?.text),
   timers:ordered(step?.timers).map(normalizeTimer),
   advice:normalizeAdvice(step?.advice),
   image:step?.image??null
 });
-const normalizeIngredient = row => ({
+const normalizeIngredient = row => ({...stable(row??{}),
   group:text(row?.group||'Ингредиенты'),name:text(row?.name),quantity:text(row?.quantity),
   choiceGroup:row?.choiceGroup??null,image:row?.image??null
 });
@@ -31,7 +31,7 @@ const projection = doc => ({
     recipeTip:text(doc?.meta?.recipeTip)
   },
   ingredients:ordered(doc?.ingredients).map(normalizeIngredient),
-  stepGroups:ordered(doc?.stepGroups).map(group=>({
+  stepGroups:ordered(doc?.stepGroups).map(group=>({...stable(group??{}),
     title:text(group?.title),alternative:!!group?.alternative,
     steps:ordered(group?.steps).map(normalizeStep)
   })),
