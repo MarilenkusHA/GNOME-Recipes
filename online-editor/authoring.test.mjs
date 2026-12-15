@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyAuthor,makeAuthor,validateAuthor,authorMarkdown,authorReadiness,isOptionalIngredient,setOptionalIngredient} from './authoring.mjs';
+import {emptyAuthor,makeAuthor,validateAuthor,authorMarkdown,authorReadiness,isOptionalIngredient,setOptionalIngredient,authorChoiceGroups,authorChoiceErrors,canEditAuthorIngredients} from './authoring.mjs';
 import {readFileSync} from 'node:fs';
 test('new private recipe: editable title, recipeTip, ingredients, step advice and timer',()=>{
  const original=emptyAuthor(1000),d=structuredClone(original);d.meta.title='Новый хлеб';d.meta.recipeTip='Совет Гнома';d.ingredients[0]={name:'Мука',quantity:'300 г',group:'Ингредиенты'};Object.assign(d.stepGroups[0].steps[0],{title:'Замес',text:'Замесить тесто',advice:[{type:'tip',text:'Проверьте тесто'},{type:'warning',text:'Осторожно'}],timers:[{label:'Замес',minSeconds:600,maxSeconds:900}]});
@@ -52,4 +52,10 @@ test('optional product marker round-trips with amount, photo and Markdown; taste
  assert.equal(isOptionalIngredient(r),false);setOptionalIngredient(r,true);assert.equal(r.name,'Мёд (по желанию)');assert.equal(r.quantity,'1 ч. л.');assert.equal(r.image,'library:ingredients/honey');assert.equal(isOptionalIngredient(r),true);assert.deepEqual(validateAuthor(d,original),d);assert.match(authorMarkdown(d),/Мёд \(по желанию\)/);
  setOptionalIngredient(r,true);assert.equal(r.name,'Мёд (по желанию)');setOptionalIngredient(r,false);assert.equal(r.name,'Мёд');assert.equal(r.quantity,'1 ч. л.');
  r.quantity='по желанию';assert.equal(isOptionalIngredient(r),true);setOptionalIngredient(r,false);assert.equal(r.quantity,'');assert.ok(authorReadiness(d).includes('Заполненные ингредиенты'));r.quantity='по вкусу';assert.equal(isOptionalIngredient(r),false);
+});
+
+test('author can edit existing choice group and build independent alternatives without step changes',()=>{
+ const r=JSON.parse(readFileSync(new URL('../data.json',import.meta.url)))[10],original=makeAuthor(r),d=structuredClone(original);
+ assert.equal(canEditAuthorIngredients(original),true);assert.equal(authorChoiceGroups(d).size,1);const alternatives=[...authorChoiceGroups(d).values()][0];assert.equal(alternatives.length,2);alternatives[1].quantity='150 г';assert.deepEqual(validateAuthor(d,original),d);assert.deepEqual(authorChoiceErrors(d),[]);
+ d.ingredients=d.ingredients.filter(x=>x!==alternatives[0]);assert.match(authorChoiceErrors(d)[0],/2 до 20/);
 });

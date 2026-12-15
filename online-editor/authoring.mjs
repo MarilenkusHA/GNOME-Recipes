@@ -1,5 +1,5 @@
 // Private authoring workspace. Never a publication or canonical-client contract.
-import {rows} from './core.mjs';
+import {rows,existingGroups} from './core.mjs';
 export const categories='Блины и оладьи|Чай и напитки|Домашняя выпечка|Выпечка|Основные блюда|Супы|Салаты|Мясные блюда|Рыба и морепродукты|Паста и лапша|Десерты|Аэрогриль|Хлебопечка|Пароварка|Тестомес|Духовка|Сковорода'.split('|');
 export const icons='leaf heart bread bolt star pot pastry oven pasta catalog'.split(' ');
 export const metaFields=['title','category','cookingTime','catalogLabel','catalogIcon','yieldLabel','basePortions','difficulty','recipeTip'];
@@ -10,9 +10,40 @@ const check=(v,m)=>{if(!v)throw Error(m)};
 const line=(v,max=500)=>typeof v==='string'&&v.length<=max&&!/[\r\n|<>\x00-\x1f]/.test(v);
 const prose=(v,max=4000)=>typeof v==='string'&&v.length<=max&&!/[\x00-\x08\x0b\x0c\x0e-\x1f<>]/.test(v);
 const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+export function editableChoiceSource(recipe){
+ return !recipe.ingredientChoices&&!recipe.conditionalInstructions&&!recipe.methodGroups&&!recipe.methods&&!recipe.ingredientDetails&&!recipe.artworkException&&!recipe.stepGroups?.some(g=>g.steps?.some(s=>s.ingredientIds?.length||s.productIds?.length));
+}
+export function canEditAuthorIngredients(original){return !original.legacyLocked||original.ingredients.some(r=>typeof r.choiceGroup==='string')}
+export function authorChoiceGroups(doc){
+ const groups=new Map();for(const r of doc.ingredients)if(r.choiceGroup){if(!groups.has(r.choiceGroup))groups.set(r.choiceGroup,[]);groups.get(r.choiceGroup).push(r)}
+ return groups
+}
+export function authorChoiceErrors(doc){
+ const out=[],all=new Set();for(const [id,rs] of authorChoiceGroups(doc)){
+  if(rs.length<2||rs.length>20)out.push('Группа «На выбор»: нужно от 2 до 20 продуктов');
+  if(new Set(rs.map(r=>r.group)).size!==1)out.push('Альтернативы должны находиться в одной группе ингредиентов');
+  for(const r of rs){const key=r.name.trim().toLocaleLowerCase('ru').replace(/ё/g,'е');if(!key||all.has(key)||doc.ingredients.some(other=>other!==r&&other.name.trim().toLocaleLowerCase('ru').replace(/ё/g,'е')===key)||/\s+или\s+/iu.test(r.name)||isOptionalIngredient(r)||/\(один вариант\)/iu.test(r.quantity))out.push('Проверьте название и режим альтернативы: '+r.name);all.add(key)}
+  if(rs.map(r=>r.name).join(' или ').length>200)out.push('Слишком длинное название группы «На выбор»');
+ }
+ return [...new Set(out)]
+}
+export function migrateAuthorChoices(doc,source){
+ if(!source||!editableChoiceSource(source))return doc;
+ const original=makeAuthor(source,existingGroups(source));
+ for(const row of doc.ingredients){if(Object.hasOwn(row,'choiceGroup'))continue;const match=original.ingredients.find(r=>r.choiceGroup&&r.name===row.name&&r.quantity===row.quantity&&r.group===row.group);if(match)row.choiceGroup=match.choiceGroup}
+ return doc
+}
 export function makeAuthor(recipe,legacyGroups=[]){
  const meta=Object.fromEntries(metaFields.map(k=>[k,recipe[k]??(k==='basePortions'?0:'')]));
- return {id:recipe.id,meta,ingredients:rows(recipe).map(r=>({name:r.name,quantity:r.quantity,group:r.group||'Ингредиенты',...((recipe.ingredients??[]).find(x=>x.name===r.name&&x.quantity===r.quantity&&x.group===r.group&&x.image)?{image:'canonical:'+(recipe.ingredients??[]).find(x=>x.name===r.name&&x.quantity===r.quantity&&x.group===r.group&&x.image).image}:{})})),stepGroups:clone(recipe.stepGroups??[]),notes:'',artwork:{},legacyLocked:!!(legacyGroups.length||recipe.ingredientChoices||recipe.conditionalInstructions||recipe.methodGroups)};
+ const canonicalGroups=editableChoiceSource(recipe)?existingGroups(recipe):[];
+ const ingredients=rows(recipe).map(r=>{
+  const g=canonicalGroups.find(g=>g.indices.includes(r.index));
+  const canonical=(recipe.ingredients??[]).find(x=>x.name===r.name&&x.quantity===r.quantity&&x.group===r.group);
+  const option=g?(recipe.ingredients??[]).flatMap(x=>x.choiceOptions??[]).find(x=>x.name===r.name&&x.quantity===r.quantity):null;
+  const image=option?.image??canonical?.image;
+  return {name:r.name,quantity:r.quantity,group:r.group||'Ингредиенты',...(image?{image:'canonical:'+image}:{}),...(g?{choiceGroup:g.id}:{})}
+ });
+ return {id:recipe.id,meta,ingredients,stepGroups:clone(recipe.stepGroups??[]),notes:'',artwork:{},legacyLocked:!!(legacyGroups.length||canonicalGroups.length||recipe.ingredientChoices||recipe.conditionalInstructions||recipe.methodGroups)};
 }
 export function emptyAuthor(id){
  return {id,meta:{title:'Новый рецепт',category:'Основные блюда',cookingTime:'',catalogLabel:'',catalogIcon:'pot',yieldLabel:'',basePortions:1,difficulty:'Легко',recipeTip:''},ingredients:[{name:'',quantity:'',group:'Ингредиенты'}],stepGroups:[{title:'Приготовление',alternative:false,steps:[{id:id+'-1-1',title:'',text:'',timers:[]}]}],notes:'',artwork:{},legacyLocked:false};
@@ -22,7 +53,7 @@ export function validateAuthor(d,original){
  const m=d.meta;check(obj(m)&&Object.keys(m).sort().join()===metaFields.slice().sort().join(),'Неверные поля рецепта');
  check(line(m.title,200)&&categories.includes(m.category)&&line(m.cookingTime,80)&&line(m.catalogLabel,22)&&icons.includes(m.catalogIcon)&&line(m.yieldLabel,100)&&integer(m.basePortions,0,60)&&['Легко','Средне','Сложно'].includes(m.difficulty)&&prose(m.recipeTip,2000),'Проверьте основные данные рецепта');
  check(Array.isArray(d.ingredients)&&d.ingredients.length<=150,'Слишком много ингредиентов');
- for(const r of d.ingredients)check(obj(r)&&Object.keys(r).every(k=>['group','name','quantity','image'].includes(k))&&line(r.name,200)&&line(r.quantity,120)&&line(r.group,120)&&(r.image===undefined||typeof r.image==='string'&&/^(?:library:(?:ingredients|product_icons)\/[a-z0-9_]+|asset:[0-9a-f]{32}|canonical:recipes\/images\/[0-9]{3}\/ingredient-[a-f0-9]{64}\.webp)$/.test(r.image)),'Проверьте ингредиент или ссылку на его фотографию');
+ for(const r of d.ingredients)check(obj(r)&&Object.keys(r).every(k=>['group','name','quantity','image','choiceGroup'].includes(k))&&(r.choiceGroup===undefined||r.choiceGroup===null||typeof r.choiceGroup==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(r.choiceGroup))&&line(r.name,200)&&line(r.quantity,120)&&line(r.group,120)&&(r.image===undefined||typeof r.image==='string'&&/^(?:library:(?:ingredients|product_icons)\/[a-z0-9_]+|asset:[0-9a-f]{32}|canonical:recipes\/images\/[0-9]{3}\/ingredient-[a-f0-9]{64}\.webp)$/.test(r.image)),'Проверьте ингредиент или ссылку на его фотографию');
  check(Array.isArray(d.stepGroups)&&d.stepGroups.length<=20,'Слишком много групп шагов');
  const oldSteps=new Map(original.stepGroups.flatMap(g=>g.steps).map(s=>[s.id,s])),seen=new Set();let count=0;
  for(const g of d.stepGroups){
@@ -41,7 +72,7 @@ export function validateAuthor(d,original){
  if(original.legacyLocked){
   // Advice belongs to an existing stable step ID; all other fields and ordering remain protected.
   const withoutAdvice=groups=>groups.map(g=>({...g,steps:g.steps.map(({advice,...step})=>step)}));
-  check(same(d.ingredients.map(({image,...row})=>row),original.ingredients.map(({image,...row})=>row))&&same(withoutAdvice(d.stepGroups),withoutAdvice(original.stepGroups)),'Рецепт имеет условные группы: редактируйте их в прежней форме; структура и инструкции защищены от потери связей')
+  check((canEditAuthorIngredients(original)||same(d.ingredients.map(({image,...row})=>row),original.ingredients.map(({image,...row})=>row)))&&same(withoutAdvice(d.stepGroups),withoutAdvice(original.stepGroups)),'Рецепт имеет условные группы: редактируйте их в прежней форме; структура и инструкции защищены от потери связей')
  }
  return d;
 }
@@ -56,15 +87,17 @@ export function setOptionalIngredient(row,enabled){
  return row;
 }
 export function authorReadiness(d){
- const missing=[];if(!d.meta.title.trim()||d.meta.title==='Новый рецепт')missing.push('Название');
+ const missing=authorChoiceErrors(d);if(!d.meta.title.trim()||d.meta.title==='Новый рецепт')missing.push('Название');
  for(const [k,label] of [['cookingTime','Время'],['catalogLabel','Подпись каталога'],['yieldLabel','Выход блюда']])if(!d.meta[k].trim())missing.push(label);
  if(!d.ingredients.length||d.ingredients.some(r=>!r.name.trim()||!r.quantity.trim()||!r.group.trim()))missing.push('Заполненные ингредиенты');
  if(!d.stepGroups.length||d.stepGroups.some(g=>!g.title.trim()||!g.steps.length||g.steps.some(s=>!s.title.trim()||!s.text.trim()||s.timers.some(t=>!t.label?.trim())||s.advice?.some(a=>!a.text.trim()))))missing.push('Заполненные шаги, таймеры и советы');
  return missing;
 }
+export function authorIngredientMarkdown(d){
+ const parts=[];let group=null;for(const r of d.ingredients){if(group!==r.group){group=r.group;parts.push('','## '+group,'','| Ингредиент | Количество |','| --- | --- |')}parts.push('| '+r.name+' | '+r.quantity+' |')}return parts.join('\n').trim()+'\n'
+}
 export function authorMarkdown(d){
- const parts=['# '+d.meta.title];
- let group=null;for(const r of d.ingredients){if(group!==r.group){group=r.group;parts.push('','## '+group,'','| Ингредиент | Количество |','| --- | --- |')}parts.push('| '+r.name+' | '+r.quantity+' |')}
+ const parts=['# '+d.meta.title,'',authorIngredientMarkdown(d).trim()];
  for(const g of d.stepGroups){parts.push('','## '+g.title,'');for(const [i,s] of g.steps.entries()){parts.push((i+1)+'. '+s.text.replace(/\r?\n/g,' '));for(const a of s.advice??[])if(a.text.trim())parts.push('   - '+(a.type==='warning'?'Предупреждение: ':'Совет Гнома: ')+a.text.replace(/\r?\n/g,' '))}}
  if(d.meta.recipeTip.trim())parts.push('','## Совет Гнома','',d.meta.recipeTip);
  if(d.notes.trim())parts.push('','## Заметки','',d.notes);

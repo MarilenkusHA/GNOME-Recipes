@@ -76,7 +76,7 @@ export function existingGroups(recipe){
     const names=p.name.split(/\s+или\s+/i).map(normalize);
     if(names.length<2||new Set(names).size!==names.length)continue;
     const matches=names.map(n=>list.filter(x=>normalize(x.name)===n&&x.group===p.group));
-    if(matches.every(a=>a.length===1))groups.push({id:'legacy-'+j,mode:'one',indices:matches.map(a=>a[0].index)});
+    if(matches.every(a=>a.length===1))groups.push({id:typeof p.choiceGroupId==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(p.choiceGroupId)?p.choiceGroupId:'legacy-'+j,mode:'one',indices:matches.map(a=>a[0].index)});
   }
   return groups;
 }

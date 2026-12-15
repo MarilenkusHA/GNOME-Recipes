@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {makeAuthor,emptyAuthor} from './authoring.mjs';
+import {makeAuthor,emptyAuthor,authorChoiceGroups} from './authoring.mjs';
 import {preparePublication,makeGitHub,gitBlobSha,validateProduction,composeProductCollage,reviewMatches,recordHash,mergeAuthorValue} from './production.mjs';
 const raw=readFileSync(new URL('../data.json',import.meta.url),'utf8'),book=JSON.parse(raw),recipe=book[0];
 const opts={raw,source:recipe,assetFor:()=>null,productFor:()=>null,compose:()=>null};
@@ -94,4 +94,10 @@ test('agent draft base is the common ancestor, not the previous image commit',as
  assert.ok(calls[0].endsWith('/compare/'+main+'...'+draft));
  const identical=makeGitHub({fetcher:async()=>new Response(JSON.stringify({status:'identical',ahead_by:0,merge_base_commit:{sha:main}}),{status:200})});
  await assert.rejects(identical.agentBase(main,draft),/не содержит/);
+});
+
+test('existing legacy choice edits publish distinct amounts and preserve instructions and other recipes',()=>{
+ const source=book.find(r=>r.id===11),doc=makeAuthor(source),options=[...authorChoiceGroups(doc).values()][0];options[0].quantity='100 г';options[1].quantity='150 г';
+ const c=preparePublication({...opts,source,doc});const group=c.recipe.ingredients.find(x=>x.choiceOptions);assert.equal(group.choiceOptions.length,2);assert.equal(group.choiceOptions[1].quantity,'150 г');assert.match(c.recipe.markdown,/Красная рыба \| 150 г/);assert.deepEqual(c.recipe.stepGroups,source.stepGroups);assert.equal(c.recipe.markdown.split('## Приготовление')[1],source.markdown.split('## Приготовление')[1]);assert.deepEqual(JSON.parse(c.raw).filter(r=>r.id!==11),book.filter(r=>r.id!==11));
+ const reopened=makeAuthor(c.recipe);assert.equal([...authorChoiceGroups(reopened).values()][0][1].quantity,'150 г');
 });

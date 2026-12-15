@@ -11,7 +11,7 @@ import {candidate,checkAndroidFields,publicationBlock} from './compat.mjs';
 import {validateIngredientChoices,validChoiceId} from './choice-validator.mjs';
 import {validateConditional,choiceIdentity} from './conditional.mjs';
 import {ingressContext} from './ha-ingress.mjs';
-import {makeAuthor,emptyAuthor,validateAuthor,authorMarkdown} from './authoring.mjs';
+import {makeAuthor,emptyAuthor,validateAuthor,authorMarkdown,migrateAuthorChoices} from './authoring.mjs';
 import {iconAliases} from './icons.mjs';
 import {agentBranch,inspectAgentDraft,buildAgentCandidate} from './agent-drafts.mjs';
 import {makeGitHub,preparePublication,composeProductCollage,validateProduction,recordHash,gitBlobSha,reviewMatches} from './production.mjs';
@@ -104,7 +104,7 @@ const now=()=>new Date().toISOString();
 const draft=id=>{const d=q('SELECT * FROM drafts WHERE id=?',id);return d?{...d,payload:decode(d.payload)}:null};
 function authorRecord(id){
  const a=q('SELECT * FROM author_drafts WHERE id=?',id);
- if(a)return {...a,source:decode(a.source),doc:decode(a.doc)};
+ if(a){const source=decode(a.source);return {...a,source,doc:migrateAuthorChoices(decode(a.doc),source)}};
  const c=current(id),d=draft(id);
  if(d&&d.base!==c.base)throw fail(409,'Сначала разрешите конфликт прежнего черновика');
  const recipe=d?validatePayload(id,d.payload).recipe:c.recipe;
@@ -123,7 +123,7 @@ function savedProductImages(){
  }
  return result
 }
-function canonicalProducts(){const result=new Map();for(const r of editorBook())for(const item of r.ingredients??[])if(typeof item.image==='string'&&/^recipes\/images\/[0-9]{3}\/ingredient-[a-f0-9]{64}\.webp$/.test(item.image)){const ref='canonical:'+item.image,names=result.get(ref)??[];if(!names.includes(item.name))names.push(item.name);result.set(ref,names)}return result}
+function canonicalProducts(){const result=new Map();for(const r of editorBook())for(const item of (r.ingredients??[]).flatMap(x=>[x,...(x.choiceOptions??[])]))if(typeof item.image==='string'&&/^recipes\/images\/[0-9]{3}\/ingredient-[a-f0-9]{64}\.webp$/.test(item.image)){const ref='canonical:'+item.image,names=result.get(ref)??[];if(!names.includes(item.name))names.push(item.name);result.set(ref,names)}return result}
 function productLibrary(){return [...[...canonicalProducts()].map(([ref,names])=>({ref,names})),...[...bundledProducts].map(([ref,p])=>({ref,names:p.names})),...[...savedProductImages()].map(([ref,names])=>({ref,names:names.length?names:['Загруженное фото']}))]}
 function productBytes(id,ref,saved=savedProductImages()){
  if(bundledProducts.has(ref))return fs.readFileSync(bundledProducts.get(ref).file);

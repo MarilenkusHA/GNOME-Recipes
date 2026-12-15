@@ -7,7 +7,7 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {apply,rows,replaceRecord,existingGroups} from './core.mjs';
 import {androidFields} from './compat.mjs';
-import {authorReadiness,authorMarkdown,makeAuthor,emptyAuthor,validateAuthor} from './authoring.mjs';
+import {authorReadiness,authorMarkdown,authorIngredientMarkdown,authorChoiceGroups,canEditAuthorIngredients,migrateAuthorChoices,makeAuthor,emptyAuthor,validateAuthor} from './authoring.mjs';
 import {iconFor} from './icons.mjs';
 import {repairArtwork} from './artwork-repair.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -76,11 +76,31 @@ export function rebaseAuthor(source,doc,current){
  merged.legacyLocked=latest.legacyLocked;
  return merged;
 }
+function choiceRows(doc,prior=[]){
+ const groups=authorChoiceGroups(doc),seen=new Set(),out=[];
+ for(const r of doc.ingredients){
+  if(!r.choiceGroup){out.push({...prior.find(x=>x.name===r.name&&x.group===r.group)??{},name:r.name,quantity:r.quantity,group:r.group});continue}
+  if(seen.has(r.choiceGroup))continue;seen.add(r.choiceGroup);
+  const options=groups.get(r.choiceGroup),name=options.map(x=>x.name).join(' или ');
+  const original=prior.find(x=>x.choiceGroupId===r.choiceGroup||x.name.toLocaleLowerCase('ru')===name.toLocaleLowerCase('ru')&&/\(один вариант\)/iu.test(x.quantity));
+  const quantity=original&&options.every(x=>original.choiceOptions?.some(o=>o.name===x.name&&o.quantity===x.quantity))?original.quantity:options[0].quantity+' (один вариант)';
+  out.push({name,quantity,group:r.group,choiceGroupId:r.choiceGroup,choiceOptions:options.map(x=>({name:x.name,quantity:x.quantity}))})
+ }
+ return out
+}
+function replaceIngredientSection(recipe,doc){
+ const list=rows(recipe),lines=recipe.markdown.split('\n');requireThat(list.length,'Нет исходного списка ингредиентов');
+ let start=list[0].index;while(start>0&&!/^#{1,6}\s/.test(lines[start]))start--;
+ requireThat(/^#{1,6}\s/.test(lines[start]),'Не найден заголовок ингредиентов');
+ const end=list.at(-1).index+1,indices=new Set(list.map(r=>r.index));
+ for(let i=start;i<end;i++)requireThat(indices.has(i)||/^\s*$|^#{1,6}\s|^\|/.test(lines[i]),'Неоднозначная область ингредиентов: изменения не опубликованы');
+ return [...lines.slice(0,start),...authorIngredientMarkdown(doc).trimEnd().split('\n'),...lines.slice(end)].join('\n')
+}
 export function preparePublication({raw,doc,source,assetFor,productFor,compose}){
  const catalog=JSON.parse(raw);requireThat(Array.isArray(catalog)&&catalog.every(r=>Number.isInteger(r.id))&&new Set(catalog.map(r=>r.id)).size===catalog.length,'Неверный основной каталог');
  const existing=source!==null;
  const original=existing?catalog.find(r=>r.id===doc.id):null;
- if(existing){requireThat(original,'Рецепт удалён из основной книги; черновик сохранён.');if(!equal(source,original))doc=rebaseAuthor(source,doc,original);}
+ if(existing){requireThat(original,'Рецепт удалён из основной книги; черновик сохранён.');doc=migrateAuthorChoices(clone(doc),source);if(!equal(source,original))doc=rebaseAuthor(source,doc,original);}
  validateAuthor(doc,existing?makeAuthor(original,existingGroups(original)):emptyAuthor(doc.id));
  const missing=authorReadiness(doc);requireThat(!missing.length,'Заполните: '+missing.join(', '));
  requireThat(/[\d].*(мин|ч)/.test(doc.meta.cookingTime),'Время приготовления должно содержать число и мин или ч');
@@ -95,6 +115,8 @@ export function preparePublication({raw,doc,source,assetFor,productFor,compose})
   const stepShape=equal(stepIds(original.stepGroups),stepIds(doc.stepGroups));
   const rowContent=x=>x.map(({name,quantity,group})=>({name,quantity,group}));
   const rowChanged=!equal(rowContent(oldDoc.ingredients),rowContent(doc.ingredients));
+  const grouped=authorChoiceGroups(oldDoc).size||authorChoiceGroups(doc).size;
+  const choiceChanged=!!grouped&&!equal(oldDoc.ingredients,doc.ingredients);
   const stepChanged=!equal(oldDoc.stepGroups.map(g=>g.steps.map(s=>s.text)),doc.stepGroups.map(g=>g.steps.map(s=>s.text)));
   // Patch existing mirrors when possible; if structure changes, regenerate
   // the canonical Markdown from the editor document while retaining notes.
@@ -102,12 +124,13 @@ export function preparePublication({raw,doc,source,assetFor,productFor,compose})
   if(rowShape)for(const [i,r] of doc.ingredients.entries()){const old=oldRows[i];if(r.name!==old.name||r.quantity!==old.quantity)patches.push({kind:'row',index:old.index,oldName:old.name,oldQuantity:old.quantity,name:r.name,quantity:r.quantity})}
   if(stepShape){const oldSteps=original.stepGroups.flatMap(g=>g.steps),newSteps=doc.stepGroups.flatMap(g=>g.steps);for(const [i,s] of newSteps.entries())if(s.text!==oldSteps[i].text)patches.push({kind:'step',id:s.id,oldText:oldSteps[i].text,text:s.text})}
   const rowOrderChanged=rowShape&&doc.ingredients.some((r,i)=>oldRows.some((o,j)=>j!==i&&o.name===r.name&&o.group===r.group&&oldRows[i].name!==r.name));
-  let rebuild=!rowShape||!stepShape||rowOrderChanged;
+  let rebuild=!rowShape||!stepShape||rowOrderChanged||choiceChanged;
+  if(choiceChanged&&stepShape&&!stepChanged){recipe.ingredients=choiceRows(doc,recipe.ingredients);recipe.markdown=replaceIngredientSection(recipe,doc);rebuild=false;patches.length=0;}
   if(!rebuild&&patches.length){try{recipe=apply(recipe,patches)}catch(e){if(doc.legacyLocked)throw e;rebuild=true}}
   if(rebuild){
-   requireThat(!doc.legacyLocked,'Связанные варианты требуют совместимого формата');
+   requireThat(!doc.legacyLocked||canEditAuthorIngredients(oldDoc),'Связанные варианты требуют совместимого формата');
    // Retain structured metadata for matching rows rather than regenerating IDs.
-   if(rowChanged){
+   if(grouped){recipe.ingredients=choiceRows(doc,recipe.ingredients)}else if(rowChanged){
     const prior=recipe.ingredients,used=new Set();
     recipe.ingredients=doc.ingredients.map((r,i)=>{
      let j=prior.findIndex((x,k)=>!used.has(k)&&x.name===r.name&&x.group===r.group&&x.quantity===r.quantity);
@@ -124,7 +147,7 @@ export function preparePublication({raw,doc,source,assetFor,productFor,compose})
   if(!rebuild&&doc.meta.recipeTip!==original.recipeTip){const section=/^## Совет Гнома[ \t]*\r?\n[\s\S]*?(?=^#{1,2} |(?![\s\S]))/m;const replacement=doc.meta.recipeTip.trim()?'## Совет Гнома\n\n'+doc.meta.recipeTip+'\n\n':'';if(section.test(recipe.markdown))recipe.markdown=recipe.markdown.replace(section,()=>replacement);else if(replacement)recipe.markdown=recipe.markdown.trimEnd()+'\n\n'+replacement}
   if(doc.notes.trim()){recipe.notes=[...recipe.notes,{title:'Заметки редактора',text:doc.notes}];recipe.markdown=recipe.markdown.trimEnd()+'\n\n## Заметки редактора\n\n'+doc.notes+'\n'}
  }else{
-  recipe={id,...doc.meta,markdown:authorMarkdown(doc),ingredients:cleanRows(doc.ingredients),notes:doc.notes.trim()?[{title:'Заметки',text:doc.notes}]:[],stepGroups:clone(doc.stepGroups)};
+  recipe={id,...doc.meta,markdown:authorMarkdown(doc),ingredients:authorChoiceGroups(doc).size?choiceRows(doc):cleanRows(doc.ingredients),notes:doc.notes.trim()?[{title:'Заметки',text:doc.notes}]:[],stepGroups:clone(doc.stepGroups)};
   for(const g of recipe.stepGroups)for(const s of g.steps)s.id=id+s.id.slice(String(doc.id).length);
  }
  const dish=assign('dish',pathFor(id,'dish'));if(dish)recipe.dishImage=dish;
@@ -133,11 +156,12 @@ export function preparePublication({raw,doc,source,assetFor,productFor,compose})
  for(const [i,s] of steps.entries()){const dest=assign(oldStepIds[i],pathFor(id,s.id));if(dest)s.image=dest;if(!existing||!original.stepGroups.some(g=>g.steps.some(o=>o.id===s.id)))requireThat(s.image,'Загрузите иллюстрацию шага: '+s.title)}
  // A content-addressed image is scoped to the real recipe ID and uses the existing sync path family.
  for(const row of doc.ingredients){
-  const matches=recipe.ingredients.filter(r=>r.name===row.name&&r.quantity===row.quantity&&r.group===row.group);
+  const matches=row.choiceGroup?recipe.ingredients.filter(r=>r.choiceGroupId===row.choiceGroup).flatMap(r=>r.choiceOptions??[]).filter(r=>r.name===row.name&&r.quantity===row.quantity):recipe.ingredients.filter(r=>r.name===row.name&&r.quantity===row.quantity&&r.group===row.group);
   if(matches.length!==1){requireThat(!row.image,'Неоднозначная привязка фото: '+row.name);continue}
   const target=matches[0];
   if(!row.image){delete target.image;continue}
   if(row.image==='canonical:'+target.image)continue;
+  if(row.image.startsWith('canonical:')){const originalPath=row.image.slice(10);if(originalPath.startsWith('recipes/images/'+String(id).padStart(3,'0')+'/ingredient-')){target.image=originalPath;continue}}
   const bytes=productFor(row.image);requireThat(bytes,'Недоступна фотография: '+row.name);
   const buffer=Buffer.from(bytes),digest=createHash('sha256').update(buffer).digest('hex'),dest=pathFor(id,'ingredient-'+digest);
   target.image=dest;assets.set(dest,buffer)
@@ -237,7 +261,7 @@ export async function validateProduction(snap,candidate,github,localRoot){
   const validator=approvedValidators.find(b=>snap.entries.get('recipes/validate.py')===gitBlobSha(b));
   requireThat(validator,'Валидатор основной книги изменился; сначала обновите редактор');
   put('recipes/validate.py',validator);put('data.json',candidate.raw);
-  const needed=new Set();for(const r of JSON.parse(candidate.raw)){if(r.id>10&&(!r.artworkException||r.dishImage!=null))needed.add(r.dishImage);if(r.ingredientImage)needed.add(r.ingredientImage);for(const item of r.ingredients??[])if(item.image)needed.add(item.image);for(const g of r.stepGroups)for(const s of g.steps)if(s.image)needed.add(s.image);for(const p of [...(r.artworkException?.missingPaths??[]),...(r.artworkException?.missingIngredientIcons??[]).map(x=>x.path)])requireThat(!snap.entries.has(p)&&!candidate.assets.has(p),'Отсутствующее изображение уже есть в книге: '+p)}
+  const needed=new Set();for(const r of JSON.parse(candidate.raw)){if(r.id>10&&(!r.artworkException||r.dishImage!=null))needed.add(r.dishImage);if(r.ingredientImage)needed.add(r.ingredientImage);for(const item of r.ingredients??[]){if(item.image)needed.add(item.image);for(const option of item.choiceOptions??[])if(option.image)needed.add(option.image)}for(const g of r.stepGroups)for(const s of g.steps)if(s.image)needed.add(s.image);for(const p of [...(r.artworkException?.missingPaths??[]),...(r.artworkException?.missingIngredientIcons??[]).map(x=>x.path)])requireThat(!snap.entries.has(p)&&!candidate.assets.has(p),'Отсутствующее изображение уже есть в книге: '+p)}
   for(const p of needed){requireThat(typeof p==='string'&&allowedAsset(p),'Отсутствует обязательная иллюстрация');let bytes=candidate.assets.get(p);if(!bytes){const local=path.join(localRoot,p),sha=snap.entries.get(p);requireThat(sha,'Отсутствует файл основной книги: '+p);if(existsSync(local)){const b=readFileSync(local);if(gitBlobSha(b)===sha)bytes=b}if(!bytes)bytes=await github.readAt(snap.ref,p,sha)}put(p,bytes)}
   for(const [p,b] of candidate.assets){put(p,b);requireThat(b.length<=2*1024*1024,'Изображение больше 2 МБ')}
   if(candidate.assets.size)execFileSync('python3',['-c',"from PIL import Image\nimport sys\nfor p in sys.argv[1:]:\n im=Image.open(p); assert im.format=='WEBP' and im.width>0 and im.height>0 and im.width*im.height<=20000000; im.verify()",...[...candidate.assets.keys()].map(p=>path.join(dir,p))],{timeout:20000,stdio:'pipe'});
