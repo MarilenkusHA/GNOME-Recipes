@@ -15,7 +15,9 @@ mkdir -p "$private"
 exec 9>"$private/lock"
 /usr/local/bin/flock -n 9
 stage="$(mktemp -d "$private/stage.XXXXXXXX")"
-trap 'rm -rf -- "$stage"' EXIT
+public_stage=''
+cleanup(){ rm -rf -- "$stage"; if [[ -n "$public_stage" ]]; then rm -rf -- "$public_stage"; fi; }
+trap cleanup EXIT
 # Bound compressed bytes. The extractor separately bounds the expanded payload.
 head -c 268435457 > "$stage/package.zip"
 [[ $(wc -c < "$stage/package.zip") -le 268435456 ]]
@@ -29,6 +31,14 @@ for name in GNOME-Recipes index.html build.json robots.txt; do
     if [[ "$name" == GNOME-Recipes ]]; then [[ -d "$root/$name" ]]; else [[ -f "$root/$name" ]]; fi
   fi
 done
+# Beget assigns site-specific ACLs at creation. Never move extracted private
+# files into public_html: copy without preserving ACLs, as confirmed on Beget.
+# A random 0700 staging directory keeps the validated payload inaccessible
+# until the four owned entries are installed.
+public_stage="$(mktemp -d "$root/.gnome-chef-stage.XXXXXXXX")"
+cp -R -- "$stage/new/GNOME-Recipes" "$stage/new/index.html" "$stage/new/build.json" "$stage/new/robots.txt" "$public_stage/"
+# Compare bytes before modifying the live site.
+diff -qr -- "$stage/new" "$public_stage"
 # Backup only our four explicitly owned paths; cgi-bin and other sites are untouched.
 umask 077
 backup="$(mktemp -d "$private/backup.XXXXXXXX")"
@@ -39,13 +49,13 @@ rollback(){
   for name in "${installed[@]}"; do rm -rf -- "$root/$name"; done
   for name in "${moved[@]}"; do mv -- "$backup/$name" "$root/$name"; done
 }
-trap 'rollback; rm -rf -- "$stage"; exit 1' ERR
+trap 'rollback; exit 1' ERR
 for name in GNOME-Recipes index.html build.json robots.txt; do
   if [[ -e "$root/$name" ]]; then
     mv -- "$root/$name" "$backup/$name"
     moved+=("$name")
   fi
-  mv -- "$stage/new/$name" "$root/$name"
+  mv -- "$public_stage/$name" "$root/$name"
   installed+=("$name")
 done
 trap - ERR
