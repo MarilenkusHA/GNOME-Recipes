@@ -29,22 +29,26 @@
   function current(){return state.snapshot()}
   function available(){return current().status==='ready'}
   function statusText(s){return {loading:'Проверяем членства…',checking:'Перепроверяем членства…',network:'Нет связи с семейным сервером.',session:'Войдите снова.',denied:'Нет доступа к семейным данным.',protocol:'Не удалось подтвердить членства.',server:'Семейный сервер недоступен.'}[s.status]||'Семейный раздел пока недоступен.'}
-  function profile(host,token=''){
-   const s=current(),section=n('section','','panel family-v2-card');section.append(n('h3','Мои семьи'));
+  function profile(host){
+   const s=current(),section=n('section','','panel family-v2-card');
+   const head=n('div','','family-v2-row');head.append(n('h3',s.rows.length>1?'Мои семьи':s.rows.length===1?'Моя семья':'Семья'));
+   if(available()&&s.rows.length){const plus=b('+',addFamily,'secondary');plus.setAttribute('aria-label','Добавить семью');head.append(plus)}section.append(head);
    if(!available()){section.append(p(statusText(s)),b('Повторить',()=>state.refresh()));host.append(section);return}
    if(s.selected) section.append(summary(s.selected),b(s.rows.length>1?'Сменить семью':'Управление семьёй',()=>s.rows.length>1?picker():manage(s.selected.id),'primary'),b('Семейные секреты',()=>notebook(s.selected.id)));
-   else if(!s.rows.length)section.append(p('Вы пока не состоите в семье'));
+   else if(!s.rows.length){const actions=n('div','','family-v2-actions');if(s.canCreate)actions.append(b('Создать семью',createFamily,'primary'));actions.append(b('Присоединиться к семье',joinCode));section.append(actions)}
    else section.append(p('Выберите семью'),b('Мои семьи',()=>picker(),'primary'));
-   const actions=n('div','','family-v2-actions');if(s.canCreate)actions.append(b('Создать семью',createFamily,'primary'));actions.append(b('Вступить по приглашению',()=>joinCode(token)));section.append(actions);
-   if(token&&F.uuid(token))section.append(b('Проверить приглашение',()=>preview(token)));
-   if(s.pending.length){section.append(n('h4','Входящие приглашения'));for(const i of s.pending)section.append(b(i.name,()=>preview(i.token)))}
    host.append(section);
+  }
+  function addFamily(){
+   const s=current();if(!available()){notify(statusText(s));return}
+   if(!s.canCreate){joinCode();return}
+   modal('Семья',(body,foot)=>{foot.append(b('Создать семью',createFamily,'primary'),b('Присоединиться к семье',joinCode))});
   }
   function picker(after=null){
    if(!available()){notify(statusText(current()));return}
    if(editing){confirmDraft(()=>picker(after));return}
    const s=current();
-   modal('Мои семьи',(body,foot)=>{
+   modal(s.rows.length>1?'Мои семьи':s.rows.length===1?'Моя семья':'Семья',(body,foot)=>{
     if(!s.rows.length)body.append(p('Вы пока не состоите в семье'));
     for(const row of s.rows){
      const line=n('div','','family-v2-row'+(row.id===s.selected?.id?' is-selected':''));
@@ -53,7 +57,7 @@
      if(row.id===s.selected?.id){choose.setAttribute('aria-current','true');choose.append(n('span','✓','family-v2-check'))}
      line.append(choose,b('Управление',()=>manage(row.id),'secondary'));body.append(line);
     }
-    if(s.canCreate)foot.append(b('Создать семью',createFamily,'primary'));foot.append(b('Вступить по приглашению',()=>joinCode()));
+    if(s.canCreate)foot.append(b('Создать семью',createFamily,'primary'));foot.append(b('Присоединиться к семье',joinCode));
    },{frame:'v1'});
   }
   function createFamily(){
@@ -69,7 +73,7 @@
      if(row.alias!==null)body.append(b('Вернуть общее название',async()=>{const ticket=serial,result=await state.rename(id,'',{alias:true,reset:true,version:row.alias_version});if(ticket!==serial)return;if(result.result==='conflict')notify('Подпись изменена на другом устройстве. Повторите действие.');manage(id);redraw()}));
     }
     body.append(b('Участники семьи',()=>people(id)),b('Семейные секреты',()=>notebook(id)));
-    if(row.role==='owner'){body.append(b('Управление приглашениями',()=>roster(id)),p('Выход владельца из собственной семьи пока недоступен.'))}
+    if(row.role==='owner'){body.append(b('Пригласить в семью',()=>showCode(id)),b('Управление участниками',()=>roster(id)),p('Выход владельца из собственной семьи пока недоступен.'))}
     else body.append(b('Выйти из семьи',()=>confirmLeave(id),'secondary'));
     foot.append(b('К списку семей',()=>picker()));
    },{privateId:id});
@@ -82,15 +86,15 @@
     foot.append(b('Сохранить',async()=>{const ticket=serial,value=i.value,result=await state.rename(id,value,{alias,version});if(ticket!==serial)return;redraw();if(result.result==='conflict'){const latest=alias?result.alias:result.name;rename(id,alias,value,'Название изменено на другом устройстве. Сейчас: '+(latest??state.item(id).name)+'. Проверьте и повторите сохранение.')}else manage(id)},'primary'));
    },{privateId:id});
   }
-  function joinCode(token=''){
-   modal('Вступить по приглашению',(body,foot)=>{const [l,i]=label('Код приглашения',token);body.append(l);foot.append(b('Проверить',()=>preview(i.value.trim()),'primary'))});
+  function joinCode(){
+   modal('Присоединиться к семье',(body,foot)=>{const [l,i]=label('Код приглашения');i.placeholder='XXXX-XXXX-XXXX';i.maxLength=32;i.autocapitalize='characters';i.spellcheck=false;body.append(l);foot.append(b('Присоединиться',async()=>{const ticket=serial;await state.joinCode(i.value);if(ticket===serial)close({force:true});redraw()},'primary'))});
   }
-  async function preview(token){
-   const ticket=serial,result=await state.preview(token);if(ticket!==serial||!available())return;
-   modal('Приглашение',(body,foot)=>{
-    body.append(p(result.legacy?'Подтвердите вступление по приглашению. Название доступно только после принятия на старом сервере.':result.already_member?'Вы уже состоите в семье «'+result.name+'».':'Вас приглашают в семью «'+result.name+'».'));
-    foot.append(b(result.already_member?'Открыть семью':'Вступить',async()=>{const ticket=serial;await state.join(result);if(ticket===serial)close({force:true});onInviteConsumed();redraw()},'primary'),b('Отмена',()=>{onInviteConsumed();close({force:true})},'secondary'));
-   });
+  async function showCode(id,rotate=false){
+   const v=modal('Пригласить в семью',(body)=>body.append(p('Загрузка…')),{privateId:id});
+   const code=await state.familyCode(id,rotate);if(!valid(v))return;
+   const [l,i]=label('Код вашей семьи',code);i.readOnly=true;
+   v.body.replaceChildren(l,p('Передайте этот код родственнику. Он вводится после входа в аккаунт.'));
+   v.foot.append(b('Копировать код',async()=>{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(code);notify('Код скопирован')}else{i.select();notify('Скопируйте выделенный код.')}},'primary'),b('Заменить код',()=>modal('Заменить код?',(body,foot)=>{body.append(p('Старый код перестанет действовать. Состав семьи сохранится.'));foot.append(b('Заменить',()=>showCode(id,true),'primary'))},{privateId:id})));
   }
   function confirmLeave(id){
    const row=state.item(id);
@@ -104,12 +108,11 @@
   }
   async function roster(id){
    const row=state.item(id);if(row.role!=='owner')throw Error('Только владелец управляет приглашениями.');
-   const v=modal('Управление приглашениями',(body)=>body.append(p('Загрузка…')),{privateId:id});
+   const v=modal('Управление участниками',(body)=>body.append(p('Загрузка…')),{privateId:id});
    const data=await state.scoped(id,'chef_admin_roster');if(!valid(v))return;
    v.body.replaceChildren(p('Семья «'+row.name+'»'));
-   const [l,i]=label('Почта приглашённого','','email');v.body.append(l,b('Создать приглашение',async()=>{if(!i.value.trim())throw Error('Укажите адрес.');const token=await state.scoped(id,'chef_invite',{p_email:i.value.trim()});if(!F.uuid(token))throw Error('Приглашение не подтверждено.');if(!valid(v))return;const [link,input]=label('Ссылка приглашения',inviteUrl(token));input.readOnly=true;v.body.append(link,b('Копировать',async()=>{await navigator.clipboard.writeText(input.value);notify('Ссылка скопирована')}))},'primary'));
+   v.body.append(b('Пригласить в семью',()=>showCode(id),'primary'));
    for(const person of data?.members||[]){const item=n('div','','family-v2-row');item.append(p(person.name||person.display_name||'Участник'));if(person.role!=='owner'&&F.uuid(person.id||person.user_id))item.append(b('Исключить',()=>modal('Исключить участника',(body,foot)=>{body.append(p('Семья «'+row.name+'»'),p(person.name||person.display_name||'Участник'));foot.append(b('Исключить',async()=>{const ticket=serial;await state.scoped(id,'chef_remove_member',{p_user:person.id||person.user_id});if(ticket===serial)await roster(id)},'primary'))},{privateId:id})));v.body.append(item)}
-   for(const invite of data?.invites||[]){if(!(Date.parse(invite.expires_at)>Date.now()))continue;const item=n('div','','family-v2-row');item.append(p('Действующее приглашение: '+(invite.email||'Адресат не указан')));item.append(b('Отозвать',()=>modal('Отозвать приглашение',(body,foot)=>{body.append(p('Семья «'+row.name+'»'),p('Отозвать выбранное приглашение?'));foot.append(b('Отозвать',async()=>{const ticket=serial;await state.scoped(id,'chef_revoke_invite',{p_email:invite.email,p_expires_at:invite.expires_at});if(ticket===serial)await roster(id)},'primary'))},{privateId:id})));v.body.append(item)}
   }
   const posKey=(account,id)=>'gnome-chef-family-v2:position:'+account+':'+id;
   function position(id){try{return JSON.parse(localStorage.getItem(posKey(current().account,id))||'null')||{index:0}}catch{return {index:0}}}

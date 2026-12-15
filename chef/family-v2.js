@@ -98,6 +98,22 @@
    if(!uuid(id)&&legacy&&list.length===1)id=list[0].id;
    if(!uuid(id)||!list.some(r=>r.id===id))throw fail('denied','Вступление не подтверждено списком членств.');return select(id)
   }
+  async function joinCode(value){
+   const code=String(value??'').replace(/[\s-]/g,'').toUpperCase();
+   if(!/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{12}$/.test(code))throw fail('input','Введите 12 символов кода семьи.');
+   const c=scope(),result=await mutate(null,'chef_join_by_code_v3',{p_code:code});guard(c);
+   if(result?.result==='invalid')throw fail('input','Код приглашения недействителен.');
+   if(result?.result==='limited')throw fail('rate','Слишком много попыток. Повторите через 15 минут.');
+   if(result?.result==='disabled')throw fail('gate','Дополнительные членства пока недоступны.');
+   if(!['joined','already_member'].includes(result?.result)||!uuid(result.family_id))throw fail('protocol','Вступление не подтверждено.');
+   await refresh();guard(c);if(!list.some(r=>r.id===result.family_id))throw fail('denied','Членство не подтверждено.');return select(result.family_id);
+  }
+  async function familyCode(id,rotate=false){
+   if(item(id).role!=='owner')throw fail('denied','Код семьи доступен только администратору.');
+   const code=await mutate(id,'chef_family_code_v3',{p_family:id,p_rotate:rotate});
+   if(typeof code!=='string'||!/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}(?:-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}){2}$/.test(code))throw fail('protocol','Код семьи не подтверждён.');
+   return code;
+  }
   async function rename(id,value,{alias=false,reset=false,version}={}){
    const row=item(id),c=scope(id);if(mode!=='v2')throw fail('gate','Переименование недоступно на старом сервере.');
    if(!alias&&row.role!=='owner')throw fail('denied','Общее название изменяет только владелец.');
@@ -109,7 +125,7 @@
   async function leave(id){const row=item(id),c=scope(id);if(row.role==='owner')throw fail('denied','Владелец пока не может выйти из своей семьи.');await mutate(id,mode==='v2'?'chef_leave_family_v2':'chef_leave_family',mode==='v2'?{p_family:id}:{});guard(c);list=list.filter(r=>r.id!==id);if(selected===id){selected=null;persist();selectionEpoch++;}for(const k of drafts.keys())if(k.startsWith(account+':'+id+':'))drafts.delete(k);emit();await refresh();return snapshot()}
   async function scoped(id,rpc,args={},options={}){const c=scope(id);try{const result=await api.rpc(rpc,{...args,p_family:id});guard(c,options.selected===true);return result}catch(e){if(e.kind==='denied'&&c.account===account&&c.epoch===epoch){try{await refresh()}catch{}}throw e}}
   function draft(id,object,value){scope(id);const k=account+':'+id+':'+object;if(value===undefined)return drafts.get(k);if(value===null)drafts.delete(k);else drafts.set(k,value);}
-  return {bind,refresh,select,snapshot,scope,guard,item,create,preview,join,rename,leave,scoped,draft};
+  return {bind,refresh,select,snapshot,scope,guard,item,create,preview,join,joinCode,familyCode,rename,leave,scoped,draft};
  }
  return {uuid,name,httpFailure,transport,rows,display,state};
 });

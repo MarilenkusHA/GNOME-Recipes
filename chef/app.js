@@ -26,20 +26,16 @@ const familyState=ChefFamilyV2.state({api:familyApi,storage:{getItem:k=>localSto
  familyUI?.reconcile(s);
  if(ready&&['home','family'].includes(page))redraw();
 }});
-familyUI=ChefFamilyUI.create({state:familyState,api:familyApi,notify:toast,redraw:()=>{if(ready)redraw()},inviteUrl:inviteLink,onInviteConsumed:clearInvite,openPublic:r=>{const recipe=recipes.find(x=>String(x.id)===String(r));if(!recipe)return false;openRecipe(recipe);return page==='recipe'&&String(activeRecipe?.id)===String(r)},isPublicOpen:r=>page==='recipe'&&String(activeRecipe?.id)===String(r)});
+familyUI=ChefFamilyUI.create({state:familyState,api:familyApi,notify:toast,redraw:()=>{if(ready)redraw()},openPublic:r=>{const recipe=recipes.find(x=>String(x.id)===String(r));if(!recipe)return false;openRecipe(recipe);return page==='recipe'&&String(activeRecipe?.id)===String(r)},isPublicOpen:r=>page==='recipe'&&String(activeRecipe?.id)===String(r)});
 
 const stateView=()=>({query,category,scroll:window.scrollY,homePage,...(['catalog','favorites'].includes(page)?{catalogOptions:catalogFilters}:{})});
 const INVITE_KEY='gnome-chef-pending-invite';
-function validInvite(v){return typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)}
-function pendingInvite(){try{return sessionStorage.getItem(INVITE_KEY)||''}catch{return ''}}
-function storeInvite(v){sessionStorage.setItem(INVITE_KEY,v)}
-function clearInvite(){sessionStorage.removeItem(INVITE_KEY)}
-function inviteLink(token){const u=new URL('./',location.href);u.hash='';u.searchParams.set('invite',token);return u.href}
-const incomingInvite=new URL(location.href).searchParams.get('invite')||new URLSearchParams(location.hash.slice(1)).get('invite');
-if(incomingInvite||location.search){try{if(validInvite(incomingInvite)){storeInvite(incomingInvite);page='family'}const u=new URL(location.href);u.search='';if(incomingInvite)u.hash='';history.replaceState(null,'',u.href)}catch{}}
+let familyAuthMode='';
+function clearInvite(){try{sessionStorage.removeItem(INVITE_KEY)}catch{}}
+clearInvite();
+if(location.search||new URLSearchParams(location.hash.slice(1)).has('invite')){try{const u=new URL(location.href);u.searchParams.delete('invite');if(new URLSearchParams(u.hash.slice(1)).has('invite'))u.hash='';history.replaceState(null,'',u.href)}catch{}}
 function showConfirm(email){const form=el('div','','form'),otp=field(form,'Код из письма');otp.inputMode='numeric';otp.autocomplete='one-time-code';form.append(btn('Подтвердить почту',()=>cloud(async()=>{if(!/^[0-9]{6,10}$/.test(otp.value.trim()))throw Error('Введите код из письма');const result=await request('/auth/v1/verify',{method:'POST',body:{email,token:otp.value.trim(),type:'email'}});if(!result?.access_token)throw Error('Не удалось подтвердить почту');await bindSession(result);closeDialog();await loadFamily();try{await acceptPending()}finally{familyPage()}}),'primary'),btn('Отправить код снова',()=>cloud(async()=>{await request('/auth/v1/resend',{method:'POST',body:{email,type:'signup'}});toast('Код отправлен')})));dialog('Подтверждение почты',form)}
-function inviteAndroidLink(token){const a=el('a','Открыть приглашение в Android','invite-app-link');a.href='gnomechef://invite/join?token='+encodeURIComponent(token);return a}
-async function acceptPending(){/* Explicit confirmation only; profile shows the pending code. */if(validInvite(pendingInvite())&&page==='family')familyPage()}
+async function acceptPending(){}
 
 function read(k,d){return store&&(k==='catalog-cache'||store.owner===(session?'user:'+session.user.id.toLowerCase():'guest'))?store.get(k,d):d}
 async function saveMany(entries){if(store.owner!==(session?'user:'+session.user.id.toLowerCase():'guest'))return false;const ok=await store.write(entries);if(!ok)toast('Не удалось сохранить данные. Исходные записи сохранены; откройте приложение снова.');return ok}
@@ -61,7 +57,7 @@ async function verifyResumedAccount(){if(session&&readLogoutMarker(session.user.
 async function dropSession(broadcast=true){
   const previous=session?.user?.id,epoch=++cookAccountEpoch;accountSwitching=true;
   if(broadcast&&previous)try{localStorage.setItem(familyLogoutKey(previous),crypto.randomUUID())}catch{}
-  session=null;sessionLogoutMarker=null;familyGeneration++;family=null;homeInbox=null;privateRecipe=null;privateReturn=null;activeRecipe=null;pendingRecipe=null;timers.clear();cookState=ChefCooking.fresh();familyState.bind(null);familyUI.suspend();restoreWindows(0);clearInvite();
+  familyAuthMode='';session=null;sessionLogoutMarker=null;familyGeneration++;family=null;homeInbox=null;privateRecipe=null;privateReturn=null;activeRecipe=null;pendingRecipe=null;timers.clear();cookState=ChefCooking.fresh();familyState.bind(null);familyUI.suspend();restoreWindows(0);clearInvite();
   const switching=cookStore.switchOwner(null);redraw();await store.switchOwner(null);await switching;if(epoch!==cookAccountEpoch)return;accountSwitching=false;applyCookingState();query='';category='';catalogFilters=catalogOptions(null);router?.clearView();
   if(page!=='family')redraw();
 }
@@ -602,12 +598,31 @@ async function cloud(fn){if(busy)return;busy=true;try{await fn()}catch(e){toast(
 function field(form,label,type='text'){const i=el('input');i.type=type;i.autocomplete=type==='password'?'current-password':type==='email'?'email':'off';add(form,add(el('label',label),i));return i}
 async function loadInbox(){const owner=session?.user?.id,ticket=familyState.snapshot().selectionEpoch,epoch=cookAccountEpoch;if(!owner||familyState.snapshot().status!=='ready')return;try{const item=await familyUI.inbox();if(session?.user?.id!==owner||epoch!==cookAccountEpoch||ticket!==familyState.snapshot().selectionEpoch||familyState.snapshot().status!=='ready')return;homeInbox=item?{owner,title:item.title||'Входящее',text:[item.name,item.family_name].filter(Boolean).join(' · '),delivery:item.delivery}:null;if(page==='home')redraw()}catch(e){if(session?.user?.id===owner&&epoch===cookAccountEpoch&&ticket===familyState.snapshot().selectionEpoch){homeInbox=null;if(page==='home')redraw()}}}
 async function loadFamily(){const owner=session?.user?.id,epoch=cookAccountEpoch;if(!owner)return;try{if(familyState.snapshot().account!==owner)familyState.bind(owner);await familyState.refresh();await loadInbox()}catch(e){if(e.kind==='stale'||session?.user?.id!==owner||epoch!==cookAccountEpoch)return;if(e.kind==='session'){await dropSession();return}if(page==='family')familyPage();throw e}}
-function familyPage(){if(page!=='family')return;main.replaceChildren(el('h2','Профиль'));const invite=pendingInvite();if(!localFamilyConfig()){main.append(panel(el('p','Рабочий аккаунт недоступен на этом адресе. Откройте официальную версию «Кулинарная книга Гнома».')));return}if(!session){const form=el('div','','form'),name=field(form,'Ваше имя'),mail=field(form,'Электронная почта','email'),pass=field(form,'Пароль','password');name.autocomplete='name';pass.autocomplete='current-password';
- const login=async()=>{if(!mail.value.trim()||!pass.value)throw Error('Введите почту и пароль');const s=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email:mail.value.trim(),password:pass.value}});const u=await request('/auth/v1/user',{token:s.access_token});if(!u.email_confirmed_at)throw Error('Подтвердите электронную почту');await bindSession(s);pass.value='';await loadFamily();try{await acceptPending()}finally{familyPage()}};
- form.append(btn(invite?'Войти':'Войти',()=>cloud(login),'primary'),btn(invite?'Создать аккаунт':'Создать аккаунт',()=>cloud(async()=>{if(!name.value.trim()||!mail.value.trim()||pass.value.length<8)throw Error('Введите имя, почту и пароль не короче 8 символов');const result=await request('/auth/v1/signup',{method:'POST',body:{email:mail.value.trim(),password:pass.value,data:{display_name:name.value.trim()}}});if(result?.access_token){await bindSession(result);await loadFamily();try{await acceptPending()}finally{familyPage()}}else{pass.value='';showConfirm(mail.value.trim())}})));
- const banner=el('section','','invite-banner'),art=el('img');art.src=invite?'./family-dinner.webp':'../download/family-cooking.webp';art.alt=invite?'Семья гномов за обеденным столом':'Семья гномов готовит вместе';art.onerror=()=>art.remove();banner.append(art,el('h3',invite?'Вас пригласили в семью!':'Семейная кулинарная книга'),el('p','Готовим вместе. С любовью к семье.'));main.append(banner);main.append(panel(el('p',invite?'Используйте почту, на которую оформлено приглашение. После входа проверьте приглашение и подтвердите вступление.':'Создайте свою семью или войдите в существующий аккаунт.','muted'),form));if(invite){const download=el('a','Скачать «Кулинарная книга Гнома» для Android','invite-app-link');download.href='../download/';main.append(panel(inviteAndroidLink(invite),download,el('p','Если приложение ещё не установлено, скачайте его, затем вернитесь к исходной ссылке и откройте приглашение. Можно также зарегистрироваться здесь и войти в приложении.','muted')))}if(invite)main.append(btn('Отменить приглашение',()=>{clearInvite();familyPage()},'secondary'));return}
- main.append(panel(el('h3','Ваш аккаунт'),btn('Обновить',()=>cloud(async()=>{await loadFamily();familyPage()})),btn('Выйти',()=>cloud(async()=>{try{await request('/auth/v1/logout?scope=local',{method:'POST',token:await access()})}finally{await dropSession();familyPage()}}),'secondary')));
- familyUI.profile(main,invite);
+function familyPage(){
+ if(page!=='family')return;main.replaceChildren(el('h2','Профиль'));
+ if(!localFamilyConfig()){main.append(panel(el('p','Рабочий аккаунт недоступен на этом адресе. Откройте официальную версию «Кулинарная книга Гнома».')));return}
+ if(!session){
+  const banner=el('section','','invite-banner'),art=el('img');art.src='../download/family-cooking.webp';art.alt='Семья гномов готовит вместе';art.onerror=()=>art.remove();banner.append(art,el('h3','Семейная кулинарная книга'),el('p','Готовим вместе. С любовью к семье.'));main.append(banner);
+  if(!familyAuthMode){main.append(panel(btn('Вход',()=>{familyAuthMode='login';familyPage()},'primary'),btn('Регистрация',()=>{familyAuthMode='signup';familyPage()},'secondary')));return}
+  const signup=familyAuthMode==='signup',form=el('div','','form'),name=signup?field(form,'Ваше имя'):null,mail=field(form,'Электронная почта','email'),pass=field(form,'Пароль','password');if(name)name.autocomplete='name';pass.autocomplete=signup?'new-password':'current-password';
+  form.append(btn(signup?'Зарегистрироваться':'Войти',()=>cloud(async()=>{
+   if(!mail.value.trim()||!pass.value||signup&&(!name.value.trim()||pass.value.length<8))throw Error(signup?'Введите имя, почту и пароль не короче 8 символов':'Введите почту и пароль');
+   const email=mail.value.trim();
+   const result=signup?await request('/auth/v1/signup',{method:'POST',body:{email,password:pass.value,data:{display_name:name.value.trim()}}}):await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password:pass.value}});
+   pass.value='';
+   if(signup&&!result?.access_token){showConfirm(email);return}
+   await bindSession(result);familyAuthMode='';await loadFamily();familyPage();
+  }),'primary'));
+  if(signup)form.append(btn('Ввести код из письма',()=>{if(!mail.value.trim()){toast('Введите почту');return}showConfirm(mail.value.trim())},'secondary'));
+  else form.append(btn('Восстановить пароль',()=>passwordRecovery(mail.value.trim()),'secondary'));
+  form.append(btn('Назад',()=>{familyAuthMode='';familyPage()},'secondary'));main.append(panel(form));return
+ }
+ familyAuthMode='';familyUI.profile(main);
+ const account=el('details','','panel');account.append(el('summary','Настройки аккаунта'),btn('Выйти',()=>cloud(async()=>{try{await request('/auth/v1/logout?scope=local',{method:'POST',token:await access()})}finally{await dropSession();familyPage()}}),'secondary'));main.append(account);
+}
+function passwordRecovery(initial=''){
+ const form=el('div','','form'),mail=field(form,'Электронная почта','email');mail.value=initial;
+ form.append(btn('Отправить код',()=>cloud(async()=>{const email=mail.value.trim();if(!email)throw Error('Введите почту');await request('/auth/v1/recover',{method:'POST',body:{email}});const reset=el('div','','form'),otp=field(reset,'Код из письма'),pass=field(reset,'Новый пароль','password');otp.inputMode='numeric';otp.autocomplete='one-time-code';pass.autocomplete='new-password';reset.append(btn('Сохранить пароль',()=>cloud(async()=>{if(!/^[0-9]{6,10}$/.test(otp.value.trim())||pass.value.length<8)throw Error('Проверьте код и пароль (не менее 8 символов)');const verified=await request('/auth/v1/verify',{method:'POST',body:{email,token:otp.value.trim(),type:'recovery'}});if(!verified?.access_token)throw Error('Не удалось подтвердить код');try{await request('/auth/v1/user',{method:'PUT',body:{password:pass.value},token:verified.access_token})}finally{try{await request('/auth/v1/logout?scope=local',{method:'POST',token:verified.access_token})}catch{}}closeDialog();toast('Пароль изменён. Войдите с новым паролем.')}),'primary'));dialog('Новый пароль',reset)}),'primary'));dialog('Восстановление пароля',form);
 }
 async function rpc(name,body){return request('/rest/v1/rpc/'+name,{method:'POST',body,token:await access()})}
 function shareRecipe(r){if(!session||!ChefStore.publicId(String(r.id)))return;familyUI.share({kind:'public',id:String(r.id)})}
@@ -644,7 +659,7 @@ async function boot(){
   router=ChefRouter.createRouter({render:applyRoute,readView:stateView,notice:toast,closeWindows:()=>restoreWindows(0),restoreWindows});
   ready=true;
   const testMarker=document.querySelector('.test-marker small');if(testMarker)testMarker.textContent=testMarker.textContent.replace(/этап 0[23]/,'этап 06');
-  router.start(pendingInvite()?{page:'family'}:null);
+  router.start(null);
   if(oldController)toast('Открыта старая версия. Завершите работу и закройте все окна «Кулинарная книга Гнома» для обновления. Данные пока доступны только для чтения.');
   else if(store.mode!=='ready')toast('Хранилище недоступно. Данные не очищены; открыт режим чтения.');
   else if(store.report?.legacyChanged)toast('Старое хранилище изменилось после переноса. Обе копии сохранены.');
