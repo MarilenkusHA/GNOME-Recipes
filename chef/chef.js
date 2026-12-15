@@ -116,108 +116,7 @@
   check(Array.isArray(e.missingPaths)&&e.missingPaths.length===missing.size&&new Set(e.missingPaths).size===missing.size&&e.missingPaths.every(p=>missing.has(p)),'incorrect missing artwork list');
   const indices=new Set(),icons=e.missingIngredientIcons??[];
   check(Array.isArray(icons),'missing ingredient icons');
-  for(const icon of icons){check(obj(icon)&&Number.isInteger(icon.row)&&icon.row>=0&&icon.row<(r.ingredients??[]).length&&!indices.has(icon.row)&&typeof icon.path==='string'&&new RegExp('^recipes/images/'+n+'/ingredient-[a-f0-9]{64}\\.webp
-  check(obj(r)&&Number.isSafeInteger(r.id)&&r.id>0&&text(r.title),'recipe ID/title');
-  for(const k of ['markdown','sourceMarkdown','category','cookingTime','yieldLabel','difficulty','recipeTip','tip','file'])if(r[k]!=null)check(typeof r[k]==='string',k);
-  if(r.basePortions!=null)check(Number.isFinite(r.basePortions)&&r.basePortions>=0,'portions');
-  if(r.ingredients!=null){check(Array.isArray(r.ingredients),'ingredients');for(const i of r.ingredients)check(obj(i)&&text(i.name??i.product??i.title)&&typeof(i.quantity??i.amount??'')==='string','ingredient');for(const i of r.ingredients)if(own(i,'image'))check(productImagePath(r.id,i.image),'ingredient image path')}
-  if(r.ingredientDetails!=null)check(Array.isArray(r.ingredientDetails),'ingredientDetails');
-  const detailIds=unique(r.ingredientDetails??[],'ingredientDetails ID'),baseIds=new Set();
-  for(const i of r.ingredients??[])if(i.id!=null){check(ident(i.id)&&!baseIds.has(i.id),'ingredient ID');baseIds.add(i.id)}
-  choiceGroups(r);
-  const gs=methodGroups(r),gids=unique(gs,'method group ID'),opts=new Map();
-  for(const g of gs){check(Array.isArray(g.options)&&g.options.length&&typeof g.required==='boolean','method options');opts.set(g.id,unique(g.options,'method option ID'));check(g.defaultOptionId==null||opts.get(g.id).has(g.defaultOptionId),'method default')}
-  for(const g of gs)for(const o of g.options){if(o.excludes!=null){check(Array.isArray(o.excludes),'exclusions');for(const e of o.excludes)check(obj(e)&&opts.get(e.groupId)?.has(e.optionId),'exclusion reference')}}
-  function conditions(x){if(Array.isArray(x)){x.forEach(conditions);return}if(!obj(x))return;if(x.conditions!=null){check(Array.isArray(x.conditions),'conditions');for(const c of x.conditions){check(obj(c)&&Object.keys(c).length,'condition clause');for(const [k,v] of Object.entries(c))check(gids.has(k)&&Array.isArray(v)&&v.length&&new Set(v).size===v.length&&v.every(y=>y===null?!gs.find(g=>g.id===k).required:opts.get(k).has(y)),'condition reference')}}for(const [k,v] of Object.entries(x))if(k!=='conditions')conditions(v)}
-  conditions(r);
-  const all=rawGroups(r);check(Array.isArray(all),'stepGroups');
-  const stepIds=new Set(),groupIds=new Set(),timerIds=new Set();
-  let structured=all.length>0;
-  for(const g of all){
-   check(obj(g),'group object');if(g.id!=null){check(ident(g.id)&&!groupIds.has(g.id),'group ID');groupIds.add(g.id)}
-   if(g.methodId!=null)check(opts.get('legacy-method')?.has(g.methodId),'method reference');
-   if(g.steps!=null)check(Array.isArray(g.steps),'group steps');if(!g.steps?.length){structured=false;continue}
-   for(const s of g.steps){
-    check(obj(s),'step object');if(s.id!=null){check(ident(s.id)&&!stepIds.has(s.id),'step ID');stepIds.add(s.id)}else structured=false;
-    if(!instruction(s))structured=false;
-    if(s.image!=null&&s.image!=='')check(validAsset(s.image,base),'step image path');
-    if(s.ingredientIds!=null)check(Array.isArray(s.ingredientIds)&&s.ingredientIds.every(i=>detailIds.has(i)||baseIds.has(i)),'step ingredient reference');
-    if(s.timers!=null){check(Array.isArray(s.timers),'timers');for(const t of s.timers){check(obj(t)&&Number.isFinite(t.minSeconds)&&t.minSeconds>0&&(t.maxSeconds==null||Number.isFinite(t.maxSeconds)&&t.maxSeconds>=t.minSeconds),'timer range');if(t.id!=null){check(ident(t.id)&&!timerIds.has(t.id),'timer ID');timerIds.add(t.id)}}}
-   }
-  }
-  for(const m of r.methods??[])check(Array.isArray(m.routeStepIds)&&m.routeStepIds.length&&new Set(m.routeStepIds).size===m.routeStepIds.length&&m.routeStepIds.every(id=>stepIds.has(id)),'method step reference');
-  for(const g of all)for(const s of g.steps??[])if(s.timing?.mode==='included')check(stepIds.has(s.timing.includedIn),'included step reference');
-  if(r.overview!=null){check(Array.isArray(r.overview),'overview');for(const o of r.overview)check(obj(o)&&Array.isArray(o.stepIds)&&o.stepIds.every(id=>stepIds.has(id)),'overview reference')}
-  for(const k of ['dishImage','ingredientImage'])if(r[k]!=null&&r[k]!=='')check(validAsset(r[k],base),k);
-  validateArtworkException(r);
-  check(structured||markdownRoute(r),'no available instruction');
-  if(gs.length&&structured){let visited=0,usable=0;const walk=(i,sel)=>{check(++visited<=10000,'method combinations exceed validation limit');if(i===gs.length){let steps;try{steps=methodSteps(r,sel)}catch{return}check(steps.some(s=>instruction(s)&&s.timing?.mode!=='included'),'empty method route');usable++;return}const g=gs[i];for(const v of [...(!g.required?[null]:[]),...g.options.map(o=>o.id)])walk(i+1,{...sel,[g.id]:v})};walk(0,{});check(usable>0,'no compatible method route')}
-  return {structured,markdown:markdownRoute(r)}
- }
- function unpack(v){if(Array.isArray(v))return v;if(obj(v)&&v.schemaVersion===1&&Array.isArray(v.recipes))return v.recipes;fail('unknown catalog schema')}
- function validate(v,base){
-  const rows=unpack(v);check(rows.length>0&&rows.length<=9999,'empty or excessive catalog');const ids=new Set(),steps=new Set();
-  for(const r of rows){validateRecipe(r,base);check(!ids.has(r.id),'duplicate recipe ID');ids.add(r.id);for(const g of groups(r))for(const s of g.steps)if(s.id!=null){check(!steps.has(s.id),'duplicate global step ID');steps.add(s.id)}}return rows
- }
- function catalogValid(v,base){try{validate(v,base);return true}catch{return false}}
- function methodQuantity(item,selection){
-  const variants=(item.quantityVariants??[]).filter(v=>matches(v,selection));check(variants.length<=1,'ambiguous quantity');return copy(variants.length?variants[0].quantity:item.quantity??null)
- }
- function methodProjection(r,saved={}){
-  const selection=methodSelection(r,saved),logical=methodSteps(r,selection),active=logical.filter(s=>s.timing?.mode!=='included');
-  const equipment=[...new Set([...(r.commonEquipment32??[]),...methodGroups(r).flatMap(g=>g.options.find(o=>o.id===selection[g.id])?.equipment??[]),...logical.flatMap(s=>s.equipment??[])])];
-  const items=(r.ingredientDetails??[]).filter(i=>matches(i,selection)).map(i=>({...copy(i),calculatedQuantity:methodQuantity(i,selection),alternatives:(i.alternatives32??i.alternatives??[]).filter(o=>matches(o,selection)).map(o=>({...copy(o),calculatedQuantity:methodQuantity(o,selection)}))}));
-  const estimate=(r.routeEstimates32??[]).find(e=>Object.keys(selection).every(k=>e.selectedMethods?.[k]===selection[k]));
-  let time=estimate?.time?copy(estimate.time):null;
-  if(!time&&active.length&&active.every(s=>s.timing?.mode==='sequential'&&Number.isFinite(s.timing.elapsedSeconds?.min)&&Number.isFinite(s.timing.elapsedSeconds?.max)&&s.timing.elapsedSeconds.min>=0&&s.timing.elapsedSeconds.max>=s.timing.elapsedSeconds.min))time={minMinutes:active.reduce((a,s)=>a+s.timing.elapsedSeconds.min,0)/60,maxMinutes:active.reduce((a,s)=>a+s.timing.elapsedSeconds.max,0)/60,estimated:true};
-  return {selection,logical:copy(logical),active:copy(active),equipment,items,time}
- }
- function model(r){const original=copy(r),route=validateRecipe(r);
-  return {original,id:r.id,title:r.title,basePortions:r.basePortions>0?r.basePortions:null,difficulty:difficulty(r.difficulty),cookingTime:r.cookingTime??null,time:r.time??timeRange(r.cookingTime),yieldLabel:r.yieldLabel??null,ingredients:ingredients(r),groups:copy(groups(r)),methods:copy(methodGroups(r)),choices:choiceGroups(r),route,notes:copy(r.notes??[]),tip:r.recipeTip??r.tip??null,equipment:copy(r.equipment??r.commonEquipment32??[]),overview:copy(r.overview??[]),sourceMarkdown:md(r),source:r.file??null,dishImage:r.dishImage??null,ingredientImage:r.ingredientImage??null}
- }
- function timeRange(label){
-  if(typeof label!=='string')return null;
-  const s=label.trim(),approx=/^[≈~]|^около\s+/iu.test(s),clean=s.replace(/^[≈~]\s*|^около\s+/iu,'');
-  const m=clean.match(/^(\d+(?:[,.]\d+)?)\s*(?:[–—-]\s*(\d+(?:[,.]\d+)?)\s*)?(мин(?:ут[аы]?)?\.?|ч(?:ас(?:а|ов)?)?\.?)$/iu);
-  if(m){const factor=/^ч/iu.test(m[3])?60:1,low=number(m[1])*factor,high=m[2]?number(m[2])*factor:low;return low>0&&high>=low?{minMinutes:low,maxMinutes:high,estimated:approx||low!==high}:null}
-  const h=clean.match(/^(\d+)\s*ч\.?\s*(\d+)\s*мин\.?$/iu);if(h){const n=Number(h[1])*60+Number(h[2]);return n>0?{minMinutes:n,maxMinutes:n,estimated:approx}:null}
-  return null
- }
- function pinRecipe(r,{stepId=null,methods={},choices={}}={}){return {recipe:copy(r),stepId,methods:copy(methods),choices:copy(choices)}}
- function legacyPhotos(html,rows){
-  const data=html.match(/\bDATA\s*=\s*(\[.*?\])\s*,META\s*=/s),images=html.match(/\bPHOTOS\s*=\s*(\{[^}]+\})\s*,ICONS\s*=/),out=new Map();
-  if(!data||!images)return out;const list=JSON.parse(data[1]),p=JSON.parse(images[1]);if(!Array.isArray(list)||!obj(p))return out;
-  list.forEach((v,i)=>{if(!obj(v)||!text(v.title)||typeof p[i]!=='string'||!/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(p[i]))return;
-   const matches=rows.filter(r=>r.title===v.title),id=Number.isSafeInteger(v.id)?v.id:own(aliases,v.title)?aliases[v.title]:matches.length===1?matches[0].id:null;
-   if(id!=null&&!out.has(String(id)))out.set(String(id),p[i])
-  });return out
- }
- async function digest(algorithm,bytes){const out=await root.crypto.subtle.digest(algorithm,bytes);return [...new Uint8Array(out)].map(x=>x.toString(16).padStart(2,'0')).join('')}
- async function blobSHA(bytes){const prefix=new TextEncoder().encode('blob '+bytes.byteLength+'\0'),all=new Uint8Array(prefix.length+bytes.byteLength);all.set(prefix);all.set(new Uint8Array(bytes),prefix.length);return digest('SHA-1',all)}
- async function bounded(fetcher,url,options,timeout,consume){
-  const controller=new AbortController();let timer;
-  try{return await Promise.race([(async()=>{const r=await fetcher(url,{...options,signal:controller.signal});return consume(r)})(),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('book request timeout'))},timeout)})])}
-  finally{clearTimeout(timer)}
- }
- async function fetchBook(fetcher,base,{timeout=20000}={}){
-  const options={cache:'no-store',credentials:'omit',redirect:'error'};
-  const bytes=await bounded(fetcher,new URL('../data.json',base).href,options,timeout,async r=>{check(r.ok,'catalog HTTP '+r.status);const n=await r.arrayBuffer();check(n.byteLength>0&&n.byteLength<=16*1024*1024,'catalog size');return n});
-  const rows=validate(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)),base);
-  const hash=await digest('SHA-256',bytes);let manifest=null,source='same-origin',res;const choiceIcons=new Set();
-  try{res=await bounded(fetcher,new URL('../recipes/sync-manifest.json',base).href,options,timeout,async r=>({ok:r.ok,status:r.status,body:r.ok?await r.text():null}))}catch{}
-  if(res?.ok){check(res.body.length<=2*1024*1024,'manifest size');const m=JSON.parse(res.body);check(obj(m)&&m.schema===1&&/^[a-f0-9]{40}$/.test(m.ref)&&obj(m.files)&&obj(m.files['data.json']),'manifest schema');
-   const d=m.files['data.json'];check(d.size===bytes.byteLength&&d.sha===await blobSHA(bytes),'manifest/data mismatch');
-   for(const row of rows)for(const g of choiceGroups(row))for(const o of g.options){check(obj(m.iconRules)&&own(m.iconRules,o.iconKey)&&obj(m.files['recipes/product-icons/'+o.iconKey+'.webp']),'unverified choice icon');choiceIcons.add(o.iconKey)}
-   for(const row of rows)for(const i of row.ingredients??[])if(own(i,'image'))check(obj(m.files[i.image])&&/^[a-f0-9]{40}$/.test(m.files[i.image].sha)&&Number.isSafeInteger(m.files[i.image].size)&&m.files[i.image].size>0,'unverified ingredient image');
-    manifest={ref:m.ref,blob:d.sha};source='manifest-verified'
-  }else if(res&&![404,403,401,503,502,504].includes(res.status))fail('manifest HTTP '+res.status);
-  if(!manifest)check(rows.every(r=>!own(r,'ingredientChoices')&&!(r.ingredients??[]).some(i=>own(i,'image'))),'choice or ingredient image registry unavailable');
-  return {rows,hash,source,manifest,...(choiceIcons.size?{choiceIcons:[...choiceIcons]}:{})}
- }
- root.ChefBook={productImagePath,adviceFor,methodQuantity,methodProjection,timeRange,validate,catalogValid,validateRecipe,unpack,model,ingredients,markdownIngredients,markdownRoute,instruction,groups,quantity,scale,difficulty,assetPath,choiceGroups,choiceSelection,projectIngredients,replaceContribution,methodGroups,methodSelection,methodSteps,pinRecipe,legacyPhotos,digest,blobSHA,fetchBook};
- if(typeof module!=='undefined')module.exports=root.ChefBook;
-})(globalThis);
-).test(icon.path)&&r.ingredients[icon.row].image==null,'invalid missing ingredient icon');indices.add(icon.row);missing.add(icon.path)}
+  for(const icon of icons){check(obj(icon)&&Number.isInteger(icon.row)&&icon.row>=0&&icon.row<(r.ingredients??[]).length&&!indices.has(icon.row)&&typeof icon.path==='string'&&new RegExp('^recipes/images/'+n+'/ingredient-[a-f0-9]{64}\\.webp$').test(icon.path)&&r.ingredients[icon.row].image==null,'invalid missing ingredient icon');indices.add(icon.row);missing.add(icon.path)}
   check(missing.size>0,'empty artwork exception');
  }
  function validateRecipe(r,base){
@@ -253,6 +152,7 @@
   for(const g of all)for(const s of g.steps??[])if(s.timing?.mode==='included')check(stepIds.has(s.timing.includedIn),'included step reference');
   if(r.overview!=null){check(Array.isArray(r.overview),'overview');for(const o of r.overview)check(obj(o)&&Array.isArray(o.stepIds)&&o.stepIds.every(id=>stepIds.has(id)),'overview reference')}
   for(const k of ['dishImage','ingredientImage'])if(r[k]!=null&&r[k]!=='')check(validAsset(r[k],base),k);
+  validateArtworkException(r);
   check(structured||markdownRoute(r),'no available instruction');
   if(gs.length&&structured){let visited=0,usable=0;const walk=(i,sel)=>{check(++visited<=10000,'method combinations exceed validation limit');if(i===gs.length){let steps;try{steps=methodSteps(r,sel)}catch{return}check(steps.some(s=>instruction(s)&&s.timing?.mode!=='included'),'empty method route');usable++;return}const g=gs[i];for(const v of [...(!g.required?[null]:[]),...g.options.map(o=>o.id)])walk(i+1,{...sel,[g.id]:v})};walk(0,{});check(usable>0,'no compatible method route')}
   return {structured,markdown:markdownRoute(r)}
