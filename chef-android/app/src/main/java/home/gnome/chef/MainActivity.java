@@ -6875,37 +6875,73 @@ public final class MainActivity extends Activity {
         if(uiV12()){reviewMenu("Семейный аккаунт","Вход привязывает эту локальную книгу к одному человеку. Личные данные не отправляются автоматически.",new String[]{"Вход","Регистрация"},new Runnable[]{()->accountCredentials(false),()->accountCredentials(true)},"Закрыть");return;}
         chefAlert().setTitle("Семейный аккаунт").setMessage("Вход привязывает эту локальную книгу к одному человеку. Личные данные не отправляются автоматически. На другом устройстве используйте свой аккаунт.").setPositiveButton("Войти",(d,w)->accountCredentials(false)).setNeutralButton("Регистрация",(d,w)->accountCredentials(true)).setNegativeButton("Отмена",null).show();
     }
+    // Account dialogs share the cookbook's framed cream surface, compact buttons and secure window.
+    private Dialog accountSheet(LinearLayout form,String heading){
+        Dialog d=reviewDialog(form,true);
+        add(form,masterTitle(heading,22),0);
+        if(d.getWindow()!=null)d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        return d;
+    }
+    private EditText accountField(LinearLayout form,String label,int type){
+        add(form,homeText(label,13,true),8);
+        EditText input=new EditText(this);
+        input.setSingleLine(true);input.setInputType(type);input.setTextColor(INK);input.setTextSize(15);
+        input.setBackground(shoppingSurface(0xfffffaf1,0xfff0e5d3,EDGE,10));
+        input.setPadding(dp(12),dp(10),dp(12),dp(10));input.setMinHeight(dp(48));add(form,input,3);
+        return input;
+    }
+    private void accountButtons(LinearLayout form,String positive,Runnable submit,Runnable cancel){
+        LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,-2,1);left.rightMargin=dp(4);
+        LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-2,1);right.leftMargin=dp(4);
+        row.addView(profileAction(positive,"",true,false,true,submit),left);
+        row.addView(profileAction("Отмена","",false,false,true,cancel),right);
+        add(form,row,12);
+    }
     private void accountCredentials(boolean signup){
-        LinearLayout form=cloudForm();
-        EditText name=signup?cloudField(form,"Ваше имя",1):null;if(name!=null){name.setText(profileName());name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});}
-        EditText email=cloudField(form,"Электронная почта",33);email.setText(prefs.getString("cloud:email",""));
-        EditText password=cloudField(form,"Пароль (не менее 8 символов)",129);
-        AlertDialog d=chefAlert().setTitle(signup?"Регистрация":"Вход").setView(form).setPositiveButton(signup?"Зарегистрироваться":"Войти",null).setNeutralButton(signup?"Ввести код из письма":"Восстановить пароль",(x,w)->{if(signup)accountCode(email.getText().toString().trim(),false);else accountRecovery();}).setNegativeButton("Отмена",null).create();
-        d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{
+        LinearLayout form=column();Dialog d=accountSheet(form,signup?"Регистрация":"Вход");
+        EditText name=signup?accountField(form,"Ваше имя",1):null;
+        if(name!=null){name.setText(profileName());name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});}
+        EditText email=accountField(form,"Электронная почта",33);email.setText(prefs.getString("cloud:email",""));
+        EditText password=accountField(form,"Пароль",129);if(signup)password.setHint("Не менее 8 символов");
+        Runnable submit=()->{
             String mail=cloudEmail(email),pass=password.getText().toString();
-            if(mail==null)return;if(pass.length()<(signup?8:1)){password.setError("Проверьте пароль");return;}
-            d.dismiss();
-            if(signup){String display=name.getText().toString().trim();if(display.isEmpty()){cloudNotice("Введите имя при регистрации.");return;}cloudTask(()->{familyCloud.signup(mail,pass,display);return null;},result->{prefs.edit().putString("profile:name",display).putBoolean("profile:nameConfigured",true).apply();accountCode(mail,false);});}
-            else cloudTask(()->{familyCloud.login(mail,pass);return null;},result->finishFamilyAuth());
-        }));d.show();
+            if(mail==null)return;
+            if(pass.length()<(signup?8:1)){password.setError(signup?"Не менее 8 символов":"Введите пароль");return;}
+            if(signup){
+                String display=name.getText().toString().trim();if(display.isEmpty()){name.setError("Введите имя");return;}
+                cloudTask(()->{familyCloud.signup(mail,pass,display);return null;},result->{
+                    prefs.edit().putString("profile:name",display).putBoolean("profile:nameConfigured",true).apply();
+                    d.dismiss();accountCode(mail,false);
+                });
+            }else cloudTask(()->{familyCloud.login(mail,pass);return null;},result->{d.dismiss();finishFamilyAuth();});
+        };
+        accountButtons(form,signup?"Зарегистрироваться":"Войти",submit,d::dismiss);
+        if(!signup)add(form,reviewCapsule("Восстановить пароль","",false,false,()->{d.dismiss();accountRecovery();}),6);
+        form.setFocusableInTouchMode(true);form.requestFocus();showReviewDialog(d);
     }
     private void accountRecovery(){
-        LinearLayout form=cloudForm();EditText email=cloudField(form,"Электронная почта",33);email.setText(prefs.getString("cloud:email",""));
-        AlertDialog d=chefAlert().setTitle("Восстановление пароля").setView(form).setPositiveButton("Отправить код",null).setNeutralButton("Уже есть код",(x,w)->accountCode(email.getText().toString().trim(),true)).setNegativeButton("Отмена",null).create();
-        d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{String mail=cloudEmail(email);if(mail==null)return;d.dismiss();cloudTask(()->{familyCloud.recover(mail);return null;},result->accountCode(mail,true));}));d.show();
+        LinearLayout form=column();Dialog d=accountSheet(form,"Восстановление пароля");
+        EditText email=accountField(form,"Электронная почта",33);email.setText(prefs.getString("cloud:email",""));
+        accountButtons(form,"Отправить код",()->{String mail=cloudEmail(email);if(mail==null)return;cloudTask(()->{familyCloud.recover(mail);return null;},result->{d.dismiss();accountCode(mail,true);});},d::dismiss);
+        form.setFocusableInTouchMode(true);form.requestFocus();showReviewDialog(d);
     }
     private void accountCode(String mail,boolean recovery){
-        LinearLayout form=cloudForm();EditText email=cloudField(form,"Электронная почта",33);email.setText(mail);
-        EditText code=cloudField(form,"Одноразовый код из письма",2);
-        EditText password=recovery?cloudField(form,"Новый пароль (от 8 символов)",129):null;
-        add(form,homeText("Введите код из письма «Кулинарная книга Гнома». Не передавайте код другим людям.",12,false),4);
-        AlertDialog d=chefAlert().setTitle(recovery?"Новый пароль":"Подтверждение почты").setView(form).setPositiveButton("Подтвердить",null).setNeutralButton("Отправить снова",null).setNegativeButton("Отмена",null).create();
-        d.setOnShowListener(v->{
-            d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(x->{String address=cloudEmail(email);if(address==null)return;d.dismiss();cloudTask(()->{if(recovery)familyCloud.recover(address);else familyCloud.resend(address);return null;},result->accountCode(address,recovery));});
-            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{String address=cloudEmail(email),otp=code.getText().toString().trim(),pass=recovery?password.getText().toString():"";if(address==null)return;if(!otp.matches("[0-9]{6,10}")){code.setError("Введите цифровой код");return;}if(recovery&&pass.length()<8){password.setError("Не менее 8 символов");return;}d.dismiss();
-                cloudTask(()->{if(recovery)familyCloud.reset(address,otp,pass);else familyCloud.confirm(address,otp);return null;},result->{if(recovery){cloudNotice("Пароль изменён. Теперь войдите с новым паролем.");}else{finishFamilyAuth();}});
+        LinearLayout form=column();Dialog d=accountSheet(form,recovery?"Новый пароль":"Подтверждение почты");
+        TextView instruction=homeText("Мы отправили код подтверждения на "+mail+". Проверьте входящие письма и папку «Спам».",14,false);
+        add(form,instruction,8);
+        EditText code=accountField(form,"Код подтверждения",2);code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(10)});
+        EditText password=recovery?accountField(form,"Новый пароль",129):null;if(password!=null)password.setHint("Не менее 8 символов");
+        accountButtons(form,"Подтвердить",()->{
+            String otp=code.getText().toString().trim(),pass=recovery?password.getText().toString():"";
+            if(!otp.matches("[0-9]{6,10}")){code.setError("Введите цифровой код");return;}
+            if(recovery&&pass.length()<8){password.setError("Не менее 8 символов");return;}
+            cloudTask(()->{if(recovery)familyCloud.reset(mail,otp,pass);else familyCloud.confirm(mail,otp);return null;},result->{
+                d.dismiss();if(recovery){cloudNotice("Пароль изменён. Теперь войдите с новым паролем.");}else finishFamilyAuth();
             });
-        });d.show();
+        },d::dismiss);
+        add(form,reviewCapsule("Отправить снова","",false,false,()->cloudTask(()->{if(recovery)familyCloud.recover(mail);else familyCloud.resend(mail);return null;},result->{code.setText("");instruction.setText("Новый код отправлен на "+mail+". Проверьте входящие письма и папку «Спам».");})),6);
+        form.setFocusableInTouchMode(true);form.requestFocus();showReviewDialog(d);
     }
     private void familyMenu(){
         familyTask(()->familyCloud.menuSnapshot(),value->{
@@ -7208,7 +7244,7 @@ public final class MainActivity extends Activity {
         showSecondaryFamilyDialog(d);loadFamilyAdminPanel(panel,wanted);
     }
     private void profileFamily11(){
-        LinearLayout card=column();reviewFrame(card,9,8);ChefRelief.lift(card,3);add(body,card,9);
+        LinearLayout card=column();add(body,card,9);
         profileFamily11Content(card,null,null,false,false);
         if(!familyCloud.hasSession())return;
         String account=prefs.getString("cloud:owner","");long ui=familyUiEpoch,session=familyCloud.sessionEpoch();
@@ -7237,9 +7273,9 @@ public final class MainActivity extends Activity {
                 handler.post(()->{if(ui==familyUiEpoch&&session==familyCloud.sessionEpoch()&&profileFamily11Live(card,account))profileFamily11Content(card,family,roster,true,namesAvailable);});
             }catch(Exception ignored){handler.post(()->{
                 if(ui==familyUiEpoch&&session==familyCloud.sessionEpoch()&&profileFamily11Live(card,account)){
-                    card.removeAllViews();add(card,masterTitle("Мои семьи",19),0);
-                    add(card,homeText("Не удалось обновить состав семьи.",13,false),5);
-                    add(card,profileAction("Семейный аккаунт","family",true,false,true,this::accountMenu),5);
+                    card.removeAllViews();card.setBackground(null);card.setPadding(0,0,0,0);card.setElevation(0f);card.setTranslationZ(0f);
+                    add(card,homeText("Не удалось проверить членство. Проверьте подключение.",13,false),5);
+                    add(card,profileAction("Повторить","",true,false,true,this::renderAtSameScroll),5);
                 }
             });}
         }).start();
@@ -7248,7 +7284,23 @@ public final class MainActivity extends Activity {
         return !isFinishing()&&!isDestroyed()&&screen.equals("profile")&&card.isAttachedToWindow()&&familyCloud.hasSession()&&account.equals(prefs.getString("cloud:owner",""));
     }
     private void profileFamily11Content(LinearLayout card,JSONObject family,JSONArray people,boolean loaded,boolean named){
-        card.removeAllViews();
+        card.removeAllViews();card.setBackground(null);card.setPadding(0,0,0,0);card.setElevation(0f);card.setTranslationZ(0f);
+        // No family artwork, heading, or empty-state text until membership is confirmed.
+        if(!familyCloud.hasSession()){
+            add(card,profileAction("Вход","",true,false,true,()->accountCredentials(false)),0);
+            add(card,profileAction("Регистрация","",false,false,true,()->accountCredentials(true)),5);
+            return;
+        }
+        if(!loaded){
+            add(card,homeText("Проверяем аккаунт…",13,false),0);
+            return;
+        }
+        if(family==null&&!familyCloud.multiple()){
+            add(card,profileAction("Создать семью","",true,false,true,this::createFamilyDialog),0);
+            add(card,profileAction("Присоединиться к семье","",false,false,true,this::joinFamilyCodeDialog),5);
+            return;
+        }
+        reviewFrame(card,9,8);ChefRelief.lift(card,3);
         LinearLayout titleRow=horizontal();titleRow.setGravity(Gravity.CENTER);
         titleRow.addView(uiV12()?profileArt12("decor/profile_family_olive_left",56):home11Art("decor/heading_olive_left",32),new LinearLayout.LayoutParams(dp(largeLayout()?74:48),dp(largeLayout()?60:40)));
         LinearLayout title=horizontal();title.setGravity(Gravity.CENTER);int ribbon=getResources().getIdentifier("chef087_parchment_ribbon","drawable",getPackageName());if(ribbon!=0)title.setBackgroundResource(ribbon);else title.setBackground(bg(0xffefd39b,0xffd5b37a));title.setPadding(dp(8),dp(3),dp(8),dp(3));
@@ -7263,15 +7315,8 @@ public final class MainActivity extends Activity {
         left.addView(uiV12()?profileArt12("decor/profile_family_still_life",artWidth):art.view("ui_v1/decor/family_kitchen",dp(artWidth*2)),new LinearLayout.LayoutParams(dp(artWidth),dp(largeLayout()?125:76)));
         LinearLayout copy=column();copy.setPadding(dp(5),0,0,0);
         if(family==null){
-            TextView hint=homeText(!familyCloud.hasSession()?"Войдите, чтобы готовить вместе.":loaded?(familyCloud.multiple()?"Выберите семью":"Вы пока не состоите в семье"):"Загрузка состава семьи…",14,false);
-            hint.setTextColor(MUTED);add(copy,hint,0);
-            if(!familyCloud.hasSession()){
-                add(copy,reviewCapsule("Вход","family",true,false,()->accountCredentials(false)),7);
-                add(copy,reviewCapsule("Регистрация","family",false,false,()->accountCredentials(true)),5);
-            }else if(loaded){
-                if(familyCloud.multiple())add(copy,profileAction("Мои семьи","family",true,false,true,this::familyMenu),7);
-                else {add(copy,reviewCapsule("Создать семью","family",true,false,this::createFamilyDialog),5);add(copy,reviewCapsule("Присоединиться к семье","family",false,false,this::joinFamilyCodeDialog),5);}
-            }
+            // A confirmed multi-family account without a selected family is not an empty account.
+            add(copy,profileAction("Выбрать семью","family",true,false,true,this::familyMenu),5);
         }else{
             final String familyId=family.optString("id");
             String account=prefs.getString("cloud:owner","");boolean owner=account.equals(family.optString("owner_id"));

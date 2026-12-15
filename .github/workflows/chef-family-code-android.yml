@@ -56,6 +56,9 @@ jobs:
         with:
           gradle-version: '8.9'
           cache-read-only: true
+      - name: Verify family onboarding and compact auth dialog contract
+        run: |
+          python3 chef-android/tests/family-onboarding-ui.py
       - name: ART-04 actual catalog parser tests
         run: |
           set -euo pipefail
@@ -170,7 +173,7 @@ jobs:
           tool=$(find "${ANDROID_HOME:?}/build-tools" -type f -name aapt | sort -V | tail -1)
           apk=chef-android/app/build/outputs/apk/release/app-release.apk
           "$tool" dump badging "$apk" > /tmp/chef-badging.txt
-          grep -q "^package: name='home.gnome.chef.review.home' versionCode='96' versionName='0.1.94'" /tmp/chef-badging.txt
+          grep -q "^package: name='home.gnome.chef.review.home' versionCode='97' versionName='0.1.95'" /tmp/chef-badging.txt
           if grep -q application-debuggable /tmp/chef-badging.txt; then exit 1; fi
           mkdir -p device-test
           cp "$apk" device-test/GNOME-CHEF-FAMILY-CODE-TEST.apk
