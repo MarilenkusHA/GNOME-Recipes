@@ -46,5 +46,22 @@ class AgentRecipeTests(unittest.TestCase):
     def test_edit_cannot_add_other_recipe(self):
         with self.assertRaisesRegex(ValueError, "retain recipe count"):
             validate_edit(self.old, self.old+[self.recipe], self.root, self.paths, 12)
+    def test_incomplete_assembly_is_not_ready(self):
+        path = self.recipe["stepGroups"][0]["steps"][0]["image"]
+        (self.root/path).unlink()
+        changed = self.paths-{path}
+        recipe, present, missing = validate_addition(self.old,self.old+[self.recipe],self.root,changed,assembly=True)
+        self.assertEqual(recipe["id"],13)
+        self.assertEqual(missing,[path])
+        self.assertEqual(present,changed-{"data.json"})
+        with self.assertRaisesRegex(ValueError,"Missing recipe artwork"):
+            self.check(paths=changed)
+    def test_assembly_still_rejects_bad_art(self):
+        Image.new("RGB",(1200,800)).save(self.root/self.recipe["stepGroups"][0]["steps"][0]["image"],"WEBP")
+        with self.assertRaisesRegex(ValueError,"native 2:1"):
+            validate_addition(self.old,self.old+[self.recipe],self.root,self.paths,assembly=True)
+    def test_assembly_still_rejects_old_record_edit(self):
+        with self.assertRaisesRegex(ValueError,"append-only"):
+            validate_addition(self.old,[{"id":12,"title":"changed"},self.recipe],self.root,self.paths,assembly=True)
 if __name__=="__main__":
     unittest.main()

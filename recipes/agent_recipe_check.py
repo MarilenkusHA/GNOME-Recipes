@@ -17,7 +17,7 @@ def load(path):
     return json.loads(path.read_text(encoding="utf-8"))
 def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True)
-def verify_recipe(recipe, root):
+def verify_recipe(recipe, root, *, assembly=False):
     rid = recipe["id"]
     for field in ("title", "category", "markdown", "cookingTime", "catalogLabel", "catalogIcon", "yieldLabel", "difficulty", "recipeTip"):
         need(filled(recipe.get(field)), "Missing field: " + field)
@@ -42,24 +42,30 @@ def verify_recipe(recipe, root):
             need(isinstance(advice, list) and advice and all(isinstance(a, dict) and a.get("type") in ("tip", "warning") and filled(a.get("text")) for a in advice) and any(a["type"] == "tip" for a in advice), "Missing or invalid step tip: " + step["id"])
             need(isinstance(step.get("timers"), list), "Explicit timers required")
     missing = [path for path in assets if not (root / path).is_file()]
-    need(not missing, "Missing recipe artwork ("+str(len(missing))+"): "+", ".join(missing))
+    if not assembly:
+        need(not missing, "Missing recipe artwork ("+str(len(missing))+"): "+", ".join(missing))
+    present = set()
     for path, kind in assets.items():
+        if path in missing:
+            continue
         data = (root / path).read_bytes()
+        present.add(path)
         validate_art(path, data, kind)
         if "/ingredient-" in path:
             need(hashlib.sha256(data).hexdigest() == Path(path).stem[11:], "Invalid ingredient image hash")
-    return set(assets)
-def validate_addition(base, head, root, changed):
+    return (present, missing) if assembly else present
+def validate_addition(base, head, root, changed, *, assembly=False):
     need(isinstance(base, list) and isinstance(head, list), "Invalid catalog")
     need(len(head) == len(base) + 1 and head[:-1] == base, "Exactly one append-only recipe required")
     recipe = head[-1]
     need(type(recipe["id"]) is int and recipe["id"] == max((r["id"] for r in base), default=0)+1, "Use next recipe ID")
-    assets = verify_recipe(recipe, root)
+    result = verify_recipe(recipe, root, assembly=assembly)
+    assets, missing = result if assembly else (result, [])
     allowed = assets | {"data.json", "recipes/product-icons/index.json"}
     for path in changed:
         need(path in allowed or re.fullmatch(r"recipes/product-icons/[a-z][a-z0-9_]{0,63}\.webp", path), "Unexpected changed path: " + path)
     need(assets <= set(changed), "All new recipe artwork must be introduced by this commit")
-    return recipe, assets
+    return (recipe, assets, missing) if assembly else (recipe, assets)
 def validate_edit(base, head, root, changed, rid):
     need(isinstance(base, list) and isinstance(head, list) and len(base) == len(head), "Edit must retain recipe count")
     need([r["id"] for r in base] == [r["id"] for r in head], "Edit must retain all recipe IDs and ordering")
