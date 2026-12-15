@@ -17,6 +17,23 @@ final class RecipeCatalogNormalize {
         if(!path.matches("recipes/images/[0-9]{3}/ingredient-[a-f0-9]{64}\\.webp"))return null;
         return "recipe_images/"+path.substring("recipes/images/".length(),path.length()-5);
     }
+    static void validateAuthorChoices(int id,JSONArray ingredients,JSONObject files)throws Exception{
+        Set<String> groups=new HashSet<>();
+        for(int i=0;i<ingredients.length();i++){
+            JSONObject row=ingredients.getJSONObject(i);
+            if(!row.has("choiceOptions")&&!row.has("choiceGroupId"))continue;
+            String group=row.getString("choiceGroupId");JSONArray options=row.getJSONArray("choiceOptions");
+            if(!group.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}")||!groups.add(group)||options.length()<2||options.length()>20)throw new IOException("invalid authored choice group");
+            ArrayList<String> names=new ArrayList<>();Set<String> seen=new HashSet<>();
+            for(int j=0;j<options.length();j++){
+                JSONObject option=options.getJSONObject(j);String name=option.getString("name"),quantity=option.getString("quantity");
+                if(name.trim().isEmpty()||quantity.trim().isEmpty()||name.matches("(?isu).*\\s+или\\s+.*")||!seen.add(RecipePageRules.normalized(name)))throw new IOException("invalid authored choice option");
+                if(option.has("image")&&(!(option.opt("image") instanceof String)||!validProductImage(id,option.optString("image"),files)))throw new IOException("choice option image");
+                names.add(name);
+            }
+            if(!row.getString("name").equals(String.join(" или ",names))||!row.getString("quantity").endsWith("(один вариант)"))throw new IOException("authored choice legacy mirror");
+        }
+    }
     static JSONArray normalize(JSONArray raw,JSONArray previous,JSONArray bundled,JSONObject files)throws Exception{
         JSONArray result=new JSONArray();Set<Integer> ids=new HashSet<>();Set<String> steps=new HashSet<>();
         if(raw.length()==0||raw.length()>999)throw new IOException("recipe count");
@@ -32,6 +49,7 @@ final class RecipeCatalogNormalize {
             if(ingredients==null&&unchanged&&!IngredientChoices.present(src)&&!IngredientChoices.present(old))ingredients=old.getJSONArray("ingredients");
             if(ingredients==null||ingredients.length()==0)throw new IOException("structured ingredients needed for "+id);
             for(int j=0;j<ingredients.length();j++){JSONObject p=ingredients.getJSONObject(j);if(p.getString("name").trim().isEmpty())throw new IOException("ingredient");p.getString("quantity");if(!IngredientChoices.present(src)||p.has("group"))p.getString("group");}
+            validateAuthorChoices(id,ingredients,files);
             r.put("ingredients",ingredients);
             // Reject before committing any new snapshot; v1 does not inherit stale metadata.
             IngredientChoices.validate(r,key->files.has("recipes/product-icons/"+key+".webp"));

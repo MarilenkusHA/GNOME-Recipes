@@ -1372,7 +1372,7 @@ public final class MainActivity extends Activity {
     }
     private JSONObject recipePageDetail(JSONObject recipe,int index){
         JSONArray legacy=recipe.optJSONArray("ingredients");
-        JSONObject item=legacy==null?null:legacy.optJSONObject(index);if(item==null)return null;
+        JSONObject item=legacy==null?null:legacy.optJSONObject(index);if(item==null||item.has("choiceOptions"))return null;
         JSONArray structured=recipe.optJSONArray("ingredientDetails");
         if(structured==null)structured=recipePageMetadata(recipe).optJSONArray("ingredientDetails");
         if(structured==null||structured.length()!=legacy.length())return null;
@@ -1382,7 +1382,18 @@ public final class MainActivity extends Activity {
         if(q!=null&&!q.optString("raw",item.optString("quantity")).equals(item.optString("quantity")))return null;
         return detail;
     }
+    private ArrayList<JSONObject> authoredProductChoices(JSONObject item){
+        JSONArray authored=item.optJSONArray("choiceOptions");
+        if(authored==null)return null;
+        ArrayList<JSONObject> choices=new ArrayList<>();
+        for(int j=0;j<authored.length();j++){
+            JSONObject option=authored.optJSONObject(j);if(option==null)continue;
+            try{JSONObject v=new JSONObject(option.toString());v.put("quantity",new JSONObject().put("raw",option.getString("quantity")).put("scalable",true));choices.add(v);}catch(JSONException invalid){return new ArrayList<>();}
+        }
+        return choices;
+    }
     private ArrayList<JSONObject> recipePageChoices(JSONObject recipe,JSONObject item,JSONObject detail){
+        ArrayList<JSONObject> authored=authoredProductChoices(item);if(authored!=null)return authored;
         ArrayList<JSONObject> choices=new ArrayList<>();
         if(RecipePageRules.toTaste(item.optString("quantity")))return choices;
         JSONArray options=detail==null?null:detail.optJSONArray("alternatives32");
@@ -1404,7 +1415,7 @@ public final class MainActivity extends Activity {
         return choice.isNull("productId")?choice.optString("name"):choice.optString("productId",choice.optString("name"));
     }
     private String recipePageChoiceKey(JSONObject recipe,int index,JSONObject item,JSONObject detail){
-        String stable=detail==null?index+":"+item.optString("name"):detail.optString("id",index+":"+item.optString("name"));
+        String stable=item.has("choiceOptions")?item.optString("choiceGroupId",index+":"+item.optString("name")):detail==null?index+":"+item.optString("name"):detail.optString("id",index+":"+item.optString("name"));
         return "recipeUi:choice:"+recipe.optInt("id")+":"+stable;
     }
     private JSONObject recipePageSelected(JSONObject recipe,int index,JSONObject item,JSONObject detail,ArrayList<JSONObject> options){
@@ -1415,7 +1426,7 @@ public final class MainActivity extends Activity {
         if(frozen instanceof JSONObject)value=((JSONObject)frozen).optString(key,detail==null?"":detail.optString("defaultProductId",""));
         if(planCookingSession(recipe))value=CookingSessions.json(sessionString(owner,"cooking:planIngredientChoices","{}")).optString(key,value);
         for(JSONObject option:options)if(recipePageChoiceId(option).equals(value))return option;
-        return null;
+        return item.has("choiceOptions")&&!options.isEmpty()?options.get(0):null;
     }
     private String recipePageAmount(JSONObject recipe,JSONObject item,JSONObject detail,JSONObject option){
         JSONObject q=option==null?null:hasMethodGroups(recipe)?RecipeMethodGroups.quantity(option,selectedMethods(recipe)):option.optJSONObject("quantity");
@@ -1623,7 +1634,7 @@ public final class MainActivity extends Activity {
             LinearLayout row=horizontal();row.setMinimumHeight(dp(44));
             if(checked){GradientDrawable selectedBg=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0x92d9d875,0x65eee680,0x92d9d875});selectedBg.setCornerRadius(dp(7));row.setBackground(selectedBg);}
             row.addView(recipePageRadio(checked),new LinearLayout.LayoutParams(dp(31),dp(34)));
-            row.addView(recipePageIngredient(option.optString("name"),recipePageAmount(recipe,item,detail,option)),new LinearLayout.LayoutParams(0,-2,1));
+            row.addView(recipePageIngredient(option.optString("name"),recipePageAmount(recipe,item,detail,option),false,option.optString("image")),new LinearLayout.LayoutParams(0,-2,1));
             String key=recipePageChoiceKey(recipe,index,item,detail);
             row.setSelected(checked);click(row,option.optString("name")+(checked?", выбрано":", не выбрано"),()->{
                 if(hasActiveCookingForRecipe(recipe.optInt("id"))){Toast.makeText(this,"Начинка уже выбрана для текущего приготовления",Toast.LENGTH_SHORT).show();return;}
@@ -5800,6 +5811,7 @@ public final class MainActivity extends Activity {
         }),7);d[0]=weekDialog(content,true);
     }
     private ArrayList<JSONObject> planChoices(JSONObject recipe,JSONObject item,JSONObject detail,JSONObject methods){
+        ArrayList<JSONObject> authored=authoredProductChoices(item);if(authored!=null)return authored;
         ArrayList<JSONObject> choices=new ArrayList<>();
         if(RecipePageRules.toTaste(item.optString("quantity")))return choices;
         JSONArray options=detail==null?null:detail.optJSONArray("alternatives32");
@@ -5814,7 +5826,7 @@ public final class MainActivity extends Activity {
     private JSONObject planIngredientChoice(JSONObject recipe,JSONObject entry,int index,JSONObject item,JSONObject detail,ArrayList<JSONObject> choices){
         JSONObject stored=entry.optJSONObject("ingredientChoices");String key=recipePageChoiceKey(recipe,index,item,detail);
         String id=stored!=null&&stored.has(key)?stored.optString(key):prefs.getString(key,detail==null?"":detail.optString("defaultProductId",""));
-        for(JSONObject option:choices)if(recipePageChoiceId(option).equals(id))return option;return null;
+        for(JSONObject option:choices)if(recipePageChoiceId(option).equals(id))return option;return item.has("choiceOptions")&&!choices.isEmpty()?choices.get(0):null;
     }
     private void planFreezeChoices(JSONObject recipe,JSONObject entry){
         JSONObject choices=entry.optJSONObject("ingredientChoices");

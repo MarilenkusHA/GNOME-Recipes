@@ -52,6 +52,11 @@ jobs:
           assert 'addCookbookBrandBanner(header,homeWidth()+18)' in src
           assert 'addCookbookBrandBanner(header,homeWidth())' in src
           assert 'art.view("ui_v1/headers/profile"' not in src
+          assert 'item.optJSONArray("choiceOptions")' in src
+          assert 'option.getString("quantity")' in src
+          assert 'option.optString("image")' in src
+          assert 'validateAuthorChoices(id,ingredients,files)' in (p/'RecipeCatalogNormalize.java').read_text()
+          print('AUTHORED PRODUCT ALTERNATIVES CONTRACT PASS')
           print('ALL MASTHEADS BRAND CONTRACT PASS')
           print('OPTIONAL SHOPPING SOURCE CONTRACT PASS')
           print('INLINE RECIPE STEPS SOURCE CONTRACT PASS')
@@ -142,7 +147,7 @@ jobs:
           raw=Path('/tmp/chef-badging.txt').read_text(encoding='utf-8')
           package=next(line for line in raw.splitlines() if line.startswith('package:'))
           assert "name='home.gnome.chef.review.home'" in package, package
-          assert "versionCode='94'" in package and "versionName='0.1.92'" in package, package
+          assert "versionCode='95'" in package and "versionName='0.1.93'" in package, package
           assert "application-label:'Кулинарная книга Гнома'" in raw, 'Wrong application label'
           launcher=next(line for line in raw.splitlines() if line.startswith('launchable-activity:'))
           assert re.search(r"name='home\.gnome\.chef\.MainActivity'\s+",launcher), launcher
@@ -151,13 +156,13 @@ jobs:
           PY
           if grep -q application-debuggable /tmp/chef-badging.txt; then exit 1; fi
           mkdir -p device-test
-          cp "$apk" device-test/GNOME-CHEF-CATALOG-FIX-94.apk
+          cp "$apk" device-test/GNOME-CHEF-CATALOG-FIX-95.apk
           cd device-test
-          sha256sum GNOME-CHEF-CATALOG-FIX-94.apk > SHA256SUMS.txt
+          sha256sum GNOME-CHEF-CATALOG-FIX-95.apk > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: GNOME-CHEF-CATALOG-FIX-94
+          name: GNOME-CHEF-CATALOG-FIX-95
           path: device-test/
           if-no-files-found: error
           retention-days: 7
