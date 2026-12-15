@@ -1,0 +1,40 @@
+import copy
+import tempfile
+import unittest
+from pathlib import Path
+from PIL import Image
+from agent_recipe_check import validate_addition
+
+class AgentRecipeTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.old = [{"id": 12, "title": "existing"}]
+        self.recipe = dict(id=13,title="Test",category="Основные блюда",markdown="# Test",cookingTime="20 мин",catalogLabel="Тест",catalogIcon="pot",yieldLabel="1 порция",basePortions=1,difficulty="Легко",recipeTip="General tip",ingredients=[dict(group="Ингредиенты",name="Мука",quantity="100 г")],notes=[],dishImage="recipes/photos/013.webp",ingredientImage="recipes/ingredients/013.webp",stepGroups=[dict(title="Подготовка",alternative=False,steps=[dict(id="13-1-1",title="Замес",text="Замесите",image="recipes/images/013/13-1-1.webp",timers=[],advice=[dict(type="tip",text="Use warm water")])])])
+        self.paths = {"data.json"}
+        for path, size, mode in [(self.recipe["dishImage"],(1280,720),"RGB"),(self.recipe["ingredientImage"],(600,600),"RGBA"),(self.recipe["stepGroups"][0]["steps"][0]["image"],(1200,600),"RGB")]:
+            p=self.root/path
+            p.parent.mkdir(parents=True,exist_ok=True)
+            Image.new(mode,size).save(p,"WEBP")
+            self.paths.add(path)
+    def tearDown(self):
+        self.temp.cleanup()
+    def check(self, recipe=None, old=None, paths=None):
+        return validate_addition(self.old, (self.old if old is None else old)+[self.recipe if recipe is None else recipe], self.root, self.paths if paths is None else paths)
+    def test_complete(self):
+        self.assertEqual(self.check()[0]["id"],13)
+    def test_missing_advice(self):
+        self.recipe["stepGroups"][0]["steps"][0]["advice"]=[]
+        with self.assertRaisesRegex(ValueError,"step tip"): self.check()
+    def test_old_record_change(self):
+        with self.assertRaisesRegex(ValueError,"append-only"): self.check(old=[{"id":12,"title":"changed"}])
+    def test_extra_file(self):
+        with self.assertRaisesRegex(ValueError,"Unexpected changed path"): self.check(paths=self.paths|{"unrelated.txt"})
+    def test_wrong_image_ratio(self):
+        Image.new("RGB",(1200,800)).save(self.root/self.recipe["stepGroups"][0]["steps"][0]["image"],"WEBP")
+        with self.assertRaisesRegex(ValueError,"native 2:1"): self.check()
+    def test_wrong_id(self):
+        self.recipe["id"]=15
+        with self.assertRaisesRegex(ValueError,"next recipe ID"): self.check()
+if __name__=="__main__":
+    unittest.main()

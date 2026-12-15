@@ -1,0 +1,86 @@
+"""Strict preflight for an agent-authored NEW recipe; no writes to the catalog."""
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+from import_mobile import validate_art, expected_art
+
+ROOT = Path(__file__).resolve().parents[1]
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+def filled(value):
+    return isinstance(value, str) and bool(value.strip())
+def load(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT, text=True)
+def verify_recipe(recipe, root):
+    rid = recipe["id"]
+    for field in ("title", "category", "markdown", "cookingTime", "catalogLabel", "catalogIcon", "yieldLabel", "difficulty", "recipeTip"):
+        need(filled(recipe.get(field)), "Missing field: " + field)
+    need(type(recipe.get("basePortions")) is int and 0 <= recipe["basePortions"] <= 60, "Invalid basePortions")
+    ingredients = recipe.get("ingredients")
+    need(isinstance(ingredients, list) and ingredients, "Structured ingredients required")
+    need(isinstance(recipe.get("notes"), list), "Explicit notes array required")
+    for n in recipe["notes"]:
+        need(isinstance(n, dict) and filled(n.get("title")) and filled(n.get("text")), "Invalid note")
+    assets = expected_art(recipe)
+    for row in ingredients:
+        need(isinstance(row, dict) and all(filled(row.get(k)) for k in ("name", "group", "quantity")), "Incomplete ingredient")
+        if "image" in row:
+            path = row["image"]
+            need(isinstance(path, str) and re.fullmatch(rf"recipes/images/{rid:03d}/ingredient-[a-f0-9]{{64}}\.webp", path), "Invalid ingredient image path")
+            data = (root / path).read_bytes()
+            need(hashlib.sha256(data).hexdigest() == Path(path).stem[11:], "Invalid ingredient image hash")
+            assets[path] = "icon"
+    for group in recipe["stepGroups"]:
+        need(type(group.get("alternative")) is bool and filled(group.get("title")) and group.get("steps"), "Incomplete step group")
+        for step in group["steps"]:
+            need(filled(step.get("title")) and filled(step.get("text")), "Incomplete step")
+            advice = step.get("advice")
+            need(isinstance(advice, list) and advice and all(isinstance(a, dict) and a.get("type") in ("tip", "warning") and filled(a.get("text")) for a in advice) and any(a["type"] == "tip" for a in advice), "Missing or invalid step tip: " + step["id"])
+            need(isinstance(step.get("timers"), list), "Explicit timers required")
+    for path, kind in assets.items():
+        data = (root / path).read_bytes()
+        validate_art(path, data, kind)
+    return set(assets)
+def validate_addition(base, head, root, changed):
+    need(isinstance(base, list) and isinstance(head, list), "Invalid catalog")
+    need(len(head) == len(base) + 1 and head[:-1] == base, "Exactly one append-only recipe required")
+    recipe = head[-1]
+    need(type(recipe["id"]) is int and recipe["id"] == max((r["id"] for r in base), default=0)+1, "Use next recipe ID")
+    assets = verify_recipe(recipe, root)
+    allowed = assets | {"data.json", "recipes/product-icons/index.json"}
+    for path in changed:
+        need(path in allowed or re.fullmatch(r"recipes/product-icons/[a-z][a-z0-9_]{0,63}\.webp", path), "Unexpected changed path: " + path)
+    need(assets <= set(changed), "All new recipe artwork must be introduced by this commit")
+    return recipe, assets
+def main():
+    base_ref = sys.argv[1]
+    base = json.loads(git("show", base_ref+":data.json"))
+    head = load(ROOT/"data.json")
+    changed = set(git("diff", "--name-only", base_ref, "HEAD").splitlines())
+    recipe, assets = validate_addition(base, head, ROOT, changed)
+    previous = json.loads(git("show", base_ref+":recipes/product-icons/index.json"))
+    current = load(ROOT/"recipes/product-icons/index.json")
+    need(all(name in current and all(alias in current[name] for alias in aliases) for name, aliases in previous.items()), "Existing icon mappings must be retained")
+    for name, aliases in current.items():
+        need(re.fullmatch(r"[a-z][a-z0-9_]{0,63}", name) and isinstance(aliases, list) and aliases and all(filled(a) for a in aliases), "Invalid icon registry")
+        path = "recipes/product-icons/"+name+".webp"
+        need((ROOT/path).is_file(), "Missing registered icon: "+name)
+        if path in changed:
+            need(name not in previous, "Do not replace an existing product icon")
+            validate_art(path, (ROOT/path).read_bytes(), "icon")
+    for path in changed:
+        if path.startswith("recipes/product-icons/") and path.endswith(".webp"):
+            need(Path(path).stem in current, "Unregistered new icon: "+path)
+    subprocess.run([sys.executable, str(ROOT/"recipes/validate.py")], cwd=ROOT, check=True)
+    print(f"Agent recipe {recipe['id']}: {len(assets)} artwork files validated. Visual and client verification remain required.")
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        sys.exit(f"Agent recipe rejected: {exc}")
