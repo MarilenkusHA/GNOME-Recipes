@@ -30,7 +30,7 @@
   function available(){return current().status==='ready'}
   function statusText(s){return {loading:'Проверяем членства…',checking:'Перепроверяем членства…',network:'Нет связи с семейным сервером.',session:'Войдите снова.',denied:'Нет доступа к семейным данным.',protocol:'Не удалось подтвердить членства.',server:'Семейный сервер недоступен.'}[s.status]||'Семейный раздел пока недоступен.'}
   function profile(host,token=''){
-   const s=current(),section=n('section','','panel family-v2-card');section.append(n('h3','Мои семьи'));
+   const s=current(),section=n('section','','panel family-v2-card');section.append(n('h3',s.rows.length>1?'Мои семьи':s.rows.length===1?'Моя семья':'Семья'));
    if(!available()){section.append(p(statusText(s)),b('Повторить',()=>state.refresh()));host.append(section);return}
    if(s.selected) section.append(summary(s.selected),b(s.rows.length>1?'Сменить семью':'Управление семьёй',()=>s.rows.length>1?picker():manage(s.selected.id),'primary'),b('Семейные секреты',()=>notebook(s.selected.id)));
    else if(!s.rows.length)section.append(p('Вы пока не состоите в семье'));
