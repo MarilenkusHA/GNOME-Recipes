@@ -36,7 +36,7 @@ test(engine+' official origin, existing server legacy fallback, guest migration 
  try{
   await p.goto(origin+'/GNOME-Recipes/chef/');await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&!syncing);
   assert.deepEqual(await p.evaluate(()=>store.get('favorites',[])),['1']);
-  await p.locator('#masthead-settings').click();await p.locator('input[type=email]').fill('synthetic@example.invalid');await p.locator('input[type=password]').fill('synthetic-not-real');
+  await p.locator('#masthead-settings').click();await p.getByRole('button',{name:'Вход',exact:true}).click();await p.locator('input[type=email]').fill('synthetic@example.invalid');await p.locator('input[type=password]').fill('synthetic-not-real');
   await p.getByRole('button',{name:'Войти',exact:true}).click();
   await p.waitForFunction(()=>familyState.snapshot().status==='ready'&&familyState.snapshot().mode==='legacy');
   await p.getByText('Семья QA',{exact:true}).first().waitFor();
@@ -61,7 +61,7 @@ test(engine+' official origin, existing server legacy fallback, guest migration 
   assert.equal(await p.getByText('Первая запись 1',{exact:true}).count(),1);
   await p.locator('.family-v2-dialog').getByRole('button',{name:'Закрыть',exact:true}).click();
   await p.locator('#masthead-settings').click();
-  await p.getByRole('button',{name:'Выйти',exact:true}).click();await p.waitForFunction(()=>store.owner==='guest');
+  await p.getByText('Настройки аккаунта',{exact:true}).click();await p.getByRole('button',{name:'Выйти',exact:true}).click();await p.waitForFunction(()=>store.owner==='guest');
   assert.deepEqual(await p.evaluate(()=>store.get('favorites',[])),['1']);assert.equal(await p.evaluate(()=>localStorage.getItem('gnome-chef-web:favorites')),'["1"]');
   assert.deepEqual(errors,[]);
  }finally{await ctx.close();await b.close()}

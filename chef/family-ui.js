@@ -2,7 +2,7 @@
 (function(root){
  'use strict';
  const F=root.ChefFamilyV2;
- function create({state,api,notify=()=>{},redraw=()=>{},inviteUrl=()=>'',onInviteConsumed=()=>{},openPublic=()=>false,isPublicOpen=()=>false}){
+ function create({state,api,notify=()=>{},redraw=()=>{},openPublic=()=>false,isPublicOpen=()=>false}){
   let active=null,editing=null,serial=0,receiptAccount=null;const sendReceipts=new Map();
   const n=(tag,text='',cls='')=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
   const b=(text,action,cls='')=>{const e=n('button',text,cls);e.type='button';e.addEventListener('click',async()=>{if(e.disabled||!e.isConnected||e.closest('[inert]'))return;e.disabled=true;try{await action()}catch(error){if(error.kind!=='stale')notify(error.message||'Ошибка семейного сервера.')}finally{e.disabled=false}});return e};
@@ -239,7 +239,7 @@
    if(active.privateId&&!s.rows.some(r=>r.id===active.privateId&&active.rights.split('|').includes(r.id+':'+r.role))||!active.privateId&&active.rights!==rights(s)){suspend();return}
    unprotect();if(active?.notebook)notebookSelector(active);
   }
-  return {profile,picker,manage,preview,notebook,share,inbox,openInbox,suspend,reconcile,close,protect,isOpen:()=>!!active};
+  return {profile,picker,manage,notebook,share,inbox,openInbox,suspend,reconcile,close,protect,isOpen:()=>!!active};
  }
  root.ChefFamilyUI={create};
 })(globalThis);
