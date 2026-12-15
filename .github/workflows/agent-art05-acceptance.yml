@@ -1,0 +1,47 @@
+name: GNOME CHEF ART-05 real checkpoint acceptance
+on:
+  push:
+    branches: ['feature/chef-art05-controller']
+  workflow_dispatch:
+    inputs:
+      recipe_branch:
+        description: Existing recipe/work branch for the isolated recovery test
+        default: recipe/work-013-charlotte-caramelized-apples
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  checkpoint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -m pip install --disable-pip-version-check Pillow
+      - name: Resume actual Charlotte worktree without modifying it
+        env:
+          WORK_BRANCH: ${{ inputs.recipe_branch || 'recipe/work-013-charlotte-caramelized-apples' }}
+        run: |
+          set -euo pipefail
+          [[ "$WORK_BRANCH" == recipe/work-013-* ]]
+          git worktree add --detach "$RUNNER_TEMP/charlotte" "origin/$WORK_BRANCH"
+          python3 recipes/agent_completion.py --root "$RUNNER_TEMP/charlotte" --id 13 --out "$RUNNER_TEMP/art05.json"
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          from pathlib import Path
+          r=json.loads((Path(os.environ["RUNNER_TEMP"])/"art05.json").read_text())
+          assert r["required"] == 15
+          assert r["fileVerified"] >= 6
+          assert not r["recipeSuccess"] and not r["finalAllowed"]
+          print("## Real recipe 013 recovery (NOT publication)")
+          print(f"Files verified: {r['fileVerified']}/{r['required']}")
+          print(f"State: {r['state']}")
+          print(f"Next target: {r['nextTarget']['path'] if r['nextTarget'] else None}")
+          for p in r["pendingPaths"]: print("- Missing: "+p)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: art05-real-checkpoint
+          path: ${{ runner.temp }}/art05.json

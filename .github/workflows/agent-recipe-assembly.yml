@@ -17,6 +17,7 @@ jobs:
       - run: python3 -m pip install --disable-pip-version-check Pillow
       - run: python3 recipes/test_agent_recipe_check.py
       - run: python3 recipes/test_agent_artwork_queue.py
+      - run: python3 recipes/test_agent_completion.py
       - name: Inventory prepared files and missing artwork
         run: |
           set -euo pipefail
@@ -29,6 +30,11 @@ jobs:
           print("## "+r["status"]+" — not approved for publication")
           print(f"Artwork: {len(r['present'])}/{len(r['present'])+len(r['missing'])}")
           for p in r["missing"]: print("- Missing: "+p)
+          c=r["completion"]
+          print("## ART-05 — next action, not publication")
+          print(f"State: {c['state']} | finalAllowed: {c['finalAllowed']}")
+          if c["nextTarget"]: print("Next target: "+c["nextTarget"]["path"])
+          print("Full exact brief and target key: assembly-inventory artifact, completion.nextTarget.")
           PY
       - uses: actions/upload-artifact@v4
         with:
