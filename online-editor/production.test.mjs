@@ -23,22 +23,24 @@ test('new recipe gets real ID and remaps step image, rejects missing photos and 
  d.ingredients[0].image='asset:'+'c'.repeat(32);const custom=preparePublication({...opts,source:null,doc:d,assetFor:()=>fake,productFor:()=>fake});assert.match(custom.recipe.ingredients[0].image,/ingredient-[a-f0-9]{64}\.webp$/);assert.equal(custom.assets.size,3);assert.equal(custom.recipe.ingredientImage,undefined);
 });
 test('GitHub writes only a new review ref and PR, never main; stale head fails before write',async()=>{
- const sha='a'.repeat(40),tree='b'.repeat(40),commit='c'.repeat(40),calls=[];
+ const sha='a'.repeat(40),tree='b'.repeat(40),commit='c'.repeat(40),calls=[];let prCreated=false;
  const response=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'Content-Type':'application/json'}});
  const fetcher=async(url,o)=>{const p=new URL(url).pathname.split('/GNOME-Recipes')[1],b=o.body?JSON.parse(o.body):null;calls.push([p,o.method,b]);
-  if(p==='/pulls'&&o.method==='GET')return response([]);
+  if(p==='/pulls'&&o.method==='GET')return response(prCreated?[{number:7,html_url:'https://github.com/MarilenkusHA/GNOME-Recipes/pull/7',head:{sha:commit}}]:[]);
   if(p==='/git/ref/heads/main')return response({object:{sha}});
   if(p==='/git/trees')return response({sha:tree});
-  if(p.startsWith('/git/ref/heads/editor-review/'))return response({},404);
+  if(p==='/git/ref/heads/editor-review/recipe-1-'+ 'd'.repeat(24))return response({},404);
   if(p==='/git/commits')return response({sha:commit});
+  if(p==='/git/commits/'+commit)return response({tree:{sha:tree},parents:[{sha}]});
   if(p==='/git/refs')return response({});
-  if(p==='/pulls'&&o.method==='POST')return response({number:7,html_url:'https://github.com/MarilenkusHA/GNOME-Recipes/pull/7',head:{sha:commit}});
+  if(p==='/pulls'&&o.method==='POST'){prCreated=true;return response({number:7,html_url:'https://github.com/MarilenkusHA/GNOME-Recipes/pull/7',head:{sha:commit}})}
   throw Error(p)
  };
- const github=makeGitHub({token:'test',fetcher}),candidate={id:1,recipe,raw,assets:new Map()};
- const r=await github.submit({ref:sha,tree},candidate,'editor-review/recipe-1-'+'d'.repeat(24));assert.equal(r.number,7);
- assert.deepEqual(calls.filter(c=>c[1]==='POST').map(c=>c[0]),['/git/trees','/git/commits','/git/refs','/pulls']);assert.equal(calls.find(c=>c[0]==='/git/refs')[2].ref,'refs/heads/editor-review/recipe-1-'+'d'.repeat(24));
- calls.length=0;await assert.rejects(github.submit({ref:'f'.repeat(40),tree},candidate,'editor-review/recipe-1-'+'d'.repeat(24)),/изменилась/);assert.ok(calls.every(c=>c[1]==='GET'));
+ const github=makeGitHub({token:'test',fetcher}),candidate={id:1,recipe,raw,assets:new Map()},branch='editor-review/recipe-1-'+'d'.repeat(24);
+ const r=await github.submit({ref:sha,tree},candidate,branch);assert.equal(r.number,7);
+ assert.deepEqual(calls.filter(c=>c[1]==='POST').map(c=>c[0]),['/git/trees','/git/commits','/git/refs','/pulls']);assert.equal(calls.find(c=>c[0]==='/git/refs')[2].ref,'refs/heads/'+branch);
+ calls.length=0;const retried=await github.submit({ref:sha,tree},candidate,branch);assert.equal(retried.number,7);assert.equal(calls.filter(c=>c[1]==='POST').length,0);
+ calls.length=0;await assert.rejects(github.submit({ref:'f'.repeat(40),tree},candidate,branch),/изменилась/);assert.ok(calls.every(c=>c[1]==='GET'));
  assert.match(gitBlobSha(Buffer.from('x')),/^[a-f0-9]{40}$/)
 });
 
