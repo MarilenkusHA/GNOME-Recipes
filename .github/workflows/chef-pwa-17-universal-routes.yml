@@ -132,13 +132,30 @@ jobs:
           expected=['0-families','1-family','3-families-duplicate','invite-confirmation','common-rename','personal-rename','incoming-other-family','access-error-offline','picker-320x568-1','picker-375x667-1','picker-820x1180-1','picker-1180x820-1','picker-320x568-1.5','picker-820x1180-2','picker-667x375-1','picker-844x390-1.5','picker-1180x820-2','integration-home-cooking-family','draft-before-recheck','draft-protected','draft-restored','integration-cooking-resumed']
           manifest=[]
           for engine in ['chromium','webkit']:
-              results=[p for p in root.rglob('results.json') if json.loads(p.read_text()).get('engine')==engine and any(x.get('name')=='logout from another tab closes private notebook' for x in json.loads(p.read_text()).get('results',[]))]
+              results=[p for p in (root/'family-v2'/engine).rglob('results.json') if isinstance(json.loads(p.read_text()),dict) and json.loads(p.read_text()).get('engine')==engine and any(x.get('name')=='logout from another tab closes private notebook' for x in json.loads(p.read_text()).get('results',[]))]
               assert len(results)==1, (engine,results)
               for name in expected:
                   p=results[0].parent/(name+'.png'); raw=p.read_bytes(); assert raw.startswith(bytes.fromhex('89504e470d0a1a0a')) and len(raw)>1000,p
                   manifest.append({'file':str(p.relative_to(root)),'size':len(raw),'sha256':hashlib.sha256(raw).hexdigest()})
               data=json.loads(results[0].read_text()); assert not data['errors'] and not data['externals']; print(engine,len(data['results']),'scenario records',len(expected),'screens')
           (root/'family-acceptance-manifest.json').write_text(json.dumps(manifest,indent=2)); print('verified',len(manifest),'PNG files')
+          PY
+      - name: Verify TZ17 route evidence
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          root=pathlib.Path('.chef-visual/tz17')
+          for engine in ['chromium','webkit']:
+              p=root/engine
+              rows=json.loads((p/'results.json').read_text())
+              expected={(170017,i) for i in range(3)} | {(170018,i) for i in range(5)}
+              assert len(rows)==8 and {(r['id'],int(r['route'].rsplit('-',1)[1])) for r in rows}==expected
+              assert all(r['restore'] and r['offline'] and r['ingredients'] for r in rows)
+              for rid,i in expected:
+                  for kind in ['select','route']:
+                      raw=(p/f'{kind}-{rid}-{i}.png').read_bytes()
+                      assert raw.startswith(bytes.fromhex('89504e470d0a1a0a')) and len(raw)>1000
+              print(engine, '8 routes and 16 screenshots verified')
           PY
       - name: Verify branch boundaries
         run: |
