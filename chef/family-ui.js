@@ -125,8 +125,8 @@
   }
   async function loadNotebook(v,id,where=null,switchFamily=false){
    if(!valid(v))return;
-   const oldId=v.privateId,temporary=v.notebook.temporary,loc=where||position(id),ticket=++v.notebook.ticket;
-   const scope=state.scope(id);v.notebook.loading=true;notebookSelector(v);
+   const temporary=v.notebook.temporary,loc=where||position(id),ticket=++v.notebook.ticket;
+   const scope=state.scope(id);v.notebook.loading=true;v.notebook.add.disabled=true;notebookSelector(v);
    for(const button of v.body.querySelectorAll('button'))button.disabled=true;
    try{
     let result=await state.scoped(id,'chef_notebook_page',{p_index:Number.isInteger(loc.index)?loc.index:0,p_id:loc.id||null,p_kind:loc.kind||null},{selected:!temporary&&!switchFamily});
@@ -145,9 +145,9 @@
     }
     if(!temporary)remember(id,{index:result.index,id:item?.id||null,kind:item?.kind||null});
     const nav=n('div','','family-v2-actions');if(result.index>0)nav.append(b('← Предыдущая',()=>loadNotebook(v,id,{index:result.index-1})));if(result.index+1<result.total)nav.append(b('Следующая →',()=>loadNotebook(v,id,{index:result.index+1})));v.body.append(nav);
-    v.notebook.add.onclick=null;v.notebook.add.replaceWith(v.notebook.add=b('Добавить записку',()=>note(id),'primary'));v.body.scrollTop=0;
+    v.notebook.add.replaceWith(v.notebook.add=b('Добавить записку',()=>note(id),'primary'));v.body.scrollTop=0;
    }finally{
-    if(valid(v)&&v.notebook.ticket===ticket){v.notebook.loading=false;notebookSelector(v);for(const button of v.body.querySelectorAll('button'))button.disabled=false}
+    if(valid(v)&&v.notebook.ticket===ticket){v.notebook.loading=false;v.notebook.add.disabled=false;notebookSelector(v);for(const button of v.body.querySelectorAll('button'))button.disabled=false}
    }
   }
   async function notebook(id,where=null,temporary=false){

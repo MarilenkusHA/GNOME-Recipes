@@ -1,11 +1,11 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'../..'),fixture=path.resolve('.compat-qa'),engine=process.env.CHEF_BROWSER||'webkit',driver=engine==='webkit'?webkit:chromium;
-const origin='https://marilenkusha.github.io',api='https://xekbzeeiohkuboxveezn.supabase.co',uid='11111111-1111-4111-8111-111111111111',fid='22222222-2222-4222-8222-222222222222';
+const origin='https://marilenkusha.github.io',api='https://xekbzeeiohkuboxveezn.supabase.co',uid='11111111-1111-4111-8111-111111111111',fid='22222222-2222-4222-8222-222222222222',fid2='33333333-3333-4333-8333-333333333333',other='44444444-4444-4444-8444-444444444444';
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.ttf':'font/ttf','.mp3':'audio/mpeg'};
 test(engine+' official origin, existing server legacy fallback, guest migration and account isolation without live requests',{timeout:90000},async()=>{
  const b=await driver.launch(),ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),p=await ctx.newPage(),errors=[],calls=[];
- p.on('pageerror',e=>errors.push(e.message));
+ p.on('pageerror',e=>errors.push(e.message));let multi=false;const row=(id,name,owner)=>({id,name,owner_id:owner,role:owner===uid?'owner':'member',member_count:2,name_version:1,alias:null,alias_version:null});
  await ctx.addInitScript(()=>{if(!localStorage.getItem('gnome-chef-web:favorites'))localStorage.setItem('gnome-chef-web:favorites','["1"]')});
  await ctx.route('**/*',async route=>{
   const u=new URL(route.request().url()),req=route.request();
@@ -19,7 +19,10 @@ test(engine+' official origin, existing server legacy fallback, guest migration 
    assert.equal(req.headers().authorization,'Bearer synthetic-token');
    if(u.pathname==='/auth/v1/user')return reply(200,user);
    if(u.pathname==='/auth/v1/logout')return reply(200,{});
-   if(u.pathname.endsWith('/chef_my_families_v2'))return reply(404,{code:'PGRST202',message:'function not found'});
+   if(u.pathname.endsWith('/chef_my_families_v2'))return multi?reply(200,[row(fid,'Семья QA',uid),row(fid2,'Вторая семья QA',other)]):reply(404,{code:'PGRST202',message:'function not found'});
+   if(u.pathname.endsWith('/chef_pending_invites_v2'))return reply(200,[]);
+   if(u.pathname.endsWith('/chef_notebook_page')){const q=req.postDataJSON();assert.ok([fid,...(multi?[fid2]:[])].includes(q.p_family));const index=q.p_index||0;return reply(200,{total:2,index,item:{id:q.p_family+'-'+index,kind:'note',title:(q.p_family===fid?'Первая':'Вторая')+' запись '+index,body:'QA',author_id:other}})}
+   if(u.pathname.endsWith('/chef_inbox_v2'))return reply(200,null);
    if(u.pathname.endsWith('/chef_families'))return reply(200,[{id:fid,name:'Семья QA',owner_id:uid}]);
    if(u.pathname.endsWith('/chef_inbox'))return reply(200,null);
    throw Error('Unexpected mocked API '+u.pathname);
@@ -40,6 +43,24 @@ test(engine+' official origin, existing server legacy fallback, guest migration 
   assert.equal(await p.evaluate(()=>store.owner),'user:'+uid);
   assert.ok(calls.includes('/rest/v1/rpc/chef_my_families_v2'));assert.ok(calls.includes('/rest/v1/chef_families'));
   assert.deepEqual(await p.evaluate(()=>store.get('favorites',[])),[]);
+  await p.locator('nav button[data-page=home]').click();
+  const home=p.locator('.home-family');await home.waitFor();assert.match(await home.innerText(),/Записки с домашней кухни/);assert.doesNotMatch(await home.innerText(),/Семья QA/);
+  assert.equal(await p.locator('.family-v2-home-switch').count(),0);
+  await home.click();await p.getByText('Первая запись 0',{exact:true}).waitFor();
+  assert.equal(await p.getByLabel('Сменить семью',{exact:true}).count(),0);
+  await p.getByRole('button',{name:'Следующая →',exact:true}).click();await p.getByText('Первая запись 1',{exact:true}).waitFor();
+  await p.evaluate(()=>{window.qaNotebookDialog=document.querySelector('dialog.family-v2-dialog');window.qaNotebookRoute=location.hash});
+  multi=true;await p.evaluate(()=>familyState.refresh());const chooser=p.getByLabel('Сменить семью',{exact:true});await chooser.waitFor();
+  assert.equal(await chooser.inputValue(),fid);
+  await chooser.selectOption(fid2);await p.getByText('Вторая запись 0',{exact:true}).waitFor();
+  assert.equal(await p.evaluate(()=>document.querySelector('dialog.family-v2-dialog')===window.qaNotebookDialog&&location.hash===window.qaNotebookRoute),true);
+  assert.equal(await p.getByText('Первая запись 1',{exact:true}).count(),0);
+  await chooser.selectOption(fid);await p.getByText('Первая запись 1',{exact:true}).waitFor();
+  assert.equal(await p.evaluate(()=>document.querySelector('dialog.family-v2-dialog')===window.qaNotebookDialog),true);
+  multi=false;await p.evaluate(()=>familyState.refresh());assert.equal(await p.getByLabel('Сменить семью',{exact:true}).count(),0);
+  assert.equal(await p.getByText('Первая запись 1',{exact:true}).count(),1);
+  await p.locator('.family-v2-dialog').getByRole('button',{name:'Закрыть',exact:true}).click();
+  await p.locator('#masthead-settings').click();
   await p.getByRole('button',{name:'Выйти',exact:true}).click();await p.waitForFunction(()=>store.owner==='guest');
   assert.deepEqual(await p.evaluate(()=>store.get('favorites',[])),['1']);assert.equal(await p.evaluate(()=>localStorage.getItem('gnome-chef-web:favorites')),'["1"]');
   assert.deepEqual(errors,[]);
