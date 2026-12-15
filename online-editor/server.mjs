@@ -13,6 +13,7 @@ import {validateConditional,choiceIdentity} from './conditional.mjs';
 import {ingressContext} from './ha-ingress.mjs';
 import {makeAuthor,emptyAuthor,validateAuthor,authorMarkdown} from './authoring.mjs';
 import {iconAliases} from './icons.mjs';
+import {agentBranch,inspectAgentDraft,buildAgentCandidate} from './agent-drafts.mjs';
 import {makeGitHub,preparePublication,composeProductCollage,validateProduction,recordHash,gitBlobSha,reviewMatches} from './production.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url));
 const root=path.resolve(process.env.RED01_STATE||'');
@@ -98,6 +99,7 @@ db.exec("CREATE TABLE IF NOT EXISTS author_drafts(id INTEGER PRIMARY KEY,revisio
 db.exec('CREATE TABLE IF NOT EXISTS production_reviews(id INTEGER NOT NULL,revision INTEGER NOT NULL,real_id INTEGER NOT NULL,record_hash TEXT NOT NULL,number INTEGER NOT NULL,url TEXT NOT NULL,sha TEXT NOT NULL,PRIMARY KEY(id,revision)); CREATE TABLE IF NOT EXISTS author_archive(id INTEGER NOT NULL,revision INTEGER NOT NULL,source TEXT NOT NULL,doc TEXT NOT NULL,archived TEXT NOT NULL,PRIMARY KEY(id,revision)); CREATE TABLE IF NOT EXISTS author_archive_v2(archive_id INTEGER PRIMARY KEY,id INTEGER NOT NULL,revision INTEGER NOT NULL,source TEXT NOT NULL,doc TEXT NOT NULL,review TEXT NOT NULL,legacy TEXT NOT NULL,archived TEXT NOT NULL); CREATE TABLE IF NOT EXISTS production_review_history(archive_id INTEGER PRIMARY KEY,id INTEGER NOT NULL,review TEXT NOT NULL,archived TEXT NOT NULL)');
 if(!all('PRAGMA table_info(production_reviews)').some(x=>x.name==='asset_proof'))db.exec('ALTER TABLE production_reviews ADD COLUMN asset_proof TEXT');
 if(!all('PRAGMA table_info(production_reviews)').some(x=>x.name==='merged_verified'))db.exec('ALTER TABLE production_reviews ADD COLUMN merged_verified INTEGER NOT NULL DEFAULT 0');
+db.exec('CREATE TABLE IF NOT EXISTS agent_published(branch TEXT PRIMARY KEY, sha TEXT NOT NULL, recipe_id INTEGER NOT NULL, published_sha TEXT NOT NULL)');
 const now=()=>new Date().toISOString();
 const draft=id=>{const d=q('SELECT * FROM drafts WHERE id=?',id);return d?{...d,payload:decode(d.payload)}:null};
 function authorRecord(id){
@@ -133,6 +135,57 @@ function reviewFor(a){const r=q('SELECT * FROM production_reviews WHERE id=? ORD
 async function refreshReview(id){if(!liveMode)return;const r=q('SELECT * FROM production_reviews WHERE id=? ORDER BY revision DESC LIMIT 1',id);if(!r)return;let verified=false;try{verified=reviewMatches(r,liveSnapshot,await github.pull(r.number))}catch{}run('UPDATE production_reviews SET merged_verified=? WHERE id=? AND revision=?',verified?1:0,id,r.revision)}
 function authorView(a){return {doc:a.doc,revision:a.revision,sourceBase:a.source_base,legacyRevision:a.legacy_revision,existing:a.source_base!==null,original:a.source,updated:a.updated,productImages:productLibrary(),...(liveMode?{liveMode:true,canSubmit:!!githubToken,sourceRef:liveSnapshot?.ref,review:reviewFor(a)}:{})}}
 let submitBusy=false;
+
+const agentCache=new Map();
+async function loadAgent(branch,sha){
+ if(!liveMode)throw fail(403,'Рабочий режим выключен');
+ if(!agentBranch.test(branch)||!(/^[a-f0-9]{40}$/).test(sha))throw fail(422,'Неверный черновик');
+ if(await github.agentRef(branch)!==sha)throw fail(409,'Черновик обновился; откройте его снова');
+ const key=branch+':'+sha;
+ if(agentCache.has(key))return agentCache.get(key);
+ if(!await github.agentReady(sha,branch))throw fail(409,'Черновик ещё не прошёл проверку');
+ const remote=await github.snapshotAt(sha);
+ if(remote.parents.length!==1)throw fail(422,'Неверная история черновика');
+ const base=await github.snapshotAt(remote.parents[0]),checked=inspectAgentDraft(base,remote);
+ const v={base,remote,checked};agentCache.set(key,v);
+ if(agentCache.size>20)agentCache.delete(agentCache.keys().next().value);
+ return v;
+}
+async function listAgentDrafts(){
+ if(!liveMode)return [];
+ await refreshLive(false);
+ const refs=await github.agentRefs(),result=[];
+ for(const ref of refs){
+  if(q('SELECT branch FROM agent_published WHERE branch=? AND sha=?',ref.branch,ref.sha))continue;
+  try{
+   const a=await loadAgent(ref.branch,ref.sha);
+   if(liveSnapshot.catalog.some(r=>r.title===a.checked.recipe.title))continue;
+   result.push({...ref,title:a.checked.recipe.title,ready:true})
+  }catch(e){result.push({...ref,title:ref.branch.slice(13),ready:false})}
+ }
+ return result;
+}
+async function publishAgent(branch,sha){
+ if(!liveMode||!githubToken)throw fail(403,'Подключите GitHub в настройках приложения');
+ if(submitBusy)throw fail(409,'Другая публикация уже проверяется');submitBusy=true;
+ try{
+  const prior=q('SELECT * FROM agent_published WHERE branch=? AND sha=?',branch,sha);
+  if(prior)return {published:true,id:prior.recipe_id,sha:prior.published_sha};
+  const a=await loadAgent(branch,sha);await refreshLive(true);const snap=liveSnapshot;
+  const marker=snap.entries.get('recipes/editor-contract.json');
+  if(!marker)throw fail(409,'Контракт книги отсутствует');
+  const contract=decode((await github.readAt(snap.ref,'recipes/editor-contract.json',marker)).toString('utf8'));
+  if(contract.version!==2||contract.publicationEnabled!==true)throw fail(409,'Публикация формата выключена');
+  const candidate=await buildAgentCandidate(snap,a.base,a.remote,(x,p)=>github.readAt(x.ref,p,x.entries.get(p)));
+  validateIngredientChoices(candidate.recipe);if(candidate.recipe.conditionalInstructions)validateConditional(candidate.recipe);
+  await validateProduction(snap,candidate,github,work);
+  if(await github.agentRef(branch)!==sha)throw fail(409,'Черновик обновился; откройте его снова');
+  const published=await github.publish(snap,candidate);
+  run('INSERT OR REPLACE INTO agent_published VALUES(?,?,?,?)',branch,sha,candidate.id,published.sha);
+  liveAt=0;return {published:true,id:candidate.id,sha:published.sha};
+ }catch(e){throw fail(e.status||422,e.message)}finally{submitBusy=false}
+}
+
 async function submitAuthor(id,b){
  if(!liveMode||!githubToken)throw fail(403,'Подключите GitHub в настройках приложения');
  if(submitBusy)throw fail(409,'Другая публикация уже проверяется');submitBusy=true;
@@ -369,6 +422,17 @@ const server=http.createServer(async(req,res)=>{let stage='ingress';try{
   if(p==='/api/profile'&&req.method==='GET')return respond(res,200,{owner,testOnly:!liveMode,publicationEnabled,liveMode,canSubmit:liveMode&&!!githubToken});
   if(liveMode&&(p==='/api/catalog'||p.startsWith('/api/recipe/')||p.startsWith('/api/author/')||p.startsWith('/api/photo/')))await refreshLive(false);
   if(p==='/api/live-refresh'&&req.method==='POST'){await body(req);if(!liveMode)throw fail(403,'Рабочий режим выключен');await refreshLive(true);return respond(res,200,{ref:liveSnapshot.ref,count:liveSnapshot.catalog.length})}
+  if(p==='/api/agent-drafts'&&req.method==='GET')return respond(res,200,await listAgentDrafts());
+  if(p==='/api/agent-draft'&&req.method==='GET'){
+   const a=await loadAgent(url.searchParams.get('branch')??'',url.searchParams.get('sha')??'');
+   return respond(res,200,{recipe:a.checked.recipe,canSubmit:!!githubToken})
+  }
+  if(p==='/api/agent-draft/image'&&req.method==='GET'){
+   const a=await loadAgent(url.searchParams.get('branch')??'',url.searchParams.get('sha')??''),asset=url.searchParams.get('path');
+   if(!a.checked.paths.has(asset)&&!a.checked.icons.has(asset))throw fail(404,'Иллюстрация отсутствует');
+   return sendWebP(res,await github.readAt(a.remote.ref,asset,a.remote.entries.get(asset)))
+  }
+  if(p==='/api/agent-draft/publish'&&req.method==='POST'){const b=await body(req);requireOwner(req);return respond(res,200,await publishAgent(b.branch,b.sha))}
   if(p==='/api/catalog'&&req.method==='GET')return respond(res,200,publicationEnabled?search(editorBook(),url.searchParams.get('q')||''):authorCatalog(url.searchParams.get('q')||''));
   if(p.startsWith('/api/author/')){
    if(publicationEnabled)throw fail(403,'Авторская мастерская доступна только в режиме приватных черновиков');

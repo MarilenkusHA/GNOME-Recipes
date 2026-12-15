@@ -16,7 +16,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const requireThat=(v,m)=>{if(!v)throw Error(m)};
 const shaOk=s=>typeof s==='string'&&/^[0-9a-f]{40}$/.test(s);
-const allowedAsset=p=>/^recipes\/(?:photos|ingredients|images)\/[A-Za-z0-9_/-]+\.webp$/.test(p)&&!p.includes('..');
+const allowedAsset=p=>/^recipes\/(?:photos|ingredients|images|product-icons)\/[A-Za-z0-9_/-]+\.webp$/.test(p)&&!p.includes('..');
 export const gitBlobSha=b=>{const bytes=Buffer.from(b);return createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')};
 export const recordHash=r=>createHash('sha256').update(JSON.stringify(r)).digest('hex');
 export function reviewMatches(review,snapshot,status){
@@ -165,17 +165,32 @@ export function makeGitHub({token='',fetcher=fetch}={}){
  }
  const head=async()=>{const r=await request('/git/ref/heads/main');requireThat(shaOk(r.object?.sha),'Неверный HEAD основной книги');return r.object.sha};
  async function readAt(ref,p,expected,limit=4*1024*1024){
-  requireThat(shaOk(ref)&&(p==='data.json'||p==='recipes/validate.py'||p==='recipes/editor-contract.json'||allowedAsset(p)),'Недопустимый путь чтения');
+  requireThat(shaOk(ref)&&(p==='data.json'||p==='recipes/validate.py'||p==='recipes/editor-contract.json'||p==='recipes/product-icons/index.json'||allowedAsset(p)),'Недопустимый путь чтения');
   const res=await fetcher(PUBLIC+'/'+ref+'/'+p,{redirect:'error',signal:AbortSignal.timeout(25000)});
   requireThat(res.ok,'Не удалось прочитать файл основной книги: '+p);const len=Number(res.headers.get('content-length'));requireThat(!len||len<=limit,'Файл превышает лимит');
   const bytes=Buffer.from(await res.arrayBuffer());requireThat(bytes.length<=limit&&(!expected||gitBlobSha(bytes)===expected),'Файл основной книги не совпадает с Git SHA: '+p);return bytes
  }
- async function snapshot(){
-  const ref=await head(),commit=await request('/git/commits/'+ref);requireThat(shaOk(commit.tree?.sha),'Неверное дерево основной книги');
+ async function snapshotAt(ref){
+  requireThat(shaOk(ref),'Неверный ref');const commit=await request('/git/commits/'+ref);requireThat(shaOk(commit.tree?.sha),'Неверное дерево основной книги');
   const tree=await request('/git/trees/'+commit.tree.sha+'?recursive=1');requireThat(!tree.truncated&&Array.isArray(tree.tree),'Неполное дерево основной книги');
   const entries=new Map(tree.tree.filter(x=>x.type==='blob').map(x=>[x.path,x.sha]));requireThat(entries.has('data.json'),'Нет каталога');
   const raw=(await readAt(ref,'data.json',entries.get('data.json'))).toString('utf8'),catalog=JSON.parse(raw);requireThat(Array.isArray(catalog)&&catalog.every(r=>Number.isInteger(r.id)),'Неверная книга GitHub');
-  return {ref,tree:commit.tree.sha,entries,raw,catalog}
+  return {ref,tree:commit.tree.sha,parents:commit.parents.map(x=>x.sha),entries,raw,catalog}
+ }
+ async function snapshot(){return snapshotAt(await head())}
+ async function agentRefs(){
+  const refs=await request('/git/matching-refs/heads/recipe/agent-');
+  requireThat(Array.isArray(refs),'Неверный список черновиков');
+  return refs.filter(r=>/^refs\/heads\/recipe\/agent-\d{3}-[a-z0-9][a-z0-9-]{0,80}$/.test(r.ref)&&shaOk(r.object?.sha)).map(r=>({branch:r.ref.slice(11),sha:r.object.sha}));
+ }
+ async function agentRef(branch){
+  requireThat(/^recipe\/agent-\d{3}-[a-z0-9][a-z0-9-]{0,80}$/.test(branch),'Неверная ветка черновика');
+  const r=await request('/git/ref/heads/'+branch);requireThat(shaOk(r.object?.sha),'Неверный SHA черновика');return r.object.sha;
+ }
+ async function agentReady(ref,branch){
+  requireThat(shaOk(ref),'Неверный SHA черновика');
+  const runs=await request('/actions/workflows/agent-recipe-preflight.yml/runs?head_sha='+ref+'&branch='+encodeURIComponent(branch)+'&per_page=5');
+  return runs.workflow_runs?.some(r=>r.head_sha===ref&&r.head_branch===branch&&r.status==='completed'&&r.conclusion==='success')===true;
  }
  async function submit(snap,candidate,branch){
   requireThat(token&&/^editor-review\/recipe-[0-9]+-[0-9a-f]{24}$/.test(branch),'Публикация не настроена');
@@ -195,6 +210,7 @@ export function makeGitHub({token='',fetcher=fetch}={}){
   requireThat(token,'Публикация не настроена');
   requireThat(await head()===snap.ref,'Основная книга обновилась; повторите публикацию');
   const entries=[{path:'data.json',mode:'100644',type:'blob',content:candidate.raw}];
+  for(const [path,content] of candidate.textFiles??[]){requireThat(path==='recipes/product-icons/index.json'&&typeof content==='string','Недопустимый текстовый файл');entries.push({path,mode:'100644',type:'blob',content})}
   for(const [p,bytes] of candidate.assets){requireThat(allowedAsset(p),'Недопустимый путь записи');const blob=await request('/git/blobs','POST',{content:bytes.toString('base64'),encoding:'base64'});requireThat(blob.sha===gitBlobSha(bytes),'GitHub вернул другой blob');entries.push({path:p,mode:'100644',type:'blob',sha:blob.sha})}
   const tree=await request('/git/trees','POST',{base_tree:snap.tree,tree:entries});requireThat(shaOk(tree.sha),'Неверное дерево публикации');
   const c=await request('/git/commits','POST',{message:'GNOME CHEF: recipe '+candidate.id,tree:tree.sha,parents:[snap.ref]});requireThat(shaOk(c.sha),'Неверный коммит');
@@ -203,7 +219,7 @@ export function makeGitHub({token='',fetcher=fetch}={}){
   const result=await request('/git/refs/heads/main','PATCH',{sha:c.sha,force:false});requireThat(result.object?.sha===c.sha,'GitHub не подтвердил публикацию');
   return {sha:c.sha,url:'https://github.com/MarilenkusHA/GNOME-Recipes/commit/'+c.sha};
  }
- return {head,readAt,snapshot,submit,pull,publish}
+ return {head,readAt,snapshot,snapshotAt,agentRefs,agentRef,agentReady,submit,pull,publish}
 }
 export async function validateProduction(snap,candidate,github,localRoot){
  const dir=mkdtempSync(path.join(tmpdir(),'red01-publish-'));
