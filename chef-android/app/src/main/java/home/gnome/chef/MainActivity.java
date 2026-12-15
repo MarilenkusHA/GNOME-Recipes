@@ -3085,7 +3085,7 @@ public final class MainActivity extends Activity {
                     LinearLayout words=column();
                     TextView title=masterTitle("Семейные секреты",largeLayout()?25:19);title.setMaxLines(2);
                     add(words,title,0);
-                    TextView sub=homeText(selected==null?"Выберите семью ▾":FamilyCloud.label(selected)+(families.length()>1?" ▾":""),largeLayout()?16:13,false);sub.setGravity(Gravity.CENTER);sub.setMinHeight(dp(48));add(words,sub,3);click(sub,"Выбрать семью",this::familyMenu);
+                    TextView sub=homeText("Записки с домашней кухни",largeLayout()?16:13,false);sub.setGravity(Gravity.CENTER);sub.setMinHeight(dp(48));add(words,sub,3);
                     row.addView(words,new LinearLayout.LayoutParams(0,-2,1));
                     FrameLayout side=new FrameLayout(this);
                     side.addView(home11Art("decor/family_olive_corner",50),new FrameLayout.LayoutParams(dp(largeLayout()?60:42),dp(largeLayout()?55:31),Gravity.TOP|Gravity.RIGHT));
@@ -3358,8 +3358,9 @@ public final class MainActivity extends Activity {
             final boolean ok=allowed;
             handler.post(()->{
                 familyRecheckRunning=false;
-                if(ok||!foreground||ui!=familyUiEpoch||session!=familyCloud.sessionEpoch()||!owner.equals(prefs.getString("cloud:owner","")))return;
-                boolean primaryStillOpen=primary&&familySheet==d&&d.isShowing(),secondaryStillOpen=extra&&secondaryFamilyDialog==secondary&&secondary.isShowing();
+                if(!foreground||ui!=familyUiEpoch||session!=familyCloud.sessionEpoch()||!owner.equals(prefs.getString("cloud:owner","")))return;
+                boolean primaryStillOpen=primary&&familySheet==d&&d.isShowing()&&family.equals(familySheetFamily),secondaryStillOpen=extra&&secondaryFamilyDialog==secondary&&secondary.isShowing();
+                if(ok){if(primaryStillOpen&&activeNotebook!=null&&activeNotebook.dialog==d)activeNotebook.refreshFamilySelector();return;}
                 if(!primaryStillOpen&&!secondaryStillOpen)return;
                 closeSecondaryFamilyDialog();
                 if(primaryStillOpen){if(captureFamilyDraft!=null){captureFamilyDraft.run();captureFamilyDraft=null;}d.dismiss();}
@@ -3429,6 +3430,7 @@ public final class MainActivity extends Activity {
     }
     // Section 6 approved reader: only header, photo on page one, ruled handwritten text and arrows.
     private Typeface notebookTypeface;
+    private NotebookReader activeNotebook;
     private Typeface notebookHandwriting(){
         if(notebookTypeface==null)notebookTypeface=Typeface.createFromAsset(getAssets(),"fonts/MarckScript-Regular.ttf");
         return notebookTypeface;
@@ -3442,9 +3444,9 @@ public final class MainActivity extends Activity {
     }
     private void showNotebookSheet(Dialog dialog,String family){
         if(familySheet!=null)familySheet.dismiss();
-        familySheet=dialog;familySheetFamily=family;Window window=dialog.getWindow();
+        familySheet=dialog;familySheetFamily=family;familySheetSnapshot=familyCloud.confirmedSignature();Window window=dialog.getWindow();
         if(window!=null)window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        dialog.setOnDismissListener(d->{if(familySheet==dialog)familySheet=null;});
+        dialog.setOnDismissListener(d->{if(familySheet==dialog)familySheet=null;if(activeNotebook!=null&&activeNotebook.dialog==dialog){activeNotebook.abort();activeNotebook=null;}});
         dialog.show();if(window!=null){
             window.setBackgroundDrawableResource(android.R.color.transparent);
             window.setLayout(-1,-1);
@@ -3694,9 +3696,12 @@ public final class MainActivity extends Activity {
     }
 
     private final class NotebookReader{
-        final String family,account;
+        String family;
+        final String account;
         final Dialog dialog;
         final NotebookPaper book;
+        TextView familyName;
+        boolean switching;
         boolean restorePosition;
         FrameLayout surface,left,right;
         NotebookLeaf page,target;
@@ -3720,7 +3725,7 @@ public final class MainActivity extends Activity {
             FrameLayout close=notebookControl("×","Закрыть семейный блокнот",dialog::dismiss);
             FrameLayout.LayoutParams closeLp=new FrameLayout.LayoutParams(dp(42),dp(42),Gravity.TOP|Gravity.RIGHT);closeLp.topMargin=dp(3);closeLp.rightMargin=dp(3);header.addView(close,closeLp);
             root.addView(header,new LinearLayout.LayoutParams(-1,dp(headerHeight)));
-            TextView familyName=homeText(familyLabel(family)+" ▾",15,true);familyName.setMinHeight(dp(48));familyName.setGravity(Gravity.CENTER);click(familyName,"Сменить семью",()->{dialog.dismiss();familyMenu();});add(root,familyName,0);
+            familyName=homeText(familyLabel(family)+" ▾",15,true);familyName.setMinHeight(dp(48));familyName.setGravity(Gravity.CENTER);click(familyName,"Сменить семью",this::pickNotebookFamily);add(root,familyName,0);refreshFamilySelector();
             root.addView(book,new LinearLayout.LayoutParams(-1,0,1));
             surface=new FrameLayout(MainActivity.this);book.addView(surface,new FrameLayout.LayoutParams(-1,-1));
             notebookPaperArt(surface);
@@ -3734,8 +3739,59 @@ public final class MainActivity extends Activity {
             LinearLayout.LayoutParams rightSlot=new LinearLayout.LayoutParams(dp(48),dp(48));rightSlot.leftMargin=dp(8);arrows.addView(right,rightSlot);
             FrameLayout.LayoutParams arrowSlot=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);arrowSlot.bottomMargin=dp(22);book.addView(arrows,arrowSlot);
             book.addOnLayoutChangeListener((v,a,b,c,d,oa,ob,oc,od)->{if(dialog.isShowing())measure(c-a,d-b);});
-            dialog.setContentView(root);showNotebookSheet(dialog,family);
+            dialog.setContentView(root);showNotebookSheet(dialog,family);activeNotebook=this;
             book.post(()->{if(dialog.isShowing())measure(book.getWidth(),book.getHeight());});
+        }
+        void refreshFamilySelector(){
+            if(familyName==null)return;
+            familyName.setText(familyLabel(family)+" ▾");
+            familyName.setVisibility(familyCloud.multiple()?View.VISIBLE:View.GONE);
+            familyName.setEnabled(!switching);
+        }
+        void pickNotebookFamily(){
+            if(switching||!dialog.isShowing()||!familyCloud.multiple())return;
+            familyTask(()->familyCloud.families(),value->{
+                if(!dialog.isShowing()||activeNotebook!=this)return;
+                JSONArray rows=(JSONArray)value;refreshFamilySelector();
+                if(rows.length()<2)return;
+                Dialog picker=FamilyPicker.show(MainActivity.this,rows,new JSONArray(),family,false,false,
+                    f->switchNotebookFamily(f.optString("id")),null,i->{},()->{},()->{},null,null);
+                showSecondaryFamilyDialog(picker);
+                if(picker.getWindow()!=null)picker.getWindow().setLayout(Math.min(dp(660),getResources().getDisplayMetrics().widthPixels-dp(24)),FamilyPicker.dialogHeight(MainActivity.this));
+            });
+        }
+        void switchNotebookFamily(String next){
+            if(next.isEmpty()||next.equals(family)||switching||!dialog.isShowing())return;
+            abort();remember();switching=true;refreshFamilySelector();arrows();
+            final int token=++generation;final String previous=family,owner=prefs.getString("cloud:owner","");
+            final long session=familyCloud.sessionEpoch(),ui=familyUiEpoch;
+            final String key=FamilySelection.positionKey(account,next);
+            final int index=prefs.getInt(key,0);
+            final String object=prefs.getString(key+":object",""),kind=prefs.getString(key+":kind","");
+            new Thread(()->{
+                try{
+                    JSONObject result=(JSONObject)familyCloud.scoped(owner,session,()->{
+                        JSONArray rows=familyCloud.families();familyCloud.require(rows,previous);familyCloud.require(rows,next);
+                        JSONObject loaded=new JSONObject(familyCloud.call("chef_notebook_page","p_family",next,"p_index",index,"p_id",object.isEmpty()?JSONObject.NULL:object,"p_kind",kind.isEmpty()?JSONObject.NULL:kind));
+                        if(loaded.optJSONObject("item")==null&&loaded.optInt("total")>0)
+                            loaded=new JSONObject(familyCloud.call("chef_notebook_page","p_family",next,"p_index",0));
+                        if(!loaded.has("total")||!loaded.has("index")||loaded.optInt("total",-1)<0||loaded.optInt("index",-1)<0||loaded.optInt("total")>0&&loaded.optJSONObject("item")==null)throw new java.io.IOException("Invalid notebook page");
+                        familyCloud.select(next);return loaded;
+                    });
+                    handler.post(()->{
+                        if(ui!=familyUiEpoch||session!=familyCloud.sessionEpoch()||!valid(token,owner)||activeNotebook!=this)return;
+                        family=next;familySheetFamily=next;familySheetSnapshot=familyCloud.confirmedSignature();
+                        page=new NotebookLeaf(result.optInt("index"),result.optInt("total"),result.optJSONObject("item"),0);
+                        restorePosition=true;switching=false;mount(page);refreshFamilySelector();measure(book.getWidth(),book.getHeight());
+                        clearInbox();refreshInbox();if(homeFamilyRefresh!=null)homeFamilyRefresh.run();
+                    });
+                }catch(Exception error){handler.post(()->{
+                    if(ui!=familyUiEpoch||session!=familyCloud.sessionEpoch()||!valid(token,owner)||activeNotebook!=this)return;
+                    switching=false;refreshFamilySelector();arrows();
+                    if(familyCloud.familyName(previous,true).isEmpty()){dialog.dismiss();familyMessage(FamilyFailure.safe(error));}
+                    else Toast.makeText(MainActivity.this,FamilyFailure.safe(error),Toast.LENGTH_LONG).show();
+                });}
+            },"notebook-family-switch").start();
         }
         void measure(int w,int h){
             if(w==page.measuredWidth&&h==page.measuredHeight)return;
@@ -3757,12 +3813,12 @@ public final class MainActivity extends Activity {
         void arrows(){
             boolean canBack=page.current>0||page.index>0;
             boolean canNext=page.current+1<page.pages.size()||page.index+1<page.total;
-            left.setEnabled(canBack);left.setAlpha(canBack?1f:.38f);
-            right.setEnabled(canNext);right.setAlpha(canNext?1f:.38f);
+            left.setEnabled(canBack&&!switching);left.setAlpha(canBack&&!switching?1f:.38f);
+            right.setEnabled(canNext&&!switching);right.setAlpha(canNext&&!switching?1f:.38f);
         }
         void turn(int dir){start(dir,false,.89f);}
         void start(int dir,boolean touch,float y){
-            if(busy||page.pages.isEmpty()||!dialog.isShowing()||cloudBusy)return;
+            if(switching||busy||page.pages.isEmpty()||!dialog.isShowing()||cloudBusy)return;
             int next=page.current+dir,entry=page.index+dir;
             boolean local=next>=0&&next<page.pages.size();
             if(!local&&(entry<0||entry>=page.total))return;
@@ -3773,11 +3829,11 @@ public final class MainActivity extends Activity {
         }
         void loadEntry(int entry,int token){
             if(!familyCloud.hasSession()){abort();familyMessage("Войдите в семейный аккаунт.");return;}
-            String owner=prefs.getString("cloud:owner","");long session=familyCloud.sessionEpoch(),ui=familyUiEpoch;
+            String owner=prefs.getString("cloud:owner",""),requestedFamily=family;long session=familyCloud.sessionEpoch(),ui=familyUiEpoch;
             // No modal progress dialog: it would cancel the pointer stream.
             new Thread(()->{
                 try{
-                    JSONObject result=(JSONObject)familyCloud.scoped(owner,session,()->new JSONObject(familyCloud.call("chef_notebook_page","p_family",family,"p_index",entry)));
+                    JSONObject result=(JSONObject)familyCloud.scoped(owner,session,()->new JSONObject(familyCloud.call("chef_notebook_page","p_family",requestedFamily,"p_index",entry)));
                     handler.post(()->{
                         if(ui!=familyUiEpoch||session!=familyCloud.sessionEpoch()||!valid(token,owner))return;
                         JSONObject item=result.optJSONObject("item");
