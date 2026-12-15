@@ -211,6 +211,8 @@ async function submitAuthor(id,b){
   if(contract.version!==2||contract.publicationEnabled!==true)throw fail(409,'Публикация нового формата выключена до приёмки клиентов.');
   const photos=new Map();for(const row of a.doc.ingredients)if(row.image?.startsWith('canonical:')){if(snap.entries.has(row.image.slice(10)))photos.set(row.image,await liveImage(row.image.slice(10)))}
   const candidate=preparePublication({raw:snap.raw,doc:a.doc,source:a.source,assetFor:asset=>q('SELECT bytes FROM author_assets WHERE id=? AND recipe_id=?',asset,id)?.bytes,productFor:ref=>photos.get(ref)??productBytes(id,ref),compose:composeProductCollage});
+  const treeChanged=candidate.raw!==snap.raw||[...(candidate.textFiles??[])].some(([p,content])=>snap.entries.get(p)!==gitBlobSha(Buffer.from(content)))||[...candidate.assets].some(([p,bytes])=>snap.entries.get(p)!==gitBlobSha(bytes));
+  if(!treeChanged)throw fail(422,'Нет изменений: данные и ресурсы совпадают с опубликованной книгой.');
   await validateProduction(snap,candidate,github,work);
   if(await github.head()!==snap.ref)throw fail(409,'Основная книга обновилась во время проверки; сохранённый черновик не отправлен. Обновите рецепт и повторите.');
   let submission=q('SELECT * FROM author_submissions WHERE id=? AND revision=?',id,a.revision);
