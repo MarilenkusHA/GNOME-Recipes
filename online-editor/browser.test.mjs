@@ -264,6 +264,10 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   await b.getByRole('button',{name:'+ Новый рецепт',exact:true}).click();
   await b.getByLabel('Название рецепта',{exact:true}).fill('CI новый рецепт');
   await b.getByLabel('Название продукта',{exact:true}).first().fill('Мука');
+  await b.locator('.author-ingredient').first().getByRole('checkbox',{name:'По желанию',exact:true}).check();
+  assert.equal(await b.getByLabel('Название продукта',{exact:true}).first().inputValue(),'Мука (по желанию)');
+  await b.locator('.author-ingredient').first().getByRole('checkbox',{name:'По желанию',exact:true}).uncheck();
+  assert.equal(await b.getByLabel('Название продукта',{exact:true}).first().inputValue(),'Мука');
   await b.getByLabel('Количество и единица',{exact:true}).first().fill('300 г');
   await b.getByLabel('Название шага',{exact:true}).first().fill('Замес');
   await b.getByLabel('Инструкция приготовления',{exact:true}).first().fill('Замесить тесто');

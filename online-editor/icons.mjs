@@ -61,5 +61,5 @@ export const iconAliases={
   "лимон": "ingredients/lemon",
   "томатная паста": "ingredients/tomato_paste"
 };
-export const iconFor=name=>iconAliases[String(name).toLowerCase().replace(/ё/g,'е').trim().replace(/\s+/g,' ')]??null;
+export const iconFor=name=>{const key=String(name).toLowerCase().replace(/ё/g,'е').trim().replace(/\s+/g,' ');return iconAliases[key]??iconAliases[key.replace(/\s*\(по желанию\)/g,'').trim()]??null};
 export const aliasesFor=name=>{const icon=iconFor(name);return icon?Object.keys(iconAliases).filter(k=>iconAliases[k]===icon):[]};

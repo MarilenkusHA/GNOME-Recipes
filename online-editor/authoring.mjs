@@ -45,6 +45,16 @@ export function validateAuthor(d,original){
  }
  return d;
 }
+// Preserve the existing published ingredient format; no new schema or step links.
+export function isOptionalIngredient(row){
+ return /\(\s*по\s+желанию\s*\)/iu.test(row.name)||/^\s*по\s+желанию\s*$/iu.test(row.quantity);
+}
+export function setOptionalIngredient(row,enabled){
+ if(enabled===isOptionalIngredient(row))return row;
+ if(enabled){if(row.name.trim())row.name=row.name.trim()+' (по желанию)'}
+ else {row.name=row.name.replace(/\s*\(\s*по\s+желанию\s*\)/giu,'').trim();if(/^\s*по\s+желанию\s*$/iu.test(row.quantity))row.quantity=''}
+ return row;
+}
 export function authorReadiness(d){
  const missing=[];if(!d.meta.title.trim()||d.meta.title==='Новый рецепт')missing.push('Название');
  for(const [k,label] of [['cookingTime','Время'],['catalogLabel','Подпись каталога'],['yieldLabel','Выход блюда']])if(!d.meta[k].trim())missing.push(label);

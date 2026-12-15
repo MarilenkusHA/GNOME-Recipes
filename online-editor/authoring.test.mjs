@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyAuthor,makeAuthor,validateAuthor,authorMarkdown,authorReadiness} from './authoring.mjs';
+import {emptyAuthor,makeAuthor,validateAuthor,authorMarkdown,authorReadiness,isOptionalIngredient,setOptionalIngredient} from './authoring.mjs';
 import {readFileSync} from 'node:fs';
 test('new private recipe: editable title, recipeTip, ingredients, step advice and timer',()=>{
  const original=emptyAuthor(1000),d=structuredClone(original);d.meta.title='Новый хлеб';d.meta.recipeTip='Совет Гнома';d.ingredients[0]={name:'Мука',quantity:'300 г',group:'Ингредиенты'};Object.assign(d.stepGroups[0].steps[0],{title:'Замес',text:'Замесить тесто',advice:[{type:'tip',text:'Проверьте тесто'},{type:'warning',text:'Осторожно'}],timers:[{label:'Замес',minSeconds:600,maxSeconds:900}]});
@@ -45,4 +45,11 @@ test('ingredient images are optional, move with rows and remain editable in link
  d.ingredients[0].image='../secret';assert.throws(()=>validateAuthor(d,original),/фотографию/);
  d.ingredients[0].image='library:ingredients/flour';d.ingredients[0].name='Other';assert.throws(()=>validateAuthor(d,original),/условные группы/);
  const free=emptyAuthor(1000),draft=structuredClone(free);draft.ingredients=[{name:'Мука',quantity:'1 г',group:'Ингредиенты',image:'library:ingredients/flour'},{name:'Вода',quantity:'2 мл',group:'Ингредиенты'}];draft.ingredients.reverse();assert.equal(validateAuthor(draft,free).ingredients[1].image,'library:ingredients/flour');assert.ok(!authorReadiness(draft).includes('Общий совет Гнома'));
+});
+
+test('optional product marker round-trips with amount, photo and Markdown; taste is not optional',()=>{
+ const original=emptyAuthor(1000),d=structuredClone(original),r=d.ingredients[0];Object.assign(r,{name:'Мёд',quantity:'1 ч. л.',image:'library:ingredients/honey'});
+ assert.equal(isOptionalIngredient(r),false);setOptionalIngredient(r,true);assert.equal(r.name,'Мёд (по желанию)');assert.equal(r.quantity,'1 ч. л.');assert.equal(r.image,'library:ingredients/honey');assert.equal(isOptionalIngredient(r),true);assert.deepEqual(validateAuthor(d,original),d);assert.match(authorMarkdown(d),/Мёд \(по желанию\)/);
+ setOptionalIngredient(r,true);assert.equal(r.name,'Мёд (по желанию)');setOptionalIngredient(r,false);assert.equal(r.name,'Мёд');assert.equal(r.quantity,'1 ч. л.');
+ r.quantity='по желанию';assert.equal(isOptionalIngredient(r),true);setOptionalIngredient(r,false);assert.equal(r.quantity,'');assert.ok(authorReadiness(d).includes('Заполненные ингредиенты'));r.quantity='по вкусу';assert.equal(isOptionalIngredient(r),false);
 });

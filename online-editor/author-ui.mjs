@@ -1,4 +1,4 @@
-import {categories,icons,authorReadiness,authorMarkdown} from './authoring.mjs';
+import {categories,icons,authorReadiness,authorMarkdown,isOptionalIngredient,setOptionalIngredient} from './authoring.mjs';
 import {iconFor} from './icons.mjs';
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -91,7 +91,7 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
   app.replaceChildren();
   if(result.original?.artworkException)app.append(el('p','Графика требует дозаполнения: '+(result.original.artworkException.missingPaths.length+(result.original.artworkException.missingIngredientIcons?.length??0))+' файлов в опубликованной версии.','muted'));
   const bar=editControls();
-  if(result.existing&&revision===0)bar.append(btn('Прежний редактор вариантов',()=>{if(busy())return;if(dirty){leaveWithoutSave(onLegacy);return}onDirty(false);onLegacy()}));
+  if(result.existing&&revision===0)bar.append(btn('На выбор — редактор вариантов',()=>{if(busy())return;if(dirty){leaveWithoutSave(onLegacy);return}onDirty(false);onLegacy()}));
   app.append(bar,el('h1',d.meta.title||'Новый рецепт'),el('p','Полный авторский черновик · '+(result.existing?'ID '+d.id:'Временный ID '+d.id)+(result.liveMode?' · актуальная книга GitHub.':' · публикация отключена.'),'warning'));
   if(d.legacyLocked)app.append(el('p','В этом рецепте есть связанные варианты. Название, основные данные и советы существующих шагов доступны; ингредиенты, инструкции и структура шагов защищены, чтобы не потерять условия.','warning'));
   const meta=el('section');meta.append(el('h2','Основные данные'));
@@ -99,9 +99,14 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
    meta.append(field(t,d.meta[k],v=>d.meta[k]=v,o))
   }
   app.append(meta,imagePicker('dish','Фотография блюда',result.original?.dishImage));
-  const ing=el('section');ing.append(el('h2','Ингредиенты'));
+  const ing=el('section');ing.append(el('h2','Ингредиенты'),el('p','«По желанию» — независимый продукт, который можно отметить для покупок. Не требует привязки к шагам. Для групп «На выбор» пока используется отдельный редактор вариантов; публикация изменений групп ограничена проверками совместимости.','muted'));
   for(const [i,r] of d.ingredients.entries()){
-   const box=el('div',undefined,'ingredient author-ingredient');const fields=el('div');let photo=ingredientPhoto(r);fields.append(field('Название продукта',r.name,v=>{r.name=v;const next=ingredientPhoto(r);photo.replaceWith(next);photo=next},{max:200,disabled:d.legacyLocked}),field('Количество и единица',r.quantity,v=>r.quantity=v,{max:120,disabled:d.legacyLocked}),field('Группа ингредиентов',r.group,v=>r.group=v,{max:120,disabled:d.legacyLocked}),actions(d.ingredients,i,d.legacyLocked));box.append(fields,photo);ing.append(box)
+   const box=el('div',undefined,'ingredient author-ingredient');const fields=el('div');let photo=ingredientPhoto(r);
+   const optionalLabel=el('label','По желанию'),optional=el('input');optional.type='checkbox';optional.checked=isOptionalIngredient(r);optional.disabled=d.legacyLocked;optionalLabel.prepend(optional);
+   const name=field('Название продукта',r.name,v=>{r.name=v;optional.checked=isOptionalIngredient(r);const next=ingredientPhoto(r);photo.replaceWith(next);photo=next},{max:200,disabled:d.legacyLocked});
+   const qty=field('Количество и единица',r.quantity,v=>{r.quantity=v;optional.checked=isOptionalIngredient(r)},{max:120,disabled:d.legacyLocked});
+   optional.onchange=()=>{if(d.legacyLocked)return;if(optional.checked&&!r.name.trim()){optional.checked=false;note('Сначала введите название продукта');return}if(optional.checked&&r.name.trim().length>186&&!isOptionalIngredient(r)){optional.checked=false;note('Слишком длинное название для пометки');return}setOptionalIngredient(r,optional.checked);mark();render()};
+   fields.append(name,qty,field('Группа ингредиентов',r.group,v=>r.group=v,{max:120,disabled:d.legacyLocked}),optionalLabel,actions(d.ingredients,i,d.legacyLocked));box.append(fields,photo);ing.append(box)
   }
   if(!d.legacyLocked)ing.append(btn('+ Добавить ингредиент',()=>add(d.ingredients,{name:'',quantity:'',group:'Ингредиенты'})));
   app.append(ing);
