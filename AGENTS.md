@@ -10,3 +10,6 @@ Build the complete ART-02 artwork queue before generating anything; generate and
 
 ## Batch continuation (ART-03)
 Process artwork in batches of at most 10 (or smaller if required by actual tool capacity). Read nextBatch from the inventory. After each batch, verify and checkpoint to the work branch, refresh inventory, then immediately continue the next batch in the same available session; no new user confirmation is needed. A batch boundary is not a stopping condition. If a real session-wide blocker prevents continuation, report the exact blocker and saved checkpoint; never promise background work. Follow §11 of RECIPE_AGENT_WORKFLOW.md.
+
+## Confirmed global image quota exception (ART-04)
+Only an actual account-wide image-generation quota exhaustion permits the owner's explicit partial-publication exception, subject to the client compatibility gate and validated release. Never infer exhaustion from a batch boundary, failed image, temporary error, transport or CI failure. Follow §12 of RECIPE_AGENT_WORKFLOW.md; preserve full working recipe, prepare exact missing-file handoff, report real quota evidence and never bypass compatibility or ordinary strict validation. Current compatibility gate is disabled pending client release.

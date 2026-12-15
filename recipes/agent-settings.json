@@ -1,5 +1,7 @@
 {
   "schema": 1,
   "newRecipeMode": "draft",
-  "existingRecipeMode": "confirm"
+  "existingRecipeMode": "confirm",
+  "onConfirmedGlobalImageQuotaExhaustion": "publish-partial",
+  "partialArtworkClientCompatibility": false
 }
