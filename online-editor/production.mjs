@@ -9,6 +9,7 @@ import {apply,rows,replaceRecord,existingGroups} from './core.mjs';
 import {androidFields} from './compat.mjs';
 import {authorReadiness,authorMarkdown,makeAuthor,emptyAuthor,validateAuthor} from './authoring.mjs';
 import {iconFor} from './icons.mjs';
+import {repairArtwork} from './artwork-repair.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const API='https://api.github.com/repos/MarilenkusHA/GNOME-Recipes';
 const PUBLIC='https://raw.githubusercontent.com/MarilenkusHA/GNOME-Recipes';
@@ -143,11 +144,12 @@ export function preparePublication({raw,doc,source,assetFor,productFor,compose})
  }
  // Legacy collage stays intact when present. New recipes need only a dish and their step illustrations.
  if(doc.artwork.ingredients){const dest=assign('ingredients',pathFor(id,'ingredients'));if(dest)recipe.ingredientImage=dest}
+ const quotaRepairs=repairArtwork(original,recipe,assets);
  requireThat(Array.isArray(recipe.ingredients)&&Array.isArray(recipe.notes),'Структурированные ингредиенты и заметки обязательны');
  const output=existing?replaceRecord(raw,id,recipe):raw.slice(0,raw.lastIndexOf(']')).trimEnd()+(catalog.length?',':'')+'\n  '+JSON.stringify(recipe,null,2).split('\n').join('\n  ')+'\n]\n';
  const after=JSON.parse(output);requireThat(after.filter(r=>r.id===id).length===1&&catalog.every(r=>r.id===id||equal(after.find(a=>a.id===r.id),r)),'Посторонние рецепты изменены');
  requireThat(output!==raw||assets.size,'Нет изменений для публикации');
- return {id,recipe,raw:output,assets};
+ return {id,recipe,raw:output,assets,quotaRepairs};
 }
 export function composeProductCollage(parts){
  const dir=mkdtempSync(path.join(tmpdir(),'red01-collage-'));
@@ -231,12 +233,18 @@ export async function validateProduction(snap,candidate,github,localRoot){
  const dir=mkdtempSync(path.join(tmpdir(),'red01-publish-'));
  const put=(p,b)=>{mkdirSync(path.dirname(path.join(dir,p)),{recursive:true});writeFileSync(path.join(dir,p),b)};
  try{
-  const validator=readFileSync(path.join(root,'recipes/validate.py'));requireThat(snap.entries.get('recipes/validate.py')===gitBlobSha(validator),'Валидатор основной книги изменился; сначала обновите редактор');
+  const approvedValidators=['recipes/validate.py','online-editor/validate-art04.py'].map(p=>readFileSync(path.join(root,p)));
+  const validator=approvedValidators.find(b=>snap.entries.get('recipes/validate.py')===gitBlobSha(b));
+  requireThat(validator,'Валидатор основной книги изменился; сначала обновите редактор');
   put('recipes/validate.py',validator);put('data.json',candidate.raw);
-  const needed=new Set();for(const r of JSON.parse(candidate.raw)){if(r.id>10)needed.add(r.dishImage);if(r.ingredientImage)needed.add(r.ingredientImage);for(const item of r.ingredients??[])if(item.image)needed.add(item.image);for(const g of r.stepGroups)for(const s of g.steps)if(s.image)needed.add(s.image)}
+  const needed=new Set();for(const r of JSON.parse(candidate.raw)){if(r.id>10&&(!r.artworkException||r.dishImage!=null))needed.add(r.dishImage);if(r.ingredientImage)needed.add(r.ingredientImage);for(const item of r.ingredients??[])if(item.image)needed.add(item.image);for(const g of r.stepGroups)for(const s of g.steps)if(s.image)needed.add(s.image);for(const p of [...(r.artworkException?.missingPaths??[]),...(r.artworkException?.missingIngredientIcons??[]).map(x=>x.path)])requireThat(!snap.entries.has(p)&&!candidate.assets.has(p),'Отсутствующее изображение уже есть в книге: '+p)}
   for(const p of needed){requireThat(typeof p==='string'&&allowedAsset(p),'Отсутствует обязательная иллюстрация');let bytes=candidate.assets.get(p);if(!bytes){const local=path.join(localRoot,p),sha=snap.entries.get(p);requireThat(sha,'Отсутствует файл основной книги: '+p);if(existsSync(local)){const b=readFileSync(local);if(gitBlobSha(b)===sha)bytes=b}if(!bytes)bytes=await github.readAt(snap.ref,p,sha)}put(p,bytes)}
   for(const [p,b] of candidate.assets){put(p,b);requireThat(b.length<=2*1024*1024,'Изображение больше 2 МБ')}
   if(candidate.assets.size)execFileSync('python3',['-c',"from PIL import Image\nimport sys\nfor p in sys.argv[1:]:\n im=Image.open(p); assert im.format=='WEBP' and im.width>0 and im.height>0 and im.width*im.height<=20000000; im.verify()",...[...candidate.assets.keys()].map(p=>path.join(dir,p))],{timeout:20000,stdio:'pipe'});
+  if(candidate.quotaRepairs?.size){
+   const spec=JSON.stringify([...candidate.quotaRepairs].map(([p,k])=>[path.join(dir,p),k]));
+   execFileSync('python3',['-c',"from PIL import Image\nimport json,sys\nfor p,k in json.loads(sys.argv[1]):\n im=Image.open(p); im.load(); w,h=im.size; assert im.format=='WEBP' and getattr(im,'n_frames',1)==1; assert (w>=1200 and h>=600 and w==2*h) if k=='step' else (w>=1000 and abs(w/h-16/9)<=.12) if k=='dish' else ('A' in im.getbands() and im.getchannel('A').getextrema()[0]==0 and ((w==h and w>=600) if k=='icon' else .8<=w/h<=1.25))",spec],{timeout:20000,stdio:'pipe'});
+  }
   execFileSync('python3',[path.join(dir,'recipes/validate.py')],{cwd:dir,timeout:20000,stdio:'pipe'});
  }catch(e){if(e.stderr)throw Error('Проверка каталога или WebP не пройдена: '+String(e.stderr).slice(0,1000));throw e}finally{rmSync(dir,{recursive:true,force:true})}
 }
