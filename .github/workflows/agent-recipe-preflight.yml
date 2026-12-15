@@ -16,6 +16,7 @@ jobs:
           persist-credentials: false
       - run: python3 -m pip install --disable-pip-version-check Pillow
       - run: python3 recipes/test_agent_recipe_check.py
+      - run: python3 recipes/test_agent_artwork_transport.py
       - if: startsWith(github.ref, 'refs/heads/recipe/agent-') || startsWith(github.ref, 'refs/heads/recipe/edit-')
         run: |
           set -euo pipefail

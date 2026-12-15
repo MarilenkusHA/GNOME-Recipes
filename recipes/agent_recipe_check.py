@@ -33,8 +33,6 @@ def verify_recipe(recipe, root):
         if "image" in row:
             path = row["image"]
             need(isinstance(path, str) and re.fullmatch(rf"recipes/images/{rid:03d}/ingredient-[a-f0-9]{{64}}\.webp", path), "Invalid ingredient image path")
-            data = (root / path).read_bytes()
-            need(hashlib.sha256(data).hexdigest() == Path(path).stem[11:], "Invalid ingredient image hash")
             assets[path] = "icon"
     for group in recipe["stepGroups"]:
         need(type(group.get("alternative")) is bool and filled(group.get("title")) and group.get("steps"), "Incomplete step group")
@@ -43,9 +41,13 @@ def verify_recipe(recipe, root):
             advice = step.get("advice")
             need(isinstance(advice, list) and advice and all(isinstance(a, dict) and a.get("type") in ("tip", "warning") and filled(a.get("text")) for a in advice) and any(a["type"] == "tip" for a in advice), "Missing or invalid step tip: " + step["id"])
             need(isinstance(step.get("timers"), list), "Explicit timers required")
+    missing = [path for path in assets if not (root / path).is_file()]
+    need(not missing, "Missing recipe artwork ("+str(len(missing))+"): "+", ".join(missing))
     for path, kind in assets.items():
         data = (root / path).read_bytes()
         validate_art(path, data, kind)
+        if "/ingredient-" in path:
+            need(hashlib.sha256(data).hexdigest() == Path(path).stem[11:], "Invalid ingredient image hash")
     return set(assets)
 def validate_addition(base, head, root, changed):
     need(isinstance(base, list) and isinstance(head, list), "Invalid catalog")
