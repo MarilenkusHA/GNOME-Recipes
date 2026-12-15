@@ -6810,7 +6810,7 @@ public final class MainActivity extends Activity {
     private void createFamilyRequest(String name,String request){familyTask(()->{try{return familyCloud.create(name,request);}catch(FamilyFailure e){if(e.kind==FamilyFailure.Kind.NETWORK||e.kind==FamilyFailure.Kind.SERVER)return e;throw e;}},v->{if(v instanceof FamilyFailure){reviewMenu("Нет подтверждения",FamilyFailure.safe((FamilyFailure)v),new String[]{"Повторить"},new Runnable[]{()->createFamilyRequest(name,request)},"Отмена");return;}familyChanged();});}
     private void familyNameDialog(String title,String hint,String value,CloudInput action){LinearLayout form=cloudForm();EditText input=cloudField(form,hint,1);input.setText(value);input.setHint(value.isEmpty()?"Например, Мамина кухня":hint);if(!"Название семьи".equals(hint))add(form,homeText(hint,13,false),4);AlertDialog d=chefAlert().setTitle(title).setView(form).setPositiveButton("Создать семью".equals(title)?"Создать":"Сохранить",null).setNegativeButton("Отмена",null).create();d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{String name;try{name=FamilySelection.name(input.getText().toString());}catch(IllegalArgumentException e){input.setError("Введите от 1 до 80 символов без переносов строк");return;}d.dismiss();action.run(name);}));showSecondaryFamilyDialog(d);}
     private void renameFamily(JSONObject f,boolean common,boolean reset){String id=f.optString("id"),key=common?"name_version":"alias_version";Object ver=f.opt(key);CloudInput submit=name->familyTask(()->familyCloud.rename(id,name,ver,common,reset),v->{JSONObject result=(JSONObject)v;familyChanged();if("conflict".equals(result.optString("result"))){reviewMenu("Название уже изменилось",result.isNull(common?"name":"alias")?"Используется общее название":result.optString(common?"name":"alias"),new String[]{"Повторить изменение"},new Runnable[]{()->familyTask(()->familyCloud.require(familyCloud.families(),id),fresh->renameFamily((JSONObject)fresh,common,reset))},"Закрыть");}else familyMenu();});if(reset)submit.run("");else familyNameDialog(common?"Переименовать для всех":"Назвать для себя",common?"Общее название изменится у всех участников":"Это название видите только вы",common?f.optString("name"):FamilyCloud.label(f),submit);}
-    private void manageFamily(JSONObject f){String id=f.optString("id");boolean owner="owner".equals(f.optString("role"));ArrayList<String> labels=new ArrayList<>();ArrayList<Runnable> actions=new ArrayList<>();if(familyCloud.supportsV2()){labels.add("Назвать для себя");actions.add(()->renameFamily(f,false,false));if(!f.isNull("alias")&&!f.optString("alias").isEmpty()){labels.add("Вернуть общее название");actions.add(()->renameFamily(f,false,true));}if(owner){labels.add("Переименовать для всех");actions.add(()->renameFamily(f,true,false));}}if(owner){labels.add("Пригласить родственника");actions.add(()->inviteRelative(id,this::familyMenu));labels.add("Участники семьи");actions.add(()->profileFamilyManage11(id));}labels.add("Общие рецепты семьи");actions.add(()->listBook(id));labels.add("Поделиться рецептом с семьёй");actions.add(()->chooseRecipe("Выберите рецепт",recipe->familyTask(()->{familyCloud.share(id,new JSONObject(recipe.toString()));return null;},v->cloudNotice("Рецепт добавлен в семейную книгу."))));if(!owner){labels.add("Выйти из семьи");actions.add(()->chefAlert().setTitle("Выйти из семьи?").setMessage(f.optString("name")+". Общие рецепты будут недоступны. Личная книга останется.").setPositiveButton("Выйти",(d,w)->familyTask(()->{familyCloud.leave(id);return null;},v->{familyChanged();familyMenu();})).setNegativeButton("Отмена",null).show());}else{labels.add("Почему нельзя выйти?");actions.add(()->cloudNotice("Владелец пока не может выйти из своей семьи без передачи владения."));}familyMenuOptions(id,"Управление семьёй",f.optString("name")+(FamilyCloud.label(f).equals(f.optString("name"))?"":"\nЛичное название: "+FamilyCloud.label(f)),labels.toArray(new String[0]),actions.toArray(new Runnable[0]));}
+    private void manageFamily(JSONObject f){String id=f.optString("id");boolean owner="owner".equals(f.optString("role"));ArrayList<String> labels=new ArrayList<>();ArrayList<Runnable> actions=new ArrayList<>();if(familyCloud.supportsV2()){labels.add("Назвать для себя");actions.add(()->renameFamily(f,false,false));if(!f.isNull("alias")&&!f.optString("alias").isEmpty()){labels.add("Вернуть общее название");actions.add(()->renameFamily(f,false,true));}if(owner){labels.add("Переименовать для всех");actions.add(()->renameFamily(f,true,false));}}if(owner){labels.add("Пригласить родственника");actions.add(()->inviteRelative(id,this::familyMenu));labels.add("Участники семьи");actions.add(()->profileFamilyManage11(id));}labels.add("Добавить семью");actions.add(this::addFamilyAction);labels.add("Общие рецепты семьи");actions.add(()->listBook(id));labels.add("Поделиться рецептом с семьёй");actions.add(()->chooseRecipe("Выберите рецепт",recipe->familyTask(()->{familyCloud.share(id,new JSONObject(recipe.toString()));return null;},v->cloudNotice("Рецепт добавлен в семейную книгу."))));if(!owner){labels.add("Выйти из семьи");actions.add(()->chefAlert().setTitle("Выйти из семьи?").setMessage(f.optString("name")+". Общие рецепты будут недоступны. Личная книга останется.").setPositiveButton("Выйти",(d,w)->familyTask(()->{familyCloud.leave(id);return null;},v->{familyChanged();familyMenu();})).setNegativeButton("Отмена",null).show());}else{labels.add("Почему нельзя выйти?");actions.add(()->cloudNotice("Владелец пока не может выйти из своей семьи без передачи владения."));}familyMenuOptions(id,"Управление семьёй",f.optString("name")+(FamilyCloud.label(f).equals(f.optString("name"))?"":"\nЛичное название: "+FamilyCloud.label(f)),labels.toArray(new String[0]),actions.toArray(new Runnable[0]));}
     private void logoutFamily(){chefAlert().setTitle("Выйти из аккаунта?").setMessage("Личные данные останутся на этом устройстве. Повторный вход возможен только в тот же аккаунт.").setPositiveButton("Выйти",(d,w)->{closeFamilyContext();familyDrafts.clear();captureFamilyDraft=null;pendingNotebookPhoto=null;returnNotebookPhoto=null;cloudTask(()->{Exception problem=null;try{familyCloud.logout();}catch(Exception e){problem=e;}finally{ChefPush.reconcile(this,null);prefs.edit().remove("chef:tap").remove(INVITE_PREF).apply();}return problem;},x->{resetAccountCookingViews();renderAtSameScroll();if(x!=null)cloudNotice("Вы вышли на этом устройстве. Серверный выход не подтверждён из-за ошибки связи.");});}).setNegativeButton("Отмена",null).show();}
     private static final String INVITE_PREF="cloud:pendingFamilyInvite";
     private void finishFamilyAuth(){
@@ -6833,7 +6833,7 @@ public final class MainActivity extends Activity {
     private void addFamilyAction(){
         familyTask(()->familyCloud.families(),value->{JSONArray rows=(JSONArray)value;boolean owns=false;for(int i=0;i<rows.length();i++){JSONObject f=rows.optJSONObject(i);if(f!=null&&"owner".equals(f.optString("role")))owns=true;}
             if(owns||(!familyCloud.supportsV2()&&rows.length()>0)){joinFamilyCodeDialog();return;}
-            reviewMenu("Семья","",new String[]{"Создать семью","Присоединиться к семье"},new Runnable[]{this::createFamilyDialog,this::joinFamilyCodeDialog},"Отмена");
+            reviewMenu("Семья","",new String[]{"Присоединиться к семье","Создать семью"},new Runnable[]{this::joinFamilyCodeDialog,this::createFamilyDialog},"Отмена");
         });
     }
     private void inviteRelative(String family,Runnable refresh){showFamilyCode(family,false);}
@@ -7287,8 +7287,12 @@ public final class MainActivity extends Activity {
         card.removeAllViews();card.setBackground(null);card.setPadding(0,0,0,0);card.setElevation(0f);card.setTranslationZ(0f);
         // No family artwork, heading, or empty-state text until membership is confirmed.
         if(!familyCloud.hasSession()){
-            add(card,profileAction("Вход","",true,false,true,()->accountCredentials(false)),0);
-            add(card,profileAction("Регистрация","",false,false,true,()->accountCredentials(true)),5);
+            LinearLayout actions=horizontal();actions.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,-2,1);left.rightMargin=dp(3);
+            LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-2,1);right.leftMargin=dp(3);
+            actions.addView(reviewCapsule("Вход","family",false,false,()->accountCredentials(false)),left);
+            actions.addView(reviewCapsule("Регистрация","note",false,false,()->accountCredentials(true)),right);
+            add(card,actions,0);
             return;
         }
         if(!loaded){
@@ -7296,8 +7300,8 @@ public final class MainActivity extends Activity {
             return;
         }
         if(family==null&&!familyCloud.multiple()){
-            add(card,profileAction("Создать семью","",true,false,true,this::createFamilyDialog),0);
-            add(card,profileAction("Присоединиться к семье","",false,false,true,this::joinFamilyCodeDialog),5);
+            add(card,reviewCapsule("Присоединиться к семье","family_invite",false,false,this::joinFamilyCodeDialog),0);
+            add(card,reviewCapsule("Создать семью","home",false,false,this::createFamilyDialog),5);
             return;
         }
         reviewFrame(card,9,8);ChefRelief.lift(card,3);
@@ -7305,8 +7309,7 @@ public final class MainActivity extends Activity {
         titleRow.addView(uiV12()?profileArt12("decor/profile_family_olive_left",56):home11Art("decor/heading_olive_left",32),new LinearLayout.LayoutParams(dp(largeLayout()?74:48),dp(largeLayout()?60:40)));
         LinearLayout title=horizontal();title.setGravity(Gravity.CENTER);int ribbon=getResources().getIdentifier("chef087_parchment_ribbon","drawable",getPackageName());if(ribbon!=0)title.setBackgroundResource(ribbon);else title.setBackground(bg(0xffefd39b,0xffd5b37a));title.setPadding(dp(8),dp(3),dp(8),dp(3));
         if(uiV12())title.addView(profileArt12("icons/profile_family_house",22),new LinearLayout.LayoutParams(dp(20),dp(20)));else addIcon(title,"home",0xff62482d,19);TextView header=masterTitle(loaded&&familyCloud.multiple()?"Мои семьи":family!=null?"Моя семья":"Семья",largeLayout()?24:19);header.setPadding(dp(5),0,dp(5),0);title.addView(header,new LinearLayout.LayoutParams(-2,-2));
-        titleRow.addView(title,new LinearLayout.LayoutParams(0,dp(36),1));
-        if(loaded&&(family!=null||familyCloud.multiple())){TextView plus=homeText("+",24,true);plus.setGravity(Gravity.CENTER);plus.setMinHeight(dp(48));click(plus,"Добавить семью",this::addFamilyAction);titleRow.addView(plus,new LinearLayout.LayoutParams(dp(48),dp(48)));}
+        titleRow.addView(title,new LinearLayout.LayoutParams(0,dp(largeLayout()?56:36),1));
         titleRow.addView(uiV12()?profileArt12("decor/profile_family_olive_right",56):home11Art("decor/heading_olive_right",32),new LinearLayout.LayoutParams(dp(largeLayout()?74:48),dp(largeLayout()?60:40)));add(card,titleRow,0);
         LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
         int artWidth=Math.min(largeLayout()?176:91,Math.round(homeWidth()*.255f));
@@ -7316,7 +7319,8 @@ public final class MainActivity extends Activity {
         LinearLayout copy=column();copy.setPadding(dp(5),0,0,0);
         if(family==null){
             // A confirmed multi-family account without a selected family is not an empty account.
-            add(copy,profileAction("Выбрать семью","family",true,false,true,this::familyMenu),5);
+            add(copy,reviewCapsule("Выбрать семью","family",false,false,this::familyMenu),5);
+            add(copy,reviewCapsule("Добавить семью","family_invite",false,false,this::addFamilyAction),5);
         }else{
             final String familyId=family.optString("id");
             String account=prefs.getString("cloud:owner","");boolean owner=account.equals(family.optString("owner_id"));
@@ -7793,7 +7797,7 @@ public final class MainActivity extends Activity {
         profileOwnNotesBadge=null;++profileOwnNotesGeneration;
         profileWorkshopBadge=null;++profileWorkshopGeneration;
         FrameLayout card=new FrameLayout(this);reviewFrame(card,8,8);ChefRelief.lift(card,3);
-        if(uiV12()){
+        if(uiV12()&&!profileMyRecipesReady()){
             ImageView olive=profileArt12("decor/profile_contribution_olive",60);
             FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(dp(largeLayout()?76:48),dp(largeLayout()?60:36),Gravity.TOP|Gravity.RIGHT);card.addView(olive,p);
         }
@@ -7805,16 +7809,19 @@ public final class MainActivity extends Activity {
         TextView title=masterTitle("Мои рецепты",largeLayout()?23:17);profileOneLine(title,12,largeLayout()?23:17);header.addView(title,new LinearLayout.LayoutParams(0,dp(28),1));
         if(profileMyRecipesReady()){
             LinearLayout stack=column(),caption=horizontal();caption.setGravity(Gravity.CENTER);
+            int oliveWidth=largeLayout()?66:42,oliveHeight=largeLayout()?50:34;
+            caption.addView(profileArt12("decor/profile_family_olive_left",oliveWidth),new LinearLayout.LayoutParams(dp(oliveWidth),dp(oliveHeight)));
             for(int i=0;i<2;i++){
                 View stroke=new View(this);stroke.setBackgroundColor(0xffbb8b44);
                 LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,dp(1),1);
-                slot.leftMargin=slot.rightMargin=dp(8);caption.addView(stroke,slot);
+                slot.leftMargin=slot.rightMargin=dp(4);caption.addView(stroke,slot);
                 if(i==0){
                     TextView heading=recipeHeading("Мои рецепты",largeLayout()?27:21,Typeface.BOLD_ITALIC);
                     heading.setGravity(Gravity.CENTER);heading.setMaxWidth(dp(homeWidth()*.58f));caption.addView(heading);
                 }
             }
-            caption.setPadding(dp(39),0,dp(39),0);add(stack,caption,1);
+            caption.addView(profileArt12("decor/profile_family_olive_right",oliveWidth),new LinearLayout.LayoutParams(dp(oliveWidth),dp(oliveHeight)));
+            add(stack,caption,1);
             LinearLayout top=horizontal();profileMyRecipesTile(top,"Мои\nзаписки","my_notes","—",0,()->profileMyRecipesNotes(false));
             profileMyRecipesTile(top,"Личные\nрецепты","personal_recipes",String.valueOf(profilePersonal().size()),1,()->profileRecipeList("Личные рецепты",profilePersonal(),this::newRecipe));
             add(copy,top,2);
