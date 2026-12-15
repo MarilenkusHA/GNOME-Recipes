@@ -1,7 +1,7 @@
 name: GNOME CHEF agent recipe preflight
 on:
   push:
-    branches: [main, 'recipe/agent-*', 'recipe/edit-*', 'recipe/quota-*', 'feature/chef-art04-canonical', 'feature/chef-art04-activation']
+    branches: [main, 'recipe/agent-*', 'recipe/edit-*', 'recipe/quota-*', 'feature/chef-art04-canonical', 'feature/chef-art04-activation', 'feature/chef-art05-controller']
     paths: ['AGENTS.md', 'RECIPE_AGENT_WORKFLOW.md', 'data.json', 'recipes/**', '.github/workflows/agent-recipe-preflight.yml']
   workflow_dispatch:
 permissions:
@@ -20,6 +20,7 @@ jobs:
       - run: python3 recipes/test_agent_artwork_queue.py
       - run: python3 recipes/test_agent_quota_policy.py
       - run: python3 recipes/test_art04_integration.py
+      - run: python3 recipes/test_agent_completion.py
       - run: python3 recipes/validate.py
       - if: startsWith(github.ref, 'refs/heads/recipe/agent-') || startsWith(github.ref, 'refs/heads/recipe/edit-') || startsWith(github.ref, 'refs/heads/recipe/quota-')
         run: |

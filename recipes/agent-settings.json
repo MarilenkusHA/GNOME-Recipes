@@ -3,5 +3,9 @@
   "newRecipeMode": "draft",
   "existingRecipeMode": "confirm",
   "onConfirmedGlobalImageQuotaExhaustion": "publish-partial",
-  "partialArtworkClientCompatibility": true
+  "partialArtworkClientCompatibility": true,
+  "completionPolicy": "continue-until-done-or-blocked",
+  "artworkContinuationPolicy": "next-target-from-verified-inventory",
+  "finalResponseGate": "require-completion-audit",
+  "recoveryPolicy": "github-state-authoritative"
 }
