@@ -37,7 +37,7 @@
    else section.append(p('Выберите семью'),b('Мои семьи',()=>picker(),'primary'));
    const actions=n('div','','family-v2-actions');if(s.canCreate)actions.append(b('Создать семью',createFamily,'primary'));actions.append(b('Вступить по приглашению',()=>joinCode(token)));section.append(actions);
    if(token&&F.uuid(token))section.prepend(b('Открыть приглашение в семью',()=>preview(token),'primary'));
-   if(s.pending.length){const incoming=n('div','','family-v2-actions');incoming.append(n('h4','Вас пригласили в семью'));for(const i of s.pending)if(i.token!==token)incoming.append(b('Вступить: '+i.name,()=>preview(i.token),'primary'));section.prepend(incoming)}
+   const incomingInvites=s.pending.filter(i=>i.token!==token);if(incomingInvites.length){const incoming=n('div','','family-v2-actions');incoming.append(n('h4','Вас пригласили в семью'));for(const i of incomingInvites)incoming.append(b(i.name,()=>preview(i.token),'primary'));section.prepend(incoming)}
    host.append(section);
   }
   function picker(after=null){
