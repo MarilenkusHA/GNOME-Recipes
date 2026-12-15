@@ -106,3 +106,8 @@ test('choice images are separate content-addressed options and validated as mani
  const source=book.find(r=>r.id===11),doc=makeAuthor(source),options=[...authorChoiceGroups(doc).values()][0];options[1].image='library:ingredients/flour';const bytes=readFileSync(new URL('./product-images/ingredients-flour.webp',import.meta.url));
  const c=preparePublication({...opts,source,doc,productFor:()=>bytes});const g=c.recipe.ingredients.find(x=>x.choiceOptions);assert.equal(g.choiceOptions[0].image,undefined);assert.match(g.choiceOptions[1].image,/recipes\/images\/011\/ingredient-[a-f0-9]{64}\.webp/);assert.deepEqual(c.assets.get(g.choiceOptions[1].image),bytes);assert.equal([...authorChoiceGroups(makeAuthor(c.recipe)).values()][0][1].image,'canonical:'+g.choiceOptions[1].image);
 });
+
+test('current main validator is pinned and old draft baking category publishes under canonical name',()=>{
+ const validator=readFileSync(new URL('./validate-main-20261215.py',import.meta.url));assert.equal(gitBlobSha(validator),'e06465681024b01949a23c36a6a8ef0081f5d2d4');
+ const d=makeAuthor(recipe);d.meta.category='Домашняя выпечка';d.meta.recipeTip='Совместимость со старым черновиком';const c=preparePublication({...opts,doc:d});assert.equal(c.recipe.category,'Выпечка');assert.equal(d.meta.category,'Домашняя выпечка');
+});

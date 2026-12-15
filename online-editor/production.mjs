@@ -102,6 +102,8 @@ export function preparePublication({raw,doc,source,assetFor,productFor,compose})
  const original=existing?catalog.find(r=>r.id===doc.id):null;
  if(existing){requireThat(original,'Рецепт удалён из основной книги; черновик сохранён.');doc=migrateAuthorChoices(clone(doc),source);if(!equal(source,original))doc=rebaseAuthor(source,doc,original);}
  validateAuthor(doc,existing?makeAuthor(original,existingGroups(original)):emptyAuthor(doc.id));
+ // The old category remains readable in saved drafts, but newly published records use the canonical name.
+ if(doc.meta.category==='Домашняя выпечка')doc={...doc,meta:{...doc.meta,category:'Выпечка'}};
  const missing=authorReadiness(doc);requireThat(!missing.length,'Заполните: '+missing.join(', '));
  requireThat(/[\d].*(мин|ч)/.test(doc.meta.cookingTime),'Время приготовления должно содержать число и мин или ч');
  const id=existing?doc.id:Math.max(0,...catalog.map(r=>r.id))+1;requireThat(id>0&&id<=999,'Закончились ID, поддерживаемые текущими клиентами');
@@ -257,7 +259,7 @@ export async function validateProduction(snap,candidate,github,localRoot){
  const dir=mkdtempSync(path.join(tmpdir(),'red01-publish-'));
  const put=(p,b)=>{mkdirSync(path.dirname(path.join(dir,p)),{recursive:true});writeFileSync(path.join(dir,p),b)};
  try{
-  const approvedValidators=['recipes/validate.py','online-editor/validate-art04.py'].map(p=>readFileSync(path.join(root,p)));
+  const approvedValidators=['recipes/validate.py','online-editor/validate-art04.py','online-editor/validate-main-20261215.py'].map(p=>readFileSync(path.join(root,p)));
   const validator=approvedValidators.find(b=>snap.entries.get('recipes/validate.py')===gitBlobSha(b));
   requireThat(validator,'Валидатор основной книги изменился; сначала обновите редактор');
   put('recipes/validate.py',validator);put('data.json',candidate.raw);
