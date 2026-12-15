@@ -36,6 +36,7 @@ const projection = doc => ({
     steps:ordered(group?.steps).map(normalizeStep)
   })),
   notes:text(doc?.notes),
+  publishedAssets:{dishImage:doc?.publishedAssets?.dishImage??null,ingredientImage:doc?.publishedAssets?.ingredientImage??null},
   artwork:Object.fromEntries(Object.entries(doc?.artwork??{}).sort(([a],[b])=>a.localeCompare(b)))
 });
 const stepContent = groups => groups.map(group=>({
@@ -48,6 +49,8 @@ const ingredientPhotos = rows => rows.map(({name,group,image})=>({name,group,ima
 const imageProjection = doc => ({
   ingredients:ingredientPhotos(projection(doc).ingredients),
   steps:projection(doc).stepGroups.map(group=>group.steps.map(step=>step.image)),
+  dish:projection(doc).artwork.dish??projection(doc).publishedAssets.dishImage,
+  ingredientCollage:projection(doc).artwork.ingredients??projection(doc).publishedAssets.ingredientImage,
   uploaded:projection(doc).artwork
 }));
 
