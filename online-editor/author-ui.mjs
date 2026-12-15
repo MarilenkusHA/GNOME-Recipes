@@ -24,6 +24,7 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
  }
  function imagePicker(key,label,originalPath){
   const box=el('section');box.append(el('h3',label));
+  if(result.original?.artworkException&&!originalPath&&!d.artwork[key])box.append(el('p','Иллюстрация отсутствует из-за исчерпания квоты. Загрузите оригинал.','muted'));
   if(d.artwork[key]||originalPath){const img=el('img');img.className='author-image';img.alt=label;img.src=d.artwork[key]?'./api/author/'+d.id+'/asset/'+d.artwork[key]:'./api/author/'+d.id+'/image?key='+encodeURIComponent(key);img.onerror=()=>img.remove();box.append(img)}
   const input=el('input');input.type='file';input.accept='image/webp,.webp';input.setAttribute('aria-label',label+' — загрузить WebP');
   input.onchange=async()=>{const file=input.files?.[0];if(!file)return;if(busy())return;uploading++;syncDirty();try{if(file.size>2*1024*1024)throw Error('Максимальный размер WebP — 2 МБ');const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));const r=await api('author/'+d.id+'/asset',{data:btoa(binary),sourceBase:result.sourceBase,legacyRevision:result.legacyRevision});d.artwork[key]=r.asset;mark();render()}catch(e){error(e)}finally{uploading--;syncDirty()}};
@@ -88,6 +89,7 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
  }
  function render(){
   app.replaceChildren();
+  if(result.original?.artworkException)app.append(el('p','Графика требует дозаполнения: '+(result.original.artworkException.missingPaths.length+(result.original.artworkException.missingIngredientIcons?.length??0))+' файлов в опубликованной версии.','muted'));
   const bar=editControls();
   if(result.existing&&revision===0)bar.append(btn('Прежний редактор вариантов',()=>{if(busy())return;if(dirty){leaveWithoutSave(onLegacy);return}onDirty(false);onLegacy()}));
   app.append(bar,el('h1',d.meta.title||'Новый рецепт'),el('p','Полный авторский черновик · '+(result.existing?'ID '+d.id:'Временный ID '+d.id)+(result.liveMode?' · актуальная книга GitHub.':' · публикация отключена.'),'warning'));
