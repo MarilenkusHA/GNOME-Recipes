@@ -32,6 +32,16 @@ jobs:
           path: art04-device-preview.zip
           retention-days: 7
           if-no-files-found: error
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.65.2
+          npx playwright install --with-deps chromium webkit
+      - name: Test actual packaged fixture and fresh entry before deployment
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory preview > /tmp/preview-http.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:8765/build.json >/dev/null; then break; fi; sleep 1; done
+          node ops/art04-device-check.cjs http://127.0.0.1:8765
       - name: Deploy exclusively to existing restricted TEST host
         shell: bash
         env:
@@ -57,3 +67,5 @@ jobs:
           python3 -c 'import json; d=json.load(open("/tmp/catalog.json")); r=next(r for r in d if r["id"]==913); assert r["dishImage"] is None and r["ingredientImage"] is None and len([g for g in r["stepGroups"] if g["alternative"]])==4'
           curl --retry 3 --retry-all-errors --fail --silent --show-error "https://test.gnome-chef.ru/GNOME-Recipes/chef/" > /dev/null
           echo "Verified isolated ART-04 device fixture"
+      - name: Browser acceptance against actual published fixture
+        run: node ops/art04-device-check.cjs https://test.gnome-chef.ru

@@ -35,7 +35,18 @@ meta["fixtureOnly"]=True
 landing=root/"index.html"
 html=landing.read_text(encoding="utf-8")
 landing.write_text(html.replace("</main>","<p>ART-04: найдите в каталоге «ТЕСТ ART-04 — рецепт без иллюстраций». Только проверка интерфейса; не готовить по нему.</p></main>"),encoding="utf-8")
-js=(root/"GNOME-Recipes/chef/chef.js").read_text(encoding="utf-8")
+# A separate entry is outside the old worker's cached navigation and core URLs.
+# Keep the normal offline shell intact. Version only this QA entry's JS request.
+app=root/"GNOME-Recipes/chef"
+page=(app/"index.html").read_text(encoding="utf-8")
+entry="art04-check.html"
+assert page.count('src="./chef.js"')==1
+page=page.replace('src="./chef.js"','src="./chef.js?art04='+meta["sha"]+'"')
+page=re.sub(r'(href="\./[^"]+\.css)"',r'\1?art04='+meta["sha"]+'"',page)
+page=page.replace("TEST · этап 06", "TEST · ART-04 · свежий вход")
+(app/entry).write_text(page,encoding="utf-8")
+landing.write_text(landing.read_text(encoding="utf-8").replace("</main>",'<p><a href="/GNOME-Recipes/chef/art04-check.html">Открыть ART-04 напрямую (без старого кеша оболочки)</a></p></main>'),encoding="utf-8")
+js=(app/"chef.js").read_text(encoding="utf-8")
 assert not re.search(r"https?://[^'\"]*supabase\.co|sb_publishable_|sb_secret_",js)
 allowed=re.compile(r"(?:index\.html|build\.json|robots\.txt|GNOME-Recipes/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.(?:html|json|js|css|webmanifest|png|webp|jpg|jpeg|svg|ttf|woff|woff2|mp3|txt))")
 files=[root/n for n in ("index.html","build.json","robots.txt")]
