@@ -58,12 +58,34 @@ def validate_addition(base, head, root, changed):
         need(path in allowed or re.fullmatch(r"recipes/product-icons/[a-z][a-z0-9_]{0,63}\.webp", path), "Unexpected changed path: " + path)
     need(assets <= set(changed), "All new recipe artwork must be introduced by this commit")
     return recipe, assets
+def validate_edit(base, head, root, changed, rid):
+    need(isinstance(base, list) and isinstance(head, list) and len(base) == len(head), "Edit must retain recipe count")
+    need([r["id"] for r in base] == [r["id"] for r in head], "Edit must retain all recipe IDs and ordering")
+    pairs = [(old, new) for old, new in zip(base, head) if old != new]
+    need(len(pairs) == 1 and pairs[0][0]["id"] == rid, "Edit must change exactly the requested recipe")
+    recipe = pairs[0][1]
+    referenced = {recipe.get("dishImage"), recipe.get("ingredientImage")}
+    referenced |= {r.get("image") for r in recipe.get("ingredients", [])}
+    referenced |= {s.get("image") for g in recipe["stepGroups"] for s in g["steps"]}
+    assets = set()
+    for path in changed:
+        if path in ("data.json", "recipes/product-icons/index.json") or re.fullmatch(r"recipes/product-icons/[a-z][a-z0-9_]{0,63}\.webp", path):
+            continue
+        need(path in referenced and re.fullmatch(rf"recipes/(?:photos/{rid:03d}|ingredients/{rid:03d}|images/{rid:03d}/[A-Za-z0-9_-]+)\.webp", path), "Unexpected changed path: "+path)
+        kind = "dish" if path.startswith("recipes/photos/") else "still" if path.startswith("recipes/ingredients/") else "icon" if "/ingredient-" in path else "step"
+        validate_art(path, (root/path).read_bytes(), kind)
+        assets.add(path)
+    for group in recipe["stepGroups"]:
+        for step in group["steps"]:
+            if "advice" in step:
+                need(isinstance(step["advice"], list) and all(isinstance(a, dict) and a.get("type") in ("tip", "warning") and filled(a.get("text")) for a in step["advice"]), "Invalid step advice")
+    return recipe, assets
 def main():
     base_ref = sys.argv[1]
     base = json.loads(git("show", base_ref+":data.json"))
     head = load(ROOT/"data.json")
     changed = set(git("diff", "--name-only", base_ref, "HEAD").splitlines())
-    recipe, assets = validate_addition(base, head, ROOT, changed)
+    recipe, assets = validate_edit(base, head, ROOT, changed, int(sys.argv[2])) if len(sys.argv)>2 else validate_addition(base, head, ROOT, changed)
     previous = json.loads(git("show", base_ref+":recipes/product-icons/index.json"))
     current = load(ROOT/"recipes/product-icons/index.json")
     need(all(name in current and all(alias in current[name] for alias in aliases) for name, aliases in previous.items()), "Existing icon mappings must be retained")

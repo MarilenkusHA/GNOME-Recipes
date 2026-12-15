@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from PIL import Image
-from agent_recipe_check import validate_addition
+from agent_recipe_check import validate_addition, validate_edit
 
 class AgentRecipeTests(unittest.TestCase):
     def setUp(self):
@@ -36,5 +36,15 @@ class AgentRecipeTests(unittest.TestCase):
     def test_wrong_id(self):
         self.recipe["id"]=15
         with self.assertRaisesRegex(ValueError,"next recipe ID"): self.check()
+    def test_confirmed_edit_only_requested_record(self):
+        old = copy.deepcopy(self.recipe)
+        new = copy.deepcopy(old)
+        new["recipeTip"] = "New tip"
+        self.assertEqual(validate_edit([old], [new], self.root, {"data.json"}, 13)[0], new)
+        with self.assertRaisesRegex(ValueError, "requested recipe"):
+            validate_edit([old], [new], self.root, {"data.json"}, 12)
+    def test_edit_cannot_add_other_recipe(self):
+        with self.assertRaisesRegex(ValueError, "retain recipe count"):
+            validate_edit(self.old, self.old+[self.recipe], self.root, self.paths, 12)
 if __name__=="__main__":
     unittest.main()

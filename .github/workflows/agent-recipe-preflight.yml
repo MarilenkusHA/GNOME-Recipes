@@ -1,7 +1,7 @@
 name: GNOME CHEF agent recipe preflight
 on:
   push:
-    branches: [main, 'recipe/agent-*']
+    branches: [main, 'recipe/agent-*', 'recipe/edit-*']
     paths: ['AGENTS.md', 'RECIPE_AGENT_WORKFLOW.md', 'data.json', 'recipes/**', '.github/workflows/agent-recipe-preflight.yml']
   workflow_dispatch:
 permissions:
@@ -16,9 +16,15 @@ jobs:
           persist-credentials: false
       - run: python3 -m pip install --disable-pip-version-check Pillow
       - run: python3 recipes/test_agent_recipe_check.py
-      - if: startsWith(github.ref, 'refs/heads/recipe/agent-')
+      - if: startsWith(github.ref, 'refs/heads/recipe/agent-') || startsWith(github.ref, 'refs/heads/recipe/edit-')
         run: |
           set -euo pipefail
           base=$(git merge-base HEAD origin/main)
           test "$base" = "$(git rev-parse origin/main)"
-          python3 recipes/agent_recipe_check.py "$base"
+          if [[ "$GITHUB_REF_NAME" =~ ^recipe/edit-([0-9]+)- ]]; then
+            python3 recipes/agent_recipe_check.py "$base" "$((10#${BASH_REMATCH[1]}))"
+          elif [[ "$GITHUB_REF_NAME" =~ ^recipe/agent-[0-9]+- ]]; then
+            python3 recipes/agent_recipe_check.py "$base"
+          else
+            exit 1
+          fi
