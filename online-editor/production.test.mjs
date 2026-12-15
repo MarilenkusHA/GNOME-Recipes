@@ -86,3 +86,12 @@ test('whole editor merge preserves unrelated concurrent changes and explicit edi
 test('ingredient images and advice publish together when current ingredient list differs',()=>{
  const original=book.find(r=>r.id===3),draft=makeAuthor(original),latest=structuredClone(book),live=latest.find(r=>r.id===3);draft.ingredients[0].image='library:ingredients/chicken';draft.stepGroups[0].steps[0].advice=[{type:'tip',text:'Совет'}];live.markdown=live.markdown.replace('600 г','650 г');const fixture=structuredClone(original);fixture.markdown=live.markdown;const old=makeAuthor(original);live.ingredients=old.ingredients.map(({image,...r})=>({...r,quantity:r.quantity==='600 г'?'650 г':r.quantity}));live.notes=[];const candidate=preparePublication({...opts,source:original,doc:draft,raw:JSON.stringify(latest),productFor:()=>Buffer.from('fixture')});assert.equal(candidate.recipe.ingredients[0].quantity,'650 г');assert.match(candidate.recipe.ingredients[0].image,/ingredient-/);assert.equal(candidate.recipe.stepGroups[0].steps[0].advice[0].text,'Совет');
 });
+
+test('agent draft base is the common ancestor, not the previous image commit',async()=>{
+ const main='a'.repeat(40),draft='b'.repeat(40),common='c'.repeat(40),calls=[];
+ const fetcher=async(url,o)=>{calls.push(url);assert.equal(o.method,'GET');return new Response(JSON.stringify({status:'diverged',ahead_by:4,merge_base_commit:{sha:common}}),{status:200})};
+ assert.equal(await makeGitHub({fetcher}).agentBase(main,draft),common);
+ assert.ok(calls[0].endsWith('/compare/'+main+'...'+draft));
+ const identical=makeGitHub({fetcher:async()=>new Response(JSON.stringify({status:'identical',ahead_by:0,merge_base_commit:{sha:main}}),{status:200})});
+ await assert.rejects(identical.agentBase(main,draft),/не содержит/);
+});

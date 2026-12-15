@@ -145,8 +145,10 @@ async function loadAgent(branch,sha){
  if(agentCache.has(key))return agentCache.get(key);
  if(!await github.agentReady(sha,branch))throw fail(409,'Черновик ещё не прошёл проверку');
  const remote=await github.snapshotAt(sha);
- if(remote.parents.length!==1)throw fail(422,'Неверная история черновика');
- const base=await github.snapshotAt(remote.parents[0]),checked=inspectAgentDraft(base,remote);
+ // The entire draft branch may contain many image-transfer commits. Compare
+ // to its actual common ancestor with main, not the last image commit.
+ const baseRef=await github.agentBase(await github.head(),sha);
+ const base=await github.snapshotAt(baseRef),checked=inspectAgentDraft(base,remote);
  const v={base,remote,checked};agentCache.set(key,v);
  if(agentCache.size>20)agentCache.delete(agentCache.keys().next().value);
  return v;

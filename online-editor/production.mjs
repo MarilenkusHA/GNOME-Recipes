@@ -187,6 +187,12 @@ export function makeGitHub({token='',fetcher=fetch}={}){
   requireThat(/^recipe\/agent-\d{3}-[a-z0-9][a-z0-9-]{0,80}$/.test(branch),'Неверная ветка черновика');
   const r=await request('/git/ref/heads/'+branch);requireThat(shaOk(r.object?.sha),'Неверный SHA черновика');return r.object.sha;
  }
+ async function agentBase(mainRef,draftRef){
+  requireThat(shaOk(mainRef)&&shaOk(draftRef),'Неверная история черновика');
+  const r=await request('/compare/'+mainRef+'...'+draftRef);
+  requireThat(shaOk(r.merge_base_commit?.sha)&&['ahead','diverged'].includes(r.status)&&r.ahead_by>0,'Черновик не содержит новых коммитов');
+  return r.merge_base_commit.sha;
+ }
  async function agentReady(ref,branch){
   requireThat(shaOk(ref),'Неверный SHA черновика');
   const runs=await request('/actions/workflows/agent-recipe-preflight.yml/runs?head_sha='+ref+'&branch='+encodeURIComponent(branch)+'&per_page=5');
@@ -219,7 +225,7 @@ export function makeGitHub({token='',fetcher=fetch}={}){
   const result=await request('/git/refs/heads/main','PATCH',{sha:c.sha,force:false});requireThat(result.object?.sha===c.sha,'GitHub не подтвердил публикацию');
   return {sha:c.sha,url:'https://github.com/MarilenkusHA/GNOME-Recipes/commit/'+c.sha};
  }
- return {head,readAt,snapshot,snapshotAt,agentRefs,agentRef,agentReady,submit,pull,publish}
+ return {head,readAt,snapshot,snapshotAt,agentRefs,agentRef,agentBase,agentReady,submit,pull,publish}
 }
 export async function validateProduction(snap,candidate,github,localRoot){
  const dir=mkdtempSync(path.join(tmpdir(),'red01-publish-'));
