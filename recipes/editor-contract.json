@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "publicationEnabled": false,
+  "publicationEnabled": true,
   "ingredientImage": "recipes/images/DDD/ingredient-SHA256.webp",
   "generalTip": "optional",
   "advicePolicy": "step-tip-overrides-general-tip; preserve warnings",
