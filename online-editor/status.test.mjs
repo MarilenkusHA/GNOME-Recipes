@@ -8,6 +8,7 @@ import {describeAuthorChanges,resolveAuthorStatus} from './status.mjs';
 const book=JSON.parse(readFileSync(new URL('../data.json',import.meta.url)));
 const recipe=book.find(row=>row.id===4);
 const baseline=makeAuthor(recipe,existingGroups(recipe));
+const baking=book.find(row=>row.category==='Домашняя выпечка');
 const copy=()=>structuredClone(baseline);
 
 test('published recipe opens with no semantic changes; 40 → 41 → 40 g clears the change state',()=>{
@@ -20,9 +21,11 @@ test('published recipe opens with no semantic changes; 40 → 41 → 40 g clears
 });
 
 test('all semantic fields contribute, formatting-only differences and legacy category do not',()=>{
-  const legacy=copy();legacy.meta.category='Домашняя выпечка';
-  legacy.meta.title='  '+legacy.meta.title+'  ';
-  assert.equal(describeAuthorChanges(baseline,legacy).changed,false);
+  const legacy=makeAuthor(baking,existingGroups(baking));legacy.meta.category='Выпечка';
+  const originalLegacy=makeAuthor(baking,existingGroups(baking));
+  assert.equal(describeAuthorChanges(originalLegacy,legacy).changed,false);
+  const trimmed=copy();trimmed.meta.title='  '+trimmed.meta.title+'  ';
+  assert.equal(describeAuthorChanges(baseline,trimmed).changed,false);
   const title=copy();title.meta.title+='!';
   assert.deepEqual(describeAuthorChanges(baseline,title).changes,['Основные данные рецепта']);
   const quantity=copy();quantity.ingredients[0].quantity+='  ';
