@@ -50,6 +50,7 @@ public final class BookIntegrationTest {
                     .replace("13-1-1", id+"-1-1"));
             recipe.put("id",id).put("category","Выпечка").put("title",id==14
                     ? "Очень длинное название четырнадцатого рецепта для проверки строки" : "Рецепт "+id);
+            if (id<11) recipe.remove("artworkException"); // ART-04 never waives legacy recipes.
             input.put(recipe);
         }
         JSONArray thirteen = new JSONArray(input.toString());

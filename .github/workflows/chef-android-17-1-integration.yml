@@ -75,6 +75,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - run: sudo apt-get update -qq && sudo apt-get install -y python3-pil
       - name: Generate the inherited isolated editor fixture
         run: node online-editor/production-fixture.mjs .compat-qa
       - name: Fetch unchanged canonical artwork for compile prerequisites
