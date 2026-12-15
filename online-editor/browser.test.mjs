@@ -18,7 +18,7 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
  delete env.RED01_LOOPBACK_HTTP;
  let processChild,browser,proxy;
  const git=(...args)=>execFileSync('git',['-C',path.join(state,'repo'),...args],{encoding:'utf8'}).trim();
- async function login(page){await page.goto(origin);await page.getByLabel('Учётная запись стенда').fill('browser-owner');await page.getByLabel('Пароль').fill(password);await page.getByRole('button',{name:'Войти'}).click();await page.getByRole('heading',{name:'Книга рецептов'}).waitFor()}
+ async function login(page){await page.goto(origin);await page.getByLabel('Учётная запись').fill('browser-owner');await page.getByLabel('Пароль').fill(password);await page.getByRole('button',{name:'Войти'}).click();await page.getByRole('heading',{name:'Книга рецептов'}).waitFor()}
  async function start(){processChild=spawn(process.execPath,[command],{env,stdio:'inherit'});for(let i=0;i<100;i++){try{if((await fetch('http://127.0.0.1:18790/api/profile')).status===401)return}catch{}await delay(100)}throw Error('server not ready')}
  async function stop(){if(processChild&&processChild.exitCode===null){const exited=new Promise(resolve=>processChild.once('exit',resolve));processChild.kill();await exited}}
  async function stateOf(page,id,key,wanted){for(let i=0;i<100;i++){const res=await page.request.get(origin+'/api/recipe/'+id+'/history');const item=(await res.json()).find(x=>x.key===key);if(item?.status===wanted)return item;if(item&&['error','conflict'].includes(item.status))throw Error(JSON.stringify(item));await delay(200)}throw Error('Expected state '+wanted)}
@@ -290,6 +290,15 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   assert.equal(await p2.getByLabel('Название продукта',{exact:true}).first().inputValue(),'Мука');
   assert.match(await p2.locator('.author-product-image').first().getAttribute('src'),/asset%3A/);
   assert.equal(git('rev-parse','HEAD'),immutable);await after.close();
+  // Wrong credentials must not be confused with an expired authenticated session.
+  const authQA=await browser.newContext({ignoreHTTPSErrors:true}),loginPage=await authQA.newPage();
+  await loginPage.goto(origin);await loginPage.getByLabel('Учётная запись',{exact:true}).fill('browser-owner');await loginPage.getByLabel('Пароль',{exact:true}).fill('incorrect-password-for-qa');
+  assert.match(await loginPage.locator('#editor-mode').textContent(),/Режим черновиков/);
+  for(let i=0;i<5;i++){const res=loginPage.waitForResponse(r=>r.url().endsWith('/api/login'));await loginPage.getByRole('button',{name:'Войти',exact:true}).click();assert.equal((await res).status(),401);await loginPage.waitForFunction(()=>document.querySelector('#status').textContent.includes('Неверная учётная запись'));assert.equal(await loginPage.locator('#reauth').count(),0)}
+  const res=loginPage.waitForResponse(r=>r.url().endsWith('/api/login'));await loginPage.getByRole('button',{name:'Войти',exact:true}).click();const blocked=await res;assert.equal(blocked.status(),429);assert.ok(Number(blocked.headers()['retry-after'])>0);
+  await loginPage.getByRole('button',{name:/Повторить через/}).waitFor();assert.equal(await loginPage.getByRole('button',{name:/Повторить через/}).isDisabled(),true);
+  const correct=await loginPage.request.post(origin+'/api/login',{headers:{origin},data:{owner:'browser-owner',password}});assert.equal(correct.status(),429);
+  assert.ok((await correct.json()).retryAfter>0);await loginPage.screenshot({path:path.join(out,'login-rate-limit.png'),fullPage:true});await authQA.close();
 
  }finally{if(browser)await browser.close();if(proxy)await new Promise(resolve=>proxy.close(resolve));await stop();rmSync(dir,{recursive:true,force:true})}
 });
