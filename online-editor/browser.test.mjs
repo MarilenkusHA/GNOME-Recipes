@@ -237,7 +237,10 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   await b.reload();await b.getByLabel('Общий совет Гнома',{exact:true}).waitFor();
   assert.equal(await b.getByLabel('Общий совет Гнома',{exact:true}).inputValue(),'Новый общий совет');
   const beforeDiscard=await (await b.request.get(origin+'/api/author/1')).json();
+  const stepImage=b.getByRole('img',{name:'Иллюстрация шага',exact:true}).first();const originalImageUrl=await stepImage.getAttribute('src');
   b.once('dialog',d=>d.accept());await b.getByRole('button',{name:'Удалить общий совет',exact:true}).click();
+  await b.getByLabel('Иллюстрация шага — загрузить WebP',{exact:true}).first().setInputFiles(path.join(source,'online-editor/product-images/ingredients-flour.webp'));
+  await b.waitForFunction(()=>[...document.querySelectorAll('img.author-image')].some(img=>img.alt==='Иллюстрация шага'&&img.src.includes('/asset/')));
   await b.getByLabel('Название рецепта',{exact:true}).fill('Несохранённое название');
   b.once('dialog',d=>d.dismiss());await b.getByRole('button',{name:'Отменить изменения',exact:true}).click();
   assert.equal(await b.getByLabel('Общий совет Гнома',{exact:true}).count(),0);
@@ -245,6 +248,7 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   b.once('dialog',d=>d.accept());await b.getByRole('button',{name:'Отменить изменения',exact:true}).click();
   assert.equal(await b.getByLabel('Общий совет Гнома',{exact:true}).inputValue(),'Новый общий совет');
   assert.equal(await b.getByLabel('Название рецепта',{exact:true}).inputValue(),beforeDiscard.doc.meta.title);
+  assert.equal(await b.getByRole('img',{name:'Иллюстрация шага',exact:true}).first().getAttribute('src'),originalImageUrl);
   assert.deepEqual(await (await b.request.get(origin+'/api/author/1')).json(),beforeDiscard);
   b.once('dialog',d=>d.accept());await b.getByRole('button',{name:'Удалить общий совет',exact:true}).click();
   b.once('dialog',d=>d.dismiss());await b.getByRole('button',{name:'Выйти без сохранения',exact:true}).click();
