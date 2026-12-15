@@ -6751,7 +6751,14 @@ public final class MainActivity extends Activity {
     }
     private void finishFamilyAuth(){
         resetAccountCookingViews();ChefPush.configure(this);renderAtSameScroll();String token=pendingFamilyInvite();
-        if(token.isEmpty()){familyMenu();return;}
+        if(token.isEmpty()){
+            // Invitations are bound to verified email; recover an invitation even if the browser did not hand off its link.
+            familyTask(()->familyCloud.menuSnapshot(),value->{
+                JSONObject data=(JSONObject)value;JSONArray rows=data.optJSONArray("families"),invites=data.optJSONArray("invites");
+                if(invites!=null&&invites.length()==1){JSONObject invite=invites.optJSONObject(0);if(invite!=null){previewFamilyInvite(invite.optString("token"),false);return;}}
+                showFamilyPicker(rows,invites,true,f->chooseActiveFamily(f,null),this::manageFamily);
+            });return;
+        }
         previewFamilyInvite(token,true);
     }
     private void previewFamilyInvite(String token,boolean linked){
@@ -6808,7 +6815,7 @@ public final class MainActivity extends Activity {
         EditText name=signup?cloudField(form,"Ваше имя",1):null;if(name!=null){name.setText(profileName());name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});}
         EditText email=cloudField(form,"Электронная почта",33);email.setText(prefs.getString("cloud:email",""));
         EditText password=cloudField(form,"Пароль (не менее 8 символов)",129);
-        AlertDialog d=chefAlert().setTitle(signup?"Регистрация":"Вход").setView(form).setPositiveButton(signup?"Зарегистрироваться":"Войти",null).setNeutralButton("Ввести код",(x,w)->accountCode(email.getText().toString().trim(),false)).setNegativeButton("Отмена",null).create();
+        AlertDialog d=chefAlert().setTitle(signup?"Создать аккаунт":"Войти в книгу").setView(form).setPositiveButton(signup?"Зарегистрироваться":"Войти",null).setNeutralButton("Уже есть код из письма",(x,w)->accountCode(email.getText().toString().trim(),false)).setNegativeButton("Отмена",null).create();
         d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{
             String mail=cloudEmail(email),pass=password.getText().toString();
             if(mail==null)return;if(pass.length()<(signup?8:1)){password.setError("Проверьте пароль");return;}
@@ -6826,7 +6833,7 @@ public final class MainActivity extends Activity {
         LinearLayout form=cloudForm();EditText email=cloudField(form,"Электронная почта",33);email.setText(mail);
         EditText code=cloudField(form,"Одноразовый код из письма",2);
         EditText password=recovery?cloudField(form,"Новый пароль (от 8 символов)",129):null;
-        add(form,homeText("Введите код из письма GNOME CHEF. Не передавайте код другим людям.",12,false),4);
+        add(form,homeText("Введите только цифровой код из письма GNOME CHEF. Код приглашения в семью вводить не нужно. Не передавайте код другим людям.",12,false),4);
         AlertDialog d=chefAlert().setTitle(recovery?"Новый пароль":"Подтверждение почты").setView(form).setPositiveButton("Подтвердить",null).setNeutralButton("Отправить снова",null).setNegativeButton("Отмена",null).create();
         d.setOnShowListener(v->{
             d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(x->{String address=cloudEmail(email);if(address==null)return;d.dismiss();cloudTask(()->{if(recovery)familyCloud.recover(address);else familyCloud.resend(address);return null;},result->accountCode(address,recovery));});
