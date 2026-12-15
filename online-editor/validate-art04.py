@@ -84,7 +84,7 @@ def main():
         seen.add(rid)
         strict = rid not in LEGACY
         try:
-            waived = quota_missing(r)
+            waived = quota_missing(r, ROOT)
             if waived and not strict: raise ValueError("Legacy recipe cannot use quota exception")
         except (ValueError,TypeError,KeyError) as exc:
             errors.append(label+": "+str(exc)); waived=set()
