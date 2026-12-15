@@ -104,6 +104,21 @@
   return groups(r).flatMap(g=>matches(g,sel)&&(g.methodId==null||g.methodId===sel['legacy-method'])?g.steps.filter(s=>matches(s,sel)&&(!old.length||legacy?.routeStepIds.includes(s.id))):[])
  }
  function unique(items,label){const ids=new Set();for(const x of items){check(obj(x)&&ident(x.id)&&!ids.has(x.id),label);ids.add(x.id)}return ids}
+ function validateArtworkException(r){
+  if(!Object.hasOwn(r,'artworkException'))return;
+  const e=r.artworkException,n=String(r.id).padStart(3,'0');
+  check(obj(e)&&r.id>=11&&e.version===1&&e.reason==='image_generation_quota_exhausted'&&e.scope==='account_global','invalid artwork exception');
+  check(typeof e.observedAt==='string'&&/(Z|[+-]\d{2}:\d{2})$/.test(e.observedAt)&&Number.isFinite(Date.parse(e.observedAt)),'quota timestamp');
+  if(e.resetAt!=null)check(typeof e.resetAt==='string'&&/(Z|[+-]\d{2}:\d{2})$/.test(e.resetAt)&&Date.parse(e.resetAt)>=Date.parse(e.observedAt),'quota reset');
+  const slots=[[r.dishImage,'recipes/photos/'+n+'.webp'],[r.ingredientImage,'recipes/ingredients/'+n+'.webp'],...rawGroups(r).flatMap(g=>(g.steps??[]).map(s=>[s.image,'recipes/images/'+n+'/'+s.id+'.webp']))];
+  const missing=new Set();
+  for(const [actual,expected] of slots){if(actual==null)missing.add(expected);else check(actual===expected,'noncanonical quota artwork slot')}
+  check(Array.isArray(e.missingPaths)&&e.missingPaths.length===missing.size&&new Set(e.missingPaths).size===missing.size&&e.missingPaths.every(p=>missing.has(p)),'incorrect missing artwork list');
+  const indices=new Set(),icons=e.missingIngredientIcons??[];
+  check(Array.isArray(icons),'missing ingredient icons');
+  for(const icon of icons){check(obj(icon)&&Number.isInteger(icon.row)&&icon.row>=0&&icon.row<(r.ingredients??[]).length&&!indices.has(icon.row)&&typeof icon.path==='string'&&new RegExp('^recipes/images/'+n+'/ingredient-[a-f0-9]{64}\\.webp$').test(icon.path)&&r.ingredients[icon.row].image==null,'invalid missing ingredient icon');indices.add(icon.row);missing.add(icon.path)}
+  check(missing.size>0,'empty artwork exception');
+ }
  function validateRecipe(r,base){
   check(obj(r)&&Number.isSafeInteger(r.id)&&r.id>0&&text(r.title),'recipe ID/title');
   for(const k of ['markdown','sourceMarkdown','category','cookingTime','yieldLabel','difficulty','recipeTip','tip','file'])if(r[k]!=null)check(typeof r[k]==='string',k);
@@ -137,6 +152,7 @@
   for(const g of all)for(const s of g.steps??[])if(s.timing?.mode==='included')check(stepIds.has(s.timing.includedIn),'included step reference');
   if(r.overview!=null){check(Array.isArray(r.overview),'overview');for(const o of r.overview)check(obj(o)&&Array.isArray(o.stepIds)&&o.stepIds.every(id=>stepIds.has(id)),'overview reference')}
   for(const k of ['dishImage','ingredientImage'])if(r[k]!=null&&r[k]!=='')check(validAsset(r[k],base),k);
+  validateArtworkException(r);
   check(structured||markdownRoute(r),'no available instruction');
   if(gs.length&&structured){let visited=0,usable=0;const walk=(i,sel)=>{check(++visited<=10000,'method combinations exceed validation limit');if(i===gs.length){let steps;try{steps=methodSteps(r,sel)}catch{return}check(steps.some(s=>instruction(s)&&s.timing?.mode!=='included'),'empty method route');usable++;return}const g=gs[i];for(const v of [...(!g.required?[null]:[]),...g.options.map(o=>o.id)])walk(i+1,{...sel,[g.id]:v})};walk(0,{});check(usable>0,'no compatible method route')}
   return {structured,markdown:markdownRoute(r)}
@@ -566,21 +582,36 @@
  const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
  const finite=x=>Number.isFinite(x)&&x>=0;
  const unique=(arr,fn)=>new Set(arr.map(fn)).size===arr.length;
- // The four legacy public recipes have explicit reviewed alternative groups.
-// Modern methodGroups remain governed by ChefBook, not inferred from titles.
+ // Legacy stepGroups: one alternative group per route, common groups in source order.
+ // Keep the historical mantou full-replacement contract and stable first-step route IDs.
  function legacyRoutes(r){
   if(B.methodGroups(r).length)return [];
-  const gs=B.groups(r),alts=gs.filter(g=>g.alternative&&g.steps.length);
+  const gs=B.groups(r),alts=gs.filter(g=>g.alternative===true&&g.steps.length);
   if(!alts.length)return [];
   if(r.id===2&&gs[0]?.steps[0]?.id==='2-1-1'&&alts.length===1&&alts[0].steps[0].id==='2-2-1')return [{id:'2-1-1',title:'Хлебопечка',ids:gs[0].steps.map(s=>s.id)},{id:'2-2-1',title:alts[0].title,ids:alts[0].steps.map(s=>s.id)}];
-  const known={3:['3-air-1','3-oven'],4:['4-air-1','4-oven'],12:['12-2-1','12-3-1']}[r.id];
-  if(!known||alts.length!==known.length||alts.some((g,i)=>g.steps[0].id!==known[i]))throw Error('Для альтернативных групп нужно выбрать подтверждённый маршрут');
-  return alts.map(g=>({id:g.steps[0].id,title:g.title,ids:gs.filter(x=>!x.alternative||x===g).flatMap(x=>x.steps.map(s=>s.id))}))
+  return alts.map(g=>({id:g.steps[0].id,title:g.title||g.label||g.name||g.steps[0].title||g.steps[0].id,artworkKey:g.artworkKey??(Array.isArray(g.equipment)?g.equipment[0]:g.equipment),ids:gs.filter(x=>x.alternative!==true||x===g).flatMap(x=>x.steps.map(s=>s.id))}))
  }
  function steps(r,methods,legacyRoute=null){
   const options=legacyRoutes(r),chosen=options.find(x=>x.id===(legacyRoute??options[0]?.id));
   if(options.length&&!chosen||!options.length&&legacyRoute!=null)throw Error('Некорректный вариант приготовления');
   return B.methodSteps(r,methods).filter(s=>s.timing?.mode!=='included'&&(!chosen||chosen.ids.includes(s.id)))
+ }
+ // Only report a duration when the selected route supplies complete timing data.
+ function routeTime(r,methods={},legacyRoute=null){
+  if(B.methodGroups(r).length)return B.methodProjection(r,methods).time;
+  const route=steps(r,methods,legacyRoute);
+  if(route.length&&route.every(s=>s.timing?.mode==='sequential'&&finite(s.timing.elapsedSeconds?.min)&&finite(s.timing.elapsedSeconds?.max)&&s.timing.elapsedSeconds.max>=s.timing.elapsedSeconds.min))return {minMinutes:route.reduce((n,s)=>n+s.timing.elapsedSeconds.min,0)/60,maxMinutes:route.reduce((n,s)=>n+s.timing.elapsedSeconds.max,0)/60,estimated:true};
+  return legacyRoutes(r).length?null:r.time??B.timeRange(r.cookingTime)
+ }
+ function advice(r,step,methods={}){
+  const matches=o=>!Array.isArray(o.conditions)||!o.conditions.length||o.conditions.some(c=>Object.entries(c).every(([k,vs])=>Array.isArray(vs)&&vs.includes(methods[k])));
+  function from(src,key){
+   if(Object.hasOwn(src,'advice'))return (Array.isArray(src.advice)?src.advice:[src.advice]).filter(a=>a&&!a.disabled&&matches(a)&&['tip','warning','waiting'].includes(a.type)&&text(a.text));
+   const value=src[key]||(src===r?src.tip:null);return text(value)?[{type:'tip',text:value}]:[]
+  }
+  const specific=from(step,'tip'),general=from(r,'recipeTip'),out=[];
+  for(const a of [...specific,...general.filter(a=>a.type==='warning'||!specific.some(x=>x.type===a.type))])if(!out.some(x=>x.type===a.type&&x.text===a.text))out.push(a);
+  return out.sort((a,b)=>['warning','tip','waiting'].indexOf(a.type)-['warning','tip','waiting'].indexOf(b.type))
  }
  function validSession(s){
   try{
@@ -738,7 +769,7 @@
   function switchOwner(account){const who=owner(account);if(!who)return Promise.resolve(false);epoch++;scope=who;state=fresh();const g=epoch;return enqueue(async()=>{if(g!==epoch)return false;try{if(mode==='ready'){const next=await tx(who,null);if(g===epoch)state=next.state}else if(mode==='temporary')state=copy(temp.get(who)||fresh());else return false;return g===epoch}catch(e){problem=e;return false}})}
   return {init,refresh,change,switchOwner,snapshot:()=>copy(state),get scope(){return scope},get mode(){return mode},get problem(){return problem},close(){db?.close();db=null;mode='readonly'}}
  }
- root.ChefCooking={createStore,reduce,recover,fresh,newSession,quickIngredients,legacyIngredientGroups,legacyIngredientSelection,validSession,validTimer,steps,legacyRoutes,left,status,owner};
+ root.ChefCooking={createStore,reduce,recover,fresh,newSession,quickIngredients,legacyIngredientGroups,legacyIngredientSelection,validSession,validTimer,steps,legacyRoutes,routeTime,advice,left,status,owner};
  if(typeof module!=='undefined')module.exports=root.ChefCooking;
 })(globalThis);
 
@@ -1347,7 +1378,7 @@ function methodTitle(g){const keys=g.options.map(o=>methodArtwork(o)?.[0]);if(g.
 function methodOptionGroup(g,initial,onChange,allowEmpty=false){
  const wrap=el('fieldset','','method-group'),legend=el('legend',methodTitle(g),'method-legend');wrap.append(legend);const list=el('div','','method-options'),inputs=[];const groupName='chef-method-'+g.id;
  const options=[...g.options,...(allowEmpty?[null]:[])];
- for(const o of options){const value=o?.id||'',art=methodArtwork(o),label=art?.[1]||o?.title||o?.name||o?.id||'Без выбора',row=el('label','','method-option'),radio=el('input');radio.type='radio';radio.name=groupName;radio.value=value;radio.checked=value===(initial??'');radio.setAttribute('aria-label',label);
+ for(const o of options){const value=o?.id||'',art=methodArtwork(o),label=(g.id==='legacy-route'?o?.title:null)||art?.[1]||o?.title||o?.name||o?.id||'Без выбора',row=el('label','','method-option'),radio=el('input');radio.type='radio';radio.name=groupName;radio.value=value;radio.checked=value===(initial??'');radio.setAttribute('aria-label',g.id==='legacy-route'&&/\(вариант\)\s*$/u.test(label)&&art?art[1]:label);
  const pic=el('span','','method-picture');if(art){const im=el('img');im.src='./art/method-'+art[0]+'.webp';im.alt='';im.onerror=()=>im.remove();pic.append(im)}
  row.append(pic,el('span',label,'method-option-label'),radio,el('span','','method-radio'));list.append(row);inputs.push(radio);radio.onchange=()=>{if(radio.checked)onChange()}}
  wrap.append(list);return {wrap,inputs,get value(){return inputs.find(x=>x.checked)?.value??null}}
@@ -1523,7 +1554,7 @@ function favorites(){return read('favorites',[])}
 function isFavorite(r){return favorites().includes(String(r.id))}
 async function favorite(r){const k=String(r.id),a=favorites();if(await save('favorites',a.includes(k)?a.filter(x=>x!==k):[...a,k])){if(activeRecipe)detail(r);else redraw()}}
 function asset(path){return ChefBook.assetPath(path,location.href)}
-function cover(r,cls){const fallback=photos.get(String(r.id)),path=asset(r.dishImage)||fallback;if(!path)return el('div','','placeholder');const i=el('img','',cls);i.alt=r.title;i.loading='lazy';i.decoding='async';i.onerror=()=>{if(fallback&&i.src!==fallback){i.src=fallback;return}i.replaceWith(el('div','','placeholder'))};i.src=path;return i}
+function cover(r,cls){const fallback=r.artworkException&&r.dishImage==null?null:photos.get(String(r.id)),path=asset(r.dishImage)||fallback;if(!path)return el('div','','placeholder');const i=el('img','',cls);i.alt=r.title;i.loading='lazy';i.decoding='async';i.onerror=()=>{if(fallback&&i.src!==fallback){i.src=fallback;return}i.replaceWith(el('div','','placeholder'))};i.src=path;return i}
 
 const CATALOG_TILES=[["Блины и оладьи","breakfast"],["Чай и напитки","drinks"],["Домашняя выпечка","baking","Выпечка"],["Основные блюда","main_dishes"],["Супы","soups"],["Салаты","salads"],["Мясные блюда","meat"],["Рыба и морепродукты","seafood"],["Паста и лапша","pasta"],["Десерты","desserts"],["Аэрогриль","air_fryer"],["Хлебопечка","bread_maker"],["Пароварка","steamer"],["Тестомес","mixer"],["Духовка","oven"],["Сковорода","frying_pan"]];
 const CATALOG_SORT=['По популярности','По алфавиту','Порядок книги'];

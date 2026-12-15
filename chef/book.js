@@ -103,6 +103,21 @@
   return groups(r).flatMap(g=>matches(g,sel)&&(g.methodId==null||g.methodId===sel['legacy-method'])?g.steps.filter(s=>matches(s,sel)&&(!old.length||legacy?.routeStepIds.includes(s.id))):[])
  }
  function unique(items,label){const ids=new Set();for(const x of items){check(obj(x)&&ident(x.id)&&!ids.has(x.id),label);ids.add(x.id)}return ids}
+ function validateArtworkException(r){
+  if(!Object.hasOwn(r,'artworkException'))return;
+  const e=r.artworkException,n=String(r.id).padStart(3,'0');
+  check(obj(e)&&r.id>=11&&e.version===1&&e.reason==='image_generation_quota_exhausted'&&e.scope==='account_global','invalid artwork exception');
+  check(typeof e.observedAt==='string'&&/(Z|[+-]\d{2}:\d{2})$/.test(e.observedAt)&&Number.isFinite(Date.parse(e.observedAt)),'quota timestamp');
+  if(e.resetAt!=null)check(typeof e.resetAt==='string'&&/(Z|[+-]\d{2}:\d{2})$/.test(e.resetAt)&&Date.parse(e.resetAt)>=Date.parse(e.observedAt),'quota reset');
+  const slots=[[r.dishImage,'recipes/photos/'+n+'.webp'],[r.ingredientImage,'recipes/ingredients/'+n+'.webp'],...rawGroups(r).flatMap(g=>(g.steps??[]).map(s=>[s.image,'recipes/images/'+n+'/'+s.id+'.webp']))];
+  const missing=new Set();
+  for(const [actual,expected] of slots){if(actual==null)missing.add(expected);else check(actual===expected,'noncanonical quota artwork slot')}
+  check(Array.isArray(e.missingPaths)&&e.missingPaths.length===missing.size&&new Set(e.missingPaths).size===missing.size&&e.missingPaths.every(p=>missing.has(p)),'incorrect missing artwork list');
+  const indices=new Set(),icons=e.missingIngredientIcons??[];
+  check(Array.isArray(icons),'missing ingredient icons');
+  for(const icon of icons){check(obj(icon)&&Number.isInteger(icon.row)&&icon.row>=0&&icon.row<(r.ingredients??[]).length&&!indices.has(icon.row)&&typeof icon.path==='string'&&new RegExp('^recipes/images/'+n+'/ingredient-[a-f0-9]{64}\\.webp$').test(icon.path)&&r.ingredients[icon.row].image==null,'invalid missing ingredient icon');indices.add(icon.row);missing.add(icon.path)}
+  check(missing.size>0,'empty artwork exception');
+ }
  function validateRecipe(r,base){
   check(obj(r)&&Number.isSafeInteger(r.id)&&r.id>0&&text(r.title),'recipe ID/title');
   for(const k of ['markdown','sourceMarkdown','category','cookingTime','yieldLabel','difficulty','recipeTip','tip','file'])if(r[k]!=null)check(typeof r[k]==='string',k);
@@ -136,6 +151,7 @@
   for(const g of all)for(const s of g.steps??[])if(s.timing?.mode==='included')check(stepIds.has(s.timing.includedIn),'included step reference');
   if(r.overview!=null){check(Array.isArray(r.overview),'overview');for(const o of r.overview)check(obj(o)&&Array.isArray(o.stepIds)&&o.stepIds.every(id=>stepIds.has(id)),'overview reference')}
   for(const k of ['dishImage','ingredientImage'])if(r[k]!=null&&r[k]!=='')check(validAsset(r[k],base),k);
+  validateArtworkException(r);
   check(structured||markdownRoute(r),'no available instruction');
   if(gs.length&&structured){let visited=0,usable=0;const walk=(i,sel)=>{check(++visited<=10000,'method combinations exceed validation limit');if(i===gs.length){let steps;try{steps=methodSteps(r,sel)}catch{return}check(steps.some(s=>instruction(s)&&s.timing?.mode!=='included'),'empty method route');usable++;return}const g=gs[i];for(const v of [...(!g.required?[null]:[]),...g.options.map(o=>o.id)])walk(i+1,{...sel,[g.id]:v})};walk(0,{});check(usable>0,'no compatible method route')}
   return {structured,markdown:markdownRoute(r)}
