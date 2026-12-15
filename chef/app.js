@@ -273,7 +273,7 @@ function methodTitle(g){const keys=g.options.map(o=>methodArtwork(o)?.[0]);if(g.
 function methodOptionGroup(g,initial,onChange,allowEmpty=false){
  const wrap=el('fieldset','','method-group'),legend=el('legend',methodTitle(g),'method-legend');wrap.append(legend);const list=el('div','','method-options'),inputs=[];const groupName='chef-method-'+g.id;
  const options=[...g.options,...(allowEmpty?[null]:[])];
- for(const o of options){const value=o?.id||'',art=methodArtwork(o),label=art?.[1]||o?.title||o?.name||o?.id||'Без выбора',row=el('label','','method-option'),radio=el('input');radio.type='radio';radio.name=groupName;radio.value=value;radio.checked=value===(initial??'');radio.setAttribute('aria-label',label);
+ for(const o of options){const value=o?.id||'',art=methodArtwork(o),label=(g.id==='legacy-route'?o?.title:null)||art?.[1]||o?.title||o?.name||o?.id||'Без выбора',row=el('label','','method-option'),radio=el('input');radio.type='radio';radio.name=groupName;radio.value=value;radio.checked=value===(initial??'');radio.setAttribute('aria-label',g.id==='legacy-route'&&/\(вариант\)\s*$/u.test(label)&&art?art[1]:label);
  const pic=el('span','','method-picture');if(art){const im=el('img');im.src='./art/method-'+art[0]+'.webp';im.alt='';im.onerror=()=>im.remove();pic.append(im)}
  row.append(pic,el('span',label,'method-option-label'),radio,el('span','','method-radio'));list.append(row);inputs.push(radio);radio.onchange=()=>{if(radio.checked)onChange()}}
  wrap.append(list);return {wrap,inputs,get value(){return inputs.find(x=>x.checked)?.value??null}}
@@ -449,7 +449,7 @@ function favorites(){return read('favorites',[])}
 function isFavorite(r){return favorites().includes(String(r.id))}
 async function favorite(r){const k=String(r.id),a=favorites();if(await save('favorites',a.includes(k)?a.filter(x=>x!==k):[...a,k])){if(activeRecipe)detail(r);else redraw()}}
 function asset(path){return ChefBook.assetPath(path,location.href)}
-function cover(r,cls){const fallback=photos.get(String(r.id)),path=asset(r.dishImage)||fallback;if(!path)return el('div','','placeholder');const i=el('img','',cls);i.alt=r.title;i.loading='lazy';i.decoding='async';i.onerror=()=>{if(fallback&&i.src!==fallback){i.src=fallback;return}i.replaceWith(el('div','','placeholder'))};i.src=path;return i}
+function cover(r,cls){const fallback=r.artworkException&&r.dishImage==null?null:photos.get(String(r.id)),path=asset(r.dishImage)||fallback;if(!path)return el('div','','placeholder');const i=el('img','',cls);i.alt=r.title;i.loading='lazy';i.decoding='async';i.onerror=()=>{if(fallback&&i.src!==fallback){i.src=fallback;return}i.replaceWith(el('div','','placeholder'))};i.src=path;return i}
 
 const CATALOG_TILES=[["Блины и оладьи","breakfast"],["Чай и напитки","drinks"],["Домашняя выпечка","baking","Выпечка"],["Основные блюда","main_dishes"],["Супы","soups"],["Салаты","salads"],["Мясные блюда","meat"],["Рыба и морепродукты","seafood"],["Паста и лапша","pasta"],["Десерты","desserts"],["Аэрогриль","air_fryer"],["Хлебопечка","bread_maker"],["Пароварка","steamer"],["Тестомес","mixer"],["Духовка","oven"],["Сковорода","frying_pan"]];
 const CATALOG_SORT=['По популярности','По алфавиту','Порядок книги'];
