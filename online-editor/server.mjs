@@ -240,7 +240,7 @@ function newAuthor(b){
  const doc=emptyAuthor(id);run('INSERT INTO author_drafts VALUES(?,?,?,?,?,?,?,?)',id,1,null,0,json(null),json(doc),now(),b.key);return authorView(authorRecord(id))
 }
 function saveAuthor(id,b){
- if(submitBusy||q('SELECT id FROM production_reviews WHERE id=?',id))throw fail(409,'Этот черновик отправлен на проверку. Сначала завершите или закройте Pull Request.');
+ if(submitBusy||q('SELECT id FROM production_reviews WHERE id=?',id)||q("SELECT id FROM author_submissions WHERE id=? AND status IN ('checking','submitting','unknown','review','open','merge-pending') LIMIT 1",id))throw fail(409,'Этот черновик отправлен на проверку или ожидает подтверждения операции. Сначала обновите статус; прежние данные сохранены.');
  const a=authorRecord(id);ensureAuthorSource(a,b);
  if(!Number.isInteger(b.revision)||b.revision!==a.revision)throw fail(409,'Авторский черновик изменён в другой вкладке');
  const original=a.source===null?emptyAuthor(id):makeAuthor(a.source,draft(id)?.payload.groups??existingGroups(a.source));
@@ -249,7 +249,7 @@ function saveAuthor(id,b){
  for(const asset of Object.values(b.doc.artwork))if(!q('SELECT id FROM author_assets WHERE id=? AND recipe_id=?',asset,id))throw fail(422,'Изображение не принадлежит этому черновику');
  const latest=editorBook().find(r=>r.id===id)??null;
  if(a.source_base!==null&&latest&&!describeAuthorChanges(makeAuthor(latest,existingGroups(latest)),b.doc).changed){
-  if(a.revision>0){db.exec('BEGIN IMMEDIATE');try{run('DELETE FROM author_drafts WHERE id=? AND revision=?',id,a.revision);run('DELETE FROM author_assets WHERE recipe_id=?',id);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}
+  if(a.revision>0){db.exec('BEGIN IMMEDIATE');try{run('DELETE FROM author_drafts WHERE id=? AND revision=?',id,a.revision);run('DELETE FROM author_assets WHERE recipe_id=?',id);run("DELETE FROM author_submissions WHERE id=? AND revision=? AND status='closed'",id,a.revision);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}
   const restored={id,revision:0,source_base:a.source_base,legacy_revision:a.legacy_revision,source:a.source,doc:makeAuthor(a.source,draft(id)?.payload.groups??existingGroups(a.source)),updated:null};
   return authorView(restored)
  }
