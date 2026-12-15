@@ -49,7 +49,7 @@ final class ChefUpdates {
                         JSONObject asset=assets.getJSONObject(j);
                         if(asset.optString("name").equals("GNOME-CHEF.apk")&&asset.optString("browser_download_url").equals(BASE+t+"/GNOME-CHEF.apk")){
                             if(!"uploaded".equals(asset.optString("state")))continue;
-                            best=code;tag=t;title=r.optString("name","GNOME CHEF");notes=r.optString("body","");digest=asset.optString("digest","");size=asset.optLong("size",0);break;
+                            best=code;tag=t;title=r.optString("name","Кулинарная книга Гнома").replace("GNOME CHEF","Кулинарная книга Гнома");notes=r.optString("body","");digest=asset.optString("digest","");size=asset.optLong("size",0);break;
                         }
                     }
                 }
@@ -79,13 +79,13 @@ final class ChefUpdates {
         return out.toString().trim();
     }
     private static void notice(Activity a,String message){
-        if(!a.isFinishing()&&!a.isDestroyed())new AlertDialog.Builder(a).setTitle("GNOME CHEF").setMessage(message).setPositiveButton("Хорошо",null).show();
+        if(!a.isFinishing()&&!a.isDestroyed())new AlertDialog.Builder(a).setTitle("Кулинарная книга Гнома").setMessage(message).setPositiveButton("Хорошо",null).show();
     }
     private static void download(Activity a,String tag,int code,long size,String digest){
         if(busy||a.isFinishing()||a.isDestroyed())return;
         if(Build.VERSION.SDK_INT>=26&&!a.getPackageManager().canRequestPackageInstalls()){
             new AlertDialog.Builder(a).setTitle("Разрешение на обновление")
-                .setMessage("Разрешите установку приложений из GNOME CHEF. Затем вернитесь в книгу и снова нажмите «Скачать и установить».")
+                .setMessage("Разрешите установку приложений из приложения «Кулинарная книга Гнома». Затем вернитесь в книгу и снова нажмите «Скачать и установить».")
                 .setNegativeButton("Отмена",null).setPositiveButton("Разрешить",(d,w)->{
                     try{a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+a.getPackageName())));}
                     catch(Exception e){notice(a,"Не удалось открыть настройки установки.");}
@@ -93,7 +93,7 @@ final class ChefUpdates {
         }
         busy=true;
         ProgressDialog progress=new ProgressDialog(a);
-        progress.setTitle("Обновление GNOME CHEF");progress.setMessage("Скачиваем новую версию…");
+        progress.setTitle("Обновление «Кулинарная книга Гнома»");progress.setMessage("Скачиваем новую версию…");
         progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);progress.setMax(100);
         progress.setIndeterminate(size<=0);progress.setCancelable(false);
         java.util.concurrent.atomic.AtomicBoolean cancelled=new java.util.concurrent.atomic.AtomicBoolean(false);

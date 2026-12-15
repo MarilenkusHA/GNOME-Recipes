@@ -8,7 +8,7 @@ android {
         targetSdk 35
         versionCode 93
         versionName '0.1.91'
-        manifestPlaceholders = [chefLabel: 'GNOME CHEF']
+        manifestPlaceholders = [chefLabel: 'Кулинарная книга Гнома']
     }
     signingConfigs {
         persistentReview {
@@ -35,7 +35,7 @@ android {
             else if (System.getenv('CI') == 'true') throw new GradleException('Persistent review signing file required in CI')
             applicationIdSuffix '.review.home'
             versionNameSuffix '-review'
-            manifestPlaceholders = [chefLabel: 'GNOME CHEF']
+            manifestPlaceholders = [chefLabel: 'Кулинарная книга Гнома']
         }
     }
     compileOptions {
@@ -170,6 +170,7 @@ def masterUiAssets = layout.buildDirectory.dir('generated/masterUi/assets')
 def masterUiRes = layout.buildDirectory.dir('generated/masterUi/res')
 def prepareMasterUiAssets = tasks.register('prepareMasterUiAssets', Sync) {
     into masterUiAssets
+    from(rootProject.file('../chef/art/header-home.webp')) { into 'art/branding' }
     if (masterUiZip.exists()) from(zipTree(masterUiZip)) {
         include 'assets/art/ui_v1/**'
         eachFile { path = path.substring('assets/'.length()) }

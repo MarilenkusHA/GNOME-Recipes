@@ -114,6 +114,7 @@ jobs:
           apk=chef-android/app/build/outputs/apk/release/app-release.apk
           "$tool" dump badging "$apk" > /tmp/chef-badging.txt
           grep -q "^package: name='home.gnome.chef.review.home' versionCode='93' versionName='0.1.91'" /tmp/chef-badging.txt
+          grep -Fq "application-label:'Кулинарная книга Гнома'" /tmp/chef-badging.txt
           if grep -q application-debuggable /tmp/chef-badging.txt; then exit 1; fi
           mkdir -p device-test
           cp "$apk" device-test/GNOME-CHEF-CATALOG-FIX-93.apk

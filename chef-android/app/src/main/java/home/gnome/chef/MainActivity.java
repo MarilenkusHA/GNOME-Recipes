@@ -484,12 +484,12 @@ public final class MainActivity extends Activity {
         }
         boolean catalog=screen.equals("catalog")||screen.equals("memberCatalog");
         LinearLayout words=column();words.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView wordmark=text(catalog?"Рецепты":"GNOME CHEF",largeLayout()?30:23,true);
+        TextView wordmark=text(catalog?"Рецепты":"Кулинарная",largeLayout()?30:23,true);
         wordmark.setGravity(Gravity.CENTER);wordmark.setMaxLines(1);
         if(Build.VERSION.SDK_INT>=26)wordmark.setAutoSizeTextTypeUniformWithConfiguration(
                 15,largeLayout()?30:23,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         add(words,wordmark,0);
-        TextView sub=subdued(catalog?"— Каталог —":"— Кулинарная книга —",14);
+        TextView sub=subdued(catalog?"— Каталог —":"— книга Гнома —",14);
         sub.setGravity(Gravity.CENTER);sub.setTypeface(Typeface.create("serif",Typeface.NORMAL));
         sub.setTextColor(DARK_ROSE);add(words,sub,0);
         FrameLayout.LayoutParams labels=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);
@@ -2784,9 +2784,15 @@ public final class MainActivity extends Activity {
     private View masterMasthead(boolean home){
         if(uiV11())return home?masterHomeHeader11():profileHeader11();
         LinearLayout result=column();
-        ImageView banner=art.view("ui_v1/headers/"+(home?"home":"profile"),dp(homeWidth()));
-        banner.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        result.addView(banner,new LinearLayout.LayoutParams(-1,dp(Math.max(1,homeWidth()/4f))));
+        if(home){
+            FrameLayout branded=new FrameLayout(this);
+            addCookbookBrandBanner(branded,homeWidth());
+            result.addView(branded,new LinearLayout.LayoutParams(-1,dp(Math.max(1,homeWidth()/4f))));
+        }else{
+            ImageView banner=art.view("ui_v1/headers/profile",dp(homeWidth()));
+            banner.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            result.addView(banner,new LinearLayout.LayoutParams(-1,dp(Math.max(1,homeWidth()/4f))));
+        }
         LinearLayout tools=horizontal();
         if(home){
             int hour=Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
@@ -2926,13 +2932,17 @@ public final class MainActivity extends Activity {
             target.smoothScrollTo(0,Math.max(0,r.top-dp(6)));
         });
     }
+    private void addCookbookBrandBanner(FrameLayout header,int width){
+        ImageView banner=art.view("branding/header-home",dp(width));
+        banner.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        header.addView(banner,new FrameLayout.LayoutParams(-1,dp(width/4f)));
+        header.addView(new CookbookBrandTitle(this),new FrameLayout.LayoutParams(-1,dp(width/4f)));
+    }
     private View masterHomeHeader11(){
         FrameLayout header=new FrameLayout(this);
         header.setClipChildren(false);header.setClipToPadding(false);
         int width=homeWidth();
-        ImageView banner=art.view("ui_v1/headers/home",dp(width));
-        banner.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        header.addView(banner,new FrameLayout.LayoutParams(-1,dp(width/4f)));
+        addCookbookBrandBanner(header,width);
         LinearLayout controls=horizontal();
         FrameLayout bell=home11Button("bell","Таймеры",true,false,()->navigate("timers"));
         FrameLayout settings=home11Button("settings","Настройки",true,false,this::home11Settings);
@@ -5146,7 +5156,7 @@ public final class MainActivity extends Activity {
     }
 
     private void shareShopping(JSONArray list) {
-        StringBuilder output=new StringBuilder("Список покупок GNOME CHEF\n");
+        StringBuilder output=new StringBuilder("Список покупок — Кулинарная книга Гнома\n");
         for (int i=0;i<list.length();i++) {
             JSONObject product=list.optJSONObject(i);
             if (product!=null&&!product.optBoolean("checked")) output.append(product.optString("name"))
@@ -6218,9 +6228,9 @@ public final class MainActivity extends Activity {
         ImageView chef=art.exists("decor/catalog_header")?art.catalogHeaderSide(false,dp(160)):art.portrait("characters/chef_spoon",dp(135),.74f);
         FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(dp(largeLayout()?150:94),dp(largeLayout()?104:83),Gravity.TOP|Gravity.LEFT);cp.topMargin=dp(1);frame.addView(chef,cp);
         LinearLayout title=column();title.setGravity(Gravity.CENTER);
-        TextView heading=homeText(home?"GNOME CHEF":"Профиль",largeLayout()?30:24,true);heading.setGravity(Gravity.CENTER);heading.setSingleLine(true);if(Build.VERSION.SDK_INT>=26)heading.setAutoSizeTextTypeUniformWithConfiguration(15,largeLayout()?30:24,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        TextView heading=homeText(home?"Кулинарная":"Профиль",largeLayout()?30:24,true);heading.setGravity(Gravity.CENTER);heading.setSingleLine(true);if(Build.VERSION.SDK_INT>=26)heading.setAutoSizeTextTypeUniformWithConfiguration(15,largeLayout()?30:24,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         title.addView(heading,new LinearLayout.LayoutParams(-1,dp(largeLayout()?35:30)));
-        TextView sub=homeText(home?"— Кулинарная книга —":"— Семейная книга —",largeLayout()?15:11,false);sub.setTextColor(DARK_ROSE);sub.setTypeface(Typeface.create("serif",Typeface.NORMAL));sub.setGravity(Gravity.CENTER);sub.setSingleLine(true);
+        TextView sub=homeText(home?"— книга Гнома —":"— Семейная книга —",largeLayout()?15:11,false);sub.setTextColor(DARK_ROSE);sub.setTypeface(Typeface.create("serif",Typeface.NORMAL));sub.setGravity(Gravity.CENTER);sub.setSingleLine(true);
         if(Build.VERSION.SDK_INT>=26)sub.setAutoSizeTextTypeUniformWithConfiguration(8,largeLayout()?15:11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         title.addView(sub,new LinearLayout.LayoutParams(-1,dp(19)));
         FrameLayout.LayoutParams tp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);tp.leftMargin=dp(largeLayout()?143:91);tp.rightMargin=dp(largeLayout()?206:64);tp.topMargin=dp(largeLayout()?16:8);frame.addView(title,tp);
@@ -6627,8 +6637,8 @@ public final class MainActivity extends Activity {
         String[] options={"Мои рецепты (Markdown)","Все рецепты (Markdown)","Заметки (TXT)"};
         chefAlert().setTitle("Экспорт").setItems(options,(d,index)->{
             StringBuilder output=new StringBuilder();String filename;
-            if(index==2){filename="GNOME-CHEF-notes.txt";output.append("Заметки GNOME CHEF\n");for(int i=0;i<notes.length();i++){JSONObject note=notes.optJSONObject(i);if(note!=null)output.append("\n").append(note.optString("title")).append(" · ").append(profileNoteDate(note)).append("\n").append(note.optString("text")).append("\n");}}
-            else{filename=index==0?"GNOME-CHEF-my-recipes.md":"GNOME-CHEF-recipes.md";output.append("# Кулинарная книга GNOME CHEF\n");List<JSONObject> items=profilePersonal();if(index==1){items=new ArrayList<>();for(int i=0;i<recipes.length();i++)if(recipes.optJSONObject(i)!=null)items.add(recipes.optJSONObject(i));}for(JSONObject recipe:items)output.append("\n# ").append(recipe.optString("title")).append("\n\n").append(recipe.optString("sourceMarkdown")).append("\n");}
+            if(index==2){filename="GNOME-CHEF-notes.txt";output.append("Заметки — Кулинарная книга Гнома\n");for(int i=0;i<notes.length();i++){JSONObject note=notes.optJSONObject(i);if(note!=null)output.append("\n").append(note.optString("title")).append(" · ").append(profileNoteDate(note)).append("\n").append(note.optString("text")).append("\n");}}
+            else{filename=index==0?"GNOME-CHEF-my-recipes.md":"GNOME-CHEF-recipes.md";output.append("# Кулинарная книга Гнома\n");List<JSONObject> items=profilePersonal();if(index==1){items=new ArrayList<>();for(int i=0;i<recipes.length();i++)if(recipes.optJSONObject(i)!=null)items.add(recipes.optJSONObject(i));}for(JSONObject recipe:items)output.append("\n# ").append(recipe.optString("title")).append("\n\n").append(recipe.optString("sourceMarkdown")).append("\n");}
             Intent create=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/plain").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,filename);
             pendingExport=output.toString();startActivityForResult(create,104);
         }).setNegativeButton("Отмена",null).show();
@@ -6772,8 +6782,8 @@ public final class MainActivity extends Activity {
         AlertDialog d=chefAlert().setTitle("Пригласить родственника").setView(form).setPositiveButton("Отправить ссылку",null).setNegativeButton("Отмена",null).create();
         d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{String display=name.getText().toString().trim(),mail=cloudEmail(email);if(mail==null)return;if(display.isEmpty()){name.setError("Введите имя");return;}d.dismiss();familyTask(()->familyCloud.invite(family,mail),token->{prefs.edit().putString("invite:name:"+personalOwner()+":"+family+":"+mail.toLowerCase(java.util.Locale.ROOT),display).apply();shareFamilyInvite(token,display,familyCommon(family));refresh.run();});}));d.show();
     }
-    private void shareFamilyInvite(Object token,String name,String common){shareText(name+", приглашаем тебя в GNOME CHEF! Семья «"+common+"». 🧑‍🍳\n\nСемейная кулинарная книга.\nГотовим вместе. С любовью к семье. ❤️\n\nПрисоединяйся к нашей семье по ссылке:\nhttps://marilenkusha.github.io/GNOME-Recipes/chef/?invite="+token+"\n\nПриглашение действует 48 часов.");}
-    private void shareFamilyInvite(Object token){shareText("GNOME CHEF — семейная кулинарная книга\nГотовим вместе. С любовью к семье.\nПрисоединяйтесь к нашей семье:\nhttps://marilenkusha.github.io/GNOME-Recipes/chef/?invite="+token+"\nДействует 48 часов.");}
+    private void shareFamilyInvite(Object token,String name,String common){shareText(name+", приглашаем тебя в «Кулинарная книга Гнома»! Семья «"+common+"». 🧑‍🍳\n\nСемейная кулинарная книга.\nГотовим вместе. С любовью к семье. ❤️\n\nПрисоединяйся к нашей семье по ссылке:\nhttps://marilenkusha.github.io/GNOME-Recipes/chef/?invite="+token+"\n\nПриглашение действует 48 часов.");}
+    private void shareFamilyInvite(Object token){shareText("Кулинарная книга Гнома\nГотовим вместе. С любовью к семье.\nПрисоединяйтесь к нашей семье:\nhttps://marilenkusha.github.io/GNOME-Recipes/chef/?invite="+token+"\nДействует 48 часов.");}
 
     private boolean cloudBusy;
     private interface CloudWork{Object run()throws Exception;}
@@ -6791,7 +6801,7 @@ public final class MainActivity extends Activity {
             });
         }).start();
     }
-    private void cloudNotice(String message){chefAlert().setTitle("GNOME CHEF").setMessage(message).setPositiveButton("Хорошо",null).show();}
+    private void cloudNotice(String message){chefAlert().setTitle("Кулинарная книга Гнома").setMessage(message).setPositiveButton("Хорошо",null).show();}
     private EditText cloudField(LinearLayout form,String hint,int type){
         EditText t=new EditText(this);t.setSingleLine(true);t.setHint(hint);t.setTextColor(INK);t.setTextSize(15);t.setInputType(type);add(form,t,6);return t;
     }
@@ -6826,7 +6836,7 @@ public final class MainActivity extends Activity {
         LinearLayout form=cloudForm();EditText email=cloudField(form,"Электронная почта",33);email.setText(mail);
         EditText code=cloudField(form,"Одноразовый код из письма",2);
         EditText password=recovery?cloudField(form,"Новый пароль (от 8 символов)",129):null;
-        add(form,homeText("Введите код из письма GNOME CHEF. Не передавайте код другим людям.",12,false),4);
+        add(form,homeText("Введите код из письма «Кулинарная книга Гнома». Не передавайте код другим людям.",12,false),4);
         AlertDialog d=chefAlert().setTitle(recovery?"Новый пароль":"Подтверждение почты").setView(form).setPositiveButton("Подтвердить",null).setNeutralButton("Отправить снова",null).setNegativeButton("Отмена",null).create();
         d.setOnShowListener(v->{
             d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(x->{String address=cloudEmail(email);if(address==null)return;d.dismiss();cloudTask(()->{if(recovery)familyCloud.recover(address);else familyCloud.resend(address);return null;},result->accountCode(address,recovery));});
@@ -6887,7 +6897,7 @@ public final class MainActivity extends Activity {
             add(form,reviewCapsule("Сохранить","",true,false,()->{String value=input.getText().toString().trim();if(value.isEmpty()){input.setError("Введите имя");return;}prefs.edit().putString("profile:name",value).putBoolean("profile:nameConfigured",true).apply();d.dismiss();renderAtSameScroll();}),8);
             add(form,reviewCapsule("Отмена","",false,false,d::dismiss),3);showReviewDialog(d);return;
         }
-        AlertDialog d=chefAlert().setTitle(first?"Добро пожаловать в GNOME CHEF":"Мой профиль").setView(form).setPositiveButton("Сохранить",null).setNegativeButton(first?"Позже":"Отмена",(x,w)->{if(first)prefs.edit().putBoolean("profile:nameConfigured",true).apply();}).create();
+        AlertDialog d=chefAlert().setTitle(first?"Добро пожаловать в «Кулинарная книга Гнома»":"Мой профиль").setView(form).setPositiveButton("Сохранить",null).setNegativeButton(first?"Позже":"Отмена",(x,w)->{if(first)prefs.edit().putBoolean("profile:nameConfigured",true).apply();}).create();
         d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{String value=input.getText().toString().trim();if(value.isEmpty()){input.setError("Введите имя");return;}prefs.edit().putString("profile:name",value).putBoolean("profile:nameConfigured",true).apply();d.dismiss();renderAtSameScroll();}));d.show();
     }
     // No cached role grants access: the panel is revealed only after a fresh server check.
@@ -7780,7 +7790,7 @@ public final class MainActivity extends Activity {
     private void profileAbout11(){
         String version="";
         try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){}
-        reviewMenu("GNOME CHEF","Кулинарная книга нашей семьи\nВерсия "+version+"\n\nГотовим вместе. С любовью к семье.",new String[]{"Обновления"},new Runnable[]{()->ChefUpdates.check(this,true)},"Закрыть");
+        reviewMenu("Кулинарная книга Гнома","Кулинарная книга нашей семьи\nВерсия "+version+"\n\nГотовим вместе. С любовью к семье.",new String[]{"Обновления"},new Runnable[]{()->ChefUpdates.check(this,true)},"Закрыть");
     }
 
     // Footer actions use the approved recessed card frame, not raised button artwork.

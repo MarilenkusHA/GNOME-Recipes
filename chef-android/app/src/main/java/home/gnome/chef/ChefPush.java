@@ -63,7 +63,7 @@ public final class ChefPush extends FirebaseMessagingService {
             Intent open=new Intent(this,MainActivity.class).putExtra("pushRecipeId",id).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
             PendingIntent tap=PendingIntent.getActivity(this,id,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             Notification.Builder builder=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(this);
-            nm.notify("chef_recipe",id,builder.setSmallIcon(R.drawable.ic_chef).setContentTitle("Новый рецепт GNOME CHEF").setContentText(title).setStyle(new Notification.BigTextStyle().bigText(title)).setContentIntent(tap).setAutoCancel(true).build());
+            nm.notify("chef_recipe",id,builder.setSmallIcon(R.drawable.ic_chef).setContentTitle("Новый рецепт · Кулинарная книга Гнома").setContentText(title).setStyle(new Notification.BigTextStyle().bigText(title)).setContentIntent(tap).setAutoCancel(true).build());
             prefs.edit().putBoolean(key,true).apply();
         }
     }
@@ -98,7 +98,7 @@ public final class ChefPush extends FirebaseMessagingService {
             PendingIntent tap=PendingIntent.getActivity(this,0,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,channel):new Notification.Builder(this);
             nm.notify("family:"+id,1,b.setSmallIcon(R.drawable.ic_chef).setOnlyAlertOnce(true)
-                .setContentTitle("GNOME CHEF · Семейная книга").setContentText("Вам отправили рецепт или записку")
+                .setContentTitle("Кулинарная книга Гнома").setContentText("Вам отправили рецепт или записку")
                  .setVisibility(Notification.VISIBILITY_SECRET).setContentIntent(tap).build());
             return null;
             });
