@@ -1204,8 +1204,8 @@ function applyRoute(route,view,source){
   privateRecipe=null;activeRecipe=null;page=route.page;query=view?.query||'';category=view?.category||'';if(page==='catalog'||page==='favorites')catalogFilters=catalogOptions(view?.catalogOptions);if(page==='home')homePage=view?.homePage||0;
   if(page!=='recipe')recipePortionPreview=null;const selected=page==='cookRun'||page==='cooking'?'timers':page==='recipe'||page==='favorites'?'catalog':page==='shopping'?(source==='plan'?'plan':source==='catalog'||source==='favorites'||source==='recipe'?'catalog':source==='family'?'family':source==='timers'?'timers':'home'):page;
   document.querySelectorAll('nav button').forEach(b=>b.dataset.page===selected?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  $('#masthead-art').src=page==='family'?'./art/header-profile.webp':'./art/header-home.webp';
-  $('#masthead-art').alt=page==='family'?'Профиль':'Кулинарная книга Гнома';$('#masthead-brand').toggleAttribute('hidden',page==='family');
+  $('#masthead-art').src='./art/header-home.webp';
+  $('#masthead-art').alt='Кулинарная книга Гнома';$('#masthead-brand').removeAttribute('hidden');
   $('#masthead-back').hidden=page==='home';$('#masthead-settings').hidden=page!=='home';updateLiveNav();
   render();
   requestAnimationFrame(()=>window.scrollTo(0,view?.scroll||0));

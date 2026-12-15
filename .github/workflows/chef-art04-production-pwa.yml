@@ -21,6 +21,19 @@ jobs:
           node-version: '24'
       - run: sudo apt-get update -qq && sudo apt-get install -y python3-pil
       - run: node chef/tests/bundle.cjs --check && node --check chef/chef.js && node --check chef/sw.js
+      - name: Verify shared brand and installed name
+        run: |
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const name='Кулинарная книга Гнома',m=JSON.parse(fs.readFileSync('chef/manifest.webmanifest','utf8'));
+          assert.equal(m.name,name);assert.equal(m.short_name,name);
+          const app=fs.readFileSync('chef/app.js','utf8'),html=fs.readFileSync('chef/index.html','utf8'),download=fs.readFileSync('download/index.html','utf8');
+          assert.ok(app.includes("$('#masthead-brand').removeAttribute('hidden')"));
+          assert.ok(!app.includes("page==='family'?'./art/header-profile.webp'"));
+          assert.ok(html.includes('apple-mobile-web-app-title" content="'+name+'"'));
+          assert.ok(download.includes('<h1>'+name+'</h1>'));
+          JS
       - run: node --test chef/tests/family-v2.test.cjs chef/tests/production-compat.test.cjs chef/tests/quick-ingredients-unit.test.cjs chef/tests/cooking-unit.test.cjs chef/tests/art04.test.cjs
       - run: node online-editor/production-fixture.mjs .compat-qa
       - name: Pinned browser tools
