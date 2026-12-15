@@ -51,16 +51,20 @@ final class RecipeSync {
         return new JSONArray(a.toString());
     }
     static String version(){JSONObject s=current;return s==null?"bundled":s.optString("version","bundled");}
-    static void refresh(Context context,Runnable callback){
+    static void refresh(Context context,java.util.function.Consumer<Boolean> callback){
         Context c=context.getApplicationContext();
         worker.execute(()->{
-            try{update(c);}catch(Exception e){Log.w("RecipeSync","Keeping last verified book",e);}
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(callback);
+            boolean ok=false;
+            try{update(c);ok=true;}catch(Exception e){Log.w("RecipeSync","Keeping last verified book",e);}
+            final boolean success=ok;
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(()->callback.accept(success));
         });
     }
     private static HttpURLConnection connect(String url)throws Exception{
         HttpURLConnection conn=(HttpURLConnection)new URL(url).openConnection();
         conn.setInstanceFollowRedirects(false);conn.setConnectTimeout(10000);conn.setReadTimeout(20000);
+        conn.setUseCaches(false);
+        conn.setRequestProperty("Cache-Control","no-cache");
         conn.setRequestProperty("User-Agent","GNOME-CHEF");
         if(conn.getResponseCode()!=200){conn.disconnect();throw new IOException("HTTP recipe sync");}
         return conn;
@@ -127,7 +131,7 @@ final class RecipeSync {
         return best==null?null:"product_icons/"+best;
     }
     private static void update(Context c)throws Exception{
-        byte[] bytes=download(MANIFEST,2*1024*1024);JSONObject m=json(bytes);
+        byte[] bytes=download(MANIFEST+"?check="+System.currentTimeMillis(),2*1024*1024);JSONObject m=json(bytes);
         if(m.getInt("schema")!=1)throw new IOException("schema");
         String ref=m.getString("ref"),version=hash(bytes);if(!sha(ref))throw new IOException("ref");
         JSONObject old=current;if(old!=null&&version.equals(old.optString("version")))return;

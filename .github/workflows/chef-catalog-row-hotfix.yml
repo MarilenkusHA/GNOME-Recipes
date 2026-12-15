@@ -63,6 +63,15 @@ jobs:
           assert 'familySheetFamily=next' in switch and 'mount(page)' in switch
           assert 'familyChanged()' not in switch and 'renderAtSameScroll()' not in switch
           assert 'Записки с домашней кухни' in src
+          assert 'BOOK_CHECK_INTERVAL_MS=30_000L' in src
+          assert 'if(bookChecking||recipes==null' in src
+          assert 'registerDefaultNetworkCallback(callback)' in src
+          assert 'stopBookPolling();checkpointCooking' in src
+          assert 'book:lastSuccessfulCheck' in src
+          assert 'if(home||screen.equals("catalog"))addBookSyncControls()' in src
+          assert 'hasWindowFocus()' in src
+          assert 'callback.accept(success)' in (p/'RecipeSync.java').read_text()
+          print('FOREGROUND BOOK SYNC SOURCE CONTRACT PASS')
           print('IN-PLACE FAMILY NOTEBOOK SOURCE CONTRACT PASS')
           print('AUTHORED PRODUCT ALTERNATIVES CONTRACT PASS')
           print('ALL MASTHEADS BRAND CONTRACT PASS')
@@ -155,7 +164,7 @@ jobs:
           raw=Path('/tmp/chef-badging.txt').read_text(encoding='utf-8')
           package=next(line for line in raw.splitlines() if line.startswith('package:'))
           assert "name='home.gnome.chef.review.home'" in package, package
-          assert "versionCode='96'" in package and "versionName='0.1.94'" in package, package
+          assert "versionCode='97'" in package and "versionName='0.1.95'" in package, package
           assert "application-label:'Кулинарная книга Гнома'" in raw, 'Wrong application label'
           launcher=next(line for line in raw.splitlines() if line.startswith('launchable-activity:'))
           assert re.search(r"name='home\.gnome\.chef\.MainActivity'\s+",launcher), launcher
@@ -164,13 +173,13 @@ jobs:
           PY
           if grep -q application-debuggable /tmp/chef-badging.txt; then exit 1; fi
           mkdir -p device-test
-          cp "$apk" device-test/GNOME-CHEF-CATALOG-FIX-96.apk
+          cp "$apk" device-test/GNOME-CHEF-CATALOG-FIX-97.apk
           cd device-test
-          sha256sum GNOME-CHEF-CATALOG-FIX-96.apk > SHA256SUMS.txt
+          sha256sum GNOME-CHEF-CATALOG-FIX-97.apk > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: GNOME-CHEF-CATALOG-FIX-96
+          name: GNOME-CHEF-CATALOG-FIX-97
           path: device-test/
           if-no-files-found: error
           retention-days: 7
