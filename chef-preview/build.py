@@ -15,7 +15,7 @@ OUT = ROOT / ".chef-preview-dist"
 EXPECTED = "feature/chef-pwa-parity"
 branch = os.environ.get("BRANCH") or subprocess.check_output(
     ["git", "branch", "--show-current"], cwd=ROOT, text=True).strip()
-if branch != EXPECTED and not (branch in ('feature/chef-pwa-17-universal-routes', 'feature/chef-multi-family-pwa', 'feature/chef-pwa-06-integration', 'feature/chef-pwa-card-frames', 'feature/chef-pwa-catalog-parity', 'feature/chef-pwa-recipe-parity', 'feature/chef-pwa-method-parity', 'feature/chef-pwa-method-geometry', 'feature/chef-pwa-cooking-visual', 'feature/chef-pwa-16-quick-ingredients') and os.environ.get('CHEF_LOCAL_QA') == '1' and os.environ.get('GITHUB_ACTIONS') == 'true' and os.environ.get('NETLIFY') != 'true'):
+if branch != EXPECTED and not (branch in ('feature/chef-art04-pwa', 'feature/chef-pwa-17-universal-routes', 'feature/chef-multi-family-pwa', 'feature/chef-pwa-06-integration', 'feature/chef-pwa-card-frames', 'feature/chef-pwa-catalog-parity', 'feature/chef-pwa-recipe-parity', 'feature/chef-pwa-method-parity', 'feature/chef-pwa-method-geometry', 'feature/chef-pwa-cooking-visual', 'feature/chef-pwa-16-quick-ingredients') and os.environ.get('CHEF_LOCAL_QA') == '1' and os.environ.get('GITHUB_ACTIONS') == 'true' and os.environ.get('NETLIFY') != 'true'):
     raise SystemExit(f"Refusing preview build from {branch!r}; expected {EXPECTED}")
 sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
 subprocess.run(["node", "chef/tests/bundle.cjs", "--check"], cwd=ROOT, check=True)

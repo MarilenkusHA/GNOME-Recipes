@@ -66,11 +66,11 @@ jobs:
       - name: Chromium inherited browser regressions
         env:
           CHEF_BROWSER: chromium
-        run: node --test chef/tests/browser.test.cjs chef/tests/visual.test.cjs chef/tests/home41.test.cjs chef/tests/cooking05.test.cjs chef/tests/card-frames.test.cjs chef/tests/catalog-parity.test.cjs chef/tests/recipe-parity.test.cjs chef/tests/method-parity.test.cjs chef/tests/cooking-visual.test.cjs chef/tests/quick-ingredients.test.cjs chef/tests/universal-routes.test.cjs
+        run: node --test chef/tests/browser.test.cjs chef/tests/visual.test.cjs chef/tests/home41.test.cjs chef/tests/cooking05.test.cjs chef/tests/card-frames.test.cjs chef/tests/catalog-parity.test.cjs chef/tests/recipe-parity.test.cjs chef/tests/method-parity.test.cjs chef/tests/cooking-visual.test.cjs chef/tests/quick-ingredients.test.cjs chef/tests/universal-routes.test.cjs chef/tests/art04-browser.test.cjs
       - name: WebKit inherited browser regressions
         env:
           CHEF_BROWSER: webkit
-        run: node --test chef/tests/browser.test.cjs chef/tests/visual.test.cjs chef/tests/home41.test.cjs chef/tests/cooking05.test.cjs chef/tests/card-frames.test.cjs chef/tests/catalog-parity.test.cjs chef/tests/recipe-parity.test.cjs chef/tests/method-parity.test.cjs chef/tests/cooking-visual.test.cjs chef/tests/quick-ingredients.test.cjs chef/tests/universal-routes.test.cjs
+        run: node --test chef/tests/browser.test.cjs chef/tests/visual.test.cjs chef/tests/home41.test.cjs chef/tests/cooking05.test.cjs chef/tests/card-frames.test.cjs chef/tests/catalog-parity.test.cjs chef/tests/recipe-parity.test.cjs chef/tests/method-parity.test.cjs chef/tests/cooking-visual.test.cjs chef/tests/quick-ingredients.test.cjs chef/tests/universal-routes.test.cjs chef/tests/art04-browser.test.cjs
       - name: Local-only preview package (never deploy)
         env:
           BRANCH: feature/chef-art04-pwa
