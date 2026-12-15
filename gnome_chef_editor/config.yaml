@@ -1,5 +1,5 @@
 name: "GNOME CHEF EDITOR"
-version: "1.0.8"
+version: "1.0.9"
 image: "ghcr.io/marilenkusha/gnome-chef-editor-test"
 slug: gnome_chef_editor
 description: "Редактор рецептов GNOME CHEF с черновиками и публикацией одной кнопкой."
