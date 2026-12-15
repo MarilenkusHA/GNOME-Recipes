@@ -22,7 +22,11 @@ jobs:
       - name: ART-04 actual catalog parser tests
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o /tmp/json.jar
+          for url in https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar https://maven-central.storage-download.googleapis.com/maven2/org/json/json/20240303/json-20240303.jar https://maven.aliyun.com/repository/central/org/json/json/20240303/json-20240303.jar; do
+            if curl -fsSL --connect-timeout 10 --max-time 40 --retry 1 "$url" -o /tmp/json.jar && jar tf /tmp/json.jar | grep -Fxq org/json/JSONObject.class; then break; fi
+            rm -f /tmp/json.jar
+          done
+          test -s /tmp/json.jar
           src=chef-android/app/src/main/java/home/gnome/chef
           mkdir -p /tmp/art04
           javac -encoding UTF-8 -cp /tmp/json.jar -d /tmp/art04 "$src"/{PartialArtwork,RecipeCatalogNormalize,IngredientChoices,ConditionalInstructions,CombinedRecipeRules,RecipePageRules,MethodDialogRules,RecipeMethodGroups}.java chef-android/tests/PartialArtworkTest.java
