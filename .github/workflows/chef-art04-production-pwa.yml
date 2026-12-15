@@ -1,7 +1,7 @@
 name: GNOME CHEF ART-04 production PWA release acceptance
 on:
   push:
-    branches: [feature/chef-art04-production-pwa]
+    branches: [feature/chef-art04-production-pwa, fix/chef-pwa-baking-label]
 permissions:
   contents: read
 concurrency:

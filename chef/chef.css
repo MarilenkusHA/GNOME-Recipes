@@ -302,3 +302,6 @@ main[data-cooking]{padding-bottom:calc(var(--nav-space) + 18px);overflow-wrap:an
 
 /* Hide the last authenticated paint while restoring a frozen history entry. */
 html.account-frozen body{visibility:hidden!important}
+
+/* Preserve the approved watercolor header with a localized title layer. */
+.masthead-brand{position:absolute;inset:0 auto auto 0;width:100%;height:auto;aspect-ratio:4;display:block;pointer-events:none;z-index:1}.masthead-brand[hidden]{display:none}
