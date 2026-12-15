@@ -859,11 +859,11 @@ public final class MainActivity extends Activity {
         if(catalogPageMore!=null){catalogPageGrid.removeView(catalogPageMore);catalogPageMore=null;}
         int columns=catalogPageColumns,cardWidth=(homeWidth()-Math.max(0,columns-1)*8)/columns;
         for(int i=catalogPageRendered;i<limit;i+=columns){
-            LinearLayout row=horizontal();row.setGravity(Gravity.TOP);row.setClipChildren(false);row.setClipToPadding(false);
+            LinearLayout row=new CatalogCardRow(this);row.setGravity(Gravity.TOP);row.setClipChildren(false);row.setClipToPadding(false);
             for(int j=0;j<columns;j++){
                 boolean present=i+j<limit;View card=present?catalogPageCard(catalogPageMatches.get(i+j),cardWidth):new View(this);
                 if(present)catalogPageCards.put(catalogPageMatches.get(i+j).id,card);
-                LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,present?-1:0,1);if(j>0)slot.leftMargin=dp(8);row.addView(card,slot);
+                LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,present?ViewGroup.LayoutParams.WRAP_CONTENT:0,1);if(j>0)slot.leftMargin=dp(8);row.addView(card,slot);
             }
             add(catalogPageGrid,row,i==0?3:12);
         }

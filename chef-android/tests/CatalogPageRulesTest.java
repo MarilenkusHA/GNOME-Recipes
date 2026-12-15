@@ -13,6 +13,10 @@ public final class CatalogPageRulesTest {
         var c=item(3,"Белый хлеб","мука молоко","Выпечка","Легко","Хлебопечка","—",true,false,0);
         var d=item(4,"Паста","креветки сыр","Паста","Легко","Плита","30 мин",true,true,9);
         var all=List.of(a,b,c,d);var f=CatalogPageRules.Filters.empty();
+        var charlotte=item(13,"Шарлотка с карамелизированными яблоками","яблоки корица","Домашняя выпечка","Средне","Духовка","45 мин",false,false,0);
+        var found=CatalogPageRules.select(List.of(a,b,c,d,charlotte),"шарлотка","",f,2);
+        check(ids(found).equals(List.of(13)),"published recipe 013 remains searchable");
+        for(int cols=1;cols<=4;cols++)check(CatalogPageRules.initialLimit(found.size(),cols,0)==1&&CatalogPageRules.slots(found.size(),cols)==cols,"single result and placeholder widths");
         check(ids(CatalogPageRules.select(all,"РЕБР","",f,2)).equals(List.of(1)),"case, ё/е, part title");
         check(ids(CatalogPageRules.select(all,"МЕД ГОРЧ","",f,2)).equals(List.of(1)),"ingredient tokens");
         check(ids(CatalogPageRules.select(all,"сыр","Выпечка",f,2)).equals(List.of(2)),"category plus query");
