@@ -147,18 +147,25 @@ async function submitAuthor(id,b){
   const photos=new Map();for(const row of a.doc.ingredients)if(row.image?.startsWith('canonical:')){if(!canonicalProducts().has(row.image))throw fail(422,'Неизвестная опубликованная фотография');photos.set(row.image,await liveImage(row.image.slice(10)))}
   const candidate=preparePublication({raw:snap.raw,doc:a.doc,source:a.source,assetFor:asset=>q('SELECT bytes FROM author_assets WHERE id=? AND recipe_id=?',asset,id)?.bytes,productFor:ref=>photos.get(ref)??productBytes(id,ref),compose:composeProductCollage});
   await validateProduction(snap,candidate,github,work);
-  const branch='editor-review/recipe-'+id+'-'+hash(json([a.revision,a.source_base,a.doc])).slice(0,24);
-  const pr=await github.submit(snap,candidate,branch);
-  if(!/^https:\/\/github\.com\/MarilenkusHA\/GNOME-Recipes\/pull\/\d+$/.test(pr.url))throw Error('Не удалось подтвердить адрес проверки');
-  run('INSERT OR IGNORE INTO production_reviews(id,revision,real_id,record_hash,number,url,sha,asset_proof,merged_verified) VALUES(?,?,?,?,?,?,?,?,0)',id,a.revision,candidate.id,recordHash(candidate.recipe),pr.number,pr.url,pr.sha,json(Object.fromEntries([...candidate.assets].map(([p,b])=>[p,gitBlobSha(b)]))));
-  return reviewFor(a)
+  const published=await github.publish(snap,candidate);
+  // Archive only after the non-forced main update is acknowledged. Keep old drafts on failure.
+  const legacy=draft(id);
+  db.exec('BEGIN IMMEDIATE');try{
+   run('INSERT INTO author_archive_v2(id,revision,source,doc,review,legacy,archived) VALUES(?,?,?,?,?,?,?)',id,a.revision,json(a.source),json(a.doc),json(published),json(legacy),now());
+   if(legacy)run('DELETE FROM drafts WHERE id=? AND revision=?',id,legacy.revision);
+   run('DELETE FROM author_drafts WHERE id=? AND revision=?',id,a.revision);
+   db.exec('COMMIT')
+  }catch(e){db.exec('ROLLBACK');throw e}
+  liveAt=0;
+  return {published:true,id:candidate.id,sha:published.sha,url:published.url};
+
  }catch(e){throw fail(e.status===409?409:422,e.message)}finally{submitBusy=false}
 }
 function archivePublished(id,b){if(!liveMode||submitBusy)throw fail(403,'Рабочий режим выключен или выполняется публикация');const a=authorRecord(id),r=reviewFor(a);if(!r?.merged||b.revision!==a.revision||r.revision!==a.revision)throw fail(409,'Публикация ещё не подтверждена каталогом или черновик изменён');const legacy=draft(id);if(legacy&&(legacy.revision!==a.legacy_revision||legacy.base!==a.source_base))throw fail(409,'Обнаружен другой прежний черновик; требуется сверка');db.exec('BEGIN IMMEDIATE');try{run('INSERT INTO author_archive_v2(id,revision,source,doc,review,legacy,archived) VALUES(?,?,?,?,?,?,?)',id,a.revision,json(a.source),json(a.doc),json(r),json(legacy),now());run('DELETE FROM production_reviews WHERE id=? AND revision=?',id,r.revision);if(legacy)run('DELETE FROM drafts WHERE id=? AND revision=?',id,legacy.revision);run('DELETE FROM author_drafts WHERE id=? AND revision=?',id,a.revision);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}return {id:r.real_id}}
 async function releaseClosedReview(id,b){if(!liveMode||!githubToken||submitBusy)throw fail(403,'Рабочий режим недоступен');const a=authorRecord(id),r=reviewFor(a);if(!r||a.revision!==b.revision)throw fail(409,'Черновик изменён');const status=await github.pull(r.number);if(status.state!=='closed'||status.merged||status.sha!==r.sha)throw fail(409,'Сначала закройте Pull Request в GitHub без слияния');db.exec('BEGIN IMMEDIATE');try{run('INSERT INTO production_review_history(id,review,archived) VALUES(?,?,?)',id,json(r),now());run('DELETE FROM production_reviews WHERE id=? AND revision=?',id,r.revision);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}return authorView(authorRecord(id))}
 function ensureAuthorSource(a,b){
  if(b.sourceBase!==a.source_base||b.legacyRevision!==a.legacy_revision)throw fail(409,'Исходный черновик изменился; откройте актуальную версию');
- if(a.source_base!==null&&(current(a.id).base!==a.source_base||(draft(a.id)?.revision??0)!==a.legacy_revision))throw fail(409,'Исходная книга или прежний черновик изменились');
+ if(a.source_base!==null&&((!liveMode&&current(a.id).base!==a.source_base)||(draft(a.id)?.revision??0)!==a.legacy_revision))throw fail(409,'Исходная книга или прежний черновик изменились');
 }
 function newAuthor(b){
  if(typeof b?.key!=='string'||!/^[0-9a-f-]{36}$/.test(b.key))throw fail(422,'Неверный ключ создания');
@@ -171,7 +178,7 @@ function saveAuthor(id,b){
  if(submitBusy||q('SELECT id FROM production_reviews WHERE id=?',id))throw fail(409,'Этот черновик отправлен на проверку. Сначала завершите или закройте Pull Request.');
  const a=authorRecord(id);ensureAuthorSource(a,b);
  if(!Number.isInteger(b.revision)||b.revision!==a.revision)throw fail(409,'Авторский черновик изменён в другой вкладке');
- const original=a.source===null?emptyAuthor(id):makeAuthor(a.source,draft(id)?.payload.groups??current(id).groups);
+ const original=a.source===null?emptyAuthor(id):makeAuthor(a.source,draft(id)?.payload.groups??existingGroups(a.source));
  try{validateAuthor(b.doc,original)}catch(e){throw fail(422,e.message)}
  const savedImages=savedProductImages();for(const r of b.doc.ingredients)if(r.image&&!canonicalProducts().has(r.image)&&!productBytes(id,r.image,savedImages))throw fail(422,'Фотография ингредиента отсутствует или недоступна');
  for(const asset of Object.values(b.doc.artwork))if(!q('SELECT id FROM author_assets WHERE id=? AND recipe_id=?',asset,id))throw fail(422,'Изображение не принадлежит этому черновику');

@@ -27,11 +27,35 @@ export function reviewMatches(review,snapshot,status){
 const stepIds=groups=>groups.map(g=>[g.title,g.alternative,g.steps.map(s=>s.id)]);
 const cleanRows=rs=>rs.map(({name,quantity,group})=>({name,quantity,group}));
 const pathFor=(rid,key)=>key==='dish'?'recipes/photos/'+String(rid).padStart(3,'0')+'.webp':key==='ingredients'?'recipes/ingredients/'+String(rid).padStart(3,'0')+'.webp':'recipes/images/'+String(rid).padStart(3,'0')+'/'+key+'.webp';
+// Rebase author edits onto the current canonical document, not the old full record.
+export function rebaseAuthor(source,doc,current){
+ const base=makeAuthor(source,existingGroups(source)),latest=makeAuthor(current,existingGroups(current));
+ validateAuthor(doc,base);
+ const copy=v=>v===undefined?undefined:clone(v);
+ const merge=(b,d,c,label)=>{
+  if(equal(b,d))return copy(c);
+  if(equal(b,c)||equal(d,c))return copy(d);
+  if(b&&d&&c&&[b,d,c].every(x=>typeof x==='object'&&!Array.isArray(x))){
+   const out={};for(const k of new Set([...Object.keys(b),...Object.keys(d),...Object.keys(c)])){
+    const v=merge(b[k],d[k],c[k],label+'.'+k);if(v!==undefined)out[k]=v;
+   }return out;
+  }
+  // Existing step IDs remain stable even when main adds or reorders steps.
+  if([b,d,c].every(Array.isArray)&&[b,d,c].every(a=>a.every(x=>x&&typeof x.id==='string'))&&equal(b.map(x=>x.id),d.map(x=>x.id))){
+   const byId=new Map(b.map((x,i)=>[x.id,[x,d[i]]]));
+   for(const [id,[old,edit]] of byId)requireThat(c.some(x=>x.id===id)||equal(old,edit),'Шаг удалён из книги; правки сохранены: '+id);
+   return c.map(x=>byId.has(x.id)?merge(...byId.get(x.id),x,label+'.'+x.id):copy(x));
+  }
+  if(label==='recipe.stepGroups'&&[b,d,c].every(Array.isArray)&&b.length===d.length&&b.length===c.length&&b.every((g,i)=>g.title===d[i].title&&g.title===c[i].title&&g.alternative===d[i].alternative&&g.alternative===c[i].alternative))return c.map((g,i)=>merge(b[i],d[i],g,label+'.'+i));
+  throw Error('Одно и то же поле изменено в книге и черновике. Правки сохранены: '+label);
+ };
+ return merge(base,doc,latest,'recipe');
+}
 export function preparePublication({raw,doc,source,assetFor,productFor,compose}){
  const catalog=JSON.parse(raw);requireThat(Array.isArray(catalog)&&catalog.every(r=>Number.isInteger(r.id))&&new Set(catalog.map(r=>r.id)).size===catalog.length,'Неверный основной каталог');
  const existing=source!==null;
  const original=existing?catalog.find(r=>r.id===doc.id):null;
- if(existing)requireThat(original&&equal(source,original),'Исходный рецепт или прежний черновик отличается от main. Необходима сверка, автоматическая перезапись запрещена.');
+ if(existing){requireThat(original,'Рецепт удалён из основной книги; черновик сохранён.');if(!equal(source,original))doc=rebaseAuthor(source,doc,original);}
  validateAuthor(doc,existing?makeAuthor(original,existingGroups(original)):emptyAuthor(doc.id));
  const missing=authorReadiness(doc);requireThat(!missing.length,'Заполните: '+missing.join(', '));
  requireThat(/[\d].*(мин|ч)/.test(doc.meta.cookingTime),'Время приготовления должно содержать число и мин или ч');
@@ -67,6 +91,7 @@ export function preparePublication({raw,doc,source,assetFor,productFor,compose})
   if(matches.length!==1){requireThat(!row.image,'Неоднозначная привязка фото: '+row.name);continue}
   const target=matches[0];
   if(!row.image){delete target.image;continue}
+  if(row.image==='canonical:'+target.image)continue;
   const bytes=productFor(row.image);requireThat(bytes,'Недоступна фотография: '+row.name);
   const buffer=Buffer.from(bytes),digest=createHash('sha256').update(buffer).digest('hex'),dest=pathFor(id,'ingredient-'+digest);
   target.image=dest;assets.set(dest,buffer)
@@ -121,7 +146,19 @@ export function makeGitHub({token='',fetcher=fetch}={}){
   const pr=await request('/pulls','POST',{title:'GNOME CHEF — рецепт '+candidate.id+': '+candidate.recipe.title,head:branch,base:'main',body:'Подготовлено GNOME CHEF EDITOR. Проверьте изменения и CI перед слиянием. Основная книга не изменена автоматически.'});requireThat(Number.isInteger(pr.number)&&pr.head?.sha===sha,'Не удалось подтвердить Pull Request');return {number:pr.number,url:pr.html_url,sha}
  }
  async function pull(number){requireThat(Number.isInteger(number)&&number>0,'Неверный номер Pull Request');const p=await request('/pulls/'+number);return {state:p.state,merged:p.merged===true,sha:p.head.sha}}
- return {head,readAt,snapshot,submit,pull}
+ async function publish(snap,candidate){
+  requireThat(token,'Публикация не настроена');
+  requireThat(await head()===snap.ref,'Основная книга обновилась; повторите публикацию');
+  const entries=[{path:'data.json',mode:'100644',type:'blob',content:candidate.raw}];
+  for(const [p,bytes] of candidate.assets){requireThat(allowedAsset(p),'Недопустимый путь записи');const blob=await request('/git/blobs','POST',{content:bytes.toString('base64'),encoding:'base64'});requireThat(blob.sha===gitBlobSha(bytes),'GitHub вернул другой blob');entries.push({path:p,mode:'100644',type:'blob',sha:blob.sha})}
+  const tree=await request('/git/trees','POST',{base_tree:snap.tree,tree:entries});requireThat(shaOk(tree.sha),'Неверное дерево публикации');
+  const c=await request('/git/commits','POST',{message:'GNOME CHEF: recipe '+candidate.id,tree:tree.sha,parents:[snap.ref]});requireThat(shaOk(c.sha),'Неверный коммит');
+  // Never force: an intervening main update rejects this sibling commit.
+  requireThat(await head()===snap.ref,'Основная книга обновилась; повторите публикацию');
+  const result=await request('/git/refs/heads/main','PATCH',{sha:c.sha,force:false});requireThat(result.object?.sha===c.sha,'GitHub не подтвердил публикацию');
+  return {sha:c.sha,url:'https://github.com/MarilenkusHA/GNOME-Recipes/commit/'+c.sha};
+ }
+ return {head,readAt,snapshot,submit,pull,publish}
 }
 export async function validateProduction(snap,candidate,github,localRoot){
  const dir=mkdtempSync(path.join(tmpdir(),'red01-publish-'));

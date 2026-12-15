@@ -10,7 +10,7 @@ const opts={raw,source:recipe,assetFor:()=>null,productFor:()=>null,compose:()=>
 test('publication preserves all other records, original notes and legacy markdown, and binds advice',()=>{
  const d=makeAuthor(recipe);d.meta.recipeTip='Совет после правки';d.stepGroups[0].steps[0].advice=[{type:'tip',text:'Отдельный совет'}];
  const c=preparePublication({...opts,doc:d});assert.ok(c.recipe.markdown.includes('Совет после правки'));assert.equal(c.recipe.stepGroups[0].steps[0].advice[0].text,'Отдельный совет');assert.ok(c.recipe.notes.length);assert.deepEqual(JSON.parse(c.raw).slice(1),book.slice(1));
- const other=structuredClone(recipe);other.title+=' updated';assert.throws(()=>preparePublication({...opts,source:other,doc:d}),/отличается/);
+ const latest=structuredClone(book);latest[0].catalogLabel='Новая подпись';latest[0].stepGroups[0].steps[0].image='recipes/images/001/new.webp';const rebased=preparePublication({...opts,raw:JSON.stringify(latest),doc:d});assert.equal(rebased.recipe.catalogLabel,'Новая подпись');assert.equal(rebased.recipe.stepGroups[0].steps[0].image,'recipes/images/001/new.webp');assert.equal(rebased.recipe.stepGroups[0].steps[0].advice[0].text,'Отдельный совет');latest[0].recipeTip='Конкурирующий совет';assert.throws(()=>preparePublication({...opts,raw:JSON.stringify(latest),doc:d}),/Одно и то же поле/);
  d.meta.recipeTip='';assert.equal(preparePublication({...opts,doc:d}).recipe.recipeTip,'');
 });
 test('new recipe gets real ID and remaps step image, rejects missing photos and custom unsupported choices',()=>{
@@ -70,4 +70,10 @@ test('image-only publication is never marked merged until exact PR and asset byt
  assert.equal(reviewMatches(r,{...snap,entries:new Map([[asset,'c'.repeat(40)]])},{merged:true,sha:commit}),false);
  assert.equal(reviewMatches(r,snap,{merged:true,sha:commit}),true);
  assert.equal(reviewMatches({...r,asset_proof:null},snap,{merged:true,sha:commit}),false)
+});
+
+test('direct publication advances main without force and rejects a changed head',async()=>{
+ const sha='a'.repeat(40),tree='b'.repeat(40),commit='c'.repeat(40),calls=[];
+ const fetcher=async(url,o)=>{const p=new URL(url).pathname.split('/GNOME-Recipes')[1],b=o.body?JSON.parse(o.body):null;calls.push([p,o.method,b]);let value;if(p==='/git/ref/heads/main')value={object:{sha}};else if(p==='/git/trees')value={sha:tree};else if(p==='/git/commits')value={sha:commit};else if(p==='/git/refs/heads/main'&&o.method==='PATCH')value={object:{sha:commit}};else throw Error(p);return new Response(JSON.stringify(value),{status:200})};
+ const github=makeGitHub({token:'test',fetcher}),candidate={id:1,recipe,raw,assets:new Map()};assert.equal((await github.publish({ref:sha,tree},candidate)).sha,commit);assert.deepEqual(calls.at(-1),['/git/refs/heads/main','PATCH',{sha:commit,force:false}]);calls.length=0;await assert.rejects(github.publish({ref:'f'.repeat(40),tree},candidate),/обновилась/);assert.ok(calls.every(c=>c[1]==='GET'));
 });
