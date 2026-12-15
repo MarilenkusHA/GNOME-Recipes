@@ -144,7 +144,7 @@ async function submitAuthor(id,b){
   if(!marker)throw fail(409,'Новый контракт книги ещё не активирован. Сначала выпустите совместимые Android и PWA.');
   const contract=JSON.parse((await github.readAt(snap.ref,'recipes/editor-contract.json',marker)).toString('utf8'));
   if(contract.version!==2||contract.publicationEnabled!==true)throw fail(409,'Публикация нового формата выключена до приёмки клиентов.');
-  const photos=new Map();for(const row of a.doc.ingredients)if(row.image?.startsWith('canonical:')){if(!canonicalProducts().has(row.image))throw fail(422,'Неизвестная опубликованная фотография');photos.set(row.image,await liveImage(row.image.slice(10)))}
+  const photos=new Map();for(const row of a.doc.ingredients)if(row.image?.startsWith('canonical:')){if(snap.entries.has(row.image.slice(10)))photos.set(row.image,await liveImage(row.image.slice(10)))}
   const candidate=preparePublication({raw:snap.raw,doc:a.doc,source:a.source,assetFor:asset=>q('SELECT bytes FROM author_assets WHERE id=? AND recipe_id=?',asset,id)?.bytes,productFor:ref=>photos.get(ref)??productBytes(id,ref),compose:composeProductCollage});
   await validateProduction(snap,candidate,github,work);
   const published=await github.publish(snap,candidate);

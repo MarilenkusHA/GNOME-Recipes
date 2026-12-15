@@ -27,29 +27,53 @@ export function reviewMatches(review,snapshot,status){
 const stepIds=groups=>groups.map(g=>[g.title,g.alternative,g.steps.map(s=>s.id)]);
 const cleanRows=rs=>rs.map(({name,quantity,group})=>({name,quantity,group}));
 const pathFor=(rid,key)=>key==='dish'?'recipes/photos/'+String(rid).padStart(3,'0')+'.webp':key==='ingredients'?'recipes/ingredients/'+String(rid).padStart(3,'0')+'.webp':'recipes/images/'+String(rid).padStart(3,'0')+'/'+key+'.webp';
-// Rebase author edits onto the current canonical document, not the old full record.
+// Three-way merge for the entire author document. Explicit edits win true
+// scalar conflicts; untouched data comes from the current book. Array identity
+// is stable step ID where available, otherwise unique semantic key.
+export function mergeAuthorValue(base,edit,current,label='recipe'){
+ const copy=v=>v===undefined?undefined:clone(v);
+ if(equal(base,edit))return copy(current);
+ if(equal(base,current)||equal(edit,current))return copy(edit);
+ if([base,edit,current].every(v=>v&&typeof v==='object'&&!Array.isArray(v))){
+  const out={};for(const k of new Set([...Object.keys(base),...Object.keys(edit),...Object.keys(current)])){
+   const v=mergeAuthorValue(base[k],edit[k],current[k],label+'.'+k);if(v!==undefined)out[k]=v;
+  }return out;
+ }
+ if([base,edit,current].every(Array.isArray)){
+  const key=x=>x?.id?'id:'+x.id:label.endsWith('.ingredients')?'ingredient:'+x.group+'|'+x.name:label.endsWith('.stepGroups')?'group:'+x.title+'|'+x.alternative:label.endsWith('.timers')?'timer:'+x.label:label.endsWith('.advice')?'advice:'+x.type+'|'+x.text:null;
+  // Match exact identity first, then a single unmatched item as a rename/edit.
+  const identify=(list,side)=>{
+   const ids=list.map(key),old=base.map(key),unique=ids.every(Boolean)&&old.every(Boolean)&&new Set(ids).size===ids.length&&new Set(old).size===old.length;
+   if(!unique)return null;
+   const missing=old.filter(k=>!ids.includes(k)),added=ids.filter(k=>!old.includes(k));
+   if(missing.length===1&&added.length===1&&list.length===base.length)ids[ids.indexOf(added[0])]=missing[0];
+   return ids;
+  };
+  const bi=base.map(key),di=identify(edit,'draft'),ci=identify(current,'main');
+  if(di&&ci){
+   const bm=new Map(bi.map((k,i)=>[k,base[i]])),dm=new Map(di.map((k,i)=>[k,edit[i]])),cm=new Map(ci.map((k,i)=>[k,current[i]]));
+   const draftOrderChanged=!equal(di,bi),order=draftOrderChanged?[...di,...ci.filter(k=>!di.includes(k)&&!bm.has(k))]:ci;
+   return order.flatMap(k=>{
+    if(bm.has(k)&&!dm.has(k))return []; // explicit deletion
+    if(!cm.has(k)&&bm.has(k)&&equal(bm.get(k),dm.get(k)))return [];
+    const v=mergeAuthorValue(bm.get(k),dm.get(k),cm.get(k),label+'.'+k);return v===undefined?[]:[v];
+   });
+  }
+  // Old drafts have no row IDs. Equal-length lists can be merged by position
+  // only when there is no evidence of a move (exact item at a different index).
+  if(base.length===edit.length&&base.length===current.length&&[edit,current].every(list=>list.every((v,i)=>!base.some((o,j)=>j!==i&&equal(o,v)&&!equal(base[i],v)))))return base.map((v,i)=>mergeAuthorValue(v,edit[i],current[i],label+'.'+i));
+  // Ambiguous structural collision: keep the user's explicit list, never
+  // guess identities. The old draft and Git history remain recoverable.
+  return copy(edit);
+ }
+ return copy(edit);
+}
 export function rebaseAuthor(source,doc,current){
  const base=makeAuthor(source,existingGroups(source)),latest=makeAuthor(current,existingGroups(current));
  validateAuthor(doc,base);
- const copy=v=>v===undefined?undefined:clone(v);
- const merge=(b,d,c,label)=>{
-  if(equal(b,d))return copy(c);
-  if(equal(b,c)||equal(d,c))return copy(d);
-  if(b&&d&&c&&[b,d,c].every(x=>typeof x==='object'&&!Array.isArray(x))){
-   const out={};for(const k of new Set([...Object.keys(b),...Object.keys(d),...Object.keys(c)])){
-    const v=merge(b[k],d[k],c[k],label+'.'+k);if(v!==undefined)out[k]=v;
-   }return out;
-  }
-  // Existing step IDs remain stable even when main adds or reorders steps.
-  if([b,d,c].every(Array.isArray)&&[b,d,c].every(a=>a.every(x=>x&&typeof x.id==='string'))&&equal(b.map(x=>x.id),d.map(x=>x.id))){
-   const byId=new Map(b.map((x,i)=>[x.id,[x,d[i]]]));
-   for(const [id,[old,edit]] of byId)requireThat(c.some(x=>x.id===id)||equal(old,edit),'Шаг удалён из книги; правки сохранены: '+id);
-   return c.map(x=>byId.has(x.id)?merge(...byId.get(x.id),x,label+'.'+x.id):copy(x));
-  }
-  if(label==='recipe.stepGroups'&&[b,d,c].every(Array.isArray)&&b.length===d.length&&b.length===c.length&&b.every((g,i)=>g.title===d[i].title&&g.title===c[i].title&&g.alternative===d[i].alternative&&g.alternative===c[i].alternative))return c.map((g,i)=>merge(b[i],d[i],g,label+'.'+i));
-  throw Error('Одно и то же поле изменено в книге и черновике. Правки сохранены: '+label);
- };
- return merge(base,doc,latest,'recipe');
+ const merged=mergeAuthorValue(base,doc,latest);
+ merged.legacyLocked=latest.legacyLocked;
+ return merged;
 }
 export function preparePublication({raw,doc,source,assetFor,productFor,compose}){
  const catalog=JSON.parse(raw);requireThat(Array.isArray(catalog)&&catalog.every(r=>Number.isInteger(r.id))&&new Set(catalog.map(r=>r.id)).size===catalog.length,'Неверный основной каталог');
@@ -65,17 +89,38 @@ export function preparePublication({raw,doc,source,assetFor,productFor,compose})
  let recipe;
  if(existing){
   recipe=androidFields(original);
-  const oldRows=rows(original);
-  requireThat(oldRows.length===doc.ingredients.length&&oldRows.every((r,i)=>r.group===doc.ingredients[i].group),'Добавление, удаление, перестановка или смена группы ингредиентов старого рецепта пока требует ручной сверки Markdown.');
-  requireThat(equal(stepIds(original.stepGroups),stepIds(doc.stepGroups)),'Изменение структуры старых шагов пока требует ручной сверки Markdown.');
+  const oldRows=rows(original),oldDoc=makeAuthor(original,existingGroups(original));
+  const rowShape=oldRows.length===doc.ingredients.length&&oldRows.every((r,i)=>r.group===doc.ingredients[i].group);
+  const stepShape=equal(stepIds(original.stepGroups),stepIds(doc.stepGroups));
+  const rowContent=x=>x.map(({name,quantity,group})=>({name,quantity,group}));
+  const rowChanged=!equal(rowContent(oldDoc.ingredients),rowContent(doc.ingredients));
+  const stepChanged=!equal(oldDoc.stepGroups.map(g=>g.steps.map(s=>s.text)),doc.stepGroups.map(g=>g.steps.map(s=>s.text)));
+  // Patch existing mirrors when possible; if structure changes, regenerate
+  // the canonical Markdown from the editor document while retaining notes.
   const patches=[];
-  for(const [i,r] of doc.ingredients.entries()){const old=oldRows[i];if(r.name!==old.name||r.quantity!==old.quantity)patches.push({kind:'row',index:old.index,oldName:old.name,oldQuantity:old.quantity,name:r.name,quantity:r.quantity})}
-  const oldSteps=original.stepGroups.flatMap(g=>g.steps),newSteps=doc.stepGroups.flatMap(g=>g.steps);
-  for(const [i,s] of newSteps.entries())if(s.text!==oldSteps[i].text)patches.push({kind:'step',id:s.id,oldText:oldSteps[i].text,text:s.text});
-  if(patches.length)recipe=apply(recipe,patches);
-  if(doc.meta.title!==original.title){const first=recipe.markdown.split('\n')[0];requireThat(first==='# '+original.title,'Заголовок Markdown требует ручной сверки');recipe.markdown='# '+doc.meta.title+recipe.markdown.slice(first.length)}
+  if(rowShape)for(const [i,r] of doc.ingredients.entries()){const old=oldRows[i];if(r.name!==old.name||r.quantity!==old.quantity)patches.push({kind:'row',index:old.index,oldName:old.name,oldQuantity:old.quantity,name:r.name,quantity:r.quantity})}
+  if(stepShape){const oldSteps=original.stepGroups.flatMap(g=>g.steps),newSteps=doc.stepGroups.flatMap(g=>g.steps);for(const [i,s] of newSteps.entries())if(s.text!==oldSteps[i].text)patches.push({kind:'step',id:s.id,oldText:oldSteps[i].text,text:s.text})}
+  const rowOrderChanged=rowShape&&doc.ingredients.some((r,i)=>oldRows.some((o,j)=>j!==i&&o.name===r.name&&o.group===r.group&&oldRows[i].name!==r.name));
+  let rebuild=!rowShape||!stepShape||rowOrderChanged;
+  if(!rebuild&&patches.length){try{recipe=apply(recipe,patches)}catch(e){if(doc.legacyLocked)throw e;rebuild=true}}
+  if(rebuild){
+   requireThat(!doc.legacyLocked,'Связанные варианты требуют совместимого формата');
+   // Retain structured metadata for matching rows rather than regenerating IDs.
+   if(rowChanged){
+    const prior=recipe.ingredients,used=new Set();
+    recipe.ingredients=doc.ingredients.map((r,i)=>{
+     let j=prior.findIndex((x,k)=>!used.has(k)&&x.name===r.name&&x.group===r.group&&x.quantity===r.quantity);
+     if(j<0)j=prior.findIndex((x,k)=>!used.has(k)&&x.name===r.name&&x.group===r.group);
+     if(j>=0)used.add(j);
+     return {...(j>=0?prior[j]:{}),name:r.name,quantity:r.quantity,group:r.group};
+    });
+   }
+   const retainedNotes=recipe.notes.map(n=>'## '+(n.title||'Заметки')+'\n\n'+n.text).join('\n\n');
+   recipe.markdown=authorMarkdown({...doc,notes:''})+(retainedNotes?'\n'+retainedNotes+'\n':'');
+  }
+  if(!rebuild&&doc.meta.title!==original.title){const first=recipe.markdown.split('\n')[0];requireThat(first==='# '+original.title,'Заголовок Markdown требует ручной сверки');recipe.markdown='# '+doc.meta.title+recipe.markdown.slice(first.length)}
   Object.assign(recipe,doc.meta);recipe.stepGroups=clone(doc.stepGroups);
-  if(doc.meta.recipeTip!==original.recipeTip){const section=/^## Совет Гнома[ \t]*\r?\n[\s\S]*?(?=^#{1,2} |(?![\s\S]))/m;const replacement=doc.meta.recipeTip.trim()?'## Совет Гнома\n\n'+doc.meta.recipeTip+'\n\n':'';if(section.test(recipe.markdown))recipe.markdown=recipe.markdown.replace(section,()=>replacement);else if(replacement)recipe.markdown=recipe.markdown.trimEnd()+'\n\n'+replacement}
+  if(!rebuild&&doc.meta.recipeTip!==original.recipeTip){const section=/^## Совет Гнома[ \t]*\r?\n[\s\S]*?(?=^#{1,2} |(?![\s\S]))/m;const replacement=doc.meta.recipeTip.trim()?'## Совет Гнома\n\n'+doc.meta.recipeTip+'\n\n':'';if(section.test(recipe.markdown))recipe.markdown=recipe.markdown.replace(section,()=>replacement);else if(replacement)recipe.markdown=recipe.markdown.trimEnd()+'\n\n'+replacement}
   if(doc.notes.trim()){recipe.notes=[...recipe.notes,{title:'Заметки редактора',text:doc.notes}];recipe.markdown=recipe.markdown.trimEnd()+'\n\n## Заметки редактора\n\n'+doc.notes+'\n'}
  }else{
   recipe={id,...doc.meta,markdown:authorMarkdown(doc),ingredients:cleanRows(doc.ingredients),notes:doc.notes.trim()?[{title:'Заметки',text:doc.notes}]:[],stepGroups:clone(doc.stepGroups)};
@@ -84,7 +129,7 @@ export function preparePublication({raw,doc,source,assetFor,productFor,compose})
  const dish=assign('dish',pathFor(id,'dish'));if(dish)recipe.dishImage=dish;
  if(!existing)requireThat(recipe.dishImage,'Загрузите фотографию блюда');
  const oldStepIds=doc.stepGroups.flatMap(g=>g.steps.map(s=>s.id)),steps=recipe.stepGroups.flatMap(g=>g.steps);
- for(const [i,s] of steps.entries()){const dest=assign(oldStepIds[i],pathFor(id,s.id));if(dest)s.image=dest;if(!existing)requireThat(s.image,'Загрузите иллюстрацию шага: '+s.title)}
+ for(const [i,s] of steps.entries()){const dest=assign(oldStepIds[i],pathFor(id,s.id));if(dest)s.image=dest;if(!existing||!original.stepGroups.some(g=>g.steps.some(o=>o.id===s.id)))requireThat(s.image,'Загрузите иллюстрацию шага: '+s.title)}
  // A content-addressed image is scoped to the real recipe ID and uses the existing sync path family.
  for(const row of doc.ingredients){
   const matches=recipe.ingredients.filter(r=>r.name===row.name&&r.quantity===row.quantity&&r.group===row.group);
