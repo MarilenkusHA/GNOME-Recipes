@@ -45,11 +45,11 @@ test(engine+' stage01 at real prefix', {timeout:180000}, async()=>{
  await p.locator('#pwa-install').waitFor({state:'visible'});await p.locator('#pwa-install button').click();
  assert.equal(await p.locator('#pwa-install').isVisible(),false);
  // The migrated legacy fixture is intentionally incomplete; do not enable recipe actions on it.
- await wait(p,()=>bookState==='fresh'&&!syncing);await p.reload({waitUntil:'domcontentloaded'});await wait(p,()=>activeRecipe?.id===12&&(()=>{try{ChefBook.validateRecipe(activeRecipe);return true}catch{return false}})());
+ await wait(p,()=>bookState==='fresh'&&!syncing&&!photoLoading);await p.reload({waitUntil:'domcontentloaded'});await wait(p,()=>activeRecipe?.id===12&&(()=>{try{ChefBook.validateRecipe(activeRecipe);return true}catch{return false}})());
  await p.getByRole('button',{name:'В план',exact:true}).click();await p.locator('dialog[open]').waitFor();
  await p.goBack();await wait(p,()=>!document.querySelector('dialog').open);
  assert.equal(new URL(p.url()).hash,'#/recipe/12');
- console.log('online reload after SW installation');await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload({waitUntil:'domcontentloaded'});await p.locator('main h2').waitFor();assert.match(await p.locator('main h2').innerText(),/батон/i);
+ console.log('online reload after SW installation');await p.evaluate(()=>navigator.serviceWorker.ready);await wait(p,()=>bookState==='fresh'&&!syncing&&!photoLoading);await p.reload({waitUntil:'domcontentloaded'});await p.locator('main h2').waitFor();assert.match(await p.locator('main h2').innerText(),/батон/i);
  await p.getByRole('button',{name:'← К списку'}).click();await wait(p,()=>location.hash==='#/catalog');
  const search=p.getByRole('searchbox');await search.fill('батон');await p.getByRole('button',{name:'Открыть рецепт'}).first().click();await p.getByRole('button',{name:'← К списку'}).click();
  await wait(p,()=>location.hash==='#/catalog');assert.equal(await search.inputValue(),'батон');
@@ -88,9 +88,9 @@ test(engine+' stage01 at real prefix', {timeout:180000}, async()=>{
  await p.evaluate(()=>{dialog('Первое окно',el('p','первое'));dialog('Второе окно',el('p','второе'))});
  assert.equal(await p.locator('dialog h2').innerText(),'Второе окно');await p.goBack();assert.equal(await p.locator('dialog h2').innerText(),'Первое окно');
  await p.goBack();await wait(p,()=>!document.querySelector('dialog').open);
- await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload({waitUntil:'domcontentloaded'});await wait(p,()=>!!navigator.serviceWorker.controller);
+ await p.evaluate(()=>navigator.serviceWorker.ready);await wait(p,()=>bookState==='fresh'&&!syncing&&!photoLoading);await p.reload({waitUntil:'domcontentloaded'});await wait(p,()=>!!navigator.serviceWorker.controller);
  assert.equal(await p.evaluate(()=>navigator.serviceWorker.controller.scriptURL.endsWith('/GNOME-Recipes/chef/sw.js')),true);
- console.log('offline reload');await wait(p,()=>!syncing&&!photoLoading);await ctx.setOffline(true);await p.goto(origin+'#/recipe/12');await p.reload({waitUntil:'domcontentloaded'});await p.locator('main h2').waitFor();assert.match(await p.locator('main h2').innerText(),/батон/i);await ctx.setOffline(false);
+ console.log('offline reload');await wait(p,()=>bookState==='fresh'&&!syncing&&!photoLoading);await ctx.setOffline(true);await p.goto(origin+'#/recipe/12');await p.reload({waitUntil:'domcontentloaded'});await p.locator('main h2').waitFor();assert.match(await p.locator('main h2').innerText(),/батон/i);await wait(p,()=>bookState==='failed'&&!syncing&&!photoLoading&&navigator.onLine===false);await ctx.setOffline(false);await wait(p,()=>bookState==='fresh'&&!syncing&&!photoLoading);
  const before=await p.evaluate(()=>caches.keys());assert.ok(before.includes('gnome-chef-pwa-shell-v53'));
  // A failed new install must leave the active shell; then successful install waits for existing clients.
  version='next';failInstall=true;await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;await r.update()}).catch(()=>{});
@@ -194,7 +194,7 @@ test(engine+' stage03 ordered network snapshots, active recipe, safe text and re
  assert.equal(await p.locator('.card[data-recipe-id="'+removed[0].id+'"] h3').innerText(),removed[0].title);assert.equal(await p.locator('img[src="x"]').count(),0);
  await p.locator('.card .placeholder').first().waitFor({timeout:15000});
  assert.deepEqual(await p.evaluate(()=>[store.get('favorites',[]),store.get('plan',[]).map(x=>x.id),store.get('shopping',[]),store.get('steps:12',{})]),[['12','999'],['12'],[{title:'Ручная покупка',checked:true}],{'12-1-1':true}]);
- await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload({waitUntil:'domcontentloaded'});await wait(p,()=>typeof store!=='undefined'&&ready&&store?.book?.version&&bookState==='fresh'&&!syncing&&!photoLoading);
+ await p.evaluate(()=>navigator.serviceWorker.ready);await wait(p,()=>bookState==='fresh'&&!syncing&&!photoLoading);await p.reload({waitUntil:'domcontentloaded'});await wait(p,()=>typeof store!=='undefined'&&ready&&store?.book?.version&&bookState==='fresh'&&!syncing&&!photoLoading);
  await ctx.setOffline(true);await p.evaluate(()=>sync());await wait(p,()=>bookState==='failed'&&!syncing);assert.equal(await p.evaluate(()=>recipes.length),11);assert.equal(await p.evaluate(()=>bookState),'failed');await ctx.setOffline(false);
  bookOverride=full;await p.locator('#book-retry').click();await wait(p,()=>bookState==='fresh'&&!syncing&&recipes.length===12);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
