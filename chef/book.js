@@ -123,6 +123,11 @@
   for(const k of ['markdown','sourceMarkdown','category','cookingTime','yieldLabel','difficulty','recipeTip','tip','file'])if(r[k]!=null)check(typeof r[k]==='string',k);
   if(r.basePortions!=null)check(Number.isFinite(r.basePortions)&&r.basePortions>=0,'portions');
   if(r.ingredients!=null){check(Array.isArray(r.ingredients),'ingredients');for(const i of r.ingredients)check(obj(i)&&text(i.name??i.product??i.title)&&typeof(i.quantity??i.amount??'')==='string','ingredient');for(const i of r.ingredients)if(own(i,'image'))check(productImagePath(r.id,i.image),'ingredient image path')}
+  const authorGroups=new Set();for(const i of r.ingredients??[]){if(!own(i,'choiceOptions')&&!own(i,'choiceGroupId'))continue;
+   check(choiceId(i.choiceGroupId)&&!authorGroups.has(i.choiceGroupId)&&Array.isArray(i.choiceOptions)&&i.choiceOptions.length>=2&&i.choiceOptions.length<=20,'invalid authored choice group');authorGroups.add(i.choiceGroupId);
+   const names=new Set();for(const o of i.choiceOptions){check(obj(o)&&text(o.name)&&text(o.quantity)&&! /\s+или\s+/iu.test(o.name)&&!names.has(o.name.trim().toLocaleLowerCase('ru').replace(/ё/g,'е')),'invalid authored choice option');names.add(o.name.trim().toLocaleLowerCase('ru').replace(/ё/g,'е'));if(own(o,'image'))check(productImagePath(r.id,o.image),'authored choice image')}
+   check(i.name===i.choiceOptions.map(o=>o.name).join(' или ')&&/\(один вариант\)$/u.test(i.quantity),'authored choice mirror')
+  }
   if(r.ingredientDetails!=null)check(Array.isArray(r.ingredientDetails),'ingredientDetails');
   const detailIds=unique(r.ingredientDetails??[],'ingredientDetails ID'),baseIds=new Set();
   for(const i of r.ingredients??[])if(i.id!=null){check(ident(i.id)&&!baseIds.has(i.id),'ingredient ID');baseIds.add(i.id)}
@@ -210,10 +215,10 @@
   if(res?.ok){check(res.body.length<=2*1024*1024,'manifest size');const m=JSON.parse(res.body);check(obj(m)&&m.schema===1&&/^[a-f0-9]{40}$/.test(m.ref)&&obj(m.files)&&obj(m.files['data.json']),'manifest schema');
    const d=m.files['data.json'];check(d.size===bytes.byteLength&&d.sha===await blobSHA(bytes),'manifest/data mismatch');
    for(const row of rows)for(const g of choiceGroups(row))for(const o of g.options){check(obj(m.iconRules)&&own(m.iconRules,o.iconKey)&&obj(m.files['recipes/product-icons/'+o.iconKey+'.webp']),'unverified choice icon');choiceIcons.add(o.iconKey)}
-   for(const row of rows)for(const i of row.ingredients??[])if(own(i,'image'))check(obj(m.files[i.image])&&/^[a-f0-9]{40}$/.test(m.files[i.image].sha)&&Number.isSafeInteger(m.files[i.image].size)&&m.files[i.image].size>0,'unverified ingredient image');
+   for(const row of rows)for(const i of (row.ingredients??[]).flatMap(x=>[x,...(x.choiceOptions??[])]))if(own(i,'image'))check(obj(m.files[i.image])&&/^[a-f0-9]{40}$/.test(m.files[i.image].sha)&&Number.isSafeInteger(m.files[i.image].size)&&m.files[i.image].size>0,'unverified ingredient image');
     manifest={ref:m.ref,blob:d.sha};source='manifest-verified'
   }else if(res&&![404,403,401,503,502,504].includes(res.status))fail('manifest HTTP '+res.status);
-  if(!manifest)check(rows.every(r=>!own(r,'ingredientChoices')&&!(r.ingredients??[]).some(i=>own(i,'image'))),'choice or ingredient image registry unavailable');
+  if(!manifest)check(rows.every(r=>!own(r,'ingredientChoices')&&!(r.ingredients??[]).some(i=>own(i,'image')||(i.choiceOptions??[]).some(o=>own(o,'image')))),'choice or ingredient image registry unavailable');
   return {rows,hash,source,manifest,...(choiceIcons.size?{choiceIcons:[...choiceIcons]}:{})}
  }
  root.ChefBook={productImagePath,adviceFor,methodQuantity,methodProjection,timeRange,validate,catalogValid,validateRecipe,unpack,model,ingredients,markdownIngredients,markdownRoute,instruction,groups,quantity,scale,difficulty,assetPath,choiceGroups,choiceSelection,projectIngredients,replaceContribution,methodGroups,methodSelection,methodSteps,pinRecipe,legacyPhotos,digest,blobSHA,fetchBook};

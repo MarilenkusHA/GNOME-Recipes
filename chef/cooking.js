@@ -68,11 +68,12 @@
  function legacyIngredientGroups(r){
   return B.ingredients(r).flatMap((p,i)=>{
    const name=String(p.name),q=String(p.quantity??'');
+   if(Array.isArray(p.choiceOptions))return [{id:'authored-'+p.choiceGroupId,title:'На выбор',index:i,mode:'one',options:p.choiceOptions.map(o=>({...o,id:o.name}))}];
    if(/\(один вариант\)\s*$/iu.test(q)&&!/по вкусу/iu.test(q)){
     const parts=name.split(/\s+или\s+/iu).map(x=>x.trim()).filter(Boolean);
     if(parts.length>=2&&new Set(parts.map(x=>x.toLocaleLowerCase('ru'))).size===parts.length)return [{id:'legacy-'+i,title:'Выберите продукт',index:i,mode:'one',options:parts.map((n,j)=>({id:String(j),name:n[0].toLocaleUpperCase('ru')+n.slice(1)}))}]
    }
-   if(/\(по желанию\)\s*$/iu.test(name))return [{id:'legacy-'+i,title:'Дополнительный продукт',index:i,mode:'optional',options:[{id:'include',name:name.replace(/\s*\(по желанию\)\s*$/iu,'')}]}];
+   if(/\(по желанию\)\s*$/iu.test(name)||/^\s*по желанию\s*$/iu.test(q))return [{id:'legacy-'+i,title:'Дополнительный продукт',index:i,mode:'optional',options:[{id:'include',name:name.replace(/\s*\(по желанию\)\s*$/iu,'')}]}];
    return []
   })
  }
@@ -82,6 +83,8 @@
   for(const [k,value] of Object.entries(saved)){const g=groups.find(g=>g.id===k);if(!g||!(value===null&&g.mode==='optional'||g.options.some(o=>o.id===value)))throw Error('Некорректный вариант продукта');out[k]=value}
   return out
  }
+ function legacyRecipeSelection(r,saved={}){return Object.fromEntries(legacyIngredientGroups(r).map(g=>[g.id,g.options.some(o=>o.id===saved?.[g.id])?saved[g.id]:g.mode==='optional'?null:g.options[0].id]))}
+ function legacyRecipeRows(r,saved={}){const sel=legacyRecipeSelection(r,saved),gs=legacyIngredientGroups(r);return B.ingredients(r).flatMap((p,i)=>{const g=gs.find(g=>g.index===i);if(!g)return [p];const o=g.options.find(o=>o.id===sel[g.id]);if(!o)return [];return [{...p,name:o.name,quantity:o.quantity??String(p.quantity).replace(/\s*\(один вариант\)\s*$/iu,''),image:o.image??(g.mode==='optional'?p.image:undefined),choiceGroupId:g.id}]})}
  function scaleSessionAmount(q,factor){if(typeof q!=='string')return String(q??'');if(/^≈\s*/u.test(q)){const raw=q.replace(/^≈\s*/u,'');return '≈ '+B.scale(raw,factor)}return B.scale(q,factor)}
 
  function ingredientSources(r,settings){
@@ -92,7 +95,7 @@
    const d=details?.[i],detail=d?.name===p.name?d:null;
    if(!matches(p)||detail&&!matches(detail))continue;
    const q=detail?B.methodQuantity(detail,sel):null;
-   let name=p.name,quantity=q?.raw??p.quantity;const g=legacyGroups.find(g=>g.index===i);if(g&&Object.hasOwn(legacy,g.id)){const chosen=legacy[g.id];if(chosen===null)continue;name=g.options.find(o=>o.id===chosen).name;if(g.mode==='one')quantity=String(quantity).replace(/\s*\(один вариант\)\s*$/iu,'').trim()}rows.push({...p,name,quantity,scalable:q?.scalable!==false,group:p.group||'Ингредиенты',...(name!==p.name?{image:undefined}:{})})
+   let name=p.name,quantity=q?.raw??p.quantity,image=p.image;const g=legacyGroups.find(g=>g.index===i);if(g&&Object.hasOwn(legacy,g.id)){const chosen=legacy[g.id];if(chosen===null)continue;const option=g.options.find(o=>o.id===chosen);name=option.name;if(g.mode==='one'){quantity=option.quantity??String(quantity).replace(/\s*\(один вариант\)\s*$/iu,'').trim();image=option.image}}rows.push({...p,name,quantity,scalable:q?.scalable!==false,group:p.group||'Ингредиенты',image})
   }
   for(const g of B.choiceGroups(r)){const o=g.options.find(o=>o.id===choices[g.id]);if(o)rows.push({...o,scalable:true})}
   return rows
@@ -198,6 +201,6 @@
   function switchOwner(account){const who=owner(account);if(!who)return Promise.resolve(false);epoch++;scope=who;state=fresh();const g=epoch;return enqueue(async()=>{if(g!==epoch)return false;try{if(mode==='ready'){const next=await tx(who,null);if(g===epoch)state=next.state}else if(mode==='temporary')state=copy(temp.get(who)||fresh());else return false;return g===epoch}catch(e){problem=e;return false}})}
   return {init,refresh,change,switchOwner,snapshot:()=>copy(state),get scope(){return scope},get mode(){return mode},get problem(){return problem},close(){db?.close();db=null;mode='readonly'}}
  }
- root.ChefCooking={createStore,reduce,recover,fresh,newSession,quickIngredients,legacyIngredientGroups,legacyIngredientSelection,validSession,validTimer,steps,legacyRoutes,routeTime,advice,left,status,owner};
+ root.ChefCooking={createStore,reduce,recover,fresh,newSession,quickIngredients,legacyIngredientGroups,legacyIngredientSelection,legacyRecipeSelection,legacyRecipeRows,validSession,validTimer,steps,legacyRoutes,routeTime,advice,left,status,owner};
  if(typeof module!=='undefined')module.exports=root.ChefCooking;
 })(globalThis);
