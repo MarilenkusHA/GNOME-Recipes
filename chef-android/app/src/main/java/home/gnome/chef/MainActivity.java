@@ -485,12 +485,12 @@ public final class MainActivity extends Activity {
         }
         boolean catalog=screen.equals("catalog")||screen.equals("memberCatalog");
         LinearLayout words=column();words.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView wordmark=text(catalog?"Рецепты":"Кулинарная",largeLayout()?30:23,true);
+        TextView wordmark=text("Кулинарная",largeLayout()?30:23,true);
         wordmark.setGravity(Gravity.CENTER);wordmark.setMaxLines(1);
         if(Build.VERSION.SDK_INT>=26)wordmark.setAutoSizeTextTypeUniformWithConfiguration(
                 15,largeLayout()?30:23,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         add(words,wordmark,0);
-        TextView sub=subdued(catalog?"— Каталог —":"— книга Гнома —",14);
+        TextView sub=subdued("книга Гнома",14);
         sub.setGravity(Gravity.CENTER);sub.setTypeface(Typeface.create("serif",Typeface.NORMAL));
         sub.setTextColor(DARK_ROSE);add(words,sub,0);
         FrameLayout.LayoutParams labels=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);
@@ -1285,10 +1285,8 @@ public final class MainActivity extends Activity {
     private View recipePageMasthead(){
         FrameLayout header=new FrameLayout(this);
         int height=Math.round((homeWidth()+18)*.25f);
-        if(art.exists("ui_v1/headers/home")){
-            ImageView banner=art.view("ui_v1/headers/home",dp(homeWidth()));
-            banner.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            header.addView(banner,new FrameLayout.LayoutParams(-1,dp(height)));
+        if(art.exists("branding/header-home")||art.exists("ui_v1/headers/home")){
+            addCookbookBrandBanner(header,homeWidth()+18);
         }else header.addView(catalogMasthead(),new FrameLayout.LayoutParams(-1,dp(height)));
         for(boolean right:new boolean[]{false,true}){
             int touch=screen.equals("categories")?48:44;
@@ -2791,9 +2789,9 @@ public final class MainActivity extends Activity {
             addCookbookBrandBanner(branded,homeWidth());
             result.addView(branded,new LinearLayout.LayoutParams(-1,dp(Math.max(1,homeWidth()/4f))));
         }else{
-            ImageView banner=art.view("ui_v1/headers/profile",dp(homeWidth()));
-            banner.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            result.addView(banner,new LinearLayout.LayoutParams(-1,dp(Math.max(1,homeWidth()/4f))));
+            FrameLayout branded=new FrameLayout(this);
+            addCookbookBrandBanner(branded,homeWidth());
+            result.addView(branded,new LinearLayout.LayoutParams(-1,dp(Math.max(1,homeWidth()/4f))));
         }
         LinearLayout tools=horizontal();
         if(home){
@@ -2935,7 +2933,7 @@ public final class MainActivity extends Activity {
         });
     }
     private void addCookbookBrandBanner(FrameLayout header,int width){
-        ImageView banner=art.view("branding/header-home",dp(width));
+        ImageView banner=art.view(art.exists("branding/header-home")?"branding/header-home":"ui_v1/headers/home",dp(width));
         banner.setScaleType(ImageView.ScaleType.FIT_CENTER);
         header.addView(banner,new FrameLayout.LayoutParams(-1,dp(width/4f)));
         header.addView(new CookbookBrandTitle(this),new FrameLayout.LayoutParams(-1,dp(width/4f)));
@@ -6233,9 +6231,9 @@ public final class MainActivity extends Activity {
         ImageView chef=art.exists("decor/catalog_header")?art.catalogHeaderSide(false,dp(160)):art.portrait("characters/chef_spoon",dp(135),.74f);
         FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(dp(largeLayout()?150:94),dp(largeLayout()?104:83),Gravity.TOP|Gravity.LEFT);cp.topMargin=dp(1);frame.addView(chef,cp);
         LinearLayout title=column();title.setGravity(Gravity.CENTER);
-        TextView heading=homeText(home?"Кулинарная":"Профиль",largeLayout()?30:24,true);heading.setGravity(Gravity.CENTER);heading.setSingleLine(true);if(Build.VERSION.SDK_INT>=26)heading.setAutoSizeTextTypeUniformWithConfiguration(15,largeLayout()?30:24,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        TextView heading=homeText("Кулинарная",largeLayout()?30:24,true);heading.setGravity(Gravity.CENTER);heading.setSingleLine(true);if(Build.VERSION.SDK_INT>=26)heading.setAutoSizeTextTypeUniformWithConfiguration(15,largeLayout()?30:24,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         title.addView(heading,new LinearLayout.LayoutParams(-1,dp(largeLayout()?35:30)));
-        TextView sub=homeText(home?"— книга Гнома —":"— Семейная книга —",largeLayout()?15:11,false);sub.setTextColor(DARK_ROSE);sub.setTypeface(Typeface.create("serif",Typeface.NORMAL));sub.setGravity(Gravity.CENTER);sub.setSingleLine(true);
+        TextView sub=homeText("книга Гнома",largeLayout()?15:11,false);sub.setTextColor(DARK_ROSE);sub.setTypeface(Typeface.create("serif",Typeface.NORMAL));sub.setGravity(Gravity.CENTER);sub.setSingleLine(true);
         if(Build.VERSION.SDK_INT>=26)sub.setAutoSizeTextTypeUniformWithConfiguration(8,largeLayout()?15:11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         title.addView(sub,new LinearLayout.LayoutParams(-1,dp(19)));
         FrameLayout.LayoutParams tp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);tp.leftMargin=dp(largeLayout()?143:91);tp.rightMargin=dp(largeLayout()?206:64);tp.topMargin=dp(largeLayout()?16:8);frame.addView(title,tp);
@@ -7013,8 +7011,7 @@ public final class MainActivity extends Activity {
     // Profile V1.1 uses the accepted Home artwork, with the original profile kept for the dark/legacy mode.
     private View profileHeader11(){
         FrameLayout header=new FrameLayout(this);
-        ImageView banner=art.view("ui_v1/headers/profile",dp(homeWidth()));
-        header.addView(banner,new FrameLayout.LayoutParams(-1,dp(homeWidth()/4f)));
+        addCookbookBrandBanner(header,homeWidth());
         LinearLayout tools=horizontal();
         FrameLayout bell=home11Button("bell","Таймеры",true,false,()->navigate("timers"));
         tools.addView(bell,new LinearLayout.LayoutParams(dp(44),dp(44)));
