@@ -161,7 +161,7 @@ public final class MainActivity extends Activity {
         render();
         if(prefs.getBoolean("profile:nameConfigured",false))handler.postDelayed(()->ChefUpdates.check(this,false),2500);
         if(captureFamilyInvite(getIntent())||!pendingFamilyInvite().isEmpty())body.post(()->{if(!isFinishing())showFamilyInvite();});
-        else if(!prefs.getBoolean("profile:nameConfigured",false))body.post(()->{if(!isFinishing()&&!prefs.getBoolean("profile:nameConfigured",false))editLocalProfile(true);});
+        else if(!prefs.getBoolean("profile:nameConfigured",false))body.post(()->{if(!isFinishing()&&!prefs.getBoolean("profile:nameConfigured",false))showFirstLaunch();});
     }
     @Override protected void onResume(){
         super.onResume();
@@ -6750,7 +6750,7 @@ public final class MainActivity extends Activity {
         d.setNegativeButton("Отменить приглашение",(x,w)->prefs.edit().remove(INVITE_PREF).apply()).show();
     }
     private void finishFamilyAuth(){
-        resetAccountCookingViews();ChefPush.configure(this);renderAtSameScroll();String token=pendingFamilyInvite();
+        prefs.edit().putBoolean("profile:nameConfigured",true).apply();resetAccountCookingViews();ChefPush.configure(this);renderAtSameScroll();String token=pendingFamilyInvite();
         if(token.isEmpty()){
             // Invitations are bound to verified email; recover an invitation even if the browser did not hand off its link.
             familyTask(()->familyCloud.menuSnapshot(),value->{
@@ -6804,6 +6804,14 @@ public final class MainActivity extends Activity {
     }
     private LinearLayout cloudForm(){LinearLayout form=column();form.setPadding(dp(18),dp(10),dp(18),dp(12));form.setBackgroundColor(PAPER);return form;}
     private String cloudEmail(EditText e){String value=e.getText().toString().trim();if(!android.util.Patterns.EMAIL_ADDRESS.matcher(value).matches()){e.setError("Введите адрес почты");return null;}return value;}
+    private void showFirstLaunch(){
+        if(familyCloud.hasSession()){prefs.edit().putBoolean("profile:nameConfigured",true).apply();return;}
+        chefAlert().setTitle("Добро пожаловать в кулинарную книгу!")
+            .setMessage("Вас пригласили в семью? Создайте аккаунт с той почтой, на которую вас пригласили, или войдите в свой аккаунт. Приглашение найдётся автоматически.")
+            .setPositiveButton("Создать аккаунт",(d,w)->accountCredentials(true))
+            .setNeutralButton("Войти",(d,w)->accountCredentials(false))
+            .setNegativeButton("Пока без аккаунта",(d,w)->editLocalProfile(true)).show();
+    }
     private void accountMenu(){
         if(!pendingFamilyInvite().isEmpty()){showFamilyInvite();return;}
         if(familyCloud.hasSession()){familyMenu();return;}
