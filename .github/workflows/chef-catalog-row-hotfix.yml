@@ -135,9 +135,20 @@ jobs:
           tool=$(find "${ANDROID_HOME:?}/build-tools" -type f -name aapt | sort -V | tail -1)
           apk=chef-android/app/build/outputs/apk/release/app-release.apk
           "$tool" dump badging "$apk" > /tmp/chef-badging.txt
-          grep -q "^package: name='home.gnome.chef.review.home' versionCode='94' versionName='0.1.92'" /tmp/chef-badging.txt
-          grep -Fq "application-label:'Кулинарная книга Гнома'" /tmp/chef-badging.txt
-          grep -Fq "launchable-activity: name='home.gnome.chef.MainActivity' label='Кулинарная книга Гнома'" /tmp/chef-badging.txt
+          grep -E '^(package:|application-label:|launchable-activity:)' /tmp/chef-badging.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          raw=Path('/tmp/chef-badging.txt').read_text(encoding='utf-8')
+          package=next(line for line in raw.splitlines() if line.startswith('package:'))
+          assert "name='home.gnome.chef.review.home'" in package, package
+          assert "versionCode='94'" in package and "versionName='0.1.92'" in package, package
+          assert "application-label:'Кулинарная книга Гнома'" in raw, 'Wrong application label'
+          launcher=next(line for line in raw.splitlines() if line.startswith('launchable-activity:'))
+          assert re.search(r"name='home\.gnome\.chef\.MainActivity'\s+",launcher), launcher
+          assert "label='Кулинарная книга Гнома'" in launcher, launcher
+          print('VERIFIED application and launcher labels')
+          PY
           if grep -q application-debuggable /tmp/chef-badging.txt; then exit 1; fi
           mkdir -p device-test
           cp "$apk" device-test/GNOME-CHEF-CATALOG-FIX-94.apk
