@@ -94,6 +94,17 @@ export function authorReadiness(d){
  if(!d.stepGroups.length||d.stepGroups.some(g=>!g.title.trim()||!g.steps.length||g.steps.some(s=>!s.title.trim()||!s.text.trim()||s.timers.some(t=>!t.label?.trim())||s.advice?.some(a=>!a.text.trim()))))missing.push('Заполненные шаги, таймеры и советы');
  return missing;
 }
+// Keep the dry-run and author form aligned with the actual publication prerequisites.
+export function authorPublicationReadiness(doc,published){
+ const missing=authorReadiness(doc);
+ if(doc.meta.cookingTime.trim()&&!/[\d].*(мин|ч)/.test(doc.meta.cookingTime))missing.push('Время с числом и единицей (мин или ч)');
+ if(!published&&!doc.artwork.dish)missing.push('Фото блюда');
+ const priorSteps=new Set((published?.stepGroups??[]).flatMap(g=>g.steps.map(s=>s.id)));
+ for(const group of doc.stepGroups)for(const step of group.steps)if(!priorSteps.has(step.id)&&!doc.artwork[step.id]){
+  missing.push('Иллюстрация шага: '+(step.title||'без названия'));
+ }
+ return missing;
+}
 export function authorIngredientMarkdown(d){
  const parts=[];let group=null;for(const r of d.ingredients){if(group!==r.group){group=r.group;parts.push('','## '+group,'','| Ингредиент | Количество |','| --- | --- |')}parts.push('| '+r.name+' | '+r.quantity+' |')}return parts.join('\n').trim()+'\n'
 }

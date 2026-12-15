@@ -31,6 +31,9 @@ jobs:
           git merge-base --is-ancestor 5ba51a6a2fefc7072ac063ef32a089cb81bc48db HEAD
           git merge-base --is-ancestor 8e625e72c6daf4bd6feef377f0f2f6b67b4c9a5a HEAD
           ! grep -Eiq 'ghcr\.io|docker push|secrets\.|activate-ha|publish-recipe-sync|chef-personal-push' .github/workflows/red02-editor-status-test.yml
+          git cat-file -e e043f75d83c0e9ac119c6325b717a68287bf4815^{commit}
+          diff <(git show e043f75d83c0e9ac119c6325b717a68287bf4815:recipes/validate.py) online-editor/validate-main-20261215.py
+          git diff --exit-code 8e625e72c6daf4bd6feef377f0f2f6b67b4c9a5a HEAD -- data.json recipes chef-android chef-pwa app
           printf 'HEAD=%s\nBASE=%s\n' "$(git rev-parse HEAD)" "8e625e72c6daf4bd6feef377f0f2f6b67b4c9a5a" | tee "$RUNNER_TEMP/red02-refs.txt"
       - name: Validate unchanged recipe catalogue
         run: python3 recipes/validate.py
@@ -53,6 +56,7 @@ jobs:
             online-editor/conditional.test.mjs \
             online-editor/authoring.test.mjs \
             online-editor/status.test.mjs \
+            online-editor/red02-lifecycle.test.mjs \
             online-editor/production.test.mjs \
             online-editor/agent-drafts.test.mjs \
             online-editor/artwork-repair.test.mjs \
@@ -66,7 +70,14 @@ jobs:
         env:
           RED01_PLAYWRIGHT_MODULE: ${{ runner.temp }}/red02-browser/node_modules/playwright/index.mjs
           RED01_SCREENSHOTS: ${{ runner.temp }}/red02-screenshots
-        run: node --test online-editor/browser.test.mjs
+        run: |
+          set -euo pipefail
+          node --test online-editor/browser.test.mjs 2>&1 | tee "$RUNNER_TEMP/red02-browser.log"
+          for variant in before after; do
+            for width in 1366 1920; do
+              test -s "$RED01_SCREENSHOTS/red02-$variant-$width.png"
+            done
+          done
       - name: Build a local-only WebP verification container
         run: docker build --pull --file online-editor/ci/RED02-WebP.Dockerfile --tag red02-webp-ci:local .
       - name: Docker WebP check 1 — production pipeline with Pillow enabled
@@ -79,7 +90,8 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/red02-docker-webp-pipeline.log"
       - name: Docker WebP check 2 — inspect repository assets
         run: |
-          docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=256m \
+          set -euo pipefail
+          docker run -i --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=256m \
             -v "$GITHUB_WORKSPACE:/workspace:ro" -w /workspace \
             red02-webp-ci:local python3 - <<'PY' | tee "$RUNNER_TEMP/red02-docker-webp-assets.log"
           from pathlib import Path
@@ -110,6 +122,7 @@ jobs:
           path: |
             ${{ runner.temp }}/red02-refs.txt
             ${{ runner.temp }}/red02-node-tests.log
+            ${{ runner.temp }}/red02-browser.log
             ${{ runner.temp }}/red02-choice-report.json
             ${{ runner.temp }}/red02-docker-webp-pipeline.log
             ${{ runner.temp }}/red02-docker-webp-assets.log

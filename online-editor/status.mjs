@@ -2,9 +2,10 @@
 const text = value => String(value ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').trim();
 const category = value => {const normalized=text(value);return normalized==='Домашняя выпечка'?'Выпечка':normalized};
 const ordered = value => Array.isArray(value) ? value : [];
+const technical = new Set(['created','createdAt','updated','updatedAt','savedAt','modifiedAt']);
 const stable = value => {
   if (Array.isArray(value)) return value.map(stable);
-  if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])]));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).filter(key=>!technical.has(key)).sort().map(key => [key, stable(value[key])]));
   return value;
 };
 const equal = (a,b) => JSON.stringify(stable(a)) === JSON.stringify(stable(b));
@@ -41,27 +42,28 @@ const projection = doc => ({
 });
 const stepContent = groups => groups.map(group=>({
   title:group.title,alternative:group.alternative,
-  steps:group.steps.map(({id,title,text,image})=>({id,title,text,image}))
+  steps:group.steps.map(({id,title,text})=>({id,title,text}))
 }));
 const stepTimers = groups => groups.map(group=>group.steps.map(step=>step.timers));
 const stepAdvice = groups => groups.map(group=>group.steps.map(step=>step.advice));
 const ingredientPhotos = rows => rows.map(({name,group,image})=>({name,group,image}));
 const imageProjection = doc => ({
-  ingredients:ingredientPhotos(projection(doc).ingredients),
-  steps:projection(doc).stepGroups.map(group=>group.steps.map(step=>step.image)),
-  dish:projection(doc).artwork.dish??projection(doc).publishedAssets.dishImage,
-  ingredientCollage:projection(doc).artwork.ingredients??projection(doc).publishedAssets.ingredientImage,
-  uploaded:projection(doc).artwork
-}));
+  ingredients:ingredientPhotos(doc.ingredients.filter(row=>row.image)).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))),
+  steps:doc.stepGroups.flatMap(group=>group.steps.filter(step=>step.image).map(step=>[step.id,step.image])),
+  dish:doc.artwork.dish??doc.publishedAssets.dishImage,
+  ingredientCollage:doc.artwork.ingredients??doc.publishedAssets.ingredientImage,
+  uploaded:doc.artwork
+});
 
 export function describeAuthorChanges(baseline, candidate) {
   const before=projection(baseline),after=projection(candidate),changes=[];
-  if(!equal(before.meta,after.meta))changes.push('Основные данные рецепта');
+  const {recipeTip:oldTip,...oldMeta}=before.meta,{recipeTip:newTip,...newMeta}=after.meta;
+  if(!equal(oldMeta,newMeta))changes.push('Основные данные рецепта');
   if(!equal(before.ingredients,after.ingredients))changes.push('Ингредиенты, количества и варианты');
-  if(!equal(stepContent(before.stepGroups),stepContent(after.stepGroups)))changes.push('Шаги и порядок приготовления');
+  if(!equal(stepContent(before.stepGroups),stepContent(after.stepGroups)) || !equal(before.stepGroups.map(({steps,...g})=>g),after.stepGroups.map(({steps,...g})=>g)))changes.push('Шаги и порядок приготовления');
   if(!equal(stepTimers(before.stepGroups),stepTimers(after.stepGroups)))changes.push('Таймеры');
-  if(!equal(stepAdvice(before.stepGroups),stepAdvice(after.stepGroups))||before.meta.recipeTip!==after.meta.recipeTip)changes.push('Советы Гнома');
-  if(!equal(imageProjection(baseline),imageProjection(candidate)))changes.push('Фотографии и иллюстрации');
+  if(!equal(stepAdvice(before.stepGroups),stepAdvice(after.stepGroups))||oldTip!==newTip)changes.push('Советы Гнома');
+  if(!equal(imageProjection(before),imageProjection(after)))changes.push('Фотографии и иллюстрации');
   if(before.notes!==after.notes)changes.push('Заметки редактора');
   return {changed:changes.length>0,changes};
 }
@@ -83,7 +85,8 @@ export function resolveAuthorStatus({existing=true,currentExists=true,sourceChan
   if(!existing)return finish('new-draft','Новый черновик',
     missing.length?'Для публикации заполните: '+missing.join(', '):'Новый рецепт сохранён; можно отправить его на проверку.',
     {canPublish:missing.length===0});
-  if(!changes.changed)return finish('published','Опубликован','Содержимое совпадает с текущей опубликованной версией.',{published:true,canPublish:false});
+  if(!currentExists)return finish('conflict','Рецепта больше нет в книге','Сохранённый черновик не удалён. Сверьте его с основной книгой.');
+  if(!changes.changed)return finish('published','Опубликован','Изменений нет. Содержимое совпадает с текущей опубликованной версией.',{published:true,canPublish:false});
   if(!currentExists||sourceChanged)return finish('conflict','Конфликт с основной книгой','Книга изменилась после открытия черновика. Нельзя отправлять устаревшую версию; сохранённые данные не потеряны.');
-  return finish('waiting','Ожидает публикации','Сохранённая копия отличается от опубликованной версии.',{canPublish:missing.length===0});
+  return finish('waiting','Ожидает публикации','Сохранённая копия отличается от опубликованной версии.',{canPublish:missing.length===0,published:true});
 }

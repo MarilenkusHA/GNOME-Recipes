@@ -247,6 +247,21 @@ export function makeGitHub({token='',fetcher=fetch}={}){
   else{const c=await request('/git/commits','POST',{message:'GNOME CHEF: recipe '+candidate.id,tree:tree.sha,parents:[snap.ref]});sha=c.sha;requireThat(shaOk(sha),'Неверный коммит');requireThat(await head()===snap.ref,'Основная книга изменилась во время проверки');await request('/git/refs','POST',{ref:'refs/heads/'+branch,sha})}
   const pr=await request('/pulls','POST',{title:'GNOME CHEF — рецепт '+candidate.id+': '+candidate.recipe.title,head:branch,base:'main',body:'Подготовлено GNOME CHEF EDITOR. Проверьте изменения и CI перед слиянием. Основная книга не изменена автоматически.'});requireThat(Number.isInteger(pr.number)&&pr.head?.sha===sha,'Не удалось подтвердить Pull Request');return {number:pr.number,url:pr.html_url,sha}
  }
+ // Read-only recovery after a timed-out request or server restart. Verify the
+ // exact submitted Git payload, not just a matching branch name or PR number.
+ async function recoverSubmission(branch,proof){
+  requireThat(/^editor-review\/recipe-[0-9]+-[0-9a-f]{24}$/.test(branch),'Неверная ветка проверки');
+  const matches=await request('/pulls?state=all&head=MarilenkusHA%3A'+encodeURIComponent(branch)+'&base=main');
+  if(matches.length===0)return null;
+  requireThat(matches.length===1,'Найдено несколько Pull Request; требуется сверка');
+  const p=matches[0],base=await snapshotAt(proof.base),sent=await snapshotAt(p.head.sha);
+  requireThat(sent.parents.length===1&&sent.parents[0]===proof.base,'Не совпадает база отправки');
+  const allowed=new Map([['data.json',proof.dataSha],...Object.entries(proof.assets)]);
+  for(const [name,sha] of allowed)requireThat(sent.entries.get(name)===sha,'Не совпадает содержимое отправки');
+  for(const [name,sha] of sent.entries)if(!allowed.has(name))requireThat(base.entries.get(name)===sha,'В PR есть посторонние файлы');
+  for(const [name] of base.entries)requireThat(sent.entries.has(name),'В PR удалены посторонние файлы');
+  return {number:p.number,url:p.html_url,sha:p.head.sha};
+ }
  async function pull(number){requireThat(Number.isInteger(number)&&number>0,'Неверный номер Pull Request');const p=await request('/pulls/'+number);return {state:p.state,merged:p.merged===true,sha:p.head.sha}}
  async function publish(snap,candidate){
   requireThat(token,'Публикация не настроена');
@@ -261,7 +276,7 @@ export function makeGitHub({token='',fetcher=fetch}={}){
   const result=await request('/git/refs/heads/main','PATCH',{sha:c.sha,force:false});requireThat(result.object?.sha===c.sha,'GitHub не подтвердил публикацию');
   return {sha:c.sha,url:'https://github.com/MarilenkusHA/GNOME-Recipes/commit/'+c.sha};
  }
- return {head,readAt,snapshot,snapshotAt,agentRefs,agentRef,agentBase,agentReady,submit,pull,publish}
+ return {head,readAt,snapshot,snapshotAt,agentRefs,agentRef,agentBase,agentReady,submit,recoverSubmission,pull,publish}
 }
 export async function validateProduction(snap,candidate,github,localRoot){
  const dir=mkdtempSync(path.join(tmpdir(),'red01-publish-'));

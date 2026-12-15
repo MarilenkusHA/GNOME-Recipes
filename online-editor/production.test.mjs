@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {makeAuthor,emptyAuthor,authorChoiceGroups} from './authoring.mjs';
+import {existingGroups} from './core.mjs';
 import {preparePublication,makeGitHub,gitBlobSha,validateProduction,composeProductCollage,reviewMatches,recordHash,mergeAuthorValue,hasPublicationChanges} from './production.mjs';
 const raw=readFileSync(new URL('../data.json',import.meta.url),'utf8'),book=JSON.parse(raw),recipe=book[0];
 const opts={raw,source:recipe,assetFor:()=>null,productFor:()=>null,compose:()=>null};
@@ -39,7 +40,7 @@ test('GitHub writes only a new review ref and PR, never main; stale head fails b
  const github=makeGitHub({token:'test',fetcher}),candidate={id:1,recipe,raw,assets:new Map()},branch='editor-review/recipe-1-'+'d'.repeat(24);
  const r=await github.submit({ref:sha,tree},candidate,branch);assert.equal(r.number,7);
  assert.deepEqual(calls.filter(c=>c[1]==='POST').map(c=>c[0]),['/git/trees','/git/commits','/git/refs','/pulls']);assert.equal(calls.find(c=>c[0]==='/git/refs')[2].ref,'refs/heads/'+branch);
- calls.length=0;const retried=await github.submit({ref:sha,tree},candidate,branch);assert.equal(retried.number,7);assert.equal(calls.filter(c=>c[1]==='POST').length,0);
+ calls.length=0;const retried=await github.submit({ref:sha,tree},candidate,branch);assert.equal(retried.number,7);assert.deepEqual(calls.filter(c=>c[1]==='POST').map(c=>c[0]),['/git/trees']);
  calls.length=0;await assert.rejects(github.submit({ref:'f'.repeat(40),tree},candidate,branch),/изменилась/);assert.ok(calls.every(c=>c[1]==='GET'));
  assert.match(gitBlobSha(Buffer.from('x')),/^[a-f0-9]{40}$/)
 });
@@ -86,7 +87,7 @@ test('review submission retry after response timeout reuses the already-created 
  calls.length=0;
  const retry=await github.submit({ref:sha,tree},candidate,branch);
  assert.equal(retry.number,17);
- assert.equal(calls.filter(call=>call[1]==='POST').length,0);
+ assert.deepEqual(calls.filter(call=>call[1]==='POST').map(call=>call[0]),['/git/trees']);
  assert.ok(calls.some(call=>call[0]==='/git/commits/'+commit&&call[1]==='GET'));
 });
 

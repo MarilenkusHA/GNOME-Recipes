@@ -122,6 +122,30 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   await b.unroute('**/api/recipe/4/draft');
   await b.getByRole('button',{name:'Сохранить черновик'}).click();await saved(b);
   await (await findRow(b,'Грецкие орехи')).getByLabel('Количество или диапазон').fill('40');await saved(b);
+  const old=await reopened.newPage();
+  const priorAssets=Object.fromEntries(['ui.mjs','author-ui.mjs','style.css'].map(name=>[name,execFileSync('git',['show','8e625e72c6daf4bd6feef377f0f2f6b67b4c9a5a:online-editor/'+name],{cwd:source})]));
+  await old.route(/\/(ui\.mjs|author-ui\.mjs|style\.css)$/,r=>{
+   const name=new URL(r.request().url()).pathname.split('/').at(-1);
+   return r.fulfill({body:priorAssets[name],contentType:name.endsWith('css')?'text/css':'text/javascript'});
+  });
+  await old.goto(origin+'/#/author/4');
+  await old.getByText(/Полный авторский черновик/).waitFor();
+  for(const [width,height] of [[1366,1000],[1920,1080]]){
+   await old.setViewportSize({width,height});await old.screenshot({path:path.join(out,'red02-before-'+width+'.png')});
+  }
+  await old.close();
+  await b.goto(origin+'/#/author/4');
+  const statusBox=b.locator('.recipe-status');await statusBox.waitFor();
+  assert.match(await statusBox.innerText(),/Опубликован.*Изменений нет/s);
+  for(const [width,height] of [[1366,1000],[1920,1080]]){
+   await b.setViewportSize({width,height});await b.screenshot({path:path.join(out,'red02-after-'+width+'.png')});
+  }
+  const nutsIndex=(await (await b.request.get(origin+'/api/author/4')).json()).doc.ingredients.findIndex(r=>r.name.startsWith('Грецкие орехи'));
+  const amount=b.locator('.author-ingredient').nth(nutsIndex).getByLabel('Количество и единица');
+  await amount.fill('41 г');assert.match(await statusBox.innerText(),/Есть несохранённые изменения/);
+  await amount.fill('40 г');assert.match(await statusBox.innerText(),/Опубликован/);assert.doesNotMatch(await statusBox.innerText(),/Ожидает публикации/);
+  await b.setViewportSize({width:1440,height:1000});
+  await open(b,4);
   await b.screenshot({path:path.join(out,'red01-2d-draft-only.png'),fullPage:true});
   await open(b,3);assert.equal(await b.locator('.ingredient').nth(9).locator('input').first().inputValue(),'Грецкие орехи');
   assert.equal(await b.locator('#preview input[type=checkbox]').count(),1);
@@ -187,8 +211,6 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   await b.getByRole('button',{name:'Полный редактор: название, советы, шаги и фото'}).click();
   await b.locator('.recipe-status').waitFor();
   assert.match(await b.locator('.recipe-status').innerText(),/Опубликован/);
-  await b.setViewportSize({width:1366,height:1000});await b.screenshot({path:path.join(out,'red02-before-1366.png'),fullPage:true});
-  await b.setViewportSize({width:1920,height:1080});await b.screenshot({path:path.join(out,'red02-before-1920.png'),fullPage:true});
   await b.setViewportSize({width:1440,height:1000});
   await b.getByLabel('Название рецепта',{exact:true}).fill('Хлеб — авторский черновик');
   assert.equal(await b.getByLabel('Общий совет Гнома',{exact:true}).inputValue(),JSON.parse(readFileSync(path.join(source,'data.json'),'utf8')).find(r=>r.id===1).recipeTip);
@@ -204,8 +226,6 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   assert.equal(await b.getByLabel('Общий совет Гнома',{exact:true}).inputValue(),'Авторский совет к хлебу');
   assert.equal(await b.getByLabel('Совет Гнома',{exact:true}).first().inputValue(),'Совет к шагу');
   assert.match(await b.locator('.recipe-status').innerText(),/Ожидает публикации/);
-  await b.setViewportSize({width:1366,height:1000});await b.screenshot({path:path.join(out,'red02-after-1366.png'),fullPage:true});
-  await b.setViewportSize({width:1920,height:1080});await b.screenshot({path:path.join(out,'red02-after-1920.png'),fullPage:true});
   await b.setViewportSize({width:1440,height:1000});
   await b.screenshot({path:path.join(out,'red01-author-existing.png'),fullPage:true});
   await b.getByRole('button',{name:'Редактировать совет',exact:true}).first().click();
@@ -254,7 +274,7 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   b.once('dialog',d=>d.dismiss());await b.getByRole('button',{name:'Выйти без сохранения',exact:true}).click();
   assert.equal(await b.getByLabel('Общий совет Гнома',{exact:true}).count(),0);
   await b.getByRole('button',{name:'← К книге'}).click();
-  await b.getByRole('button',{name:'Продолжить редактирование',exact:true}).click();
+  await b.getByRole('button',{name:'Остаться',exact:true}).click();
   assert.equal(await b.getByLabel('Общий совет Гнома',{exact:true}).count(),0);
   await b.getByRole('button',{name:'← К книге'}).click();
   b.once('dialog',d=>d.accept());await b.locator('#author-exit-choice').getByRole('button',{name:'Выйти без сохранения',exact:true}).click();
