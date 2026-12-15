@@ -18,7 +18,7 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,onConfir
   const authoritative=['conflict','unknown','publishing','review','review-closed','merge-pending'];
   if(pending.changed&&authoritative.includes(base.state))return {...base,explanation:(base.explanation||'')+' В этой вкладке также есть несохранённые правки; они не отправлялись.',unsaved:true,localChanges:effective.changes};
   if(pending.changed){
-   if(!effective.changed)return {...base,label:base.label||'Опубликован',explanation:'В форме есть несохранённый возврат к опубликованным значениям. Сохраните или отмените правки; новая публикация не требуется.',changes:[],unsavedRevert:true};
+   if(!effective.changed)return {...base,state:'unsaved',label:'Есть несохранённые изменения',explanation:'В форме есть несохранённый возврат к опубликованным значениям. Сохраните или отмените правки; новая публикация не требуется.',changes:[],unsavedRevert:true};
    return {...base,state:'unsaved',label:'Есть несохранённые изменения',explanation:'Изменения ещё не сохранены. Публикация отправит только успешно сохранённую ревизию.',changes:effective.changes,unsaved:true};
   }
   return {...base,changes:base.state==='published'?[]:base.changes??effective.changes};
@@ -36,9 +36,9 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,onConfir
  const remove=(a,i)=>{if(!confirm('Удалить этот элемент из черновика?'))return;const x=a[i];if(x?.id)delete d.artwork[x.id];if(Array.isArray(x?.steps))for(const s of x.steps)delete d.artwork[s.id];a.splice(i,1);mark();render()};
  const actions=(a,i,locked=false)=>{const x=el('div',undefined,'actions');for(const [t,fn] of [['↑',()=>move(a,i,-1)],['↓',()=>move(a,i,1)],['Удалить',()=>remove(a,i)]]){const b=btn(t,fn);b.disabled=locked;x.append(b)}return x};
  const add=(a,x)=>{a.push(x);mark();render()};
- async function save(){
+ async function save({forSubmission=false}={}){
   if(busy())return false;if(review||result.retryPending){note('Черновик отправлен на проверку. Сначала завершите или закройте Pull Request.');return false}
-  syncDirty();if(!dirty)return true;
+  syncDirty();if(!dirty&&!(forSubmission&&revision===0))return true;
   saving=true;syncDirty();const snapshot=clone(d);note('Сохраняю авторский черновик…');try{
    const r=await api('author/'+d.id,{revision,sourceBase:result.sourceBase,legacyRevision:result.legacyRevision,doc:snapshot});
    const editedDuringSave=!equalDoc(d,snapshot);Object.assign(result,r);revision=r.revision;savedDoc=clone(r.doc??snapshot);if(!editedDuringSave){d=clone(savedDoc);render()}review=r.review??null;productImages=r.productImages??productImages;lastError='';
@@ -210,7 +210,7 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,onConfir
  }
  async function submitRecipe(){
   if(busy()||review||!result.canSubmit||missing().length||!localComparison().changed)return;
-  try{if(dirty&&!await save())return;}catch(e){error(e);return}
+  try{if((dirty||!revision)&&!await save({forSubmission:true}))return;}catch(e){error(e);return}
   if(dirty||!revision||!localComparison().changed||!result.canSubmit)return;
   saving=true;lastError='';
   result.status={state:'publishing',label:'Публикуется',explanation:'Сервер проверяет версию и готовит Pull Request. Это ещё не публикация в книге.',changes:localComparison().changes};

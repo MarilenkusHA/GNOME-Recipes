@@ -101,6 +101,18 @@ test('RED-02: isolated Git and SQLite author lifecycle, retry, confirmation and 
   const external=JSON.parse(git('show','main:data.json'));external.find(r=>r.id===4).recipeTip+=' Внешний совет.';
   fs.writeFileSync(path.join(repo,'data.json'),JSON.stringify(external));git('add','data.json');git('commit','-m','Fixture: external publication');
   await call('author/4/submit',payload(advice),409);assert.equal((await call('author/4')).status.state,'conflict');assert.equal(remote().commits,3);
+  // The earlier variants/editor draft is a real saved change, not the
+  // published baseline. Promote it once and preserve that change in the PR.
+  // Use a recipe not currently carrying a full editor draft or a review.
+  const prior=await call('recipe/2'),first=prior.rows[0];
+  const patched=await call('recipe/2/draft',{base:prior.base,revision:0,groups:prior.groups,patch:[{kind:'row',index:first.index,oldName:first.name,oldQuantity:first.quantity,name:first.name,quantity:'501 г'}]});
+  assert.equal(patched.revision,1);
+  const oldDraft=await call('author/2');assert.equal(oldDraft.status.state,'waiting');assert.equal(oldDraft.revision,0);
+  assert.equal((await call('catalog')).find(r=>r.id===2).status.state,'waiting');
+  const promoted=await call('author/2',payload(oldDraft));assert.equal(promoted.revision,1);
+  const promotedReview=await call('author/2/submit',payload(promoted));assert.equal(promotedReview.status.state,'review');
+  const promotedPull=remote().pulls.at(-1),promotedRecord=JSON.parse(git('show',promotedPull.head.sha+':data.json')).find(r=>r.id===2);
+  assert.equal(promotedRecord.ingredients[0].quantity,'501 г');
   assert.ok(!JSON.stringify(await call('author/1')).includes('fixture-token-not-a-credential'));
  }finally{await stop();fs.rmSync(dir,{recursive:true,force:true})}
 });
