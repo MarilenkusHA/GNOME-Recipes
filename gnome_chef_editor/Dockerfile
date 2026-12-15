@@ -1,7 +1,7 @@
 # Fixed source commit; no GitHub credentials at build or runtime.
 FROM node:24-bookworm-slim
-ARG BUILD_VERSION=1.0.0
-ARG SOURCE_COMMIT=c2c668ce55a44df557081b430bb6eedb3a11d88e
+ARG BUILD_VERSION=1.0.1
+ARG SOURCE_COMMIT=0a284acf871f3b2711f3295cb850fcf9c2a27527
 ARG BUILD_ARCH=amd64
 LABEL io.hass.version="${BUILD_VERSION}" io.hass.type="app" io.hass.arch="${BUILD_ARCH}"
 RUN apt-get update && apt-get install -y --no-install-recommends git python3 python3-pil ca-certificates util-linux && rm -rf /var/lib/apt/lists/*

@@ -1,8 +1,8 @@
-name: "GNOME CHEF EDITOR — тест"
-version: "1.0.0"
+name: "GNOME CHEF EDITOR"
+version: "1.0.1"
 image: "ghcr.io/marilenkusha/gnome-chef-editor-test"
 slug: gnome_chef_editor
-description: "Закрытая тестовая копия редактора рецептов GNOME CHEF; без доступа к реальной книге."
+description: "Редактор рецептов GNOME CHEF с черновиками и публикацией через Pull Request."
 arch:
   - amd64
 url: "https://github.com/MarilenkusHA/GNOME-Recipes/tree/feature/chef-online-editor/gnome_chef_editor"

@@ -3,7 +3,7 @@ set -euo pipefail
 # HA Supervisor ingress_url already terminates with slash; never append ingress_entry: /.
 if grep -Eq '^ingress_entry:' gnome_chef_editor/config.yaml; then echo 'FAIL: use default Ingress root'; exit 1; fi
 # Build source pin is checked independently of the Dockerfile and runtime clone.
-expected_source="${RED01_EXPECTED_SOURCE:-c2c668ce55a44df557081b430bb6eedb3a11d88e}"
+expected_source="${RED01_EXPECTED_SOURCE:-0a284acf871f3b2711f3295cb850fcf9c2a27527}"
 actual_source=$(docker run --rm --entrypoint git red01-ha:ci -c safe.directory=/opt/red01/source -C /opt/red01/source rev-parse HEAD)
 test "$actual_source" = "$expected_source"
 for rel in online-editor/server.mjs online-editor/ui.mjs online-editor/authoring.mjs online-editor/author-ui.mjs online-editor/authoring.test.mjs online-editor/core.mjs online-editor/conditional.mjs online-editor/variant-form.mjs online-editor/conditional.test.mjs online-editor/fixtures/conditional-v1/examples.json online-editor/fixtures/conditional-v1/schema.json online-editor/ha-ingress.mjs online-editor/choice-validator.mjs online-editor/choice-contract.test.mjs online-editor/fixtures/choice-v1/examples.json online-editor/fixtures/choice-v1/schema.json online-editor/fixtures/choice-v1/boundaries.json; do
