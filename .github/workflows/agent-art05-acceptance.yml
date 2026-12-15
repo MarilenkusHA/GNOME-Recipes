@@ -3,6 +3,12 @@ on:
   push:
     branches: ['feature/chef-art05-controller']
   workflow_dispatch:
+    inputs:
+      recipe_branch:
+        description: Existing recipe/work branch for the isolated recovery test
+        default: recipe/work-013-charlotte-caramelized-apples
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
@@ -15,9 +21,12 @@ jobs:
           persist-credentials: false
       - run: python3 -m pip install --disable-pip-version-check Pillow
       - name: Resume actual Charlotte worktree without modifying it
+        env:
+          WORK_BRANCH: ${{ inputs.recipe_branch || 'recipe/work-013-charlotte-caramelized-apples' }}
         run: |
           set -euo pipefail
-          git worktree add --detach "$RUNNER_TEMP/charlotte" origin/recipe/work-013-charlotte-caramelized-apples
+          [[ "$WORK_BRANCH" == recipe/work-013-* ]]
+          git worktree add --detach "$RUNNER_TEMP/charlotte" "origin/$WORK_BRANCH"
           python3 recipes/agent_completion.py --root "$RUNNER_TEMP/charlotte" --id 13 --out "$RUNNER_TEMP/art05.json"
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json, os

@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 from agent_recipe_check import validate_addition, ROOT, git, load
 from agent_artwork_queue import inventory
+from agent_completion import evaluate
 
 def main():
     base_ref = sys.argv[1]
@@ -16,6 +17,10 @@ def main():
               "status": "ASSEMBLY_INCOMPLETE" if missing else "ASSEMBLY_COMPLETE",
               "publicationApproved": False}
     report["artworkQueue"] = inventory(recipe, ROOT)
+    settings = json.loads(git("show", "origin/main:recipes/agent-settings.json"))
+    contract = json.loads(git("show", "origin/main:recipes/editor-contract.json"))
+    report["completion"] = evaluate(recipe, ROOT, settings, contract,
+                                    source_head=git("rev-parse", "HEAD").strip())
     print(json.dumps({k:v for k,v in report.items() if k!="artworkQueue"},ensure_ascii=False,indent=2))
     Path(sys.argv[2]).write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 if __name__ == "__main__":
