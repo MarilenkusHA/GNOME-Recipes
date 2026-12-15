@@ -1,12 +1,28 @@
-import {categories,icons,authorReadiness,authorMarkdown,isOptionalIngredient,setOptionalIngredient,canEditAuthorIngredients,authorChoiceGroups} from './authoring.mjs';
+import {categories,icons,authorReadiness,authorMarkdown,isOptionalIngredient,setOptionalIngredient,canEditAuthorIngredients,authorChoiceGroups,makeAuthor,emptyAuthor,existingGroups} from './authoring.mjs';
+import {describeAuthorChanges} from './status.mjs';
 import {iconFor} from './icons.mjs';
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
 const clone=x=>JSON.parse(JSON.stringify(x));
 export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
  let d=clone(result.doc),savedDoc=clone(result.doc),revision=result.revision,dirty=false,saving=false,uploading=0,productImages=result.productImages??[],review=result.review??null;
  const ingredientsLocked=!canEditAuthorIngredients(result.doc);
- const syncDirty=()=>{dirty=JSON.stringify(d)!==JSON.stringify(savedDoc);onDirty(dirty||saving||uploading>0)};
- const mark=()=>{syncDirty();note(dirty?'Авторский черновик: есть несохранённые изменения':'Нет несохранённых изменений')};
+ const baselineDoc=result.existing&&result.original?makeAuthor(result.original,existingGroups(result.original)):emptyAuthor(result.doc.id);
+ const publishedAssets={dishImage:result.original?.dishImage??null,ingredientImage:result.original?.ingredientImage??null};
+ const withPublishedAssets=doc=>({...doc,publishedAssets});
+ const compare=(before,after)=>describeAuthorChanges(withPublishedAssets(before),withPublishedAssets(after));
+ const localComparison=()=>compare(baselineDoc,d);
+ const unsavedComparison=()=>compare(savedDoc,d);
+ const statusView=()=>{
+  const pending=unsavedComparison(),effective=localComparison(),base=result.status??{state:result.existing?'published':'new-draft',label:result.existing?'Опубликован':'Новый черновик',explanation:'Статус сервера пока не получен.',changes:[],missing:[]};
+  if(pending.changed){
+   if(!effective.changed)return {...base,label:base.label||'Опубликован',explanation:'В форме есть несохранённый возврат к опубликованным значениям. Сохраните или отмените правки; новая публикация не требуется.',changes:[],unsavedRevert:true};
+   return {...base,state:'unsaved',label:'Есть несохранённые изменения',explanation:'Изменения ещё не сохранены. Публикация отправит только успешно сохранённую ревизию.',changes:effective.changes,unsaved:true};
+  }
+  return {...base,changes:effective.changes};
+ };
+ const syncDirty=()=>{dirty=!equalDoc(d,savedDoc);onDirty(dirty||saving||uploading>0);refreshStatus()};
+ const equalDoc=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const mark=()=>{syncDirty();note(dirty?'Есть несохранённые изменения в авторском черновике':'Изменения отменены')};
  const busy=()=>{if(saving||uploading){note('Дождитесь завершения сохранения или загрузки изображения.');return true}return false};
  const btn=(t,fn,cls)=>{const b=el('button',t,cls);b.type='button';b.onclick=()=>Promise.resolve().then(fn).catch(error);return b};
  const field=(title,value,set,{tag='input',options=null,type='text',max=4000,disabled=false}={})=>{
@@ -18,9 +34,12 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
  const actions=(a,i,locked=false)=>{const x=el('div',undefined,'actions');for(const [t,fn] of [['↑',()=>move(a,i,-1)],['↓',()=>move(a,i,1)],['Удалить',()=>remove(a,i)]]){const b=btn(t,fn);b.disabled=locked;x.append(b)}return x};
  const add=(a,x)=>{a.push(x);mark();render()};
  async function save(){
-  if(busy())return false;if(review){note('Черновик отправлен на проверку. Сначала завершите или закройте Pull Request.');return false}saving=true;syncDirty();const snapshot=clone(d);note('Сохраняю авторский черновик…');try{
-   const r=await api('author/'+d.id,{revision,sourceBase:result.sourceBase,legacyRevision:result.legacyRevision,doc:snapshot});revision=r.revision;
-   savedDoc=clone(snapshot);review=r.review??null;productImages=r.productImages??productImages;syncDirty();note(dirty?'Сохранена предыдущая версия; есть более свежие правки':'Авторский черновик сохранён · '+new Date(r.updated).toLocaleTimeString());return !dirty;
+  if(busy())return false;if(review){note('Черновик отправлен на проверку. Сначала завершите или закройте Pull Request.');return false}
+  syncDirty();if(!dirty)return true;
+  saving=true;syncDirty();const snapshot=clone(d);note('Сохраняю авторский черновик…');try{
+   const r=await api('author/'+d.id,{revision,sourceBase:result.sourceBase,legacyRevision:result.legacyRevision,doc:snapshot});
+   Object.assign(result,r);revision=r.revision; savedDoc=clone(r.doc??snapshot);review=r.review??null;productImages=r.productImages??productImages;
+   syncDirty();note(dirty?'Сохранена предыдущая версия; есть более свежие правки':r.revision?'Авторский черновик сохранён':'Содержимое совпадает с опубликованной версией. Лишняя копия черновика удалена.');return !dirty;
   }finally{saving=false;syncDirty()}
  }
  function imagePicker(key,label,originalPath){
@@ -93,7 +112,10 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
   if(result.original?.artworkException)app.append(el('p','Графика требует дозаполнения: '+(result.original.artworkException.missingPaths.length+(result.original.artworkException.missingIngredientIcons?.length??0))+' файлов в опубликованной версии.','muted'));
   const bar=editControls();
   if(result.existing&&revision===0)bar.append(btn('На выбор — редактор вариантов',()=>{if(busy())return;if(dirty){leaveWithoutSave(onLegacy);return}onDirty(false);onLegacy()}));
-  app.append(bar,el('h1',d.meta.title||'Новый рецепт'),el('p','Полный авторский черновик · '+(result.existing?'ID '+d.id:'Временный ID '+d.id)+(result.liveMode?' · актуальная книга GitHub.':' · публикация отключена.'),'warning'));
+  app.append(bar,el('h1',d.meta.title||'Новый рецепт'));
+  const statusPanel=el('section',undefined,'recipe-status');statusPanel.setAttribute('aria-live','polite');
+  app.append(statusPanel,el('p','Полный авторский черновик · '+(result.existing?'ID '+d.id:'Временный ID '+d.id)+(result.liveMode?' · актуальная книга GitHub.':' · публикация отключена.'),'muted'));
+  refreshStatus();
   if(d.legacyLocked)app.append(el('p',ingredientsLocked?'В этом рецепте есть связанные условия. Ингредиенты, инструкции и структура шагов защищены, чтобы не потерять условия.':'Варианты продуктов можно редактировать здесь. Инструкции и структура шагов защищены от случайного изменения.','warning'));
   const meta=el('section');meta.append(el('h2','Основные данные'));
   for(const [k,t,o] of [['title','Название рецепта',{max:200}],['category','Категория',{options:categories}],['cookingTime','Время приготовления',{max:80}],['catalogLabel','Подпись каталога',{max:22}],['catalogIcon','Иконка категории',{options:icons}],['yieldLabel','Выход блюда',{max:100}],['basePortions','Базовое количество порций (0 — без пересчёта)',{type:'number'}],['difficulty','Сложность',{options:['Легко','Средне','Сложно']}]]){
@@ -142,8 +164,31 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
   if(!d.legacyLocked)steps.append(btn('+ Добавить группу шагов',()=>add(d.stepGroups,{title:'Приготовление',alternative:false,steps:[]})));
   app.append(steps,generalAdvice());
   const notes=el('section');notes.append(el('h2','Заметки'),field('Дополнительные заметки',d.notes,v=>d.notes=v,{tag:'textarea',max:12000}));if(result.original?.markdown){const details=el('details');details.append(el('summary','Исходный Markdown (сохранён без изменений)'),el('pre',result.original.markdown));notes.append(details)}app.append(notes);
-  const preview=el('section');preview.append(el('h2','Предпросмотр'),btn('Проверить заполнение и показать рецепт',()=>{const p=authorReadiness(d);preview.querySelector('pre')?.remove();preview.append(el('pre',(p.length?'Не заполнено: '+p.join(', ')+'\n\n':'Основные поля заполнены; требуется проверка совместимости и иллюстраций.\n\n')+authorMarkdown(d)))}),btn('Сохранить черновик',save,'primary'));if(result.liveMode){const release=el('section');release.append(el('h2','Публикация в основную книгу'),el('p','Изменения сохраняются и проверяются автоматически перед публикацией в основной книге.','muted'));if(review){const link=el('a','Открыть Pull Request №'+review.number);link.href=review.url;link.target='_blank';link.rel='noopener noreferrer';release.append(link,el('p',review.merged?'Изменения найдены в основной книге.':'Отправлено на проверку; слияние ещё не подтверждено.'));if(!review.merged)release.append(btn('Проверить статус публикации',async()=>{if(busy()||dirty)return;await api('live-refresh',{});const r=await api('author/'+d.id);review=r.review;render()}),btn('Вернуть черновик после закрытия PR',async()=>{if(busy()||dirty)return;if(!confirm('Pull Request должен быть закрыт без слияния. Вернуть черновик к редактированию?'))return;const r=await api('author/'+d.id+'/release-review',{revision});review=r.review??null;render();note('Черновик снова доступен для редактирования')}));if(review.merged)release.append(btn('Начать новый черновик опубликованного рецепта',async()=>{if(busy()||dirty)return;if(!confirm('Сохранить прежний черновик в архив и открыть опубликованный рецепт?'))return;const r=await api('author/'+d.id+'/archive',{revision});onDirty(false);location.hash='#/recipe/'+r.id+'/ingredients'}))}else{const submit=btn('Опубликовать',async()=>{if(busy())return;if((dirty||!revision)&&!await save())return;saving=true;syncDirty();note('Проверяю и публикую рецепт…');try{const published=await api('author/'+d.id+'/submit',{revision,sourceBase:result.sourceBase,legacyRevision:result.legacyRevision});if(published.published){onDirty(false);location.hash='#/recipe/'+published.id+'/ingredients';note('Рецепт опубликован');return}review=published;render();note('Рецепт отправлен на проверку')}finally{saving=false;syncDirty()}},'primary');submit.disabled=!result.canSubmit;release.append(submit);if(!result.canSubmit)release.append(el('p','Для отправки подключите токен GitHub в настройках HA. Не передавайте его в чат.','warning'))}app.append(preview,release)}else app.append(preview);
+  const preview=el('section');preview.append(el('h2','Предпросмотр'),btn('Проверить заполнение и показать рецепт',()=>{const p=authorReadiness(d);preview.querySelector('pre')?.remove();preview.append(el('pre',(p.length?'Не заполнено: '+p.join(', ')+'\n\n':'Основные поля заполнены; требуется проверка совместимости и иллюстраций.\n\n')+authorMarkdown(d)))}),btn('Сохранить черновик',save,'primary'));if(result.liveMode){const release=el('section');release.id='author-publication';release.append(el('h2','Публикация в основную книгу'));
+  if(review){const link=el('a','Открыть Pull Request №'+review.number);link.href=review.url;link.target='_blank';link.rel='noopener noreferrer';release.append(link);release.append(el('p',review.merged?'Изменения подтверждены в актуальной книге.':review.remoteMerged?'Слияние подтверждено GitHub. Проверяется новая версия основной книги.':review.state==='open'?'Pull Request открыт. Ожидается проверка; публикация ещё не подтверждена.':review.state==='closed'?'Pull Request закрыт без публикации. Черновик можно вернуть к редактированию.':'Статус Pull Request неизвестен. Черновик сохранён.','muted'));
+   if(review.merged)release.append(btn('Начать новый черновик опубликованного рецепта',async()=>{if(busy()||dirty)return;if(!confirm('Сохранить прежний черновик в архив и открыть опубликованный рецепт?'))return;await api('live-refresh',{});const r=await api('author/'+d.id+'/archive',{revision});Object.assign(result,r);onDirty(false);location.hash='#/recipe/'+r.id+'/ingredients'}));
+   else if(review.state==='closed'&&!review.remoteMerged)release.append(btn('Вернуть черновик после закрытия PR',async()=>{if(busy()||dirty)return;if(!confirm('Pull Request должен быть закрыт без слияния. Вернуть черновик к редактированию?'))return;const r=await api('author/'+d.id+'/release-review',{revision});Object.assign(result,r);review=null;render();note('Черновик снова доступен для редактирования')}));
+   else release.append(btn('Проверить статус публикации',async()=>{if(busy()||dirty)return;note('Обновляю статус из GitHub и основной книги…');try{await api('live-refresh',{});const fresh=await api('author/'+d.id);Object.assign(result,fresh);d=clone(fresh.doc);savedDoc=clone(fresh.doc);revision=fresh.revision;review=fresh.review??null;productImages=fresh.productImages??productImages;render();note(fresh.status?.explanation||'Статус обновлён')}catch(e){note('Статус неизвестен: '+e.message)}}));
+  }else{
+   const readiness=authorReadiness(d),effective=localComparison(),status=statusView();
+   const submit=btn('Сохранить и отправить на проверку',async()=>{if(busy()||saving)return;if(review)return;const missing=authorReadiness(d);if(missing.length){note('Нельзя отправить рецепт: заполните '+missing.join(', '));refreshStatus();return}if(!localComparison().changed){note('Изменений нет. Рецепт уже опубликован; новая версия не создаётся.');refreshStatus();return}const captured=clone(d);if(dirty){if(!await save())return}if(statusView().state==='conflict'||result.status?.state==='conflict'){note(result.status?.explanation||'Основная книга изменилась. Сначала разрешите конфликт.');return}if(!localComparison().changed){note('Изменений нет. Рецепт уже опубликован; публикация не запускалась.');refreshStatus();return}saving=true;syncDirty();note('Проверяю совместимость и отправляю версию на проверку…');try{const sent=await api('author/'+d.id+'/submit',{revision,sourceBase:result.sourceBase,legacyRevision:result.legacyRevision});if(sent.review){review=sent.review;result.status=sent.status??result.status;const fresh=await api('author/'+d.id);Object.assign(result,fresh);review=fresh.review??sent.review;note(fresh.status?.explanation||'Версия отправлена на проверку');render()}else{note('Публикация не подтверждена. Сервер не вернул состояние проверки.');const fresh=await api('author/'+d.id);Object.assign(result,fresh);review=fresh.review??null;render()}}catch(e){note(e.status===409?'Конфликт или изменения устарели: '+e.message:e.status===503?'Статус неизвестен: '+e.message:'Публикация не подтверждена: '+e.message);try{const fresh=await api('author/'+d.id);Object.assign(result,fresh);review=fresh.review??null;render()}catch{}}finally{saving=false;syncDirty()}},'primary');
+   submit.disabled=!!review||!result.canSubmit||!effective.changed||readiness.length>0||status.state==='conflict'||status.state==='unknown'||status.state==='publishing';
+   submit.title=!effective.changed?'Изменений нет':readiness.length?'Заполните обязательные поля':status.state==='conflict'?'Основная книга изменилась; требуется сверка':'Проверка перед созданием Pull Request';release.append(submit);
+   if(!result.canSubmit)release.append(el('p','Для отправки подключите токен GitHub в настройках HA. Не передавайте его в браузер или чат.','warning'));
+  }
+  app.append(preview,release)}else app.append(preview);
   if(review)for(const e of app.querySelectorAll('input,textarea,select,button')){if(!e.closest('section')&&['← К книге','Выйти без сохранения','Отменить изменения'].includes(e.textContent))continue;if(e.tagName==='BUTTON'&&['Проверить статус публикации','Вернуть черновик после закрытия PR','Начать новый черновик опубликованного рецепта','Проверить заполнение и показать рецепт'].includes(e.textContent))continue;e.disabled=true}
  }
- render();onDirty(false);note(result.revision?'Открыт сохранённый авторский черновик':'Открыта копия рецепта; сохраните черновик');
+ function refreshStatus(){
+  const panel=app.querySelector('.recipe-status');if(!panel)return;
+  const view=statusView();panel.replaceChildren();panel.dataset.state=view.state??'unknown';
+  panel.append(el('strong',view.label||'Статус неизвестен'),el('p',view.explanation||'Статус сервера пока не получен.'));
+  if(view.changes?.length){const list=el('ul');for(const item of view.changes)list.append(el('li',item));panel.append(list)}
+  if(view.missing?.length){panel.append(el('p','Для публикации осталось заполнить: '+view.missing.join(', '),'muted'))}
+  const publication=app.querySelector('#author-publication');const submit=publication?.querySelector('button');if(submit&&submit.textContent==='Сохранить и отправить на проверку'){
+   const readiness=authorReadiness(d),effective=localComparison(),blocked=!!review||!result.canSubmit||!effective.changed||readiness.length>0||view.state==='conflict'||view.state==='unknown'||view.state==='publishing';
+   submit.disabled=blocked;submit.title=!effective.changed?'Изменений нет':readiness.length?'Заполните обязательные поля':view.state==='conflict'?'Основная книга изменилась; требуется сверка':'Проверка перед созданием Pull Request';
+  }
+ }
+ render();onDirty(false);refreshStatus();note(result.status?.explanation|| (result.revision?'Открыт сохранённый авторский черновик':'Открыта копия рецепта; сохраните черновик'));
 }
