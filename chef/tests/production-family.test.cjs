@@ -21,6 +21,8 @@ test(engine+' official origin, existing server legacy fallback, guest migration 
    if(u.pathname==='/auth/v1/logout')return reply(200,{});
    if(u.pathname.endsWith('/chef_my_families_v2'))return multi?reply(200,[row(fid,'Семья QA',uid),row(fid2,'Вторая семья QA',other)]):reply(404,{code:'PGRST202',message:'function not found'});
    if(u.pathname.endsWith('/chef_pending_invites_v2'))return reply(200,[]);
+   if(u.pathname.endsWith('/chef_family_code_v3')){assert.equal(req.postDataJSON().p_family,fid);return reply(200,'K7M4-P8R2-H6T9')}
+   if(u.pathname.endsWith('/chef_join_by_code_v3')){assert.equal(req.postDataJSON().p_code,'K7M4P8R2H6T9');multi=true;return reply(200,{result:'joined',family_id:fid2})}
    if(u.pathname.endsWith('/chef_notebook_page')){const q=req.postDataJSON();assert.ok([fid,...(multi?[fid2]:[])].includes(q.p_family));const index=q.p_index||0;return reply(200,{total:2,index,item:{id:q.p_family+'-'+index,kind:'note',title:(q.p_family===fid?'Первая':'Вторая')+' запись '+index,body:'QA',author_id:other}})}
    if(u.pathname.endsWith('/chef_inbox_v2'))return reply(200,null);
    if(u.pathname.endsWith('/chef_families'))return reply(200,[{id:fid,name:'Семья QA',owner_id:uid}]);
@@ -36,7 +38,7 @@ test(engine+' official origin, existing server legacy fallback, guest migration 
  try{
   await p.goto(origin+'/GNOME-Recipes/chef/');await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&!syncing);
   assert.deepEqual(await p.evaluate(()=>store.get('favorites',[])),['1']);
-  await p.locator('#masthead-settings').click();await p.getByRole('button',{name:'Вход',exact:true}).click();await p.locator('input[type=email]').fill('synthetic@example.invalid');await p.locator('input[type=password]').fill('synthetic-not-real');
+  await p.locator('#masthead-settings').click();await p.getByRole('button',{name:'Вход',exact:true}).waitFor();assert.equal(await p.getByRole('button',{name:'Регистрация',exact:true}).count(),1);assert.equal(await p.locator('input[type=email]').count(),0);await p.getByRole('button',{name:'Вход',exact:true}).click();await p.locator('input[type=email]').fill('synthetic@example.invalid');await p.locator('input[type=password]').fill('synthetic-not-real');
   await p.getByRole('button',{name:'Войти',exact:true}).click();
   await p.waitForFunction(()=>familyState.snapshot().status==='ready'&&familyState.snapshot().mode==='legacy');
   await p.getByText('Семья QA',{exact:true}).first().waitFor();
@@ -61,6 +63,19 @@ test(engine+' official origin, existing server legacy fallback, guest migration 
   assert.equal(await p.getByText('Первая запись 1',{exact:true}).count(),1);
   await p.locator('.family-v2-dialog').getByRole('button',{name:'Закрыть',exact:true}).click();
   await p.locator('#masthead-settings').click();
+  await p.getByRole('heading',{name:'Моя семья',exact:true}).waitFor();
+  await p.getByRole('button',{name:'Управление семьёй',exact:true}).click();
+  await p.getByRole('button',{name:'Пригласить в семью',exact:true}).click();
+  await p.getByLabel('Код вашей семьи').waitFor();
+  assert.equal(await p.getByLabel('Код вашей семьи').inputValue(),'K7M4-P8R2-H6T9');
+  await p.locator('.family-v2-dialog').getByRole('button',{name:'Закрыть',exact:true}).click();
+  await p.getByRole('button',{name:'Добавить семью',exact:true}).click();
+  await p.getByRole('heading',{name:'Присоединиться к семье',exact:true}).waitFor();
+  assert.equal(await p.getByRole('button',{name:'Создать семью',exact:true}).count(),0);
+  await p.getByLabel('Код приглашения').fill('k7m4 p8r2-h6t9');
+  await p.getByRole('button',{name:'Присоединиться',exact:true}).click();
+  await p.waitForFunction(()=>familyState.snapshot().status==='ready'&&familyState.snapshot().rows.length===2);
+  await p.getByRole('heading',{name:'Мои семьи',exact:true}).waitFor();
   await p.getByText('Настройки аккаунта',{exact:true}).click();await p.getByRole('button',{name:'Выйти',exact:true}).click();await p.waitForFunction(()=>store.owner==='guest');
   assert.deepEqual(await p.evaluate(()=>store.get('favorites',[])),['1']);assert.equal(await p.evaluate(()=>localStorage.getItem('gnome-chef-web:favorites')),'["1"]');
   assert.deepEqual(errors,[]);
