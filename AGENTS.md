@@ -7,3 +7,6 @@ For «Гном, добавь рецепт в кулинарную книгу» o
 
 ## Artwork completion is part of every add command
 Build the complete ART-02 artwork queue before generating anything; generate and transfer every required original, including every alternative route. Continue with the next missing asset while tools permit. An assembly inventory SUCCESS is never a finished recipe. Read §10 of RECIPE_AGENT_WORKFLOW.md. Do not claim completion at 2/N or with visual/product-icon review pending. Preserve and resume actual files rather than restarting.
+
+## Batch continuation (ART-03)
+Process artwork in batches of at most 10 (or smaller if required by actual tool capacity). Read nextBatch from the inventory. After each batch, verify and checkpoint to the work branch, refresh inventory, then immediately continue the next batch in the same available session; no new user confirmation is needed. A batch boundary is not a stopping condition. If a real session-wide blocker prevents continuation, report the exact blocker and saved checkpoint; never promise background work. Follow §11 of RECIPE_AGENT_WORKFLOW.md.

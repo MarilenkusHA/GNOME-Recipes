@@ -42,7 +42,15 @@ def jobs(recipe):
                        "brief":f"One isolated recognizable product: {row['name']}. {STYLE} True transparent background."})
     return result
 
-def inventory(recipe, root):
+MAX_BATCH = 10
+
+def batches(pending, batch_size=MAX_BATCH):
+    """Planning cap, not a promise about the image provider's quota."""
+    if type(batch_size) is not int or not 1 <= batch_size <= MAX_BATCH:
+        raise ValueError("Artwork batch size must be 1..10")
+    return [pending[i:i+batch_size] for i in range(0,len(pending),batch_size)]
+
+def inventory(recipe, root, batch_size=MAX_BATCH):
     root=Path(root)
     result=jobs(recipe)
     seen={}
@@ -68,7 +76,11 @@ def inventory(recipe, root):
             job["status"]="invalid"
             job["error"]=str(exc)
     todo=[j for j in result if j["status"]!="file_verified"]
+    planned = batches(todo, batch_size)
     return {"schema":1,"recipeId":recipe["id"],"title":recipe["title"],
+            "batchSize":batch_size,"pendingBatches":len(planned),
+            "nextBatch":[j["path"] for j in planned[0]] if planned else [],
+            "batchPlan":[[j["path"] for j in batch] for batch in planned],
             "required":len(result),"verified":len(result)-len(todo),
             "remaining":len(todo),"next":todo[0]["path"] if todo else None,
             "state":"ARTWORK_PENDING" if todo else "FILES_COMPLETE_VISUAL_REVIEW_REQUIRED",
@@ -83,10 +95,11 @@ if __name__=="__main__":
     parser.add_argument("--root",type=Path,default=Path.cwd())
     parser.add_argument("--id",type=int,required=True)
     parser.add_argument("--out",type=Path)
+    parser.add_argument("--batch-size",type=int,default=MAX_BATCH)
     args=parser.parse_args()
     catalog=json.loads((args.root/"data.json").read_text(encoding="utf-8"))
     recipe=next(r for r in catalog if r["id"]==args.id)
-    value=json.dumps(inventory(recipe,args.root),ensure_ascii=False,indent=2)+"\n"
+    value=json.dumps(inventory(recipe,args.root,args.batch_size),ensure_ascii=False,indent=2)+"\n"
     if args.out:
         args.out.write_text(value,encoding="utf-8")
     print(value,end="")

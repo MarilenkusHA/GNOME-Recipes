@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from PIL import Image
-from agent_artwork_queue import jobs,inventory
+from agent_artwork_queue import jobs,inventory,batches
 
 class QueueTests(unittest.TestCase):
     def setUp(self):
@@ -48,5 +48,33 @@ class QueueTests(unittest.TestCase):
         self.assertEqual(a["verified"],1)
         self.assertEqual(a["jobs"][3]["status"],"invalid")
         self.assertEqual(a["jobs"][4]["status"],"invalid")
+    def test_batch_resume_13_as_10_plus_3(self):
+        plan=jobs(self.recipe)
+        for i,j in enumerate(plan[:2]): self.write(j,i)
+        a=inventory(self.recipe,self.root)
+        self.assertEqual([len(x) for x in a["batchPlan"]],[10,3])
+        self.assertEqual(a["nextBatch"],[j["path"] for j in plan[2:12]])
+        for i,j in enumerate(plan[2:12],2): self.write(j,i)
+        b=inventory(self.recipe,self.root)
+        self.assertEqual((b["verified"],b["remaining"]),(12,3))
+        self.assertEqual(b["nextBatch"],[j["path"] for j in plan[12:]])
+        for i,j in enumerate(plan[12:],12): self.write(j,i)
+        c=inventory(self.recipe,self.root)
+        self.assertEqual((c["verified"],c["remaining"],c["pendingBatches"]),(15,0,0))
+        self.assertEqual(c["nextBatch"],[])
+        self.assertFalse(c["publicationApproved"])
+    def test_batch_limits_and_smaller_provider_capacity(self):
+        self.assertEqual([len(x) for x in batches(list(range(23)))],[10,10,3])
+        self.assertEqual([len(x) for x in batches(list(range(13)),4)],[4,4,4,1])
+        self.assertEqual(batches([]),[])
+        for size in (0,-1,11,True,1.5):
+            with self.assertRaises(ValueError): batches([1],size)
+    def test_failed_item_stays_pending_without_regenerating_successes(self):
+        plan=jobs(self.recipe)
+        for i,j in enumerate(plan[:12]):
+            if i!=5: self.write(j,i)
+        a=inventory(self.recipe,self.root)
+        self.assertEqual(a["nextBatch"],[plan[5]["path"]]+[j["path"] for j in plan[12:]])
+        self.assertEqual(a["remaining"],4)
 if __name__=="__main__":
     unittest.main()
