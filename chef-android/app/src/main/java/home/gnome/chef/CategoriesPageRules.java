@@ -18,7 +18,7 @@ final class CategoriesPageRules {
         dish("soups","Супы"),dish("main_dishes","Основные блюда"),
         dish("salads","Салаты"),dish("meat","Мясные блюда"),
         dish("seafood","Рыба и морепродукты"),dish("pasta","Паста и лапша"),
-        dish("breakfast","Блины и оладьи"),new Tile("baking","Домашняя выпечка","Выпечка",false),
+        dish("breakfast","Блины и оладьи"),new Tile("baking","Выпечка","Выпечка",false),
         dish("desserts","Десерты"),dish("drinks","Чай и напитки"),
         tool("air_fryer","Аэрогриль"),tool("oven","Духовка"),tool("frying_pan","Сковорода"),
         tool("bread_maker","Хлебопечка"),tool("steamer","Пароварка"),tool("mixer","Тестомес")

@@ -4363,7 +4363,7 @@ public final class MainActivity extends Activity {
     }
 
     private static final String[][] CATEGORY_TILES={
-        {"Блины и оладьи","breakfast"},{"Чай и напитки","drinks"},{"Домашняя выпечка","baking","Выпечка"},
+        {"Блины и оладьи","breakfast"},{"Чай и напитки","drinks"},{"Выпечка","baking","Выпечка"},
         {"Основные блюда","main_dishes"},{"Супы","soups"},{"Салаты","salads"},{"Мясные блюда","meat"},
         {"Рыба и морепродукты","seafood"},{"Паста и лапша","pasta"},{"Десерты","desserts"},
         {"Аэрогриль","air_fryer"},{"Хлебопечка","bread_maker"},

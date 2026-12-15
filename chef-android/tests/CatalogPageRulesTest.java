@@ -13,7 +13,7 @@ public final class CatalogPageRulesTest {
         var c=item(3,"Белый хлеб","мука молоко","Выпечка","Легко","Хлебопечка","—",true,false,0);
         var d=item(4,"Паста","креветки сыр","Паста","Легко","Плита","30 мин",true,true,9);
         var all=List.of(a,b,c,d);var f=CatalogPageRules.Filters.empty();
-        var charlotte=item(13,"Шарлотка с карамелизированными яблоками","яблоки корица","Домашняя выпечка","Средне","Духовка","45 мин",false,false,0);
+        var charlotte=item(13,"Шарлотка с карамелизированными яблоками","яблоки корица","Выпечка","Средне","Духовка","45 мин",false,false,0);
         var found=CatalogPageRules.select(List.of(a,b,c,d,charlotte),"шарлотка","",f,2);
         check(ids(found).equals(List.of(13)),"published recipe 013 remains searchable");
         for(int cols=1;cols<=4;cols++)check(CatalogPageRules.initialLimit(found.size(),cols,0)==1&&CatalogPageRules.slots(found.size(),cols)==cols,"single result and placeholder widths");
