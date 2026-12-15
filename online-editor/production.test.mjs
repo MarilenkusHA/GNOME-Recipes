@@ -64,6 +64,32 @@ test('Git tree delta ignores re-uploaded identical resource bytes and detects re
  assert.equal(hasPublicationChanges(snap,{raw,textFiles:new Map([['recipes/product-icons/index.json','{}']]),assets:new Map()}),true);
 });
 
+test('review submission retry after response timeout reuses the already-created PR',async()=>{
+ const sha='1'.repeat(40),tree='2'.repeat(40),commit='3'.repeat(40),branch='editor-review/recipe-1-'+'e'.repeat(24),calls=[];
+ let created=false,firstTimeout=true;
+ const response=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'Content-Type':'application/json'}});
+ const fetcher=async(url,o)=>{
+  const p=new URL(url).pathname.split('/GNOME-Recipes')[1],body=o.body?JSON.parse(o.body):null;calls.push([p,o.method,body]);
+  if(p==='/pulls'&&o.method==='GET')return response(created?[{number:17,html_url:'https://github.com/MarilenkusHA/GNOME-Recipes/pull/17',head:{sha:commit}}]:[]);
+  if(p==='/git/ref/heads/main')return response({object:{sha}});
+  if(p==='/git/trees')return response({sha:tree});
+  if(p==='/git/ref/heads/'+branch)return response({},404);
+  if(p==='/git/commits')return response({sha:commit});
+  if(p==='/git/commits/'+commit)return response({tree:{sha:tree},parents:[{sha}]});
+  if(p==='/git/refs')return response({});
+  if(p==='/pulls'&&o.method==='POST'){created=true;if(firstTimeout){firstTimeout=false;throw Error('timeout after PR creation')}return response({number:17,html_url:'https://github.com/MarilenkusHA/GNOME-Recipes/pull/17',head:{sha:commit}})}
+  throw Error('Unexpected mocked route '+p)
+ };
+ const github=makeGitHub({token:'test-token',fetcher}),candidate={id:1,recipe,raw,assets:new Map()};
+ await assert.rejects(github.submit({ref:sha,tree},candidate,branch),/timeout after PR creation/);
+ assert.equal(created,true);
+ calls.length=0;
+ const retry=await github.submit({ref:sha,tree},candidate,branch);
+ assert.equal(retry.number,17);
+ assert.equal(calls.filter(call=>call[1]==='POST').length,0);
+ assert.ok(calls.some(call=>call[0]==='/git/commits/'+commit&&call[1]==='GET'));
+});
+
 test('real canonical validator runs on isolated complete catalog and leaves source untouched',async()=>{
  const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),entries=new Map();
  for(const p of ['recipes/validate.py',...book.flatMap(r=>[...(r.id>10?[r.dishImage,r.ingredientImage]:[]),...r.stepGroups.flatMap(g=>g.steps.map(s=>s.image).filter(Boolean))])])entries.set(p,gitBlobSha(readFileSync(path.join(root,p))));
