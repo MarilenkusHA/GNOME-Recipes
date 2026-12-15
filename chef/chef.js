@@ -1556,7 +1556,7 @@ async function favorite(r){const k=String(r.id),a=favorites();if(await save('fav
 function asset(path){return ChefBook.assetPath(path,location.href)}
 function cover(r,cls){const fallback=r.artworkException&&r.dishImage==null?null:photos.get(String(r.id)),path=asset(r.dishImage)||fallback;if(!path)return el('div','','placeholder');const i=el('img','',cls);i.alt=r.title;i.loading='lazy';i.decoding='async';i.onerror=()=>{if(fallback&&i.src!==fallback){i.src=fallback;return}i.replaceWith(el('div','','placeholder'))};i.src=path;return i}
 
-const CATALOG_TILES=[["Блины и оладьи","breakfast"],["Чай и напитки","drinks"],["Домашняя выпечка","baking","Выпечка"],["Основные блюда","main_dishes"],["Супы","soups"],["Салаты","salads"],["Мясные блюда","meat"],["Рыба и морепродукты","seafood"],["Паста и лапша","pasta"],["Десерты","desserts"],["Аэрогриль","air_fryer"],["Хлебопечка","bread_maker"],["Пароварка","steamer"],["Тестомес","mixer"],["Духовка","oven"],["Сковорода","frying_pan"]];
+const CATALOG_TILES=[["Блины и оладьи","breakfast"],["Чай и напитки","drinks"],["Выпечка","baking","Выпечка"],["Основные блюда","main_dishes"],["Супы","soups"],["Салаты","salads"],["Мясные блюда","meat"],["Рыба и морепродукты","seafood"],["Паста и лапша","pasta"],["Десерты","desserts"],["Аэрогриль","air_fryer"],["Хлебопечка","bread_maker"],["Пароварка","steamer"],["Тестомес","mixer"],["Духовка","oven"],["Сковорода","frying_pan"]];
 const CATALOG_SORT=['По популярности','По алфавиту','Порядок книги'];
 const catalogKey=s=>String(s??'').toLocaleLowerCase('ru').replace(/ё/g,'е').trim().replace(/\s+/g,' ');
 const catalogKnown=s=>!!catalogKey(s)&&!['—','-','null','не указано','неизвестно','скоро'].includes(catalogKey(s));
