@@ -40,6 +40,7 @@ final class RecipeCatalogNormalize {
             src.getInt("basePortions");
             JSONArray groups=r.getJSONArray("groups");if(groups.length()==0)throw new IOException("groups");
             String num=String.format(Locale.ROOT,"%03d",id);
+            Set<String> waived=PartialArtwork.missing(src,files);
             for(int g=0;g<groups.length();g++){
                 JSONArray ss=groups.getJSONObject(g).getJSONArray("steps");if(ss.length()==0)throw new IOException("steps");
                 for(int j=0;j<ss.length();j++){
@@ -49,13 +50,13 @@ final class RecipeCatalogNormalize {
                     String path=step.optString("image","");
                     if(!step.isNull("image")&&!path.isEmpty()){
                         if(!path.equals("recipes/images/"+num+"/"+sid+".webp")||!files.has(path))throw new IOException("missing step image");
-                    }else if(id>=11)throw new IOException("missing step image");
+                    }else if(id>=11&&!waived.contains("recipes/images/"+num+"/"+sid+".webp"))throw new IOException("missing step image");
                     JSONArray timers=step.getJSONArray("timers");for(int k=0;k<timers.length();k++){JSONObject timer=timers.getJSONObject(k);int lo=timer.getInt("minSeconds"),hi=timer.getInt("maxSeconds");if(lo<=0||hi<lo)throw new IOException("timer");}
                 }
             }
             if(id>=11){
                 String photo="recipes/photos/"+num+".webp", still="recipes/ingredients/"+num+".webp";
-                if(!photo.equals(src.optString("dishImage"))||!still.equals(src.optString("ingredientImage"))||!files.has(photo)||!files.has(still))throw new IOException("missing recipe artwork");
+                if((!waived.contains(photo)&&(!photo.equals(src.optString("dishImage"))||!files.has(photo)))||(!waived.contains(still)&&(!still.equals(src.optString("ingredientImage"))||!files.has(still))))throw new IOException("missing recipe artwork");
             }
             result.put(r);
         }
