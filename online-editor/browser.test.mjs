@@ -185,6 +185,11 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   // Private full authoring, no public recipe or legacy draft overwrite.
   await open(b,1);
   await b.getByRole('button',{name:'Полный редактор: название, советы, шаги и фото'}).click();
+  await b.locator('.recipe-status').waitFor();
+  assert.match(await b.locator('.recipe-status').innerText(),/Опубликован/);
+  await b.setViewportSize({width:1366,height:1000});await b.screenshot({path:path.join(out,'red02-before-1366.png'),fullPage:true});
+  await b.setViewportSize({width:1920,height:1080});await b.screenshot({path:path.join(out,'red02-before-1920.png'),fullPage:true});
+  await b.setViewportSize({width:1440,height:1000});
   await b.getByLabel('Название рецепта',{exact:true}).fill('Хлеб — авторский черновик');
   assert.equal(await b.getByLabel('Общий совет Гнома',{exact:true}).inputValue(),JSON.parse(readFileSync(path.join(source,'data.json'),'utf8')).find(r=>r.id===1).recipeTip);
   await b.getByRole('button',{name:'Редактировать общий совет',exact:true}).click();
@@ -198,6 +203,10 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   assert.equal(await b.getByLabel('Название рецепта',{exact:true}).inputValue(),'Хлеб — авторский черновик');
   assert.equal(await b.getByLabel('Общий совет Гнома',{exact:true}).inputValue(),'Авторский совет к хлебу');
   assert.equal(await b.getByLabel('Совет Гнома',{exact:true}).first().inputValue(),'Совет к шагу');
+  assert.match(await b.locator('.recipe-status').innerText(),/Ожидает публикации/);
+  await b.setViewportSize({width:1366,height:1000});await b.screenshot({path:path.join(out,'red02-after-1366.png'),fullPage:true});
+  await b.setViewportSize({width:1920,height:1080});await b.screenshot({path:path.join(out,'red02-after-1920.png'),fullPage:true});
+  await b.setViewportSize({width:1440,height:1000});
   await b.screenshot({path:path.join(out,'red01-author-existing.png'),fullPage:true});
   await b.getByRole('button',{name:'Редактировать совет',exact:true}).first().click();
   await b.getByLabel('Совет Гнома',{exact:true}).first().fill('Изменённый совет шага');
