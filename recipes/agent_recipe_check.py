@@ -19,6 +19,7 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True)
 def verify_recipe(recipe, root, *, assembly=False):
     rid = recipe["id"]
+    need("artworkException" not in recipe, "Quota exception requires separate preflight")
     for field in ("title", "category", "markdown", "cookingTime", "catalogLabel", "catalogIcon", "yieldLabel", "difficulty", "recipeTip"):
         need(filled(recipe.get(field)), "Missing field: " + field)
     need(type(recipe.get("basePortions")) is int and 0 <= recipe["basePortions"] <= 60, "Invalid basePortions")
@@ -98,7 +99,11 @@ def main():
     base = json.loads(git("show", base_ref+":data.json"))
     head = load(ROOT/"data.json")
     changed = set(git("diff", "--name-only", base_ref, "HEAD").splitlines())
-    recipe, assets = validate_edit(base, head, ROOT, changed, int(sys.argv[2])) if len(sys.argv)>2 else validate_addition(base, head, ROOT, changed)
+    if len(sys.argv)>2 and sys.argv[2]=="--quota":
+        from agent_quota_policy import validate_partial_addition
+        recipe, assets = validate_partial_addition(base, head, ROOT, changed, load(ROOT/"recipes/agent-settings.json"), load(ROOT/"recipes/editor-contract.json"))
+    else:
+        recipe, assets = validate_edit(base, head, ROOT, changed, int(sys.argv[2])) if len(sys.argv)>2 else validate_addition(base, head, ROOT, changed)
     previous = json.loads(git("show", base_ref+":recipes/product-icons/index.json"))
     current = load(ROOT/"recipes/product-icons/index.json")
     need(all(name in current and all(alias in current[name] for alias in aliases) for name, aliases in previous.items()), "Existing icon mappings must be retained")

@@ -51,11 +51,14 @@ def prepare(recipe, root, evidence, settings):
         for step in group["steps"]:
             if step.get("image") in missing:
                 step["image"]=None
-    for row in result["ingredients"]:
+    missing_icons=[]
+    for i,row in enumerate(result["ingredients"]):
         if row.get("image") in missing:
-            row.pop("image")
+            missing_icons.append({"row":i,"path":row.pop("image")})
     result["artworkException"]={"version":1,"reason":record["reason"],"scope":record["scope"],
-                                "observedAt":record["observedAt"],"missingPaths":sorted(missing)}
+                                "observedAt":record["observedAt"],"missingPaths":sorted(set(missing)-{x["path"] for x in missing_icons})}
+    if missing_icons:
+        result["artworkException"]["missingIngredientIcons"]=missing_icons
     if "resetAt" in record:
         result["artworkException"]["resetAt"]=record["resetAt"]
     return {"candidate":result,"present":sorted(present),"missing":sorted(missing),
@@ -70,3 +73,27 @@ def require_client_release(settings, contract):
             and contract.get("partialArtworkVersion")==1
             and contract.get("partialArtworkPublicationEnabled") is True,
             "Partial artwork publication blocked pending compatible client release")
+
+def validate_partial_addition(base, head, root, changed, settings, contract):
+    """Separate strict preflight for quota exception. Gate closed on production."""
+    from validate import quota_missing
+    from agent_recipe_check import validate_addition
+    require_client_release(settings,contract)
+    require(isinstance(base,list) and isinstance(head,list) and len(head)==len(base)+1 and head[:-1]==base,
+            "Exactly one append-only quota recipe required")
+    r=head[-1]
+    require(type(r.get("id")) is int and r["id"]==max((x["id"] for x in base),default=0)+1,"Use next recipe ID")
+    waived=quota_missing(r,Path(root))
+    require(bool(waived),"No quota exception")
+    working=copy.deepcopy(r)
+    e=working.pop("artworkException")
+    n=f"{r['id']:03d}"
+    working["dishImage"]=f"recipes/photos/{n}.webp"
+    working["ingredientImage"]=f"recipes/ingredients/{n}.webp"
+    for g in working["stepGroups"]:
+        for s in g["steps"]: s["image"]=f"recipes/images/{n}/{s['id']}.webp"
+    for icon in e.get("missingIngredientIcons",[]):
+        working["ingredients"][icon["row"]]["image"]=icon["path"]
+    _,present,missing=validate_addition(base,base+[working],root,changed,assembly=True)
+    require(set(missing)==waived,"Quota exception does not match actual missing artwork")
+    return r,present
