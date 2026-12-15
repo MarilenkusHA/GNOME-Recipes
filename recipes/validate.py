@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from datetime import datetime
 ROOT = Path(__file__).resolve().parents[1]
-CATEGORIES = set("Блины и оладьи|Чай и напитки|Домашняя выпечка|Выпечка|Основные блюда|Супы|Салаты|Мясные блюда|Рыба и морепродукты|Паста и лапша|Десерты|Аэрогриль|Хлебопечка|Пароварка|Тестомес|Духовка|Сковорода".split("|"))
+CATEGORIES = set("Блины и оладьи|Чай и напитки|Выпечка|Основные блюда|Супы|Салаты|Мясные блюда|Рыба и морепродукты|Паста и лапша|Десерты|Аэрогриль|Хлебопечка|Пароварка|Тестомес|Духовка|Сковорода".split("|"))
 ICONS = set("leaf heart bread bolt star pot pastry oven pasta catalog".split())
 LEGACY = set(range(1,11))
 errors = []
