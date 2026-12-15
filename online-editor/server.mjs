@@ -11,7 +11,8 @@ import {candidate,checkAndroidFields,publicationBlock} from './compat.mjs';
 import {validateIngredientChoices,validChoiceId} from './choice-validator.mjs';
 import {validateConditional,choiceIdentity} from './conditional.mjs';
 import {ingressContext} from './ha-ingress.mjs';
-import {makeAuthor,emptyAuthor,validateAuthor,authorMarkdown,migrateAuthorChoices} from './authoring.mjs';
+import {makeAuthor,emptyAuthor,validateAuthor,authorMarkdown,migrateAuthorChoices,authorReadiness} from './authoring.mjs';
+import {describeAuthorChanges,resolveAuthorStatus} from './status.mjs';
 import {iconAliases} from './icons.mjs';
 import {agentBranch,inspectAgentDraft,buildAgentCandidate} from './agent-drafts.mjs';
 import {makeGitHub,preparePublication,composeProductCollage,validateProduction,recordHash,gitBlobSha,reviewMatches} from './production.mjs';
@@ -97,8 +98,11 @@ const saltFile=path.join(root,'auth-epoch-salt');if(!fs.existsSync(saltFile))fs.
 const fingerprint=scryptSync(JSON.stringify([owner,password,origin,haIngress]),fs.readFileSync(saltFile),32).toString('hex');const previousConfig=q('SELECT fingerprint FROM auth_config WHERE id=1');if(previousConfig?.fingerprint!==fingerprint){db.exec('DELETE FROM sessions; DELETE FROM login_attempts');run('INSERT OR REPLACE INTO auth_config VALUES(1,?)',fingerprint)}
 db.exec("CREATE TABLE IF NOT EXISTS author_drafts(id INTEGER PRIMARY KEY,revision INTEGER NOT NULL,source_base TEXT,legacy_revision INTEGER NOT NULL,source TEXT NOT NULL,doc TEXT NOT NULL,updated TEXT NOT NULL,create_key TEXT UNIQUE); CREATE TABLE IF NOT EXISTS author_assets(id TEXT PRIMARY KEY,recipe_id INTEGER NOT NULL,bytes BLOB NOT NULL)");
 db.exec('CREATE TABLE IF NOT EXISTS production_reviews(id INTEGER NOT NULL,revision INTEGER NOT NULL,real_id INTEGER NOT NULL,record_hash TEXT NOT NULL,number INTEGER NOT NULL,url TEXT NOT NULL,sha TEXT NOT NULL,PRIMARY KEY(id,revision)); CREATE TABLE IF NOT EXISTS author_archive(id INTEGER NOT NULL,revision INTEGER NOT NULL,source TEXT NOT NULL,doc TEXT NOT NULL,archived TEXT NOT NULL,PRIMARY KEY(id,revision)); CREATE TABLE IF NOT EXISTS author_archive_v2(archive_id INTEGER PRIMARY KEY,id INTEGER NOT NULL,revision INTEGER NOT NULL,source TEXT NOT NULL,doc TEXT NOT NULL,review TEXT NOT NULL,legacy TEXT NOT NULL,archived TEXT NOT NULL); CREATE TABLE IF NOT EXISTS production_review_history(archive_id INTEGER PRIMARY KEY,id INTEGER NOT NULL,review TEXT NOT NULL,archived TEXT NOT NULL)');
+db.exec('CREATE TABLE IF NOT EXISTS author_submissions(id INTEGER NOT NULL,revision INTEGER NOT NULL,request_key TEXT NOT NULL UNIQUE,branch TEXT NOT NULL UNIQUE,status TEXT NOT NULL,error TEXT,created TEXT NOT NULL,updated TEXT NOT NULL,PRIMARY KEY(id,revision))');
 if(!all('PRAGMA table_info(production_reviews)').some(x=>x.name==='asset_proof'))db.exec('ALTER TABLE production_reviews ADD COLUMN asset_proof TEXT');
 if(!all('PRAGMA table_info(production_reviews)').some(x=>x.name==='merged_verified'))db.exec('ALTER TABLE production_reviews ADD COLUMN merged_verified INTEGER NOT NULL DEFAULT 0');
+if(!all('PRAGMA table_info(production_reviews)').some(x=>x.name==='remote_state'))db.exec("ALTER TABLE production_reviews ADD COLUMN remote_state TEXT NOT NULL DEFAULT 'unknown'");
+if(!all('PRAGMA table_info(production_reviews)').some(x=>x.name==='remote_merged'))db.exec('ALTER TABLE production_reviews ADD COLUMN remote_merged INTEGER NOT NULL DEFAULT 0');
 db.exec('CREATE TABLE IF NOT EXISTS agent_published(branch TEXT PRIMARY KEY, sha TEXT NOT NULL, recipe_id INTEGER NOT NULL, published_sha TEXT NOT NULL)');
 const now=()=>new Date().toISOString();
 const draft=id=>{const d=q('SELECT * FROM drafts WHERE id=?',id);return d?{...d,payload:decode(d.payload)}:null};
@@ -131,9 +135,9 @@ function productBytes(id,ref,saved=savedProductImages()){
  const row=q('SELECT recipe_id,bytes FROM author_assets WHERE id=?',ref.slice(6));
  return row&&(row.recipe_id===id||saved.has(ref))?row.bytes:null
 }
-function reviewFor(a){const r=q('SELECT * FROM production_reviews WHERE id=? ORDER BY revision DESC LIMIT 1',a.id);if(!r)return null;return {...r,merged:reviewMatches(r,liveSnapshot,{merged:r.merged_verified===1,sha:r.sha})}}
-async function refreshReview(id){if(!liveMode)return;const r=q('SELECT * FROM production_reviews WHERE id=? ORDER BY revision DESC LIMIT 1',id);if(!r)return;let verified=false;try{verified=reviewMatches(r,liveSnapshot,await github.pull(r.number))}catch{}run('UPDATE production_reviews SET merged_verified=? WHERE id=? AND revision=?',verified?1:0,id,r.revision)}
-function authorView(a){return {doc:a.doc,revision:a.revision,sourceBase:a.source_base,legacyRevision:a.legacy_revision,existing:a.source_base!==null,original:a.source,updated:a.updated,productImages:productLibrary(),...(liveMode?{liveMode:true,canSubmit:!!githubToken,sourceRef:liveSnapshot?.ref,review:reviewFor(a)}:{})}}
+function reviewFor(a){const r=q('SELECT * FROM production_reviews WHERE id=? ORDER BY revision DESC LIMIT 1',a.id);if(!r)return null;const merged=reviewMatches(r,liveSnapshot,{merged:r.merged_verified===1,sha:r.sha});return {...r,state:r.remote_state??'unknown',remoteMerged:r.remote_merged===1,mergePending:r.remote_merged===1&&!merged,merged}}
+async function refreshReview(id){if(!liveMode)return;const r=q('SELECT * FROM production_reviews WHERE id=? ORDER BY revision DESC LIMIT 1',id);if(!r)return;let remote;try{remote=await github.pull(r.number)}catch{run("UPDATE production_reviews SET remote_state='unknown',remote_merged=0,merged_verified=0 WHERE id=? AND revision=?",id,r.revision);run("UPDATE author_submissions SET status='unknown',error='Не удалось проверить Pull Request',updated=? WHERE id=? AND revision=?",now(),id,r.revision);return}const verified=reviewMatches(r,liveSnapshot,remote),state=remote.merged&&!verified?'merge-pending':remote.state;run('UPDATE production_reviews SET remote_state=?,remote_merged=?,merged_verified=? WHERE id=? AND revision=?',state,remote.merged?1:0,verified?1:0,id,r.revision);run('UPDATE author_submissions SET status=?,error=NULL,updated=? WHERE id=? AND revision=?',verified?'published':state==='open'?'review':state,now(),id,r.revision)}
+function authorView(a){const latest=editorBook().find(r=>r.id===a.id)??null;const baseline=latest?makeAuthor(latest,existingGroups(latest)):a.source?makeAuthor(a.source,existingGroups(a.source)):emptyAuthor(a.id);const changes=describeAuthorChanges(baseline,a.doc);const sourceChanged=a.source_base!==null&&(!latest||rev(latest,existingGroups(latest))!==a.source_base);const review=liveMode?reviewFor(a):null;const operation=q('SELECT status,error,updated FROM author_submissions WHERE id=? AND revision=?',a.id,a.revision);const missing=authorReadiness(a.doc);const status=resolveAuthorStatus({existing:a.source_base!==null,currentExists:!!latest,sourceChanged,changes,review,operation,missing});const canSubmit=liveMode&&!!githubToken&&!review&&missing.length===0&&(status.state==='waiting'||status.state==='new-draft'||status.state==='unknown'&&operation?.status==='unknown');return {doc:a.doc,revision:a.revision,sourceBase:a.source_base,legacyRevision:a.legacy_revision,existing:a.source_base!==null,original:a.source,updated:a.updated,productImages:productLibrary(),status,...(liveMode?{liveMode:true,canSubmit,sourceRef:liveSnapshot?.ref,review}:{})}}
 let submitBusy=false;
 
 const agentCache=new Map();
@@ -191,10 +195,16 @@ async function publishAgent(branch,sha){
 async function submitAuthor(id,b){
  if(!liveMode||!githubToken)throw fail(403,'Подключите GitHub в настройках приложения');
  if(submitBusy)throw fail(409,'Другая публикация уже проверяется');submitBusy=true;
+ let operationStarted=false;
  try{
   await refreshLive(true);const a=authorRecord(id);if(b.revision!==a.revision||!a.revision)throw fail(409,'Сначала сохраните актуальный черновик');
-  const previous=reviewFor(a);if(previous){if(previous.revision!==a.revision)throw fail(409,'Предыдущий Pull Request ещё не закрыт');return previous;}
-  ensureAuthorSource(a,b);const snap=liveSnapshot;
+  ensureAuthorSource(a,b);
+  const previous=reviewFor(a);if(previous){if(previous.revision!==a.revision)throw fail(409,'Предыдущий Pull Request ещё не закрыт');return {published:previous.merged,review:previous,status:authorView(a).status};}
+  const latest=editorBook().find(r=>r.id===id);if(!latest)throw fail(409,'Рецепт отсутствует в текущей книге');
+  const baseline=makeAuthor(latest,existingGroups(latest));const changes=describeAuthorChanges(baseline,a.doc);
+  if(!changes.changed)throw fail(409,'Изменений нет. Рецепт уже опубликован; новая версия не создаётся.');
+  const missing=authorReadiness(a.doc);if(missing.length)throw fail(422,'Заполните: '+missing.join(', '));
+  const snap=liveSnapshot;
   const marker=snap.entries.get('recipes/editor-contract.json');
   if(!marker)throw fail(409,'Новый контракт книги ещё не активирован. Сначала выпустите совместимые Android и PWA.');
   const contract=JSON.parse((await github.readAt(snap.ref,'recipes/editor-contract.json',marker)).toString('utf8'));
@@ -202,25 +212,25 @@ async function submitAuthor(id,b){
   const photos=new Map();for(const row of a.doc.ingredients)if(row.image?.startsWith('canonical:')){if(snap.entries.has(row.image.slice(10)))photos.set(row.image,await liveImage(row.image.slice(10)))}
   const candidate=preparePublication({raw:snap.raw,doc:a.doc,source:a.source,assetFor:asset=>q('SELECT bytes FROM author_assets WHERE id=? AND recipe_id=?',asset,id)?.bytes,productFor:ref=>photos.get(ref)??productBytes(id,ref),compose:composeProductCollage});
   await validateProduction(snap,candidate,github,work);
-  const published=await github.publish(snap,candidate);
-  // Archive only after the non-forced main update is acknowledged. Keep old drafts on failure.
-  const legacy=draft(id);
-  db.exec('BEGIN IMMEDIATE');try{
-   run('INSERT INTO author_archive_v2(id,revision,source,doc,review,legacy,archived) VALUES(?,?,?,?,?,?,?)',id,a.revision,json(a.source),json(a.doc),json(published),json(legacy),now());
-   if(legacy)run('DELETE FROM drafts WHERE id=? AND revision=?',id,legacy.revision);
-   run('DELETE FROM author_drafts WHERE id=? AND revision=?',id,a.revision);
-   db.exec('COMMIT')
-  }catch(e){db.exec('ROLLBACK');throw e}
-  liveAt=0;
-  return {published:true,id:candidate.id,sha:published.sha,url:published.url};
-
- }catch(e){throw fail(e.status===409?409:422,e.message)}finally{submitBusy=false}
+  if(await github.head()!==snap.ref)throw fail(409,'Основная книга обновилась во время проверки; сохранённый черновик не отправлен. Обновите рецепт и повторите.');
+  let submission=q('SELECT * FROM author_submissions WHERE id=? AND revision=?',id,a.revision);
+  if(!submission){const requestKey=randomBytes(16).toString('hex'),branch='editor-review/recipe-'+id+'-'+requestKey.slice(0,24);run('INSERT INTO author_submissions(id,revision,request_key,branch,status,created,updated) VALUES(?,?,?,?,?,?,?)',id,a.revision,requestKey,branch,'checking',now(),now());submission=q('SELECT * FROM author_submissions WHERE id=? AND revision=?',id,a.revision)}
+  if(submission.status==='closed'){const requestKey=randomBytes(16).toString('hex'),branch='editor-review/recipe-'+id+'-'+requestKey.slice(0,24);run("UPDATE author_submissions SET request_key=?,branch=?,status='checking',error=NULL,updated=? WHERE id=? AND revision=?",requestKey,branch,now(),id,a.revision);submission=q('SELECT * FROM author_submissions WHERE id=? AND revision=?',id,a.revision)}
+  run("UPDATE author_submissions SET status='submitting',error=NULL,updated=? WHERE id=? AND revision=?",now(),id,a.revision);operationStarted=true;
+  const submitted=await github.submit(snap,candidate,submission.branch);
+  const proof=Object.fromEntries([...candidate.assets].map(([p,bytes])=>[p,gitBlobSha(bytes)]));
+  run('INSERT OR REPLACE INTO production_reviews(id,revision,real_id,record_hash,number,url,sha,asset_proof,merged_verified,remote_state,remote_merged) VALUES(?,?,?,?,?,?,?,?,0,?,0)',id,a.revision,candidate.id,recordHash(candidate.recipe),submitted.number,submitted.url,submitted.sha,json(proof),'open');
+  run("UPDATE author_submissions SET status='review',error=NULL,updated=? WHERE id=? AND revision=?",now(),id,a.revision);operationStarted=false;
+  await refreshLive(true);await refreshReview(id);
+  const latestAuthor=authorRecord(id),view=authorView(latestAuthor);
+  return {published:false,review:reviewFor(latestAuthor),status:view.status};
+ }catch(e){if(operationStarted&&!q('SELECT id FROM production_reviews WHERE id=? AND revision=(SELECT MAX(revision) FROM author_drafts WHERE id=?)',id,id))run("UPDATE author_submissions SET status='unknown',error=?,updated=? WHERE id=? AND revision=?",String(e.message).slice(0,500),now(),id,b.revision);throw fail(e.status===409?409:e.status===503?503:422,e.message)}finally{submitBusy=false}
 }
-function archivePublished(id,b){if(!liveMode||submitBusy)throw fail(403,'Рабочий режим выключен или выполняется публикация');const a=authorRecord(id),r=reviewFor(a);if(!r?.merged||b.revision!==a.revision||r.revision!==a.revision)throw fail(409,'Публикация ещё не подтверждена каталогом или черновик изменён');const legacy=draft(id);if(legacy&&(legacy.revision!==a.legacy_revision||legacy.base!==a.source_base))throw fail(409,'Обнаружен другой прежний черновик; требуется сверка');db.exec('BEGIN IMMEDIATE');try{run('INSERT INTO author_archive_v2(id,revision,source,doc,review,legacy,archived) VALUES(?,?,?,?,?,?,?)',id,a.revision,json(a.source),json(a.doc),json(r),json(legacy),now());run('DELETE FROM production_reviews WHERE id=? AND revision=?',id,r.revision);if(legacy)run('DELETE FROM drafts WHERE id=? AND revision=?',id,legacy.revision);run('DELETE FROM author_drafts WHERE id=? AND revision=?',id,a.revision);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}return {id:r.real_id}}
-async function releaseClosedReview(id,b){if(!liveMode||!githubToken||submitBusy)throw fail(403,'Рабочий режим недоступен');const a=authorRecord(id),r=reviewFor(a);if(!r||a.revision!==b.revision)throw fail(409,'Черновик изменён');const status=await github.pull(r.number);if(status.state!=='closed'||status.merged||status.sha!==r.sha)throw fail(409,'Сначала закройте Pull Request в GitHub без слияния');db.exec('BEGIN IMMEDIATE');try{run('INSERT INTO production_review_history(id,review,archived) VALUES(?,?,?)',id,json(r),now());run('DELETE FROM production_reviews WHERE id=? AND revision=?',id,r.revision);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}return authorView(authorRecord(id))}
+function archivePublished(id,b){if(!liveMode||submitBusy)throw fail(403,'Рабочий режим выключен или выполняется публикация');const a=authorRecord(id),r=reviewFor(a);if(!r?.merged||b.revision!==a.revision||r.revision!==a.revision)throw fail(409,'Публикация ещё не подтверждена каталогом или черновик изменён');const legacy=draft(id);if(legacy&&(legacy.revision!==a.legacy_revision||legacy.base!==a.source_base))throw fail(409,'Обнаружен другой прежний черновик; требуется сверка');db.exec('BEGIN IMMEDIATE');try{run('INSERT INTO author_archive_v2(id,revision,source,doc,review,legacy,archived) VALUES(?,?,?,?,?,?,?)',id,a.revision,json(a.source),json(a.doc),json(r),json(legacy),now());run('DELETE FROM production_reviews WHERE id=? AND revision=?',id,r.revision);run("UPDATE author_submissions SET status='published',error=NULL,updated=? WHERE id=? AND revision=?",now(),id,r.revision);if(legacy)run('DELETE FROM drafts WHERE id=? AND revision=?',id,legacy.revision);run('DELETE FROM author_drafts WHERE id=? AND revision=?',id,a.revision);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}return {id:r.real_id}}
+async function releaseClosedReview(id,b){if(!liveMode||!githubToken||submitBusy)throw fail(403,'Рабочий режим недоступен');const a=authorRecord(id),r=reviewFor(a);if(!r||a.revision!==b.revision)throw fail(409,'Черновик изменён');const status=await github.pull(r.number);if(status.state!=='closed'||status.merged||status.sha!==r.sha)throw fail(409,'Сначала закройте Pull Request в GitHub без слияния');db.exec('BEGIN IMMEDIATE');try{run('INSERT INTO production_review_history(id,review,archived) VALUES(?,?,?)',id,json(r),now());run('DELETE FROM production_reviews WHERE id=? AND revision=?',id,r.revision);run("UPDATE author_submissions SET status='closed',error=NULL,updated=? WHERE id=? AND revision=?",now(),id,r.revision);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}return authorView(authorRecord(id))}
 function ensureAuthorSource(a,b){
  if(b.sourceBase!==a.source_base||b.legacyRevision!==a.legacy_revision)throw fail(409,'Исходный черновик изменился; откройте актуальную версию');
- if(a.source_base!==null&&((!liveMode&&current(a.id).base!==a.source_base)||(draft(a.id)?.revision??0)!==a.legacy_revision))throw fail(409,'Исходная книга или прежний черновик изменились');
+ if(a.source_base!==null&&((!editorBook().some(r=>r.id===a.id))||current(a.id).base!==a.source_base||(draft(a.id)?.revision??0)!==a.legacy_revision))throw fail(409,'Основная книга или прежний черновик изменились после открытия. Сохранённые данные не потеряны; откройте актуальную версию для сверки.');
 }
 function newAuthor(b){
  if(typeof b?.key!=='string'||!/^[0-9a-f-]{36}$/.test(b.key))throw fail(422,'Неверный ключ создания');
@@ -237,6 +247,12 @@ function saveAuthor(id,b){
  try{validateAuthor(b.doc,original)}catch(e){throw fail(422,e.message)}
  const savedImages=savedProductImages();for(const r of b.doc.ingredients)if(r.image&&!canonicalProducts().has(r.image)&&!productBytes(id,r.image,savedImages))throw fail(422,'Фотография ингредиента отсутствует или недоступна');
  for(const asset of Object.values(b.doc.artwork))if(!q('SELECT id FROM author_assets WHERE id=? AND recipe_id=?',asset,id))throw fail(422,'Изображение не принадлежит этому черновику');
+ const latest=editorBook().find(r=>r.id===id)??null;
+ if(a.source_base!==null&&latest&&!describeAuthorChanges(makeAuthor(latest,existingGroups(latest)),b.doc).changed){
+  if(a.revision>0){db.exec('BEGIN IMMEDIATE');try{run('DELETE FROM author_drafts WHERE id=? AND revision=?',id,a.revision);run('DELETE FROM author_assets WHERE recipe_id=?',id);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}
+  const restored={id,revision:0,source_base:a.source_base,legacy_revision:a.legacy_revision,source:a.source,doc:makeAuthor(a.source,draft(id)?.payload.groups??existingGroups(a.source)),updated:null};
+  return authorView(restored)
+ }
  if(a.revision===0&&q('SELECT COUNT(*) AS n FROM author_drafts').n>=200)throw fail(422,'Лимит авторских черновиков');
  run('INSERT INTO author_drafts VALUES(?,?,?,?,?,?,?,NULL) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,doc=excluded.doc,updated=excluded.updated',id,a.revision+1,a.source_base,a.legacy_revision,json(a.source),json(b.doc),now());
  return authorView(authorRecord(id))
@@ -441,13 +457,13 @@ const server=http.createServer(async(req,res)=>{let stage='ingress';try{
    if(p==='/api/author/new'&&req.method==='POST')return respond(res,201,newAuthor(await body(req)));
    const a=p.match(/^\/api\/author\/([1-9]\d{0,3})(?:\/(asset|image|product-image|submit|archive|release-review)(?:\/([0-9a-f]{32}))?)?$/);
    if(!a)throw fail(404,'Неизвестный адрес мастерской');const aid=Number(a[1]),action=a[2];
-   if(!action&&req.method==='GET'){await refreshReview(aid);return respond(res,200,authorView(authorRecord(aid)))}
-   if(!action&&req.method==='POST')return respond(res,200,saveAuthor(aid,await body(req)));
+   if(!action&&req.method==='GET'){await refreshLive(true);await refreshReview(aid);return respond(res,200,authorView(authorRecord(aid)))}
+   if(!action&&req.method==='POST'){await refreshLive(true);return respond(res,200,saveAuthor(aid,await body(req)))};
    if(action==='submit'&&!a[3]&&req.method==='POST'){const b=await body(req);requireOwner(req);return respond(res,200,await submitAuthor(aid,b))}
    if(action==='release-review'&&!a[3]&&req.method==='POST'){const b=await body(req);requireOwner(req);return respond(res,200,await releaseClosedReview(aid,b))}
    if(action==='archive'&&!a[3]&&req.method==='POST'){const b=await body(req);requireOwner(req);await refreshLive(true);await refreshReview(aid);return respond(res,200,archivePublished(aid,b))}
    if(action==='product-image'&&!a[3]&&req.method==='GET'){authorRecord(aid);const ref=url.searchParams.get('ref');const bytes=canonicalProducts().has(ref)?(liveMode?await liveImage(ref.slice(10)):fs.readFileSync(path.join(work,ref.slice(10)))):productBytes(aid,ref);if(!bytes)throw fail(404,'Фотография ингредиента отсутствует');return sendWebP(res,bytes)}
-   if(action==='asset'&&!a[3]&&req.method==='POST')return respond(res,201,uploadAuthor(aid,await body(req,3000000)));
+   if(action==='asset'&&!a[3]&&req.method==='POST'){await refreshLive(true);return respond(res,201,uploadAuthor(aid,await body(req,3000000)))}
    if(action==='asset'&&a[3]&&req.method==='GET'){const row=q('SELECT bytes FROM author_assets WHERE recipe_id=? AND id=?',aid,a[3]);if(!row)throw fail(404,'Изображение отсутствует');return sendWebP(res,row.bytes)}
    if(action==='image'&&!a[3]&&req.method==='GET'){
     const a=authorRecord(aid),key=url.searchParams.get('key'),r=a.source;
