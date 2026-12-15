@@ -174,6 +174,7 @@ final class FamilyCloud {
     boolean multiple(){return hasSession()&&account().equals(confirmedAccount)&&confirmed.length()>1;}
     String confirmedSignature(){return hasSession()&&account().equals(confirmedAccount)?confirmed.toString():"";}
     boolean supportsV2(){return lastV2;}
+    boolean ownsFamily(){if(!hasSession()||!account().equals(confirmedAccount))return false;for(int i=0;i<confirmed.length();i++){JSONObject f=confirmed.optJSONObject(i);if(f!=null&&"owner".equals(f.optString("role")))return true;}return false;}
     private FamilyProtocol.Transport transport(){return new FamilyProtocol.Transport(){
         public String rpc(String name,JSONObject body)throws Exception{return FamilyCloud.this.rpc(name,body);}
         public JSONArray legacyFamilies()throws Exception{return new JSONArray(req("GET","/rest/v1/chef_families?select=id,name,owner_id",access(),null,null));}
@@ -203,7 +204,7 @@ final class FamilyCloud {
         String id=FamilyProtocol.create(transport(),snapshot(),name,request);select(id);return id;
     }}
     JSONArray pendingInvites()throws Exception{synchronized(LOCK){return FamilyProtocol.pending(transport(),snapshot());}}
-    JSONObject menuSnapshot()throws Exception{synchronized(LOCK){FamilyProtocol.Snapshot s=snapshot();return object("families",s.rows,"invites",FamilyProtocol.pending(transport(),s));}}
+    JSONObject menuSnapshot()throws Exception{synchronized(LOCK){FamilyProtocol.Snapshot s=snapshot();return object("families",s.rows,"invites",new JSONArray());}}
     String send(String family,String recipient,String kind,String object,String request)throws Exception{synchronized(LOCK){return FamilyProtocol.send(transport(),snapshot(),family,recipient,kind,object,request);}}
     boolean ack(String delivery)throws Exception{synchronized(LOCK){return FamilyProtocol.ack(transport(),delivery);}}
     JSONObject preview(String token)throws Exception{synchronized(LOCK){return FamilyProtocol.preview(transport(),snapshot(),token);
@@ -219,6 +220,8 @@ final class FamilyCloud {
         JSONObject body=object(args);
         return FamilyProtocol.workshop(transport(),snapshot(),family,body.getString("p_request"),body.getJSONObject("p_data"),body.getString("p_source"));
     }}
+    String familyCode(String family,boolean rotate)throws Exception{synchronized(LOCK){JSONObject row=require(families(),family);if(!"owner".equals(row.optString("role")))throw new FamilyFailure(FamilyFailure.Kind.ACCESS);String code=rpc("chef_family_code_v3",object("p_family",family,"p_rotate",rotate));if(!code.matches("[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}(-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}){2}"))throw new FamilyFailure(FamilyFailure.Kind.SERVER);return code;}}
+    JSONObject joinFamilyCode(String code)throws Exception{synchronized(LOCK){JSONObject result=new JSONObject(rpc("chef_join_by_code_v3",object("p_code",code)));String status=result.optString("result");if("joined".equals(status)||"already_member".equals(status)){select(result.getString("family_id"));}else if(!"invalid".equals(status)&&!"limited".equals(status)&&!"disabled".equals(status))throw new FamilyFailure(FamilyFailure.Kind.SERVER);return result;}}
     String invite(String family,String email)throws Exception{synchronized(LOCK){return rpc("chef_invite",object("p_family",family,"p_email",email));}}
     String join(String token)throws Exception{synchronized(LOCK){
         String id=FamilyProtocol.join(transport(),snapshot(),token);select(id);return id;

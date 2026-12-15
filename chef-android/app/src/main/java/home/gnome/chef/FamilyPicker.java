@@ -26,7 +26,7 @@ final class FamilyPicker {
     static Dialog show(Context c,JSONArray rows,JSONArray invites,String selected,boolean create,boolean join,Pick pick,Pick manage,Pick preview,Runnable onCreate,Runnable onJoin,Runnable backup,Runnable logout){
         Dialog d=new Dialog(c);d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout root=new LinearLayout(c);root.setOrientation(1);root.setPadding(dp(c,12),dp(c,12),dp(c,12),dp(c,12));int card=c.getResources().getIdentifier("chef087_card","drawable",c.getPackageName());if(card!=0)root.setBackgroundResource(card);else root.setBackground(bg(c,0xfff7edd6,0xffbf984f));
-        TextView title=new TextView(c);title.setText("Мои семьи");title.setGravity(Gravity.CENTER);title.setTextSize(23);title.setTypeface(Typeface.SERIF,Typeface.BOLD);title.setTextColor(0xff594026);gap(root,title,0);
+        TextView title=new TextView(c);title.setText(rows.length()>1?"Мои семьи":rows.length()==1?"Моя семья":"Семья");title.setGravity(Gravity.CENTER);title.setTextSize(23);title.setTypeface(Typeface.SERIF,Typeface.BOLD);title.setTextColor(0xff594026);gap(root,title,0);
         ScrollView scroll=new ScrollView(c);LinearLayout list=new LinearLayout(c);list.setOrientation(1);scroll.addView(list);
         for(int i=0;i<rows.length();i++){
             JSONObject f=rows.optJSONObject(i);if(f==null)continue;String id=f.optString("id"),label=FamilyCloud.label(f),common=f.optString("name");
@@ -46,7 +46,7 @@ final class FamilyPicker {
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         if(create||join){LinearLayout commands=new LinearLayout(c);commands.setOrientation(0);
             if(create)commands.addView(action(c,"Создать семью",()->{d.dismiss();onCreate.run();}),new LinearLayout.LayoutParams(0,-2,1));
-            if(join)commands.addView(action(c,"Вступить по приглашению",()->{d.dismiss();onJoin.run();}),new LinearLayout.LayoutParams(0,-2,1));
+            if(join)commands.addView(action(c,"Присоединиться к семье",()->{d.dismiss();onJoin.run();}),new LinearLayout.LayoutParams(0,-2,1));
             gap(root,commands,6);
         }
         LinearLayout footer=new LinearLayout(c);footer.setOrientation(0);
