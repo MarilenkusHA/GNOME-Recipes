@@ -97,3 +97,38 @@ def validate_partial_addition(base, head, root, changed, settings, contract):
     _,present,missing=validate_addition(base,base+[working],root,changed,assembly=True)
     require(set(missing)==waived,"Quota exception does not match actual missing artwork")
     return r,present
+
+def validate_repair_transition(old, new, root, changed):
+    """The normal edit route may repair but never introduce or expand a waiver."""
+    from validate import quota_missing
+    require("artworkException" in old, "Cannot introduce quota exception through edit")
+    e=old["artworkException"]
+    current=quota_missing(new,Path(root))
+    n=f"{old['id']:03d}"
+    old_steps=[s for g in old["stepGroups"] for s in g["steps"]]
+    new_steps=[s for g in new["stepGroups"] for s in g["steps"]]
+    require([s["id"] for s in old_steps]==[s["id"] for s in new_steps],"Repair must retain step IDs")
+    pairs=[(old.get("dishImage"),new.get("dishImage"),f"recipes/photos/{n}.webp"),
+           (old.get("ingredientImage"),new.get("ingredientImage"),f"recipes/ingredients/{n}.webp")]
+    pairs += [(a.get("image"),b.get("image"),f"recipes/images/{n}/{a['id']}.webp") for a,b in zip(old_steps,new_steps)]
+    for before,after,path in pairs:
+        if before is not None:
+            require(after==before,"Cannot remove existing artwork: "+path)
+        elif after is None:
+            require(path in current,"Unresolved required artwork: "+path)
+        else:
+            require(after==path and path in changed and (Path(root)/path).is_file(),"Repair must supply actual artwork: "+path)
+    old_icons=e.get("missingIngredientIcons",[])
+    if old_icons:
+        names=lambda rows:[(r["name"],r["quantity"],r["group"]) for r in rows]
+        require(names(old["ingredients"])==names(new["ingredients"]),"Repair must retain ingredient rows")
+    for item in old_icons:
+        after=new["ingredients"][item["row"]].get("image")
+        if after is None:
+            require(item["path"] in current,"Unresolved ingredient icon")
+        else:
+            require(after in changed and (Path(root)/after).is_file(),"Repair must supply ingredient icon")
+    previous=set(e["missingPaths"])|{i["path"] for i in old_icons}
+    require(current<=previous,"Cannot expand quota exception")
+    if current:
+        require(all(new["artworkException"].get(k)==e.get(k) for k in ("version","reason","scope","observedAt","resetAt")),"Cannot change quota evidence")

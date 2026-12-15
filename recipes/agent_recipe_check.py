@@ -77,7 +77,10 @@ def validate_edit(base, head, root, changed, rid):
     need([r["id"] for r in base] == [r["id"] for r in head], "Edit must retain all recipe IDs and ordering")
     pairs = [(old, new) for old, new in zip(base, head) if old != new]
     need(len(pairs) == 1 and pairs[0][0]["id"] == rid, "Edit must change exactly the requested recipe")
-    recipe = pairs[0][1]
+    original, recipe = pairs[0]
+    if "artworkException" in original or "artworkException" in recipe:
+        from agent_quota_policy import validate_repair_transition
+        validate_repair_transition(original,recipe,root,changed)
     referenced = {recipe.get("dishImage"), recipe.get("ingredientImage")}
     referenced |= {r.get("image") for r in recipe.get("ingredients", [])}
     referenced |= {s.get("image") for g in recipe["stepGroups"] for s in g["steps"]}

@@ -19,6 +19,7 @@ jobs:
       - run: python3 recipes/test_agent_artwork_transport.py
       - run: python3 recipes/test_agent_artwork_queue.py
       - run: python3 recipes/test_agent_quota_policy.py
+      - run: python3 recipes/test_art04_integration.py
       - if: startsWith(github.ref, 'refs/heads/recipe/agent-') || startsWith(github.ref, 'refs/heads/recipe/edit-') || startsWith(github.ref, 'refs/heads/recipe/quota-')
         run: |
           set -euo pipefail
