@@ -40,7 +40,7 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
   syncDirty();if(!dirty)return true;
   saving=true;syncDirty();const snapshot=clone(d);note('Сохраняю авторский черновик…');try{
    const r=await api('author/'+d.id,{revision,sourceBase:result.sourceBase,legacyRevision:result.legacyRevision,doc:snapshot});
-   Object.assign(result,r);revision=r.revision; savedDoc=clone(r.doc??snapshot);review=r.review??null;productImages=r.productImages??productImages;
+   const editedDuringSave=!equalDoc(d,snapshot);Object.assign(result,r);revision=r.revision;savedDoc=clone(r.doc??snapshot);if(!editedDuringSave)d=clone(savedDoc);review=r.review??null;productImages=r.productImages??productImages;
    syncDirty();note(dirty?'Сохранена предыдущая версия; есть более свежие правки':r.revision?'Авторский черновик сохранён':'Содержимое совпадает с опубликованной версией. Лишняя копия черновика удалена.');return !dirty;
   }catch(e){if(!e.status||e.status===409||e.status>=500){result.status={state:e.status===409?'conflict':'unknown',label:e.status===409?'Конфликт версий':'Статус неизвестен',explanation:'Сервер не подтвердил сохранение. Ввод остаётся в этой вкладке; повторите проверку связи перед продолжением.',changes:result.status?.changes??[],missing:authorReadiness(d)};result.canSubmit=false;refreshStatus()}throw e
   }finally{saving=false;syncDirty()}
