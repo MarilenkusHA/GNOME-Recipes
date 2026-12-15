@@ -2,7 +2,9 @@ import tempfile
 import unittest
 from pathlib import Path
 from PIL import Image
-from agent_quota_policy import prepare,quota_record,require_client_release
+from agent_quota_policy import prepare,quota_record,require_client_release,validate_partial_addition
+from validate import quota_missing
+from agent_recipe_check import validate_addition
 
 class QuotaPolicyTests(unittest.TestCase):
     def setUp(self):
@@ -39,5 +41,31 @@ class QuotaPolicyTests(unittest.TestCase):
         with self.assertRaises(ValueError): require_client_release(self.settings,{})
         with self.assertRaises(ValueError): require_client_release(dict(self.settings,partialArtworkClientCompatibility=True),{})
         require_client_release(dict(self.settings,partialArtworkClientCompatibility=True),{"partialArtworkVersion":1,"partialArtworkPublicationEnabled":True})
+    def test_exact_missing_and_strict_preflight_isolation(self):
+        r=prepare(self.recipe,self.root,self.evidence,self.settings)["candidate"]
+        self.assertEqual(len(quota_missing(r,self.root)),3)
+        base=[{"id":12}]
+        with self.assertRaisesRegex(ValueError,"separate preflight"):
+            validate_addition(base,base+[r],self.root,{"data.json"})
+        with self.assertRaisesRegex(ValueError,"blocked"):
+            validate_partial_addition(base,base+[r],self.root,{"data.json"},self.settings,{})
+        enabled=dict(self.settings,partialArtworkClientCompatibility=True)
+        contract={"partialArtworkVersion":1,"partialArtworkPublicationEnabled":True}
+        self.assertEqual(validate_partial_addition(base,base+[r],self.root,{"data.json"},enabled,contract)[1],set())
+        r["artworkException"]["missingPaths"].pop()
+        with self.assertRaisesRegex(ValueError,"missingPaths"):
+            validate_partial_addition(base,base+[r],self.root,{"data.json"},enabled,contract)
+    def test_missing_optional_icon_kept_as_exact_handoff(self):
+        path="recipes/images/013/ingredient-"+"a"*64+".webp"
+        self.recipe["ingredients"][0]["image"]=path
+        r=prepare(self.recipe,self.root,self.evidence,self.settings)["candidate"]
+        self.assertIn(path,quota_missing(r,self.root))
+        self.assertEqual(r["artworkException"]["missingIngredientIcons"],[{"row":0,"path":path}])
+        self.assertNotIn("image",r["ingredients"][0])
+    def test_no_stale_waiver_when_file_present(self):
+        r=prepare(self.recipe,self.root,self.evidence,self.settings)["candidate"]
+        p=self.root/self.recipe["dishImage"];p.parent.mkdir(parents=True)
+        Image.new("RGB",(1280,720)).save(p,"WEBP")
+        with self.assertRaisesRegex(ValueError,"already exists"): quota_missing(r,self.root)
 if __name__=="__main__":
     unittest.main()

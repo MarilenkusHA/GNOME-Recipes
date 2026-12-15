@@ -1,7 +1,7 @@
 name: GNOME CHEF agent recipe preflight
 on:
   push:
-    branches: [main, 'recipe/agent-*', 'recipe/edit-*']
+    branches: [main, 'recipe/agent-*', 'recipe/edit-*', 'recipe/quota-*', 'feature/chef-art04-canonical', 'feature/chef-art04-activation']
     paths: ['AGENTS.md', 'RECIPE_AGENT_WORKFLOW.md', 'data.json', 'recipes/**', '.github/workflows/agent-recipe-preflight.yml']
   workflow_dispatch:
 permissions:
@@ -19,13 +19,17 @@ jobs:
       - run: python3 recipes/test_agent_artwork_transport.py
       - run: python3 recipes/test_agent_artwork_queue.py
       - run: python3 recipes/test_agent_quota_policy.py
-      - if: startsWith(github.ref, 'refs/heads/recipe/agent-') || startsWith(github.ref, 'refs/heads/recipe/edit-')
+      - run: python3 recipes/test_art04_integration.py
+      - run: python3 recipes/validate.py
+      - if: startsWith(github.ref, 'refs/heads/recipe/agent-') || startsWith(github.ref, 'refs/heads/recipe/edit-') || startsWith(github.ref, 'refs/heads/recipe/quota-')
         run: |
           set -euo pipefail
           base=$(git merge-base HEAD origin/main)
           test "$base" = "$(git rev-parse origin/main)"
           if [[ "$GITHUB_REF_NAME" =~ ^recipe/edit-([0-9]+)- ]]; then
             python3 recipes/agent_recipe_check.py "$base" "$((10#${BASH_REMATCH[1]}))"
+          elif [[ "$GITHUB_REF_NAME" =~ ^recipe/quota-[0-9]+- ]]; then
+            python3 recipes/agent_recipe_check.py "$base" --quota
           elif [[ "$GITHUB_REF_NAME" =~ ^recipe/agent-[0-9]+- ]]; then
             python3 recipes/agent_recipe_check.py "$base"
           else

@@ -3,5 +3,5 @@
   "newRecipeMode": "draft",
   "existingRecipeMode": "confirm",
   "onConfirmedGlobalImageQuotaExhaustion": "publish-partial",
-  "partialArtworkClientCompatibility": false
+  "partialArtworkClientCompatibility": true
 }
