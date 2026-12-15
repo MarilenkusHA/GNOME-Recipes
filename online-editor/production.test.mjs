@@ -101,3 +101,8 @@ test('existing legacy choice edits publish distinct amounts and preserve instruc
  const c=preparePublication({...opts,source,doc});const group=c.recipe.ingredients.find(x=>x.choiceOptions);assert.equal(group.choiceOptions.length,2);assert.equal(group.choiceOptions[1].quantity,'150 г');assert.match(c.recipe.markdown,/Красная рыба \| 150 г/);assert.deepEqual(c.recipe.stepGroups,source.stepGroups);assert.equal(c.recipe.markdown.split('## Приготовление')[1],source.markdown.split('## Приготовление')[1]);assert.deepEqual(JSON.parse(c.raw).filter(r=>r.id!==11),book.filter(r=>r.id!==11));
  const reopened=makeAuthor(c.recipe);assert.equal([...authorChoiceGroups(reopened).values()][0][1].quantity,'150 г');
 });
+
+test('choice images are separate content-addressed options and validated as manifest assets',()=>{
+ const source=book.find(r=>r.id===11),doc=makeAuthor(source),options=[...authorChoiceGroups(doc).values()][0];options[1].image='library:ingredients/flour';const bytes=readFileSync(new URL('./product-images/ingredients-flour.webp',import.meta.url));
+ const c=preparePublication({...opts,source,doc,productFor:()=>bytes});const g=c.recipe.ingredients.find(x=>x.choiceOptions);assert.equal(g.choiceOptions[0].image,undefined);assert.match(g.choiceOptions[1].image,/recipes\/images\/011\/ingredient-[a-f0-9]{64}\.webp/);assert.deepEqual(c.assets.get(g.choiceOptions[1].image),bytes);assert.equal([...authorChoiceGroups(makeAuthor(c.recipe)).values()][0][1].image,'canonical:'+g.choiceOptions[1].image);
+});

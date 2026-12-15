@@ -261,6 +261,18 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   b.once('dialog',d=>d.accept());await b.getByRole('button',{name:'Выйти без сохранения',exact:true}).click();
   await b.getByRole('heading',{name:'Книга рецептов',exact:true}).waitFor();
   assert.equal((await (await b.request.get(origin+'/api/author/1')).json()).doc.meta.recipeTip,'Сохранить и выйти — новый совет');
+  await b.goto(origin+'/#/author/11');
+  await b.getByLabel('Название продукта',{exact:true}).first().waitFor();
+  const choiceDoc=(await (await b.request.get(origin+'/api/author/11')).json()).doc;
+  const fishIndex=choiceDoc.ingredients.findIndex(x=>x.name==='Красная рыба');assert.ok(fishIndex>=0);
+  const fish=b.locator('.author-ingredient').nth(fishIndex);
+  assert.equal(await fish.getByLabel('Режим продукта',{exact:true}).inputValue(),'На выбор');
+  assert.equal(await fish.getByLabel('Количество и единица',{exact:true}).isEnabled(),true);
+  await fish.getByLabel('Количество и единица',{exact:true}).fill('150 г');
+  {const responsePromise=b.waitForResponse(r=>r.url().endsWith('/api/author/11')&&r.request().method()==='POST');await b.getByRole('button',{name:'Сохранить черновик',exact:true}).first().click();const response=await responsePromise;assert.equal(response.status(),200,await response.text());}
+  await b.waitForFunction(()=>document.querySelector('#status').textContent.includes('Авторский черновик сохранён'));
+  const savedChoice=(await (await b.request.get(origin+'/api/author/11')).json()).doc;assert.equal(savedChoice.ingredients[fishIndex].quantity,'150 г');assert.equal(savedChoice.ingredients[fishIndex].choiceGroup,choiceDoc.ingredients[fishIndex].choiceGroup);
+  await b.getByRole('button',{name:'← К книге'}).click();await b.getByRole('heading',{name:'Книга рецептов',exact:true}).waitFor();
   await b.getByRole('button',{name:'+ Новый рецепт',exact:true}).click();
   await b.getByLabel('Название рецепта',{exact:true}).fill('CI новый рецепт');
   await b.getByLabel('Название продукта',{exact:true}).first().fill('Мука');

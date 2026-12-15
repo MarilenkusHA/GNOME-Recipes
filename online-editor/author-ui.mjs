@@ -108,11 +108,12 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,error}){
     else {r.choiceGroup=null;setOptionalIngredient(r,v==='По желанию')}
     mark();render()
    },{options:['Обязательный','По желанию','На выбор'],disabled:ingredientsLocked});
+   mode.querySelector('select').setAttribute('aria-label','Режим продукта');
    const name=field('Название продукта',r.name,v=>{r.name=v;const next=ingredientPhoto(r);photo.replaceWith(next);photo=next},{max:200,disabled:ingredientsLocked});
    const qty=field('Количество и единица',r.quantity,v=>r.quantity=v,{max:120,disabled:ingredientsLocked});
    fields.append(name,qty,field('Группа ингредиентов',r.group,v=>r.group=v,{max:120,disabled:ingredientsLocked}),mode);
    if(r.choiceGroup){
-    const l=el('label','Группа «На выбор»'),select=el('select');select.disabled=ingredientsLocked;
+    const l=el('label','Группа «На выбор»'),select=el('select');select.disabled=ingredientsLocked;select.setAttribute('aria-label','Группа «На выбор»');
     for(const [id,rs] of authorChoiceGroups(d)){const o=el('option',rs.map(x=>x.name||'Новый продукт').join(' / '));o.value=id;select.append(o)}
     const fresh=el('option','Создать отдельную группу');fresh.value='new';select.append(fresh);select.value=r.choiceGroup;
     select.onchange=()=>{r.choiceGroup=select.value==='new'?'choice-'+crypto.randomUUID():select.value;mark();render()};l.append(select);
