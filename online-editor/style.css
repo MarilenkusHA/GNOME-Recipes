@@ -8,3 +8,12 @@
 .author-image{display:block;width:min(100%,520px);max-height:300px;border-radius:10px;margin-bottom:12px}main label{margin-bottom:8px}main label select{width:100%}main section>button{margin:4px 6px 4px 0}
 
 .author-ingredient{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}.author-product-photo,.author-step-advice{background:#f8f3e7;padding:12px;margin:6px 0}.author-product-photo h4,.author-step-advice h4{margin:0 0 10px}.author-product-image{width:112px;height:112px;display:block;object-fit:contain;margin:0 0 8px}.author-product-library{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;max-height:300px;overflow:auto;margin:8px 0}.author-product-library button{font-size:.82rem;overflow-wrap:anywhere}.author-product-library img{display:block;width:70px;height:70px;object-fit:contain;margin:auto}.author-product-photo details{margin-bottom:8px}.author-product-photo input[type=file]{font-size:.8rem}.author-product-photo .actions,.author-step-advice .actions{position:static}@media(max-width:750px){.author-ingredient{grid-template-columns:1fr}.author-ingredient .actions{position:static}}
+
+.recipe-status{border-left:4px solid #7b8061;background:#f3f2ea;padding:12px 16px}
+.recipe-status>strong{display:block;font-family:Georgia,serif;font-size:1.04rem}
+.recipe-status p{margin:6px 0}
+.recipe-status ul{margin:8px 0 0;padding-left:22px}
+.recipe-status[data-state=published]{border-left-color:#66834b}
+.recipe-status[data-state=new-draft],.recipe-status[data-state=unsaved],.recipe-status[data-state=waiting]{border-left-color:#b27a2d}
+.recipe-status[data-state=publishing],.recipe-status[data-state=review],.recipe-status[data-state=merge-pending]{border-left-color:#547d99}
+.recipe-status[data-state=conflict],.recipe-status[data-state=unknown],.recipe-status[data-state=review-closed]{border-left-color:#a34a24}
