@@ -1487,17 +1487,20 @@
       {
         "group": "Карамелизированные яблоки",
         "name": "Корица молотая",
-        "quantity": "½ ч. л."
+        "quantity": "½ ч. л.",
+        "image": "recipes/images/013/ingredient-5c1a58c9d5c6646297c4e0f6b08777efcb257cd20f4b21a3953733fcf200caba.webp"
       },
       {
         "group": "Карамелизированные яблоки",
         "name": "Лимонный сок",
-        "quantity": "1 ст. л."
+        "quantity": "1 ст. л.",
+        "image": "recipes/images/013/ingredient-16687d4aab39dc08bffe5dfae38c77ef8e6f387d8c00c22a7a1b1728477aceee.webp"
       },
       {
         "group": "Тесто",
         "name": "Яйца куриные",
-        "quantity": "3 шт."
+        "quantity": "3 шт.",
+        "image": "recipes/images/013/ingredient-b0ce3599b070d67cf44bf636c7ba68f916cdf9366bc86936945dae963590a349.webp"
       },
       {
         "group": "Тесто",
@@ -1507,7 +1510,8 @@
       {
         "group": "Тесто",
         "name": "Ванильный сахар",
-        "quantity": "8–10 г"
+        "quantity": "8–10 г",
+        "image": "recipes/images/013/ingredient-b5af1a659518ffa8029642087935a65a890eca0742e093c2236e6d2aa9b9ed3b.webp"
       },
       {
         "group": "Тесто",
@@ -1532,7 +1536,8 @@
       {
         "group": "Тесто",
         "name": "Разрыхлитель теста",
-        "quantity": "5 г"
+        "quantity": "5 г",
+        "image": "recipes/images/013/ingredient-1edccdb207f7e2c8b05c3896ee7300ea664b638434e07a2f18264eb5b0f94ccb.webp"
       }
     ],
     "notes": [
