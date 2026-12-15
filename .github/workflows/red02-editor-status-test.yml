@@ -1,0 +1,124 @@
+name: RED-02 isolated author status checks
+on:
+  push:
+    branches: [feature/chef-editor-red-02-status]
+    paths:
+      - 'online-editor/**'
+      - '.github/workflows/red02-editor-status-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: red02-status-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  isolated:
+    if: github.ref == 'refs/heads/feature/chef-editor-red-02-status'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm isolated branch and protected scope
+        run: |
+          set -euo pipefail
+          test "$(git branch --show-current)" = "feature/chef-editor-red-02-status"
+          git merge-base --is-ancestor 5ba51a6a2fefc7072ac063ef32a089cb81bc48db HEAD
+          git merge-base --is-ancestor 8e625e72c6daf4bd6feef377f0f2f6b67b4c9a5a HEAD
+          ! grep -Eiq 'ghcr\.io|docker push|secrets\.|activate-ha|publish-recipe-sync|chef-personal-push' .github/workflows/red02-editor-status-test.yml
+          printf 'HEAD=%s\nBASE=%s\n' "$(git rev-parse HEAD)" "8e625e72c6daf4bd6feef377f0f2f6b67b4c9a5a" | tee "$RUNNER_TEMP/red02-refs.txt"
+      - name: Validate unchanged recipe catalogue
+        run: python3 recipes/validate.py
+      - name: Node syntax checks
+        run: |
+          set -euo pipefail
+          node --check online-editor/server.mjs
+          node --check online-editor/author-ui.mjs
+          node --check online-editor/status.mjs
+          node --check online-editor/ui.mjs
+      - name: Isolated Node, SQLite, semantic status and production review tests
+        env:
+          RED01_CHOICE_REPORT: ${{ runner.temp }}/red02-choice-report.json
+        run: |
+          set -euo pipefail
+          node --test \
+            online-editor/editor.test.mjs \
+            online-editor/ha-ingress.test.mjs \
+            online-editor/choice-contract.test.mjs \
+            online-editor/conditional.test.mjs \
+            online-editor/authoring.test.mjs \
+            online-editor/status.test.mjs \
+            online-editor/production.test.mjs \
+            online-editor/agent-drafts.test.mjs \
+            online-editor/artwork-repair.test.mjs \
+            2>&1 | tee "$RUNNER_TEMP/red02-node-tests.log"
+      - name: Install pinned browser QA dependency
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/red02-browser" --no-save --ignore-scripts playwright@1.56.1
+          "$RUNNER_TEMP/red02-browser/node_modules/.bin/playwright" install chromium
+      - name: Real browser regression and Russian 1366/1920 screenshots
+        env:
+          RED01_PLAYWRIGHT_MODULE: ${{ runner.temp }}/red02-browser/node_modules/playwright/index.mjs
+          RED01_SCREENSHOTS: ${{ runner.temp }}/red02-screenshots
+        run: node --test online-editor/browser.test.mjs
+      - name: Build a local-only WebP verification container
+        run: docker build --pull --file online-editor/ci/RED02-WebP.Dockerfile --tag red02-webp-ci:local .
+      - name: Docker WebP check 1 — production pipeline with Pillow enabled
+        run: |
+          docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=256m \
+            -e RED01_REQUIRE_PIL=1 \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" -w /workspace \
+            red02-webp-ci:local \
+            node --test online-editor/production.test.mjs online-editor/artwork-repair.test.mjs \
+            2>&1 | tee "$RUNNER_TEMP/red02-docker-webp-pipeline.log"
+      - name: Docker WebP check 2 — inspect repository assets
+        run: |
+          docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=256m \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" -w /workspace \
+            red02-webp-ci:local python3 - <<'PY' | tee "$RUNNER_TEMP/red02-docker-webp-assets.log"
+          from pathlib import Path
+          from PIL import Image
+          roots = [
+              Path("recipes/images"), Path("recipes/photos"),
+              Path("recipes/ingredients"), Path("recipes/product-icons"),
+              Path("online-editor/product-images"),
+          ]
+          paths = [p for root in roots if root.exists() for p in root.rglob("*.webp")]
+          if not paths:
+              raise SystemExit("FAIL: no WebP fixtures found")
+          checked = 0
+          for path in paths:
+              with Image.open(path) as image:
+                  if image.format != "WEBP" or image.width < 1 or image.height < 1:
+                      raise SystemExit(f"FAIL: invalid WebP {path}")
+                  image.verify()
+              checked += 1
+          print(f"PASS: verified {checked} WebP assets in Docker")
+          PY
+      - name: Verify test suite did not modify the published catalogue
+        run: git diff --exit-code -- data.json recipes
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: red02-status-evidence
+          path: |
+            ${{ runner.temp }}/red02-refs.txt
+            ${{ runner.temp }}/red02-node-tests.log
+            ${{ runner.temp }}/red02-choice-report.json
+            ${{ runner.temp }}/red02-docker-webp-pipeline.log
+            ${{ runner.temp }}/red02-docker-webp-assets.log
+          if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: red02-russian-status-screenshots
+          path: ${{ runner.temp }}/red02-screenshots/
+          if-no-files-found: warn
+          retention-days: 14
