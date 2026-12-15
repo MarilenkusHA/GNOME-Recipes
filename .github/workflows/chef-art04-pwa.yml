@@ -157,10 +157,20 @@ jobs:
                       assert raw.startswith(bytes.fromhex('89504e470d0a1a0a')) and len(raw)>1000
               print(engine, '8 routes and 16 screenshots verified')
           PY
+      - name: Verify ART-04 no-image browser evidence
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for engine in ("chromium","webkit"):
+              for i in range(4):
+                  p=Path(".chef-visual/art04")/engine/f"route-{i}.png"
+                  assert p.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")) and p.stat().st_size>1000,p
+          print("ART-04: all eight no-image route screenshots verified")
+          PY
       - name: Verify branch boundaries
         run: |
           test "$GITHUB_REF" = refs/heads/feature/chef-art04-pwa
-          git diff --name-only 76328329730e2a71c223730469df94d5e509fe3c HEAD | awk '!/^chef\// && !/^chef-preview\// && !/^docs\/pwa\/TZ-17\.md$/ && !/^\.github\/workflows\/chef-art04-pwa\.yml$/ {print; bad=1} END{exit bad}'
+          git diff --name-only e21235869cc432d97345df7e36d87b50f397db60 HEAD | awk '!/^chef\// && !/^chef-preview\// && !/^docs\/pwa\/TZ-17\.md$/ && !/^\.github\/workflows\/chef-art04-pwa\.yml$/ {print; bad=1} END{exit bad}'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -168,3 +178,10 @@ jobs:
           path: .chef-visual/
           include-hidden-files: true
           if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GNOME-CHEF-ART04-PWA-PREVIEW
+          path: .chef-preview-dist/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
