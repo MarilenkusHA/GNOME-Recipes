@@ -44,6 +44,15 @@ jobs:
           node --check online-editor/author-ui.mjs
           node --check online-editor/status.mjs
           node --check online-editor/ui.mjs
+      - name: Enable Pillow for isolated lifecycle photo checks
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-pil
+          /usr/bin/python3 -c 'from PIL import features; assert features.check("webp")'
+          mkdir -p "$RUNNER_TEMP/red02-python"
+          ln -s /usr/bin/python3 "$RUNNER_TEMP/red02-python/python3"
+          printf '%s\n' "$RUNNER_TEMP/red02-python" >> "$GITHUB_PATH"
       - name: Isolated Node, SQLite, semantic status and production review tests
         env:
           RED01_CHOICE_REPORT: ${{ runner.temp }}/red02-choice-report.json

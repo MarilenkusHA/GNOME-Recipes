@@ -105,7 +105,7 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   assert.equal((await p.request.post(origin+'/api/recipe/4/publish',{headers:{origin},data:{revision:d.revision,key:randomUUID()}})).status(),403);
   assert.equal((await p.request.post(origin+'/api/recipe/4/retry',{headers:{origin},data:{key:opKey}})).status(),403);
   await p.close();await owner.close();
-  const reopened=await browser.newContext({ignoreHTTPSErrors:true}),a=await reopened.newPage();await login(a);await open(a,4);
+  const reopened=await browser.newContext({ignoreHTTPSErrors:true,locale:'ru-RU'}),a=await reopened.newPage();await login(a);await open(a,4);
   assert.equal(await (await findRow(a,'Грецкие орехи')).getByLabel('Количество или диапазон').inputValue(),'41');
   const b=await reopened.newPage();await open(b,4);
   await (await findRow(a,'Грецкие орехи')).getByLabel('Количество или диапазон').fill('40');await saved(a);
@@ -131,14 +131,20 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   await old.goto(origin+'/#/author/4');
   await old.getByText(/Полный авторский черновик/).waitFor();
   for(const [width,height] of [[1366,1000],[1920,1080]]){
-   await old.setViewportSize({width,height});await old.screenshot({path:path.join(out,'red02-before-'+width+'.png')});
+   await old.setViewportSize({width,height});
+   await old.evaluate(()=>window.scrollTo(0,0));await old.waitForFunction(()=>window.scrollY===0);
+   assert.ok((await old.getByText(/Полный авторский черновик/).boundingBox()).y<height/2);
+   await old.screenshot({path:path.join(out,'red02-before-'+width+'.png')});
   }
   await old.close();
   await b.goto(origin+'/#/author/4');
   const statusBox=b.locator('.recipe-status');await statusBox.waitFor();
   assert.match(await statusBox.innerText(),/Опубликован.*Изменений нет/s);
   for(const [width,height] of [[1366,1000],[1920,1080]]){
-   await b.setViewportSize({width,height});await b.screenshot({path:path.join(out,'red02-after-'+width+'.png')});
+   await b.setViewportSize({width,height});
+   await b.evaluate(()=>window.scrollTo(0,0));await b.waitForFunction(()=>window.scrollY===0);
+   assert.ok((await statusBox.boundingBox()).y<height/2);
+   await b.screenshot({path:path.join(out,'red02-after-'+width+'.png')});
   }
   const nutsIndex=(await (await b.request.get(origin+'/api/author/4')).json()).doc.ingredients.findIndex(r=>r.name.startsWith('Грецкие орехи'));
   const amount=b.locator('.author-ingredient').nth(nutsIndex).getByLabel('Количество и единица');
