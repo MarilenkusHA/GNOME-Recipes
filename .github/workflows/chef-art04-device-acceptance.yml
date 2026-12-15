@@ -1,0 +1,59 @@
+name: ART-04 isolated physical-device acceptance package (TEST only)
+on:
+  push:
+    branches: [feature/chef-art04-device-acceptance]
+    paths: ['.github/workflows/chef-art04-device-acceptance.yml', 'ops/art04-device-preview.py']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: chef-art04-device-acceptance
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/feature/chef-art04-device-acceptance'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: GNOME-CHEF-ART04-PWA-PREVIEW
+          run-id: 49495652233
+          github-token: ${{ github.token }}
+          path: preview
+      - name: Create isolated fixture from verified preview, no production API
+        run: python3 ops/art04-device-preview.py preview art04-device-preview.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GNOME-CHEF-ART04-DEVICE-PREVIEW
+          path: art04-device-preview.zip
+          retention-days: 7
+          if-no-files-found: error
+      - name: Deploy exclusively to existing restricted TEST host
+        shell: bash
+        env:
+          SSH_KEY: ${{ secrets.BEGET_TEST_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.BEGET_TEST_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$SSH_KEY" && test -n "$KNOWN_HOSTS"
+          umask 077
+          d="$(mktemp -d)"
+          trap 'rm -rf "$d"' EXIT
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > "$d/key"
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > "$d/known_hosts"
+          result="$(ssh -T -i "$d/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$d/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ConnectionAttempts=1 p90013lu@p90013lu.beget.tech gnome-chef-deploy-test < art04-device-preview.zip)"
+          printf '%s\n' "$result"
+          grep -Fxq 'GNOME CHEF TEST DEPLOY OK' <<< "$result"
+      - name: Verify published isolated build and fixture
+        run: |
+          set -euo pipefail
+          curl --retry 3 --retry-all-errors --fail --silent --show-error -H 'Cache-Control: no-cache' "https://test.gnome-chef.ru/build.json?art04=$GITHUB_SHA" > /tmp/build.json
+          python3 -c 'import json; d=json.load(open("/tmp/build.json")); assert d["test"] is True and d["production_api_enabled"] is False and d["sha"]=="53d969cd98ca45e4f015ef6be874ec47a66a224b" and d["art04DeviceFixture"]==913'
+          curl --retry 3 --retry-all-errors --fail --silent --show-error -H 'Cache-Control: no-cache' "https://test.gnome-chef.ru/GNOME-Recipes/data.json?art04=$GITHUB_SHA" > /tmp/catalog.json
+          python3 -c 'import json; d=json.load(open("/tmp/catalog.json")); r=next(r for r in d if r["id"]==913); assert r["dishImage"] is None and r["ingredientImage"] is None and len([g for g in r["stepGroups"] if g["alternative"]])==4'
+          curl --retry 3 --retry-all-errors --fail --silent --show-error "https://test.gnome-chef.ru/GNOME-Recipes/chef/" > /dev/null
+          echo "Verified isolated ART-04 device fixture"
