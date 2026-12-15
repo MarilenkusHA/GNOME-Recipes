@@ -1,0 +1,91 @@
+name: GNOME CHEF permanent family codes (NO DEPLOY)
+on:
+  push:
+    branches: [feature/chef-permanent-family-code]
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/tests/multi-family/**'
+      - '.github/workflows/chef-multi-family-server.yml'
+      - 'docs/TZ-15-server.md'
+      - 'docs/family-code/**'
+      - '.github/workflows/chef-family-code-server.yml'
+permissions:
+  contents: read
+concurrency:
+  group: chef-family-code-server
+  cancel-in-progress: false
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGDATABASE: postgres
+      PGPASSWORD: local-test-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Load pre-existing repository SQL with synthetic Auth
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/multi-family/setup.sql
+          for file in supabase/migrations/20261210*.sql supabase/migrations/20261211*.sql supabase/migrations/20261212*.sql; do
+            psql -X -v ON_ERROR_STOP=1 -f "$file"
+          done
+          for name in chef087-own-notes chef087-workshop chef087-workshop-panel chef087-notebook chef087-family-results chef087-member-recipes chef088-personal-withdraw; do
+            psql -X -1 -v ON_ERROR_STOP=1 -f "ops/$name.sql"
+          done
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/multi-family/legacy.sql
+      - name: Apply TZ15 migration to synthetic DB
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261214120000_multi_family_v2.sql
+      - name: Apply permanent code candidate and verify permission/membership on isolated DB
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f docs/family-code/server-candidate.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/family-code/server-test.sql
+      - name: Verify legacy single-member path
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/family_access.sql
+      - name: Verify multi-family permissions, aliases, invitations and deliveries
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/multi-family/test.sql
+      - name: Verify push queue, revocation and payload privacy
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/multi-family/push.sql
+          python3 server/test_push.py
+      - name: Concurrent requests
+        run: python3 supabase/tests/multi-family/race.py
+      - name: Real isolated PostgREST API (synthetic JWT, no external service)
+        env:
+          CHEF_TEST_JWT_SECRET: local-isolated-secret-not-production-20261214
+        run: |
+          set -euo pipefail
+          docker run --rm -d --name chef15-rest --network host \
+            -e PGRST_DB_URI=postgres://chef_test_authenticator:local-test-only@127.0.0.1:5432/postgres \
+            -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \
+            -e PGRST_JWT_SECRET="$CHEF_TEST_JWT_SECRET" -e PGRST_SERVER_PORT=54330 \
+            postgrest/postgrest:v12.2.12
+          trap 'docker logs chef15-rest || true; docker rm -f chef15-rest || true' EXIT
+          python3 supabase/tests/multi-family/rest.py
+      - name: Disable and verify existing data
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/multi-family/disable.sql
+      - name: Restore synthetic backup and check membership count
+        run: |
+          set -euo pipefail
+          docker exec "${{ job.services.postgres.id }}" pg_dump -U postgres -d postgres -Fc > "$RUNNER_TEMP/chef15.dump"
+          createdb chef15_restore
+          docker exec -i "${{ job.services.postgres.id }}" pg_restore -U postgres --exit-on-error -d chef15_restore < "$RUNNER_TEMP/chef15.dump"
+          test "$(psql -XAt -c 'select count(*) from public.chef_members')" = "$(psql -XAt -d chef15_restore -c 'select count(*) from public.chef_members')"
+          test "$(psql -XAt -d chef15_restore -c 'select enabled from chef_private.multi_family_gate')" = f
