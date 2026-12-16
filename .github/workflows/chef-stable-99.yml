@@ -21,7 +21,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "7cab30b8fe7b6beb9905d77f338dd8edc010d059"
+          test "$(git rev-parse HEAD^^)" = "7cab30b8fe7b6beb9905d77f338dd8edc010d059"
           gh api repos/MarilenkusHA/GNOME-Recipes/actions/runs/49717126125 | jq -e '.head_sha=="d736ba4bc86e4da7376f54813caaca9bd5da53ab" and .conclusion=="success"'
           python3 chef-android/tests/book-sync-settings-contract.py
       - uses: actions/setup-java@v4
@@ -74,10 +74,11 @@ jobs:
         working-directory: chef-android
         shell: bash
         run: |
-          set -o pipefail
+          set -eo pipefail
+          sed -i "s|mavenCentral()|maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }; mavenCentral()|g" settings.gradle
           for attempt in 1 2 3; do
             log="$RUNNER_TEMP/chef-gradle-$attempt.log"
-            if gradle --no-daemon --refresh-dependencies :app:assembleRelease 2>&1 | tee "$log"; then
+            if gradle --no-daemon --max-workers=3 :app:assembleRelease 2>&1 | tee "$log"; then
               exit 0
             fi
             if ! grep -Eq 'Received status code (429|502|503|504) from server|Could not find (com.google.errorprone|org.jetbrains.kotlin|org.jetbrains.kotlinx|com.google.guava)' "$log" || [ "$attempt" -eq 3 ]; then
