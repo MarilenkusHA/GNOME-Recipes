@@ -3,7 +3,8 @@ import json
 import sys
 from pathlib import Path
 from agent_recipe_check import validate_addition, ROOT, git, load
-from agent_artwork_queue import inventory
+from agent_artwork_queue import inventory, manifest_path
+from agent_artwork_manifest import validate_manifest
 from agent_completion import evaluate
 
 def main():
@@ -16,10 +17,16 @@ def main():
               "present": sorted(present), "missing": sorted(missing),
               "status": "ASSEMBLY_INCOMPLETE" if missing else "ASSEMBLY_COMPLETE",
               "publicationApproved": False}
-    report["artworkQueue"] = inventory(recipe, ROOT)
+    manifest_file=ROOT/manifest_path(recipe)
+    manifest=load(manifest_file) if manifest_file.is_file() else None
+    if manifest: validate_manifest(ROOT,recipe,manifest)
+    requests=manifest["missingProductIcons"] if manifest else []
+    report["artworkQueue"] = inventory(recipe, ROOT, icon_requests=requests)
     settings = json.loads(git("show", "origin/main:recipes/agent-settings.json"))
     contract = json.loads(git("show", "origin/main:recipes/editor-contract.json"))
-    report["completion"] = evaluate(recipe, ROOT, settings, contract,
+    from agent_completion import fingerprint
+    facts={"recipeFingerprint":fingerprint(recipe),"missingProductIcons":requests} if manifest else None
+    report["completion"] = evaluate(recipe, ROOT, settings, contract, facts,
                                     source_head=git("rev-parse", "HEAD").strip())
     print(json.dumps({k:v for k,v in report.items() if k!="artworkQueue"},ensure_ascii=False,indent=2))
     Path(sys.argv[2]).write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")

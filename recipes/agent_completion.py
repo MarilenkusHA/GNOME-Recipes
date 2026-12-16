@@ -13,7 +13,8 @@ import subprocess
 from pathlib import Path
 
 from agent_artwork_queue import inventory, handoff_manifest, manifest_path, verify_manifest, owner_brief
-from agent_recipe_text import validate_text, checkpoint, audit_icons
+from agent_recipe_text import validate_text, checkpoint, audit_icons, icon_requests
+from agent_artwork_manifest import committed_manifest, build_manifest
 
 SHA = re.compile(r"[0-9a-f]{40}")
 DIGEST = re.compile(r"[0-9a-f]{64}")
@@ -75,10 +76,21 @@ def evaluate(recipe, root, settings, contract, facts=None, *, source_head=None):
     except (ValueError, KeyError, TypeError) as exc:
         return {"state":"save-recipe-checkpoint","reason":str(exc),"recipeSuccess":False,"finalAllowed":False}
     try:
-        icon_map=audit_icons(root,recipe,facts.get("missingProductIcons", []))
-    except (ValueError, OSError, TypeError) as exc:
-        return {"state":"complete-icon-inventory","reason":str(exc),"recipeSuccess":False,"finalAllowed":False}
-    q = inventory(recipe, root, icon_requests=facts.get("missingProductIcons", []))
+        stored=committed_manifest(root,saved,recipe)
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        return {"state":"repair-artwork-manifest","reason":str(exc),"recipeSuccess":False,"finalAllowed":False,"nextTarget":None}
+    supplied=facts.get("missingProductIcons", [])
+    if stored:
+        if supplied and supplied!=stored["missingProductIcons"]:
+            return {"state":"complete-icon-inventory","reason":"Facts disagree with committed manifest",
+                    "recipeSuccess":False,"finalAllowed":False,"nextTarget":None}
+        supplied=stored["missingProductIcons"]
+    try:
+        icon_map=audit_icons(root,recipe,supplied)
+        requests=icon_requests(root,recipe,supplied)
+    except (ValueError, OSError, TypeError, subprocess.SubprocessError) as exc:
+        return {"state":"complete-icon-inventory","reason":str(exc),"recipeSuccess":False,"finalAllowed":False,"nextTarget":None}
+    q = inventory(recipe, root, icon_requests=requests)
     jobs = q["jobs"]
     if len({j["path"] for j in jobs}) != len(jobs):
         raise ValueError("Duplicate target path")
@@ -128,8 +140,8 @@ def evaluate(recipe, root, settings, contract, facts=None, *, source_head=None):
     # cannot authorize a partial candidate on this route.
     quota = None
     if pending:
-        manifest=handoff_manifest(q)
-        if not verify_manifest(root,saved,recipe,q):
+        manifest=build_manifest(root,recipe,supplied)
+        if not stored:
             return next_action("save-artwork-manifest", manifestPath=manifest_path(recipe), manifest=manifest)
         for j in pending:
             if j["status"] == "invalid":
