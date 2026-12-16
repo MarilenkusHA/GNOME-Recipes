@@ -57,6 +57,7 @@ def add_product_icon_jobs(result, recipe, requests):
     if not isinstance(requests, list):
         raise ValueError("Missing product icon requests must be a list")
     from agent_client_icons import products as recipe_products
+    from agent_client_icons import canonical_request
     rows=recipe_products(recipe)
     products=set(rows)
     paths={j["path"] for j in result}
@@ -70,6 +71,7 @@ def add_product_icon_jobs(result, recipe, requests):
                 or not re.fullmatch(r"recipes/product-icons/[a-z][a-z0-9_]*\.webp",path)
                 or path in paths or name in seen_products):
             raise ValueError("Invalid or duplicate shared icon request")
+        path=canonical_request(name,path)
         seen_products.add(name)
         grouped.setdefault(path,[]).append(name)
     for path,names in grouped.items():
@@ -139,8 +141,18 @@ def owner_brief(job):
 def prompt_document(queue):
     """Export all outstanding owner prompts without generating artwork."""
     pending=[j for j in queue["jobs"] if j["status"]!="file_verified"]
+    from agent_client_icons import SHARED_DRAFTS, norm
+    reuse=[]
+    for job in pending:
+        if job["kind"]!="product-icon" or job["status"]!="missing":
+            continue
+        entry=SHARED_DRAFTS.get(norm(job["subject"]))
+        if entry and entry[1]<queue["recipeId"] and Path(job["path"]).stem==entry[0]:
+            reuse.append((job,entry[1]))
     lines = ["# GNOME CHEF — промпты для владельца", f"Количество изображений: {len(pending)}", "",
              "Создайте каждый оригинал отдельно и загрузите файлы с указанными путями.", ""]
+    if reuse:
+        lines.append(f"Новых изображений: {len(pending)-len(reuse)}. Повторно использовать: {len(reuse)}.")
     for number,j in enumerate(pending,1):
         minimum = {"dish": "не менее 1000 px по ширине", "still": "квадрат, прозрачный фон",
                    "step": "не менее 1200×600 px, целевой размер 1600×800",
@@ -148,6 +160,12 @@ def prompt_document(queue):
                    "product-icon": "не менее 600×600 px, прозрачный фон"}[j["kind"]]
         key = hashlib.sha256(json.dumps({k:j.get(k) for k in ("path","kind","brief","aspectRatio")},
             sort_keys=True,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
+        source=next((rid for job,rid in reuse if job is j),None)
+        if source:
+            lines.extend([f"## {number}. {output_name(j)} — общий оригинал",
+                          f"Используйте файл рецепта №{source:03d}. Если он ещё не готов, дождитесь оригинала.",
+                          f"Path: {j['path']} | Target key: {key}", ""])
+            continue
         lines.extend([f"## {number}. {output_name(j)}", f"Пропорции {j['aspectRatio']}; {minimum}.",
                       f"Path: {j['path']} | Target key: {key}", "", owner_brief(j), ""])
     return "\n".join(lines)
