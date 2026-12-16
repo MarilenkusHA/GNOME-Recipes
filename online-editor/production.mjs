@@ -1,3 +1,4 @@
+import {bookIcons,validateIngredientChoices} from './choice-validator.mjs';
 // Production review bridge: no direct main write, no credentials sent to the browser.
 import {createHash} from 'node:crypto';
 import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync,existsSync} from 'node:fs';
@@ -282,11 +283,27 @@ export async function validateProduction(snap,candidate,github,localRoot){
  const dir=mkdtempSync(path.join(tmpdir(),'red01-publish-'));
  const put=(p,b)=>{mkdirSync(path.dirname(path.join(dir,p)),{recursive:true});writeFileSync(path.join(dir,p),b)};
  try{
-  const approvedValidators=['recipes/validate.py','online-editor/validate-art04.py','online-editor/validate-main-20261215.py'].map(p=>readFileSync(path.join(root,p)));
+  const approvedValidators=['recipes/validate.py','online-editor/validate-art04.py','online-editor/validate-main-20261215.py','online-editor/validate-main-art09.py'].map(p=>readFileSync(path.join(root,p)));
   const validator=approvedValidators.find(b=>snap.entries.get('recipes/validate.py')===gitBlobSha(b));
   requireThat(validator,'Валидатор основной книги изменился; сначала обновите редактор');
   put('recipes/validate.py',validator);put('data.json',candidate.raw);
-  const needed=new Set();for(const r of JSON.parse(candidate.raw)){if(r.id>10&&(!r.artworkException||r.dishImage!=null))needed.add(r.dishImage);if(r.ingredientImage)needed.add(r.ingredientImage);for(const item of r.ingredients??[]){if(item.image)needed.add(item.image);for(const option of item.choiceOptions??[])if(option.image)needed.add(option.image)}for(const g of r.stepGroups)for(const s of g.steps)if(s.image)needed.add(s.image);for(const p of [...(r.artworkException?.missingPaths??[]),...(r.artworkException?.missingIngredientIcons??[]).map(x=>x.path)])requireThat(!snap.entries.has(p)&&!candidate.assets.has(p),'Отсутствующее изображение уже есть в книге: '+p)}
+  const needed=new Set();
+  if(validator===approvedValidators.at(-1)){
+   const choices=readFileSync(path.join(root,'online-editor/ingredient_choices.py'));
+   requireThat(snap.entries.get('recipes/ingredient_choices.py')===gitBlobSha(choices),'Обновите редактор для проверки вариантов ингредиентов');
+   put('recipes/ingredient_choices.py',choices);
+   const recipes=JSON.parse(candidate.raw).filter(r=>Object.hasOwn(r,'ingredientChoices'));
+   if(recipes.length){
+    const icons=await bookIcons(snap,github,candidate);
+    put('recipes/product-icons/index.json',icons.raw);
+    for(const recipe of recipes){
+     for(const group of validateIngredientChoices(recipe,icons.keys)){
+      for(const option of group.options)needed.add('recipes/product-icons/'+option.iconKey+'.webp');
+     }
+    }
+   }
+  }
+  for(const r of JSON.parse(candidate.raw)){if(r.id>10&&(!r.artworkException||r.dishImage!=null))needed.add(r.dishImage);if(r.ingredientImage)needed.add(r.ingredientImage);for(const item of r.ingredients??[]){if(item.image)needed.add(item.image);for(const option of item.choiceOptions??[])if(option.image)needed.add(option.image)}for(const g of r.stepGroups)for(const s of g.steps)if(s.image)needed.add(s.image);for(const p of [...(r.artworkException?.missingPaths??[]),...(r.artworkException?.missingIngredientIcons??[]).map(x=>x.path)])requireThat(!snap.entries.has(p)&&!candidate.assets.has(p),'Отсутствующее изображение уже есть в книге: '+p)}
   for(const p of needed){requireThat(typeof p==='string'&&allowedAsset(p),'Отсутствует обязательная иллюстрация');let bytes=candidate.assets.get(p);if(!bytes){const local=path.join(localRoot,p),sha=snap.entries.get(p);requireThat(sha,'Отсутствует файл основной книги: '+p);if(existsSync(local)){const b=readFileSync(local);if(gitBlobSha(b)===sha)bytes=b}if(!bytes)bytes=await github.readAt(snap.ref,p,sha)}put(p,bytes)}
   for(const [p,b] of candidate.assets){put(p,b);requireThat(b.length<=2*1024*1024,'Изображение больше 2 МБ')}
   if(candidate.assets.size)execFileSync('python3',['-c',"from PIL import Image\nimport sys\nfor p in sys.argv[1:]:\n im=Image.open(p); assert im.format=='WEBP' and im.width>0 and im.height>0 and im.width*im.height<=20000000; im.verify()",...[...candidate.assets.keys()].map(p=>path.join(dir,p))],{timeout:20000,stdio:'pipe'});

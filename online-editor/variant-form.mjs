@@ -36,7 +36,7 @@ export function renderVariantForm(form,s,{mutate,render,note}){
     const row=el('div');row.className='wire-option';
     const [nl,n]=field('Название варианта',o.name);const parts=quantityParts(o.quantity),[ql,q]=field('Количество варианта',parts.amount),[ul,u]=select('Единица варианта',[['','—'],...quantityUnits.map(x=>[x,x])],parts.unit);u.disabled=parts.complex;const taste=el('input');taste.type='checkbox';taste.checked=parts.taste;taste.disabled=parts.complex;const tl=el('label','По вкусу (вариант)');tl.prepend(taste);
     const [gl,group]=field('Раздел',o.group);
-    const [pl,p]=select('Проверенная иконка',registry.map(p=>[p.id,p.name+' · '+p.iconKey]),o.productId);
+    const [pl,p]=select('Проверенная иконка',[[o.productId,o.name+' · '+o.iconKey]],o.productId);
     p.disabled=true; // identity changes require explicit migration
     const dirtyKey='variant-'+o.id;for(const x of [n,q,u,taste,group])watch(x,dirtyKey);
     row.append(nl,ql,ul,tl,gl,pl,button('Применить вариант',()=>{

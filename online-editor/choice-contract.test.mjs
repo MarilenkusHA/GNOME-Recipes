@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
-import {validateIngredientChoices} from './choice-validator.mjs';
+import {bookIcons,validateIngredientChoices} from './choice-validator.mjs';
 import {rows,existingGroups} from './core.mjs';
 const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'));
 const f=read('./fixtures/choice-v1/examples.json'),schema=read('./fixtures/choice-v1/schema.json'),book=read('../data.json');
@@ -63,4 +63,31 @@ test('RED-01.2C shared boundary vectors with real validator and machine-readable
  report.push({id:'manual-purchases',input:manual,expected:manual.expected,result:[...manual.manual,...contribution(byId(manual.recipeId),manual.after)]});
  for(const c of report)assert.deepEqual(c.result,c.expected,c.id);
  if(process.env.RED01_CHOICE_REPORT)writeFileSync(process.env.RED01_CHOICE_REPORT,JSON.stringify(report,null,2)+'\n');
+});
+
+test('Draft choices use the merged book index, including shared icons and local product IDs',async()=>{
+ const r=byId(903),g=r.ingredientChoices.groups[0],option=g.options[0];
+ r.ingredients=[];r.ingredientDetails=[];
+ Object.assign(option,{productId:'pepper',iconKey:'bell_pepper',name:'Красный сладкий перец'});
+ const key='recipes/product-icons/index.json',file=k=>'recipes/product-icons/'+k+'.webp';
+ const index={bell_pepper:[option.name],chicken:['Куриная грудка','Филе куриного бедра']};
+ const raw=JSON.stringify(index),snapshot={entries:new Map([[file('chicken'),'id']])};
+ const candidate={textFiles:new Map([[key,raw]]),assets:new Map([[file('bell_pepper'),Buffer.from('test')]])};
+ const icons=await bookIcons(snapshot,null,candidate);
+ assert.equal(validateIngredientChoices(r,icons.keys).length,1);
+ candidate.assets.clear();
+ const incomplete=await bookIcons(snapshot,null,candidate);
+ assert.throws(()=>validateIngredientChoices(r,incomplete.keys),/bell_pepper/);
+ option.iconKey='chicken';
+ assert.throws(()=>validateIngredientChoices(r,icons.keys),/перец/);
+ Object.assign(option,{productId:'chicken_breast',name:index.chicken[0]});
+ g.mode='one';g.default=option.id;
+ g.options.push({...option,id:'second',productId:'chicken_thigh',name:index.chicken[1]});
+ snapshot.entries.set(key,'verified');
+ const live=await bookIcons(snapshot,{readAt:async(ref,path,sha)=>{
+  assert.equal(path,key);assert.equal(sha,'verified');return Buffer.from(raw);
+ }});
+ assert.equal(validateIngredientChoices(r,live.keys)[0].options.length,2);
+ g.options[1].productId=option.productId;
+ assert.throws(()=>validateIngredientChoices(r,live.keys),/повторный/);
 });
