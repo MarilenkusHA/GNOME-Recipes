@@ -76,7 +76,8 @@ class CompletionTests(unittest.TestCase):
         self.assertEqual((r["fileVerified"],r["required"],r["remaining"]),(6,15,9))
         self.assertEqual(r["nextTarget"]["path"],"recipes/images/013/13-2-1.webp")
         self.assertIn("Аэрогриль",r["nextTarget"]["brief"])
-        self.assertFalse(r["finalAllowed"])
+        self.assertTrue(r["finalAllowed"])
+        self.assertFalse(r["recipeSuccess"])
         self.write([6])
         self.assertEqual(self.run_gate()["nextTarget"]["path"],self.plan[7]["path"])
 
@@ -90,7 +91,7 @@ class CompletionTests(unittest.TestCase):
         self.assertEqual(self.run_gate()["state"],"transport-artwork")
         l.update(decision="rejected",observation="wrong appliance")
         r=self.run_gate()
-        self.assertEqual(r["state"],"generate-next-artwork")
+        self.assertEqual(r["state"],"await-user-artwork")
         self.assertEqual(r["nextTarget"]["path"],j["path"])
         self.assertEqual(r["fileVerified"],6)
 
@@ -114,7 +115,7 @@ class CompletionTests(unittest.TestCase):
         r=self.run_gate()
         self.assertEqual(r["nextTarget"]["path"],p)
         self.assertFalse(r["artworkComplete"])
-        self.assertFalse(r["finalAllowed"])
+        self.assertTrue(r["finalAllowed"])
 
     def test_review_bound_to_blob(self):
         self.write(range(15))
@@ -156,12 +157,12 @@ class CompletionTests(unittest.TestCase):
 
     def test_blocker_must_match_action_and_target(self):
         self.write(range(6))
-        p=self.plan[6]["path"]
-        self.facts["blocker"]={"kind":"batch_boundary","state":"generate-next-artwork","target":p,"observation":"10 images"}
+        self.review()
+        self.write(range(15))
+        self.review()
+        self.facts["blocker"]={"kind":"transport_unavailable","state":"prepare-candidate","target":"other","observation":"fixture"}
         self.assertFalse(self.run_gate()["finalAllowed"])
-        self.facts["blocker"].update(kind="generation_tool_unavailable",target="other")
-        self.assertFalse(self.run_gate()["finalAllowed"])
-        self.facts["blocker"].update(target=p,observation="fixture tool unavailable")
+        self.facts["blocker"]["target"]=None
         r=self.run_gate()
         self.assertEqual(r["state"],"blocked")
         self.assertTrue(r["finalAllowed"])
@@ -169,30 +170,46 @@ class CompletionTests(unittest.TestCase):
 
     def test_stale_recipe_facts_ignored(self):
         self.write(range(6))
-        self.facts["blocker"]={"kind":"generation_tool_unavailable","state":"generate-next-artwork","target":self.plan[6]["path"],"observation":"fixture"}
+        self.facts["blocker"]={"kind":"generation_tool_unavailable","state":"await-user-artwork","target":self.plan[6]["path"],"observation":"fixture"}
         self.recipe["title"]="Changed"
-        self.assertFalse(self.run_gate()["finalAllowed"])
+        self.assertEqual(self.run_gate()["state"],"await-user-artwork")
+        self.assertFalse(self.run_gate()["recipeSuccess"])
 
-    def test_quota_only_confirmed_and_gate_enabled(self):
+    def test_quota_evidence_never_allows_partial_new_recipe(self):
         self.write(range(6))
-        self.facts["quotaEvidence"]={"reason":"batch_limit","scope":"account_global","confirmed":True}
-        self.assertEqual(self.run_gate()["state"],"generate-next-artwork")
         self.facts["quotaEvidence"]={"reason":"image_generation_quota_exhausted","scope":"account_global",
             "confirmed":True,"providerMessage":"fixture account-wide quota","observedAt":"2026-12-15T10:00:00Z"}
-        self.contract["partialArtworkPublicationEnabled"]=False
-        self.assertEqual(self.run_gate()["state"],"quota-compatibility-check")
-        self.contract["partialArtworkPublicationEnabled"]=True
-        self.review()
         r=self.run_gate()
-        self.assertTrue(r["partial"])
-        self.assertEqual(len(r["quotaMissingPaths"]),9)
-        self.assertEqual(r["state"],"prepare-candidate")
-        self.assertIsNone(r["candidateRecipe"]["stepGroups"][1]["steps"][0]["image"])
-        branch=self.candidate()
-        self.assertTrue(branch.startswith("recipe/quota-013-"))
-        self.ci(branch)
-        self.publish()
-        self.assertEqual(self.run_gate()["completionKind"],"publish-partial")
+        self.assertEqual(r["state"],"await-user-artwork")
+        self.assertTrue(r["finalAllowed"])
+        self.assertFalse(r["recipeSuccess"] or r["partial"])
+        self.assertEqual(len(r["promptTargets"]),9)
+        self.assertEqual(r["nextTarget"]["path"],self.plan[6]["path"])
+        self.assertNotIn("quotaMissingPaths",r)
+
+    def test_uploaded_rejection_requests_only_replacement(self):
+        self.write(range(15))
+        self.review()
+        path=self.plan[6]["path"]
+        self.facts["visual"][path].update(decision="rejected",observation="wrong appliance")
+        r=self.run_gate()
+        self.assertEqual(r["state"],"await-user-artwork")
+        self.assertEqual([x["path"] for x in r["promptTargets"]],[path])
+        self.assertFalse(r["recipeSuccess"])
+
+    def test_audited_missing_shared_icon_is_in_handoff(self):
+        self.facts["missingProductIcons"]=[{"product":"Яблоки","path":"recipes/product-icons/apple.webp"}]
+        r=self.run_gate()
+        self.assertEqual(r["promptTargets"][-1]["kind"],"product-icon")
+        self.assertEqual(r["promptTargets"][-1]["path"],"recipes/product-icons/apple.webp")
+
+    def test_waiting_is_not_a_blocker_or_publication(self):
+        r=self.run_gate()
+        self.assertEqual(r["state"],"await-user-artwork")
+        self.assertEqual(len(r["promptTargets"]),15)
+        self.assertTrue(r["finalAllowed"])
+        self.assertFalse(r["recipeSuccess"] or r["partial"])
+
 
 if __name__ == "__main__":
     unittest.main()
