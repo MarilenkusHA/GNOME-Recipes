@@ -1,0 +1,253 @@
+{
+  "schema": 1,
+  "recipeId": 14,
+  "count": 41,
+  "targets": [
+    {
+      "path": "recipes/photos/014.webp",
+      "outputName": "014.webp",
+      "targetKey": "bd5795645cf66c7b710933f46aebc041290d22ba1c365b7a8fd9e8705e454e6a",
+      "prompt": "Appetizing finished dish: Борщ с запечённой говядиной. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Show the finished food, not a recipe card. Purpose: finished dish cover. Subject: Борщ с запечённой говядиной. Aspect ratio 16:9; minimum width 1000 px; recommended 1600x900 px; opaque background. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 014.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/ingredients/014.webp",
+      "outputName": "014.webp",
+      "targetKey": "8e87209aceead1e31405c188bed57d6181978c0def50fcfdeb7c23dc9ef251e2",
+      "prompt": "Still life of ONLY these raw ingredients: Говядина; Вода; Репчатый лук; Морковь; Лавровый лист; Чёрный перец горошком; Душистый перец; Свёкла; Томатная паста 25–30%; Растительное масло; Картофель; Белокочанная капуста; Чеснок; Укроп; Петрушка; Соль; Чёрный молотый перец; Сметана; Красный сладкий перец; Уксус 9%; Сахар; Свежая зелень; Чесночные пампушки. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background; no finished dish. Purpose: ingredient still life. Subject: Говядина; Вода; Репчатый лук; Морковь; Лавровый лист; Чёрный перец горошком; Душистый перец; Свёкла; Томатная паста 25–30%; Растительное масло; Картофель; Белокочанная капуста; Чеснок; Укроп; Петрушка; Соль; Чёрный молотый перец; Сметана; Красный сладкий перец; Уксус 9%; Сахар; Свежая зелень; Чесночные пампушки. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 014.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/images/014/14-1-1.webp",
+      "outputName": "14-1-1.webp",
+      "targetKey": "8c239b54b4ff03199a47dac4b12611427e42c8d7172d3cf3263ba2239a7ac9a5",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Борщ с запечённой говядиной. Stage/equipment: Общая подготовка. Action: Подготовьте мясо и овощи. Visual context: Возьмите грудинку или рёбра на кости. Промокните говядину бумажным полотенцем и смажьте примерно 5 мл масла. Очистите морковь и лук для бульона, разрежьте вдоль пополам. Остальное масло оставьте для овощей и пасты.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Подготовьте мясо и овощи. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 14-1-1.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/images/014/14-2-1.webp",
+      "outputName": "14-2-1.webp",
+      "targetKey": "e798804c839e324a72d74e2f25fa3f375853acc165205d8108c9ae81bffaaa28",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Борщ с запечённой говядиной. Stage/equipment: Духовка. Action: Запеките мясо в духовке. Visual context: Разогрейте духовку до 220 °C. Выложите мясо, морковь и лук для бульона на противень. Запекайте около 30 минут до подрумянивания.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Запеките мясо в духовке. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 14-2-1.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/images/014/14-2-2.webp",
+      "outputName": "14-2-2.webp",
+      "targetKey": "4f83d14075fe2da61acf2a45013355378ed60b3bb760c5c95ff9e0c39429ef0a",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Борщ с запечённой говядиной. Stage/equipment: Духовка. Action: Поставьте бульон. Visual context: Переложите мясо и овощи в кастрюлю 5–6 л. Соберите соки с противня частью воды из 3 л, добавьте остальную воду. Доведите до кипения, снимите пену, положите перец горошком. Варите под приоткрытой крышкой около 120 минут или до мягкости мяса. Пока бульон варится, запекайте свёклу и овощи следующими шагами.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Поставьте бульон. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 14-2-2.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/images/014/14-2-3.webp",
+      "outputName": "14-2-3.webp",
+      "targetKey": "6cdf75d348caaa69625775bb31abf78cd86beccb698e2eaa11c258a91b5c917c",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Борщ с запечённой говядиной. Stage/equipment: Духовка. Action: Запеките свёклу в духовке. Visual context: Вымойте свёклу, не очищая, заверните корнеплоды в фольгу. Запекайте при 190 °C 60–90 минут параллельно с варкой бульона. Проверьте ножом, остудите, очистите и нарежьте соломкой.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Запеките свёклу в духовке. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 14-2-3.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/images/014/14-2-4.webp",
+      "outputName": "14-2-4.webp",
+      "targetKey": "27a25d56bd1ce12eb70f6f424ccbd56508e88dfa1c896a902287ef947e6468b3",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Борщ с запечённой говядиной. Stage/equipment: Духовка. Action: Запеките овощи в духовке. Visual context: Нарежьте морковь соломкой, лук полукольцами. По желанию добавьте полоски сладкого перца. Перемешайте примерно с 20 мл масла и разложите одним слоем на противне. Запекайте при 190 °C 25–30 минут, пока свёкла допекается.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Запеките овощи в духовке. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 14-2-4.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/images/014/14-3-1.webp",
+      "outputName": "14-3-1.webp",
+      "targetKey": "33e0924c86fb31bc3843f4ae3a7d2da9b718b868bb130bae550c7a49e960e24d",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Борщ с запечённой говядиной. Stage/equipment: Аэрогриль. Action: Запеките мясо в аэрогриле. Visual context: Положите мясо в подходящую жаропрочную форму. Запекайте при 200 °C 10 минут. Переверните мясо, добавьте морковь и лук для бульона, запекайте ещё 10–15 минут до подрумянивания. При необходимости готовьте мясо партиями.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Запеките мясо в аэрогриле. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 14-3-1.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/images/014/14-3-2.webp",
+      "outputName": "14-3-2.webp",
+      "targetKey": "0e2a93fca59287b7993207d095c4f50e205a1e3f7878d5413950620b637f06df",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Борщ с запечённой говядиной. Stage/equipment: Аэрогриль. Action: Поставьте бульон после аэрогриля. Visual context: Переложите мясо и овощи в кастрюлю 5–6 л. Соберите соки из формы частью воды из 3 л, влейте оставшуюся воду. Доведите до кипения, снимите пену, добавьте чёрный и душистый перец горошком. Варите под приоткрытой крышкой около 120 минут или до мягкости. Пока бульон варится, запекайте овощи.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Поставьте бульон после аэрогриля. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 14-3-2.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/images/014/14-3-3.webp",
+      "outputName": "14-3-3.webp",
+      "targetKey": "c2d96a56bf82e62a7c8d4a8e870a07543bd71b770460d9c30f6ef14ff29b939e",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Борщ с запечённой говядиной. Stage/equipment: Аэрогриль. Action: Запеките свёклу в аэрогриле. Visual context: Вымойте свёклу. Заверните в фольгу, только если это разрешено производителем, и закрепите края. Запекайте при 180 °C 45–60 минут. Проверьте ножом, остудите, очистите и нарежьте соломкой. Не перекрывайте поток воздуха и не допускайте касания фольги нагревателя.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Запеките свёклу в аэрогриле. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 14-3-3.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/images/014/14-3-4.webp",
+      "outputName": "14-3-4.webp",
+      "targetKey": "1a4cdcf7b9f731bb9cb6a885ea257d42ee083e67f31d177bd9605bd65a096579",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Борщ с запечённой говядиной. Stage/equipment: Аэрогриль. Action: Запеките овощи в аэрогриле. Visual context: Нарежьте морковь соломкой, лук полукольцами и, по желанию, сладкий перец полосками. Перемешайте примерно с 20 мл масла. Выложите в неглубокую жаропрочную форму, запекайте при 180 °C 15–20 минут, перемешав в середине. При одной корзине готовьте после свёклы.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Запеките овощи в аэрогриле. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 14-3-4.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/images/014/14-4-1.webp",
+      "outputName": "14-4-1.webp",
+      "targetKey": "72f3b3cb0b7be3e2f7dcaa6b0ea0e26c35cf0228700a8fff39b82f5ebc5ce7e6",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Борщ с запечённой говядиной. Stage/equipment: Завершение. Action: Приготовьте свекольную заправку. Visual context: В глубокой сковороде прогрейте 80 г томатной пасты с оставшимися примерно 15 мл масла 2 минуты. Добавьте запечённые овощи, свёклу и 150 мл бульона. По желанию добавьте уксус и сахар. Тушите 7–10 минут.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Приготовьте свекольную заправку. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 14-4-1.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/images/014/14-4-2.webp",
+      "outputName": "14-4-2.webp",
+      "targetKey": "89abf63aaf92bea51862305714f2d61c46f0c8148fd7abd9538f40e305e2731d",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Борщ с запечённой говядиной. Stage/equipment: Завершение. Action: Подготовьте готовый бульон. Visual context: Достаньте мясо, процедите бульон и удалите разваренные овощи. Отделите мясо от костей, нарежьте крупными кусочками и верните в бульон.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Подготовьте готовый бульон. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 14-4-2.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/images/014/14-4-3.webp",
+      "outputName": "14-4-3.webp",
+      "targetKey": "70b50db90b20e0c7ea285b5702fcee9cf02e6d5b159e6364203c0edf13ebd19e",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Борщ с запечённой говядиной. Stage/equipment: Завершение. Action: Добавьте картофель. Visual context: Очистите картофель, нарежьте средними кубиками. Добавьте в кипящий бульон вместе с лавровым листом и небольшим количеством соли. Варите около 10 минут до почти полной мягкости.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Добавьте картофель. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 14-4-3.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/images/014/14-4-4.webp",
+      "outputName": "14-4-4.webp",
+      "targetKey": "0bb87412d18f415f3e03a726f857cbab6c9aa2b4095ebdfa03f26a6af754347c",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Борщ с запечённой говядиной. Stage/equipment: Завершение. Action: Добавьте капусту. Visual context: Тонко нашинкуйте капусту, положите в кастрюлю и варите 7–10 минут до нужной мягкости. Молодой капусте достаточно 3–5 минут.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Добавьте капусту. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 14-4-4.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/images/014/14-4-5.webp",
+      "outputName": "14-4-5.webp",
+      "targetKey": "6bd5bc679a3942608b784844864c6accd232550175e959899a0e4c2bdb8b444e",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Борщ с запечённой говядиной. Stage/equipment: Завершение. Action: Соедините ингредиенты. Visual context: Добавьте свекольную заправку, перемешайте, проверьте соль, сладость и кислоту. Прогрейте на слабом огне 5 минут без бурного кипения.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Соедините ингредиенты. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 14-4-5.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/images/014/14-4-6.webp",
+      "outputName": "14-4-6.webp",
+      "targetKey": "d79ae5eaccd161992b42e6468e5ae4e84c69ebd35cac6f33b4441c045d4dd9f4",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Борщ с запечённой говядиной. Stage/equipment: Завершение. Action: Добавьте чеснок и зелень. Visual context: Мелко нарежьте чеснок, укроп и петрушку. Добавьте в борщ с молотым чёрным перцем. Выключите нагрев, накройте крышкой и дайте настояться 30 минут.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Добавьте чеснок и зелень. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 14-4-6.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/images/014/14-4-7.webp",
+      "outputName": "14-4-7.webp",
+      "targetKey": "303bc86e80085f80bb629268930a4765256fbc2aa4311e88f64eda3de5b95d2c",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Борщ с запечённой говядиной. Stage/equipment: Завершение. Action: Подайте борщ. Visual context: Разлейте по глубоким тарелкам, добавьте говядину, сметану и свежую зелень. По желанию подайте чесночные пампушки. Остатки разделите по неглубоким ёмкостям и уберите в холодильник не позднее чем через два часа.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Подайте борщ. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 14-4-7.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/beef.webp",
+      "outputName": "beef.webp",
+      "targetKey": "4c08cd42c2ee35f4bb72bca6bf5ea5ca8a31b1bb5675f66304850d8a3e3c3d1b",
+      "prompt": "One isolated recognizable product: Говядина. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Говядина. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly beef.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/water.webp",
+      "outputName": "water.webp",
+      "targetKey": "384787ae60b754d94597d6e25416befb8c97aa8ddaff8b1075706e83b820d260",
+      "prompt": "One isolated recognizable product: Вода. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Вода. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly water.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/onion.webp",
+      "outputName": "onion.webp",
+      "targetKey": "bdf3cfe32f1f683edaf049aea43200e9fa88160d5cb3d3e314a8a27392116091",
+      "prompt": "One isolated recognizable product: Репчатый лук. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Репчатый лук. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly onion.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/carrot.webp",
+      "outputName": "carrot.webp",
+      "targetKey": "0b97e9ef7dfaf49d29287296a058c46b4cf16aa52aadfea373a8b67d8be72cd3",
+      "prompt": "One isolated recognizable product: Морковь. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Морковь. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly carrot.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/bay_leaf.webp",
+      "outputName": "bay_leaf.webp",
+      "targetKey": "fc2c0ead165adcefc1f2129c9b21b21dfaa413c6e4ae894564c0ba460e83548e",
+      "prompt": "One isolated recognizable product: Лавровый лист. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Лавровый лист. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly bay_leaf.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/black_peppercorns.webp",
+      "outputName": "black_peppercorns.webp",
+      "targetKey": "fe249b73919c3bb5d9418522a3643f29ba897eb7256293af1c9e8c73b80e6611",
+      "prompt": "One isolated recognizable product: Чёрный перец горошком. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Чёрный перец горошком. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly black_peppercorns.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/allspice.webp",
+      "outputName": "allspice.webp",
+      "targetKey": "05df247ce31e28c86f005db908cf2518950e2fcc6f20d8bc935703ccb1ed763a",
+      "prompt": "One isolated recognizable product: Душистый перец. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Душистый перец. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly allspice.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/beetroot.webp",
+      "outputName": "beetroot.webp",
+      "targetKey": "a9f8c69149c4e19dceb66b9cd58007976362035be66b9a2d6a0c0c3af0742e02",
+      "prompt": "One isolated recognizable product: Свёкла. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Свёкла. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly beetroot.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/tomato_paste.webp",
+      "outputName": "tomato_paste.webp",
+      "targetKey": "d4fd344f6794d9b1e85cce2aabf5503e8e55d4ccf2758e658fcf17fe850edf9d",
+      "prompt": "One isolated recognizable product: Томатная паста 25–30%. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Томатная паста 25–30%. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly tomato_paste.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/vegetable_oil.webp",
+      "outputName": "vegetable_oil.webp",
+      "targetKey": "4194a5d8b6ee40ee5658ff6e46d2804a2227e7242985f9a8c9f5bc31a243e303",
+      "prompt": "One isolated recognizable product: Растительное масло. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Растительное масло. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly vegetable_oil.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/potato.webp",
+      "outputName": "potato.webp",
+      "targetKey": "f9d901d7e26494de975101cb320edd7fb178721f3ae04dfe3fb48a5bd3fb30ea",
+      "prompt": "One isolated recognizable product: Картофель. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Картофель. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly potato.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/cabbage.webp",
+      "outputName": "cabbage.webp",
+      "targetKey": "c01448fb6a89f33c55edb8ead645be8cfb0dbe8594eb0a3e0e6b43992de228ca",
+      "prompt": "One isolated recognizable product: Белокочанная капуста. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Белокочанная капуста. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly cabbage.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/garlic.webp",
+      "outputName": "garlic.webp",
+      "targetKey": "03ee6961e1f186940e5a50807a49c7802506e478529214041ff58edacc59511e",
+      "prompt": "One isolated recognizable product: Чеснок. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Чеснок. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly garlic.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/dill.webp",
+      "outputName": "dill.webp",
+      "targetKey": "a323af5e1626183d45989fd0263abc58db905909d19375410daa5ff020bc02bc",
+      "prompt": "One isolated recognizable product: Укроп. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Укроп. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly dill.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/parsley.webp",
+      "outputName": "parsley.webp",
+      "targetKey": "49e2073ad2c3c0761ba15fd23c15a996834febac386f14262907f32c0a2635ca",
+      "prompt": "One isolated recognizable product: Петрушка. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Петрушка. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly parsley.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/salt.webp",
+      "outputName": "salt.webp",
+      "targetKey": "fe1f24afc603408572a025d2dcc48d9ff0ca2661e4d7c30cc4b850d49637078c",
+      "prompt": "One isolated recognizable product: Соль. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Соль. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly salt.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/ground_black_pepper.webp",
+      "outputName": "ground_black_pepper.webp",
+      "targetKey": "18861b504e1608bb5749a1413feeef1d2db04367cde1a4a6a3d7cd0e3a1b6609",
+      "prompt": "One isolated recognizable product: Чёрный молотый перец. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Чёрный молотый перец. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly ground_black_pepper.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/sour_cream.webp",
+      "outputName": "sour_cream.webp",
+      "targetKey": "eaf7a0512b233873713b2622ae7aeec93bf0270fef16fdeb1857ba7a27fc297f",
+      "prompt": "One isolated recognizable product: Сметана. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Сметана. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly sour_cream.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/bell_pepper.webp",
+      "outputName": "bell_pepper.webp",
+      "targetKey": "13afd169242d8c5803121340aa14893342f51103abeae7730a0429bbe1f95927",
+      "prompt": "One isolated recognizable product: Красный сладкий перец. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Красный сладкий перец. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly bell_pepper.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/vinegar.webp",
+      "outputName": "vinegar.webp",
+      "targetKey": "89d9a0771c2cad376bba00b7b84a967c66686840b3fcf3b74633fefd373e91b6",
+      "prompt": "One isolated recognizable product: Уксус 9%. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Уксус 9%. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly vinegar.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/sugar.webp",
+      "outputName": "sugar.webp",
+      "targetKey": "676a7be988d9344277a28ba2c43e15c25174a7e946d5eea6eb31f0df2ba0967b",
+      "prompt": "One isolated recognizable product: Сахар. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Сахар. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly sugar.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/fresh_greens.webp",
+      "outputName": "fresh_greens.webp",
+      "targetKey": "ab7216dada8ecdfac0239575a548937d1f9f0150fb8685176b1885cb49008c70",
+      "prompt": "One isolated recognizable product: Свежая зелень. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Свежая зелень. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly fresh_greens.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/garlic_buns.webp",
+      "outputName": "garlic_buns.webp",
+      "targetKey": "f0a1bf2bfd95e0aea7b4049a5a72d9b3b91e1c77f4f980aa76f8c026602dd455",
+      "prompt": "One isolated recognizable product: Чесночные пампушки. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Чесночные пампушки. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly garlic_buns.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Do not draw the filename or any text on the image."
+    }
+  ]
+}
