@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from PIL import Image
-from agent_artwork_queue import jobs,inventory,batches
+from agent_artwork_queue import jobs,inventory,batches,prompt_document
 
 class QueueTests(unittest.TestCase):
     def setUp(self):
@@ -63,6 +63,28 @@ class QueueTests(unittest.TestCase):
         self.assertEqual((c["verified"],c["remaining"],c["pendingBatches"]),(15,0,0))
         self.assertEqual(c["nextBatch"],[])
         self.assertFalse(c["publicationApproved"])
+    def test_prompt_export_skips_verified_and_preserves_target_paths(self):
+        plan=jobs(self.recipe)
+        self.write(plan[0])
+        q=inventory(self.recipe,self.root)
+        document=prompt_document(q)
+        self.assertNotIn(plan[0]["path"],document)
+        for job in plan[1:]:
+            self.assertIn(job["path"],document)
+            self.assertIn(job["brief"],document)
+        self.assertIn("прозрачный фон",document)
+        self.assertEqual(q["state"],"AWAITING_OWNER_ARTWORK")
+
+    def test_shared_icon_prompt_requires_audited_product_and_safe_path(self):
+        requests=[{"product":"Мука","path":"recipes/product-icons/flour.webp"}]
+        q=inventory(self.recipe,self.root,icon_requests=requests)
+        self.assertEqual(q["jobs"][-1]["kind"],"product-icon")
+        self.assertIn("flour.webp",prompt_document(q))
+        with self.assertRaises(ValueError):
+            inventory(self.recipe,self.root,icon_requests=[{"product":"Соль","path":"recipes/product-icons/salt.webp"}])
+        with self.assertRaises(ValueError):
+            inventory(self.recipe,self.root,icon_requests=[{"product":"Мука","path":"../flour.webp"}])
+
     def test_batch_limits_and_smaller_provider_capacity(self):
         self.assertEqual([len(x) for x in batches(list(range(23)))],[10,10,3])
         self.assertEqual([len(x) for x in batches(list(range(13)),4)],[4,4,4,1])
