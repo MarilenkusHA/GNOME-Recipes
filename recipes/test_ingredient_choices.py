@@ -100,6 +100,28 @@ class IngredientChoicesContractTests(unittest.TestCase):
         recipe = {"id": 1, "basePortions": 0, "ingredients": []}
         validate_ingredient_choices(recipe, root=ROOT)
 
+    def test_draft_mode_defers_only_missing_icon_files(self):
+        valid = copy.deepcopy(next(case for case in self.cases if case["id"] == "valid-optional"))
+        valid["recipe"]["ingredientChoices"]["groups"][0]["options"][0]["iconKey"] = "planned_icon"
+        validate_ingredient_choices(valid["recipe"], root=ROOT, require_icons=False)
+        with self.assertRaisesRegex(ChoiceValidationError, "unknown or missing iconKey"):
+            validate_ingredient_choices(valid["recipe"], root=ROOT)
+        validate_catalog([valid["recipe"]], root=ROOT, require_icons=False)
+        with self.assertRaisesRegex(ChoiceValidationError, "unknown or missing iconKey"):
+            validate_catalog([valid["recipe"]], root=ROOT)
+
+        for case in self.cases:
+            if case["expected"]["server"]:
+                continue
+            if case["id"] in {"invalid-unknown-icon", "control-recipe-014"}:
+                validate_ingredient_choices(case["recipe"], root=ROOT, require_icons=False)
+                with self.assertRaisesRegex(ChoiceValidationError, "unknown or missing iconKey"):
+                    validate_ingredient_choices(case["recipe"], root=ROOT)
+                continue
+            with self.subTest(case=case["id"]):
+                with self.assertRaises(ChoiceValidationError):
+                    validate_ingredient_choices(case["recipe"], root=ROOT, require_icons=False)
+
 
 if __name__ == "__main__":
     unittest.main()

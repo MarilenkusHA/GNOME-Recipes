@@ -24,7 +24,7 @@ def verify_recipe(recipe, root, *, assembly=False):
     for field in ("title", "category", "markdown", "cookingTime", "catalogLabel", "catalogIcon", "yieldLabel", "difficulty", "recipeTip"):
         need(filled(recipe.get(field)), "Missing field: " + field)
     need(type(recipe.get("basePortions")) is int and 0 <= recipe["basePortions"] <= 60, "Invalid basePortions")
-    validate_ingredient_choices(recipe, root=root)
+    validate_ingredient_choices(recipe, root=root, require_icons=not assembly)
     ingredients = recipe.get("ingredients")
     need(isinstance(ingredients, list) and ingredients, "Structured ingredients required")
     need(isinstance(recipe.get("notes"), list), "Explicit notes array required")

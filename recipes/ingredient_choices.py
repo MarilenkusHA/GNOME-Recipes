@@ -217,11 +217,16 @@ def validate_ingredient_choices(
     icons: Iterable[str] | None = None,
     *,
     root: Path | str = ROOT,
+    require_icons: bool = True,
 ) -> None:
     """Validate ingredientChoices or do nothing when the field is absent.
 
     ``icons`` may be supplied to avoid re-reading the registry.  When omitted,
     the registry is loaded lazily only for recipes that actually use choices.
+    ``require_icons=False`` is the draft/inventory mode: it still validates the
+    complete v1 structure and collisions, while leaving missing artwork files
+    as pending ART-06 targets. Final preflight and publication keep the strict
+    default and must also verify the files and registry.
     """
     if not isinstance(recipe, dict):
         raise ChoiceValidationError("recipe must be an object")
@@ -248,7 +253,10 @@ def validate_ingredient_choices(
         if field in recipe and value is not None and not isinstance(value, list):
             _fail("invalid structured " + field)
         if isinstance(value, list) and value:
-            _fail("choice groups with methods are not compatible with both clients")
+            # Android's combined contract requires conditionalInstructions, while
+            # the current PWA/shop projection has no such instructions contract.
+            # Block cross-client publication until both clients implement it.
+            _fail("choice groups with methods require cross-client conditionalInstructions support")
 
     base_products, pwa_base_names, android_base_names = _validate_base_ingredients(
         recipe, recipe.get("ingredients")
@@ -301,10 +309,11 @@ def validate_ingredient_choices(
             icon_key = option.get("iconKey")
             if not isinstance(icon_key, str) or not ICON_KEY_RE.fullmatch(icon_key):
                 _fail("invalid iconKey")
-            if known_icons is None:
-                known_icons = load_icon_registry(root_path)
-            if icon_key not in known_icons or not _icon_file_exists(root_path, icon_key):
-                _fail("unknown or missing iconKey: " + icon_key)
+            if require_icons:
+                if known_icons is None:
+                    known_icons = load_icon_registry(root_path)
+                if icon_key not in known_icons or not _icon_file_exists(root_path, icon_key):
+                    _fail("unknown or missing iconKey: " + icon_key)
 
             name = _choice_text(option.get("name"), "option name")
             _choice_text(option.get("quantity"), "option quantity")
@@ -324,6 +333,7 @@ def validate_catalog(
     icons: Iterable[str] | None = None,
     *,
     root: Path | str = ROOT,
+    require_icons: bool = True,
 ) -> None:
     """Validate ingredientChoices in a canonical recipe array."""
     if not isinstance(recipes, list):
@@ -332,9 +342,14 @@ def validate_catalog(
     for recipe in recipes:
         if not isinstance(recipe, dict):
             continue
-        if known_icons is None and "ingredientChoices" in recipe:
+        if require_icons and known_icons is None and "ingredientChoices" in recipe:
             known_icons = load_icon_registry(root)
         try:
-            validate_ingredient_choices(recipe, known_icons, root=root)
+            validate_ingredient_choices(
+                recipe,
+                known_icons,
+                root=root,
+                require_icons=require_icons,
+            )
         except ChoiceValidationError as exc:
             raise ChoiceValidationError(f"Recipe {recipe.get('id')}: {exc}") from exc

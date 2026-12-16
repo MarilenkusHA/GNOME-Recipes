@@ -13,6 +13,16 @@ def jobs(recipe):
     paths = expected_art(recipe)
     ingredients = recipe.get("ingredients", [])
     products = list(dict.fromkeys(row["name"] for row in ingredients))
+    # Mandatory one-of choices are part of the canonical still life; show their
+    # selected default so a recipe whose protein/cheese lives in choices does
+    # not receive an ingredient still life with those products missing.
+    for group in recipe.get("ingredientChoices", {}).get("groups", []):
+        if group.get("mode") != "one":
+            continue
+        default = next((option for option in group.get("options", [])
+                        if option.get("id") == group.get("default")), None)
+        if default and default.get("name") not in products:
+            products.append(default["name"])
     product_list = "; ".join(products)
     result = [
         {"path": recipe["dishImage"], "kind": "dish", "aspectRatio": "16:9",
@@ -47,19 +57,34 @@ def add_product_icon_jobs(result, recipe, requests):
     if not isinstance(requests, list):
         raise ValueError("Missing product icon requests must be a list")
     from agent_client_icons import products as recipe_products
-    products=set(recipe_products(recipe))
+    rows=recipe_products(recipe)
+    products=set(rows)
     paths={j["path"] for j in result}
+    grouped={}
+    seen_products=set()
     for req in requests:
         if not isinstance(req, dict):
             raise ValueError("Invalid shared icon request")
         name, path=req.get("product"), req.get("path")
         if (name not in products or not isinstance(path,str)
                 or not re.fullmatch(r"recipes/product-icons/[a-z][a-z0-9_]*\.webp",path)
-                or path in paths):
+                or path in paths or name in seen_products):
             raise ValueError("Invalid or duplicate shared icon request")
-        paths.add(path)
-        result.append({"path":path,"kind":"product-icon","aspectRatio":"1:1","subject":name,
-            "brief":f"One isolated recognizable product: {name}. {STYLE} True transparent background."})
+        seen_products.add(name)
+        grouped.setdefault(path,[]).append(name)
+    for path,names in grouped.items():
+        key=Path(path).stem
+        if any(rows[name].get("iconKey") not in (None,"",key) for name in names):
+            raise ValueError("Choice icon mismatch")
+        if len(names)>1 and any(rows[name].get("iconKey")!=key for name in names):
+            raise ValueError("Invalid or duplicate shared icon request")
+        subject=" / ".join(names)
+        brief=(f"One isolated recognizable product: {names[0]}. {STYLE} True transparent background."
+               if len(names)==1 else
+               f"One isolated recognizable product icon shared by interchangeable variants: {'; '.join(names)}. "
+               f"{STYLE} True transparent background.")
+        result.append({"path":path,"kind":"product-icon","aspectRatio":"1:1",
+                       "subject":subject,"brief":brief})
     return result
 
 def output_name(job):
@@ -138,6 +163,8 @@ def batches(pending, batch_size=MAX_BATCH):
 def inventory(recipe, root, batch_size=MAX_BATCH, icon_requests=None):
     root=Path(root)
     result=add_product_icon_jobs(jobs(recipe),recipe,icon_requests if icon_requests is not None else [])
+    from agent_client_icons import products as recipe_products
+    products=list(recipe_products(recipe))
     seen={}
     for job in result:
         p=root/job["path"]
@@ -173,7 +200,7 @@ def inventory(recipe, root, batch_size=MAX_BATCH, icon_requests=None):
             "state":"AWAITING_OWNER_ARTWORK" if todo else "FILES_COMPLETE_VISUAL_REVIEW_REQUIRED",
             "publicationApproved":False,
             "jobs":result,
-            "productIconAudit":{"required":True,"products":list(dict.fromkeys(r["name"] for r in recipe.get("ingredients",[]))),
+            "productIconAudit":{"required":True,"products":products,
                                 "status":"client_mapping_not_verified_by_this_tool"}}
 
 if __name__=="__main__":

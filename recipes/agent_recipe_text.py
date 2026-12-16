@@ -23,7 +23,7 @@ def validate_text(r):
     require(len(r["catalogLabel"]) <= 22 and re.search(r"[0-9].*(мин|ч)", r["cookingTime"]), "Invalid label or time")
     require(r["difficulty"] in ("Легко","Средне","Сложно"), "Invalid difficulty")
     require(type(r.get("basePortions")) is int and 0 <= r["basePortions"] <= 60, "Invalid portions")
-    validate_ingredient_choices(r)
+    validate_ingredient_choices(r, require_icons=False)
     require("artworkException" not in r, "New recipes cannot use partial artwork")
     require(isinstance(r.get("notes"), list) and all(isinstance(n,dict) and
         filled(n.get("title")) and filled(n.get("text")) for n in r["notes"]), "Invalid notes")
@@ -136,10 +136,20 @@ def audit_icons(root, recipe, requests):
                 require(name in requested,"Unregistered icon needs its recorded request: "+key)
                 validate_shared(root,key,(root/path).read_bytes())
         result[name]=path
-    # Distinct products may share a verified legacy image, but never collide as new artwork.
-    new=[p for p in result.values() if p.startswith("recipes/product-icons/") and
-         Path(p).stem not in registry and Path(p).stem not in legacy]
-    require(len(new)==len(set(new)),"Duplicate missing icon path")
+    # Multiple variants may explicitly share one new iconKey; in that case they
+    # share one owner prompt and one file whose registry entry will carry both
+    # aliases. Accidental duplicate paths without matching explicit iconKey stay
+    # forbidden.
+    new_paths={}
+    for name,path in result.items():
+        if not path.startswith("recipes/product-icons/"): continue
+        key=Path(path).stem
+        if key in registry or key in legacy: continue
+        new_paths.setdefault(path,[]).append(name)
+    for path,names in new_paths.items():
+        key=Path(path).stem
+        if len(names)>1 and any(rows[name].get("iconKey")!=key for name in names):
+            raise ValueError("Duplicate missing icon path")
     return result
 
 def icon_requests(root, recipe, requests):

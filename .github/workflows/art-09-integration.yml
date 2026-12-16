@@ -1,0 +1,41 @@
+name: GNOME CHEF ART-09 integration
+
+on:
+  push:
+    branches: [feature/art-09-integration]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python3 -m pip install --disable-pip-version-check Pillow
+      - name: Verify pinned source commits are available
+        run: |
+          git cat-file -e f51e14e432ed1873da3b4414a2804a8bdd1f5546^{commit}
+          git cat-file -e d97933ab8a0ace1a744abb65935229a6b53dcbdd^{commit}
+          git cat-file -e ea2351a01a09807cf7b7c22c4ce5eebbb17f228d^{commit}
+      - name: Run ART-04/05/06/07/08/09 Python regressions
+        run: python3 -m unittest discover -s recipes -p 'test_*.py' -v
+      - name: Validate canonical catalog
+        run: python3 recipes/validate.py
+      - name: Verify PWA bundle and client parsers
+        run: |
+          node chef/tests/bundle.cjs --check
+          node --test chef/tests/art07-icons.test.cjs recipes/test_ingredient_choices_pwa.cjs recipes/test_art09_pwa.cjs
+      - run: git diff --check
