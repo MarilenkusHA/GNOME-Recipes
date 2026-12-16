@@ -7489,28 +7489,46 @@ public final class MainActivity extends Activity {
         titleRow.addView(uiV12()?profileArt12("decor/profile_family_olive_left",56):home11Art("decor/heading_olive_left",32),new LinearLayout.LayoutParams(dp(largeLayout()?74:48),dp(largeLayout()?60:40)));
         LinearLayout title=horizontal();title.setGravity(Gravity.CENTER);int ribbon=getResources().getIdentifier("chef087_parchment_ribbon","drawable",getPackageName());if(ribbon!=0)title.setBackgroundResource(ribbon);else title.setBackground(bg(0xffefd39b,0xffd5b37a));title.setPadding(dp(8),dp(3),dp(8),dp(3));
         if(uiV12())title.addView(profileArt12("icons/profile_family_house",22),new LinearLayout.LayoutParams(dp(20),dp(20)));else addIcon(title,"home",0xff62482d,19);TextView header=masterTitle(loaded&&familyCloud.multiple()?"Мои семьи":family!=null?"Моя семья":"Семья",largeLayout()?24:19);header.setPadding(dp(5),0,dp(5),0);title.addView(header,new LinearLayout.LayoutParams(-2,-2));
-        titleRow.addView(title,new LinearLayout.LayoutParams(0,dp(largeLayout()?56:36),1));
+        title.setMinimumHeight(dp(largeLayout()?56:36));titleRow.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         titleRow.addView(uiV12()?profileArt12("decor/profile_family_olive_right",56):home11Art("decor/heading_olive_right",32),new LinearLayout.LayoutParams(dp(largeLayout()?74:48),dp(largeLayout()?60:40)));add(card,titleRow,0);
         LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
-        int artWidth=Math.min(largeLayout()?176:91,Math.round(homeWidth()*.255f));
-        LinearLayout left=column();left.setGravity(Gravity.CENTER_HORIZONTAL);row.addView(left,new LinearLayout.LayoutParams(dp(artWidth),-2));
-        if(family!=null){TextView familyName=masterTitle(FamilyCloud.label(family),largeLayout()?20:14);familyName.setMaxLines(3);familyName.setEllipsize(TextUtils.TruncateAt.END);add(left,familyName,0);LinearLayout countRow=horizontal();countRow.setGravity(Gravity.CENTER);addIcon(countRow,"family",0xff62482d,13);TextView count=homeText(String.valueOf(people.length()),largeLayout()?13:11,true);count.setPadding(dp(3),0,0,0);countRow.addView(count);countRow.setContentDescription("Участников: "+people.length());add(left,countRow,2);}
-        left.addView(uiV12()?profileArt12("decor/profile_family_still_life",artWidth):art.view("ui_v1/decor/family_kitchen",dp(artWidth*2)),new LinearLayout.LayoutParams(dp(artWidth),dp(largeLayout()?125:76)));
-        LinearLayout copy=column();copy.setPadding(dp(5),0,0,0);
+        int artWidth=Math.min(largeLayout()?136:96,Math.round(homeWidth()*.26f));
+        row.addView(uiV12()?profileArt12("decor/profile_family_still_life",artWidth):
+                art.view("ui_v1/decor/family_kitchen",dp(artWidth*2)),
+                new LinearLayout.LayoutParams(dp(artWidth),dp(largeLayout()?96:76)));
+        LinearLayout copy=column();copy.setPadding(dp(6),0,dp(4),0);
+        row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));add(card,row,3);
         if(family==null){
-            // A confirmed multi-family account without a selected family is not an empty account.
-            add(copy,reviewCapsule("Выбрать семью","family",false,false,this::familyMenu),5);
-            add(copy,reviewCapsule("Добавить семью","family_invite",false,false,this::addFamilyAction),5);
-        }else{
-            final String familyId=family.optString("id");
-            String account=prefs.getString("cloud:owner","");boolean owner=account.equals(family.optString("owner_id"));
-            add(copy,homeText(owner?"Администратор":"Участник",13,true),0);if(familyCloud.multiple())add(copy,reviewCapsule("Сменить семью","family",false,false,this::familyMenu),4);
-            HorizontalScrollView strip=new HorizontalScrollView(this);strip.setHorizontalScrollBarEnabled(false);
-            LinearLayout members=horizontal();members.setGravity(Gravity.TOP);strip.addView(members,new FrameLayout.LayoutParams(-2,-2));
-            int memberWidth=largeLayout()?82:65;
-            boolean fit=people.length()<=4 && homeWidth()>=305;
-            strip.setFillViewport(fit);
-            int avatarSize=largeLayout()?54:36;
+            add(copy,familyCardAction("Выбрать семью",true,this::familyMenu),0);
+            add(copy,familyCardAction("Добавить семью",false,this::addFamilyAction),3);
+            return;
+        }
+        final String familyId=family.optString("id");
+        String account=prefs.getString("cloud:owner","");
+        boolean owner=account.equals(family.optString("owner_id"));
+        String label=FamilyCloud.label(family).trim();
+        boolean showLabel=!label.isEmpty()&&!label.equalsIgnoreCase(header.getText().toString());
+        if(showLabel){
+            TextView familyName=homeText(label,largeLayout()?22:18,true);
+            familyName.setGravity(Gravity.CENTER);familyName.setMaxLines(3);
+            familyName.setEllipsize(TextUtils.TruncateAt.END);add(copy,familyName,0);
+        }
+        TextView summary=homeText("Участников: "+people.length()+"\n"+(owner?"Вы — администратор":"Вы — участник"),largeLayout()?15:13,false);
+        summary.setGravity(Gravity.CENTER);summary.setTextColor(0xff664626);add(copy,summary,3);
+        if(familyCloud.multiple()){
+            TextView change=homeText("Сменить семью  ›",15,true);
+            change.setGravity(Gravity.CENTER);change.setTextColor(OLIVE);change.setMinHeight(dp(48));
+            click(change,"Сменить семью",this::familyMenu);add(copy,change,0);
+        }
+        if(people.length()>0){
+            recipePageDivider(card,4);
+            HorizontalScrollView strip=new HorizontalScrollView(this);
+            strip.setHorizontalScrollBarEnabled(false);strip.setFillViewport(true);
+            strip.setHorizontalFadingEdgeEnabled(true);strip.setFadingEdgeLength(dp(10));
+            LinearLayout members=horizontal();members.setGravity(Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+            strip.addView(members,new FrameLayout.LayoutParams(-2,-2));
+            int avatarSize=largeLayout()?60:48;
+            int memberWidth=Math.max(largeLayout()?94:68,Math.round((largeLayout()?92:66)*getResources().getConfiguration().fontScale));
             for(int i=0;i<people.length();i++){
                 JSONObject member=people.optJSONObject(i);if(member==null)continue;
                 boolean self=account.equals(member.optString("user_id"));boolean admin="owner".equals(member.optString("role"))||family.optString("owner_id").equals(member.optString("user_id"));
@@ -7524,20 +7542,38 @@ public final class MainActivity extends Activity {
                     avatar.addView(crown,new FrameLayout.LayoutParams(dp(16),dp(16),Gravity.BOTTOM|Gravity.RIGHT));
                 }
                 tile.addView(avatar,new LinearLayout.LayoutParams(dp(avatarSize),dp(avatarSize)));
-                TextView name=homeText(display,largeLayout()?13:11,true);name.setGravity(Gravity.CENTER);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);add(tile,name,2);
-                if(admin){TextView role=homeText("Админ",10,false);role.setTextColor(RECIPE_GREEN);role.setGravity(Gravity.CENTER);add(tile,role,0);}
+                TextView name=homeText(display,largeLayout()?15:13,true);
+                name.setGravity(Gravity.CENTER);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);
+                name.setPadding(dp(2),0,dp(2),0);add(tile,name,3);
                 final String relativeId=member.optString("user_id"),relativeName=display;
-                if(!relativeId.isEmpty())click(tile,"Рецепты: "+relativeName,()->openMemberCatalog(familyId,relativeId,relativeName,0));
-                members.addView(tile,fit?new LinearLayout.LayoutParams(0,-2,1):new LinearLayout.LayoutParams(dp(memberWidth),-2));
+                if(!relativeId.isEmpty())click(tile,"Рецепты: "+relativeName+(admin?", администратор":""),()->openMemberCatalog(familyId,relativeId,relativeName,0));
+                members.addView(tile,new LinearLayout.LayoutParams(dp(memberWidth),-2));
             }
-            if(fit){strip.removeView(members);add(copy,members,5);}else add(copy,strip,5);
-            if(!named){TextView status=homeText("Имена остальных участников пока не синхронизируются.",10,false);status.setTextColor(MUTED);add(copy,status,3);}
-            if(owner){
-                add(copy,reviewCapsule("Пригласить в семью","family_invite",true,false,()->inviteRelative(familyId,this::renderAtSameScroll)),5);
-                TextView manage=homeText("Управление семьёй ›",12,true);manage.setGravity(Gravity.CENTER);manage.setTextColor(OLIVE);manage.setMinHeight(dp(48));click(manage,"Управление семьёй",()->manageFamily(family));add(copy,manage,1);
-            }else add(copy,profileAction("Управление семьёй","family",true,false,true,()->manageFamily(family)),5);
+            add(card,strip,8);
+            if(!named&&people.length()>1){
+                TextView status=homeText("Имена близких пока недоступны",12,false);
+                status.setGravity(Gravity.CENTER);status.setTextColor(MUTED);add(card,status,4);
+            }
         }
-        row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));add(card,row,2);
+        recipePageDivider(card,8);
+        View manage=familyCardAction("Управление семьёй",!owner,()->manageFamily(family));
+        if(!owner){add(card,manage,7);return;}
+        View invite=familyCardAction("Пригласить",true,()->inviteRelative(familyId,this::renderAtSameScroll));
+        if(homeWidth()-54>=315*getResources().getConfiguration().fontScale){
+            LinearLayout actions=horizontal();actions.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams first=new LinearLayout.LayoutParams(0,-2,1.18f);
+            first.rightMargin=dp(6);actions.addView(manage,first);
+            actions.addView(invite,new LinearLayout.LayoutParams(0,-2,1));add(card,actions,7);
+        }else{
+            add(card,invite,7);add(card,manage,2);
+        }
+    }
+    private View familyCardAction(String label,boolean primary,Runnable action){
+        TextView v=homeText(label,largeLayout()?17:14,true);
+        v.setGravity(Gravity.CENTER);v.setMinHeight(dp(48));
+        if(primary){v.setBackground(vintageAction(true));v.setTextColor(Color.WHITE);ChefRelief.lift(v,2);}
+        else{reviewFrame(v,8,6);v.setTextColor(OLIVE);}
+        v.setPadding(dp(9),dp(7),dp(9),dp(7));click(v,label,action);return v;
     }
     // Section 5: use the original V1.0 thin frame and additive approved sprite art only.
     private TextView profileOwnNotesBadge,profileWorkshopBadge;
