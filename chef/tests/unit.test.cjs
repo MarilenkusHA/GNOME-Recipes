@@ -147,10 +147,11 @@ test('03 real manifest bytes use Git SHA1 and exact data size',async()=>{
  for(const r of real)for(const ref of [...book.groups(r).flatMap(g=>g.steps.map(s=>s.image)),r.dishImage,r.ingredientImage].filter(Boolean)){assert.ok(manifest.files[ref],ref);assert.equal(fs.statSync(path.join(__dirname,'../../',ref)).size,manifest.files[ref].size)}
 });
 
-test('17-2 cache release gate rejects regenerated but already assigned version',()=>{
+test('cache release gate rejects regenerated but already assigned version',()=>{
  const {audit,render,root}=require('../tools/shell-release.cjs');
  const refs=require('./integration-sources.json'),dir=path.join(root,'chef'),sw=fs.readFileSync(path.join(dir,'sw.js'),'utf8');
  assert.equal(sw,render(sw,dir));
  assert.throws(()=>audit(sw.replace(/shell-v\d+', PUBLIC='gnome-chef-pwa-public-v\d+/,"shell-v60', PUBLIC='gnome-chef-pwa-public-v60'"),[refs['family-v60']]),/already assigned different bytes/);
- assert.equal(audit(sw,Object.values(refs)).length,3);
+ assert.throws(()=>audit(sw.replace(/shell-v\d+', PUBLIC='gnome-chef-pwa-public-v\d+/,"shell-v61', PUBLIC='gnome-chef-pwa-public-v61'"),[refs['integration-v61']]),/already assigned different bytes/);
+ assert.equal(audit(sw,Object.values(refs)).length,4);
 });

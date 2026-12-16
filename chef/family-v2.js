@@ -42,9 +42,19 @@
    if(!r||!uuid(r.id)||seen.has(r.id)||typeof r.name!=='string'||!uuid(r.owner_id))throw fail('protocol','Некорректный список семей.');
    seen.add(r.id);const role=legacy?(r.owner_id===account?'owner':'member'):r.role;
    if(!['owner','member'].includes(role)||(role==='owner')!==(r.owner_id===account)||role==='owner'&&++owners>1)throw fail('protocol','Некорректная роль семьи.');
-   if(!legacy&&(!Number.isSafeInteger(r.member_count)||r.member_count<1||!Number.isSafeInteger(r.name_version)||r.name_version<1||!(r.alias===null&&r.alias_version===null||typeof r.alias==='string'&&Number.isSafeInteger(r.alias_version)&&r.alias_version>=1)))throw fail('protocol','Некорректные данные семьи.');
-   return Object.freeze({id:r.id,name:r.name,owner_id:r.owner_id,owner_name:typeof r.owner_name==='string'?r.owner_name:'',role,member_count:legacy?null:r.member_count,name_version:legacy?null:r.name_version,alias:legacy?null:r.alias,alias_version:legacy?null:r.alias_version});
+   if(!legacy&&(!Number.isSafeInteger(r.member_count)||r.member_count<1||!Number.isSafeInteger(r.name_version)||r.name_version<1))throw fail('protocol','Некорректные данные семьи.');
+   if(!legacy)aliasRevision(r);
+   return Object.freeze({id:r.id,name:r.name,owner_id:r.owner_id,owner_name:typeof r.owner_name==='string'?r.owner_name:'',role,member_count:legacy?null:r.member_count,name_version:legacy?null:r.name_version,alias:legacy?null:r.alias,alias_version:legacy?null:r.alias_version,...(!legacy&&Object.hasOwn(r,'alias_revision')?{alias_revision:r.alias_revision}:{})});
   });
+ }
+ // New servers keep a CAS tombstone independently of the visible alias.
+ const positiveVersion=v=>Number.isSafeInteger(v)&&v>0;
+ function aliasRevision(row){
+  const {alias,alias_version:version}=row;
+  const revision=Object.hasOwn(row,'alias_revision')?row.alias_revision:version;
+  if(!(alias===null&&version===null&&(revision===null||positiveVersion(revision))||typeof alias==='string'&&positiveVersion(version)&&revision===version))
+   throw fail('protocol','Некорректная версия личного названия.');
+  return revision;
  }
  const display=r=>r.alias||r.name;
  function state({api,storage,onChange=()=>{},random=()=>globalThis.crypto.randomUUID()}){
@@ -117,9 +127,10 @@
   async function rename(id,value,{alias=false,reset=false,version}={}){
    const row=item(id),c=scope(id);if(mode!=='v2')throw fail('gate','Переименование недоступно на старом сервере.');
    if(!alias&&row.role!=='owner')throw fail('denied','Общее название изменяет только владелец.');
-   const args=alias?{p_family:id,p_version:version===undefined?row.alias_version:version,...(reset?{}:{p_alias:name(value)})}:{p_family:id,p_name:name(value),p_version:version===undefined?row.name_version:version};
+   const args=alias?{p_family:id,p_version:version===undefined?aliasRevision(row):version,...(reset?{}:{p_alias:name(value)})}:{p_family:id,p_name:name(value),p_version:version===undefined?row.name_version:version};
    const result=await mutate(id,alias?(reset?'chef_reset_family_alias_v2':'chef_set_family_alias_v2'):'chef_rename_family_v2',args);guard(c);
    if(!result||!['ok','conflict'].includes(result.result))throw fail('protocol','Переименование не подтверждено.');
+   if(alias)aliasRevision(result);
    await refresh();guard(c);return result;
   }
   async function leave(id){const row=item(id),c=scope(id);if(row.role==='owner')throw fail('denied','Владелец пока не может выйти из своей семьи.');await mutate(id,mode==='v2'?'chef_leave_family_v2':'chef_leave_family',mode==='v2'?{p_family:id}:{});guard(c);list=list.filter(r=>r.id!==id);if(selected===id){selected=null;persist();selectionEpoch++;}for(const k of drafts.keys())if(k.startsWith(account+':'+id+':'))drafts.delete(k);emit();await refresh();return snapshot()}
@@ -127,5 +138,5 @@
   function draft(id,object,value){scope(id);const k=account+':'+id+':'+object;if(value===undefined)return drafts.get(k);if(value===null)drafts.delete(k);else drafts.set(k,value);}
   return {bind,refresh,select,snapshot,scope,guard,item,create,preview,join,joinCode,familyCode,rename,leave,scoped,draft};
  }
- return {uuid,name,httpFailure,transport,rows,display,state};
+ return {uuid,name,httpFailure,transport,rows,aliasRevision,display,state};
 });

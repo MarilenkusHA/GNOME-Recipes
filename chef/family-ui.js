@@ -70,7 +70,7 @@
     if(current().mode==='v2'){
      if(row.role==='owner')body.append(b('Переименовать для всех',()=>rename(id,false),'primary'),p('Общее название изменится у всех участников'));
      body.append(b('Назвать для себя',()=>rename(id,true)),p('Это название видите только вы'));
-     if(row.alias!==null)body.append(b('Вернуть общее название',async()=>{const ticket=serial,result=await state.rename(id,'',{alias:true,reset:true,version:row.alias_version});if(ticket!==serial)return;if(result.result==='conflict')notify('Подпись изменена на другом устройстве. Повторите действие.');manage(id);redraw()}));
+     if(row.alias!==null)body.append(b('Вернуть общее название',async()=>{const ticket=serial,result=await state.rename(id,'',{alias:true,reset:true,version:F.aliasRevision(row)});if(ticket!==serial)return;if(result.result==='conflict')notify('Название изменено на другом устройстве. Сейчас: '+title(state.item(id))+'. Проверьте и повторите действие.');manage(id);redraw()}));
     }
     body.append(b('Участники семьи',()=>people(id)),b('Семейные секреты',()=>notebook(id)));
     if(row.role==='owner'){body.append(b('Пригласить в семью',()=>showCode(id)),b('Управление участниками',()=>roster(id)),p('Выход владельца из собственной семьи пока недоступен.'))}
@@ -79,11 +79,11 @@
    },{privateId:id});
   }
   function rename(id,alias,initial,conflict=''){
-   const row=state.item(id),version=alias?row.alias_version:row.name_version;
+   const row=state.item(id),version=alias?F.aliasRevision(row):row.name_version;
    modal(alias?'Назвать для себя':'Переименовать для всех',(body,foot)=>{
     body.append(p(alias?'Это название видите только вы':'Общее название изменится у всех участников'));
     if(conflict)body.append(p(conflict));const [l,i]=label('Название семьи',initial??(alias?title(row):row.name));body.append(l);
-    foot.append(b('Сохранить',async()=>{const ticket=serial,value=i.value,result=await state.rename(id,value,{alias,version});if(ticket!==serial)return;redraw();if(result.result==='conflict'){const latest=alias?result.alias:result.name;rename(id,alias,value,'Название изменено на другом устройстве. Сейчас: '+(latest??state.item(id).name)+'. Проверьте и повторите сохранение.')}else manage(id)},'primary'));
+    foot.append(b('Сохранить',async()=>{const ticket=serial,value=i.value,result=await state.rename(id,value,{alias,version});if(ticket!==serial)return;redraw();if(result.result==='conflict'){const fresh=state.item(id),latest=alias?title(fresh):fresh.name;rename(id,alias,value,'Название изменено на другом устройстве. Сейчас: '+latest+'. Проверьте и повторите сохранение.')}else manage(id)},'primary'));
    },{privateId:id});
   }
   function joinCode(){
