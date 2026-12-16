@@ -79,6 +79,16 @@ class Art09IntegrationTests(unittest.TestCase):
         cls.borsch = load_recipe(BORSH_REF, 14)
         cls.kurnik = load_recipe(KURNIK_REF, 15)
 
+    def test_parallel_icon_reservations(self):
+        from agent_recipe_text import audit_icons
+        name="  ЧЕРНЫЙ   молотый Перец "
+        recipe={"ingredients":[{"name":name}]}
+        expected="recipes/product-icons/ground_black_pepper.webp"
+        self.assertEqual(audit_icons(ROOT,recipe,[])[name],expected)
+        recipe["ingredients"][0]["iconKey"]="black_peppercorns"
+        with self.assertRaisesRegex(ValueError,"Choice icon mismatch"):
+            audit_icons(ROOT,recipe,[])
+
     def test_control_recipes_pass_draft_and_block_strict_final(self):
         for name, recipe, missing_icon in (
             ("014", self.borsch, "bell_pepper"),
@@ -139,6 +149,16 @@ class Art09IntegrationTests(unittest.TestCase):
 
         document = prompt_document(queue_015)
         self.assertIn("Количество изображений: 28", document)
+        self.assertIn("Новых изображений: 26. Повторно использовать: 2.", document)
+        for key in ("ground_black_pepper", "dill"):
+            path=f"recipes/product-icons/{key}.webp"
+            self.assertIn(path,manifest_014["iconInventory"].values())
+            self.assertIn(path,manifest_015["iconInventory"].values())
+            self.assertIn(f"{key}.webp — общий оригинал",document)
+            self.assertNotIn(f"named exactly {key}.webp",document)
+            self.assertIn(f"named exactly {key}.webp",prompt_document(queue_014))
+        self.assertNotIn("/black_pepper.webp",document)
+        self.assertIn("recipes/product-icons/black_peppercorns.webp",manifest_014["iconInventory"].values())
         for path in (*shared, "recipes/product-icons/nutmeg.webp"):
             self.assertIn("Path: " + path, document)
             self.assertIn("Target key: ", document)

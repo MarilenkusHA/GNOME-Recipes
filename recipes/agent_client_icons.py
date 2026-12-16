@@ -18,6 +18,20 @@ KEY = re.compile(r"[a-z][a-z0-9_]{0,63}")
 def norm(s):
     return " ".join(s.casefold().replace("ё","е").split())
 
+# Shared requests in parallel drafts, before the first WebP reaches index.json.
+# Normalized exact product -> (canonical key, recipe responsible for the original).
+# This is a naming reservation only, never evidence of a verified file.
+SHARED_DRAFTS = {
+    "черный молотый перец": ("ground_black_pepper", 14),
+    "укроп": ("dill", 14),
+}
+
+def canonical_request(name, path):
+    reservation = SHARED_DRAFTS.get(norm(name))
+    if reservation:
+        return f"recipes/product-icons/{reservation[0]}.webp"
+    return path
+
 def products(recipe):
     rows = list(recipe["ingredients"])
     for group in recipe.get("ingredientChoices", {}).get("groups", []):

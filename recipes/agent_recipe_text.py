@@ -86,7 +86,7 @@ def checkpoint(root, recipe, branch=None):
 
 def audit_icons(root, recipe, requests):
     """Resolve exact registered or pinned client artwork, then explicit missing requests."""
-    from agent_client_icons import legacy_map, products, norm, KEY, validate_shared
+    from agent_client_icons import legacy_map, products, norm, KEY, validate_shared, canonical_request, SHARED_DRAFTS
     root=Path(root)
     registry=json.loads((root/"recipes/product-icons/index.json").read_text(encoding="utf-8"))
     require(isinstance(registry,dict) and isinstance(requests,list), "Invalid icon inventory")
@@ -105,10 +105,12 @@ def audit_icons(root, recipe, requests):
         path=item.get("path")
         require(isinstance(path,str) and re.fullmatch(r"recipes/product-icons/[a-z][a-z0-9_]{0,63}\.webp",path),
                 "Invalid shared icon path")
-        requested[item["product"]]=path
+        requested[item["product"]]=canonical_request(item["product"],path)
     result={}
+    by_name={}
     for name,row in rows.items():
-        matches=known.get(norm(name),set())
+        normalized=norm(name)
+        matches=known.get(normalized,set())
         require(len(matches)<=1,"Ambiguous icon alias: "+name)
         if row.get("image"):
             require(not matches and name not in requested and not row.get("iconKey"),"Conflicting individual icon")
@@ -126,6 +128,7 @@ def audit_icons(root, recipe, requests):
                 raise ValueError("Unverified icon: "+key)
         else:
             if name in requested: path=requested[name]
+            elif normalized in SHARED_DRAFTS: path=canonical_request(name,None)
             elif row.get("iconKey"): path="recipes/product-icons/"+row["iconKey"]+".webp"
             else: raise ValueError("Icon inventory incomplete: "+name)
             key=Path(path).stem
@@ -135,6 +138,7 @@ def audit_icons(root, recipe, requests):
             if (root/path).exists():
                 require(name in requested,"Unregistered icon needs its recorded request: "+key)
                 validate_shared(root,key,(root/path).read_bytes())
+        require(by_name.setdefault(normalized,path)==path,"Conflicting normalized icon paths: "+name)
         result[name]=path
     # Multiple variants may explicitly share one new iconKey; in that case they
     # share one owner prompt and one file whose registry entry will carry both
