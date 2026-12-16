@@ -1,0 +1,93 @@
+name: GNOME CHEF PWA 17-2 integration (NO DEPLOY)
+on:
+  push:
+    branches: [feature/chef-pwa-17-2-integration]
+permissions:
+  contents: read
+concurrency:
+  group: chef-pwa-17-2-integration
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact bundle, collision guard and verified static file inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .chef-visual/reports
+          git rev-parse HEAD > .chef-visual/reports/checked-sha.txt
+          node chef/tests/bundle.cjs --check
+          node --check chef/chef.js
+          node --check chef/sw.js
+          mapfile -t CACHE_REFS < <(git log --all --format=%H -- chef/sw.js)
+          node chef/tools/shell-release.cjs --check "${CACHE_REFS[@]}" | tee .chef-visual/reports/cache-inventory.json
+          node - <<'JS' > .chef-visual/reports/shell.sha256
+          const fs=require('node:fs'),path=require('node:path');
+          const {sha,core,canonical}=require('./chef/tools/shell-release.cjs');
+          const sw=fs.readFileSync('chef/sw.js','utf8');
+          for(const filename of [...new Set(['chef/sw.js',...core(sw).map(u=>path.normalize(path.join('chef',canonical(u))))])].sort()){
+            console.log(sha(fs.readFileSync(filename))+'  '+filename);
+          }
+          JS
+          sha256sum --check .chef-visual/reports/shell.sha256
+      - name: Install browser tools and generate isolated editor fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y python3-pil
+          npm install --prefix chef/tests --no-save --no-package-lock --ignore-scripts playwright@1.65.2
+          chef/tests/node_modules/.bin/playwright install --with-deps chromium webkit
+          node online-editor/production-fixture.mjs .compat-qa
+      - name: Unit union including exact app and install identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test --test-reporter=tap chef/tests/{unit,family-v2,production-compat,quick-ingredients-unit,cooking-unit,art04}.test.cjs | tee .chef-visual/reports/unit.tap
+      - name: Both engines, family and cookbook, actual worker upgrades
+        shell: bash
+        run: |
+          set -euo pipefail
+          for engine in chromium webkit; do
+            CHEF_BROWSER="$engine" node --test --test-reporter=tap chef/tests/{production-family,production-interface,art04-browser,quick-ingredients,integration-upgrade,integration-test-label}.test.cjs | tee ".chef-visual/reports/$engine.tap"
+          done
+      - name: Verify suites, all evidence and unchanged source data
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code -- data.json recipes download
+          for file in .chef-visual/reports/{unit,chromium,webkit}.tap; do
+            grep -x '# fail 0' "$file"
+            grep -x '# skipped 0' "$file"
+            grep -x '# cancelled 0' "$file"
+            grep -x '# todo 0' "$file"
+          done
+          for engine in chromium webkit; do
+            for upgrade in family-v60 book-v60 main-v54; do
+              jq -e '.trace | length>=4' ".chef-visual/upgrade/$engine/$upgrade.json"
+            done
+            for size in 390x844 844x390 820x1180 1180x820; do
+              test -s ".chef-visual/family/$engine/profile-owner-$size.png"
+              for screen in home catalog ingredients profile-guest; do
+                test -s ".chef-visual/production/$engine/$screen-$size.png"
+              done
+            done
+            test -s ".chef-visual/test-label/$engine/isolated-install-test.png"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chef-pwa-17-2-evidence
+          path: .chef-visual/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

@@ -42,9 +42,13 @@ test('safe update requires idle app and exact scope',()=>{
 test('install identity and SW policy',()=>{
  const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../manifest.webmanifest')));
  assert.deepEqual([manifest.id,manifest.start_url,manifest.scope,manifest.display,manifest.lang],['./','./','./','standalone','ru']);
- assert.match(manifest.name,/семейная кулинарная книга/);assert.equal(manifest.short_name,'GNOME CHEF');
+ const name='Кулинарная книга Гнома';assert.equal(manifest.name,name);assert.equal(manifest.short_name,name);
+ assert.deepEqual(manifest.icons,[{src:'../download/chef.webp',sizes:'any',type:'image/webp',purpose:'any'}]);
  const icon=fs.readFileSync(path.join(__dirname,'../../download/chef.webp'));assert.equal(icon.toString('ascii',0,4),'RIFF');assert.equal(icon.toString('ascii',8,12),'WEBP');
  const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),sw=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
+ assert.ok(html.includes('<title>'+name+'</title>'));
+ assert.ok(html.includes('apple-mobile-web-app-title" content="'+name+'"'));
+ assert.ok(!html.includes('test-marker'));
  assert.match(html,/rel="apple-touch-icon" href="\.\.\/download\/chef.webp"/);
  assert.doesNotMatch(sw,/self\.skipWaiting\(|self\.clients\.claim\(/);
  assert.doesNotMatch(sw,/CORE=.*data\.json|CORE=.*\.\.\/index\.html/);
@@ -141,4 +145,12 @@ test('03 real manifest bytes use Git SHA1 and exact data size',async()=>{
  const bytes=fs.readFileSync(path.join(__dirname,'../../data.json')),manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../../recipes/sync-manifest.json')));
  assert.equal(bytes.length,manifest.files['data.json'].size);assert.equal(await book.blobSHA(bytes),manifest.files['data.json'].sha);
  for(const r of real)for(const ref of [...book.groups(r).flatMap(g=>g.steps.map(s=>s.image)),r.dishImage,r.ingredientImage].filter(Boolean)){assert.ok(manifest.files[ref],ref);assert.equal(fs.statSync(path.join(__dirname,'../../',ref)).size,manifest.files[ref].size)}
+});
+
+test('17-2 cache release gate rejects regenerated but already assigned version',()=>{
+ const {audit,render,root}=require('../tools/shell-release.cjs');
+ const refs=require('./integration-sources.json'),dir=path.join(root,'chef'),sw=fs.readFileSync(path.join(dir,'sw.js'),'utf8');
+ assert.equal(sw,render(sw,dir));
+ assert.throws(()=>audit(sw.replace(/shell-v\d+', PUBLIC='gnome-chef-pwa-public-v\d+/,"shell-v60', PUBLIC='gnome-chef-pwa-public-v60'"),[refs['family-v60']]),/already assigned different bytes/);
+ assert.equal(audit(sw,Object.values(refs)).length,3);
 });

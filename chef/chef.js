@@ -424,7 +424,7 @@
         owner=nextOwner;return true;
       });
     }
-    return {init,get,write,beginBook,commitBook,refresh,switchOwner,whenIdle:()=>queue,get book(){const c=state?.catalog;return c?{version:c.version??null,source:c.source??'legacy',checkedAt:c.checkedAt??null,accepted:c.accepted??0}:null},get mode(){return mode},get owner(){return owner},get problem(){return problem},get report(){return copy(state?.migration)},close(){db?.close();db=null;mode='readonly'}};
+    return {init,get,write,beginBook,commitBook,refresh,switchOwner,whenIdle:()=>queue,get book(){const c=state?.catalog;return c?{version:c.version??null,source:c.source??'legacy',checkedAt:c.checkedAt??null,manifestRef:c.manifest?.ref??null,accepted:c.accepted??0}:null},get mode(){return mode},get owner(){return owner},get problem(){return problem},get report(){return copy(state?.migration)},close(){db?.close();db=null;mode='readonly'}};
   }
   root.ChefStore={createStore,prepare,scanLegacy,valid,catalogValid,legacyCatalogValid,snapshotValid,publicId,uuid};
   if(typeof module!=='undefined')module.exports=root.ChefStore;
@@ -568,6 +568,7 @@
     }).catch(()=>notice('Офлайн-режим пока недоступен.'));
     // No skipWaiting, claim, reload, or forced update. A new worker activates after all old clients close.
     document.addEventListener('visibilitychange',()=>{evaluate();if(document.visibilityState==='visible')registration?.update().catch(()=>{})});
+    root.addEventListener('online',()=>{if(document.visibilityState==='visible')registration?.update().catch(()=>{})});
     root.addEventListener('pageshow',evaluate);
     root.setInterval(evaluate,1000);
   }
@@ -1167,7 +1168,8 @@ let recipes=[],photos=new Map(),page='home',session=null,sessionLogoutMarker=nul
 const timers=new Map(); // Projection of the durable owner state; no persisted data in history.
 let cookStore,cookState=ChefCooking.fresh(),cookRefreshing=false,cookAccountEpoch=0,accountSwitching=false,cookSignature='',cookStorageWarning='';
 let homePage=0,homeDate=0,homeOrderDay=0,homeOrder=[],homeInbox=null,familyGeneration=0,homeTimerSignature='';
-let bookState='cached',pendingRecipe=null,bookMessage='';
+const BOOK_CHECK_INTERVAL_MS=30000;
+let bookState='cached',pendingRecipe=null,bookMessage='',bookPaintPending=false;
 let store,router,ready=false,syncing=false,privateRecipe=null,privateReturn=null;
 const windows=[];
 // Existing public production origin and key; other origins remain isolated.
@@ -1795,19 +1797,46 @@ function updateBookStatus(){
   target.textContent=(bookState==='loading'?'Проверяем обновления…':bookState==='fresh'?'Книга проверена: '+when:bookState==='failed'?(recipes.length?'Сохранённая книга. Не удалось обновить. Последняя проверка: '+when:'Книга недоступна. Проверьте интернет и повторите.'):'Сохранённая книга. Последняя проверка: '+when)+(meta?.version?' · '+(meta.source==='manifest-verified'?'манифест':'структура')+' · '+meta.version.slice(0,12):'')+(bookMessage?' · '+bookMessage:'');
   if(retry)retry.disabled=syncing;if(bookState==='failed'){const tools=main.querySelector('.catalog-book-tools');if(tools)tools.open=true}
 }
-async function loadPhotos(){if(navigator.onLine===false||photoLoaded||photoLoading)return;photoLoading=true;try{const r=await fetch('../index.html',{credentials:'omit'});if(!r.ok)return;const next=ChefBook.legacyPhotos(await r.text(),recipes);for(const [id,p] of next)photos.set(id,p);photoLoaded=photos.size>0;if(!activeRecipe&&!dlg.open&&(['home','catalog','favorites'].includes(page))&&document.activeElement?.type!=='search')redraw()}catch{}finally{photoLoading=false}}
-async function sync(){
-  if(!ready||syncing)return;if(navigator.onLine===false){bookState='failed';bookMessage='';updateBookStatus();return}syncing=true;bookState='loading';bookMessage='';updateBookStatus();
+function bookPaintSafe(){
+  return document.visibilityState==='visible'&&!dlg.open&&!familyUI.isOpen()&&!busy&&!privateRecipe&&
+    !document.activeElement?.isContentEditable&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
+}
+function paintBook(){
+  if(!bookPaintPending||!bookPaintSafe()||!['home','catalog','favorites','recipe'].includes(page))return;
+  if(page==='recipe'&&activeRecipe)activeRecipe=recipes.find(r=>String(r.id)===String(activeRecipe.id))??activeRecipe;
+  redraw();bookPaintPending=false;
+}
+async function loadPhotos(){
+  if(document.visibilityState!=='visible'||navigator.onLine===false||photoLoaded||photoLoading)return;
+  photoLoading=true;
   try{
+    const r=await fetch('../index.html',{credentials:'omit'});
+    if(!r.ok)return;
+    const next=ChefBook.legacyPhotos(await r.text(),recipes);
+    for(const [id,p] of next)photos.set(id,p);
+    photoLoaded=photos.size>0;
+    if(next.size){bookPaintPending=true;paintBook()}
+  }catch{}finally{photoLoading=false}
+}
+async function sync(){
+  if(!ready||syncing||document.visibilityState!=='visible')return;
+  paintBook();
+  if(navigator.onLine===false){bookState='failed';bookMessage='';updateBookStatus();return}
+  syncing=true;bookState='loading';bookMessage='';updateBookStatus();
+  try{
+    const previousVersion=store.book?.version;
     const ticket=await store.beginBook(),candidate=await ChefBook.fetchBook(fetch,location.href);
-    if(ticket===null){if(!recipes.length)recipes=candidate.rows;bookState='failed';bookMessage='Хранилище недоступно; обновление не сохранено'}
-    else{
+    if(ticket===null){
+      if(!recipes.length){recipes=candidate.rows;bookPaintPending=true}
+      bookState='failed';bookMessage='Хранилище недоступно; обновление не сохранено';
+    }else{
       const result=await store.commitBook(ticket,candidate);
       if(result==='failed'||result==='invalid')throw Error('Не удалось сохранить снимок');
       recipes=read('catalog-cache',recipes);bookState='fresh';
+      if(result==='updated'||previousVersion!==store.book?.version)bookPaintPending=true;
       if(result==='stale')bookMessage='Используется более свежий снимок';
     }
-    if(!activeRecipe&&!dlg.open&&['home','catalog','favorites','recipe'].includes(page)&&document.activeElement?.type!=='search')redraw();
+    paintBook();
   }catch(e){bookState='failed';bookMessage='';if(!recipes.length)toast('Не удалось загрузить книгу. Проверьте интернет.')}
   finally{syncing=false;updateBookStatus()}
   loadPhotos();
@@ -1830,8 +1859,14 @@ async function boot(){
   async function resume(){
     try{await verifyResumedAccount()}finally{document.documentElement.classList.remove('account-frozen')}
     router.resume();await refreshCooking();
-    if(!dlg.open&&!busy&&!activeRecipe&&document.activeElement?.tagName!=='INPUT'){
-      if(await store.refresh()){recipes=read('catalog-cache',recipes);if(['home','catalog','favorites','shopping','plan'].includes(page))redraw()}
+    if(bookPaintSafe()&&!syncing){
+      const version=store.book?.version,owner=store.owner;
+      if(await store.refresh()){
+        recipes=read('catalog-cache',recipes);
+        if(version!==store.book?.version)bookPaintPending=true;
+        paintBook();
+        if(owner===store.owner&&bookPaintSafe()&&['shopping','plan'].includes(page))redraw();
+      }
     }
     sync();
   }
@@ -1841,6 +1876,9 @@ async function boot(){
   window.addEventListener('online',()=>{sync();if(session)loadFamily().catch(()=>{})});
   window.addEventListener('offline',()=>{familyUI.protect();if(session)loadFamily().catch(()=>{})});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){resume().then(()=>{if(session)return loadFamily()}).catch(()=>{})}else{familyUI.protect();router.record()}});
+  document.addEventListener('focusout',()=>requestAnimationFrame(paintBook));
+  dlg.addEventListener('close',()=>requestAnimationFrame(paintBook));
+  setInterval(sync,BOOK_CHECK_INTERVAL_MS);
   setInterval(()=>{if(session&&document.visibilityState==='visible'&&!busy)loadFamily().catch(()=>{})},45000);
   ChefUpdate.init({safe:()=>ChefUpdate.canOfferUpdate({modal:dlg.open||familyUI.isOpen(),busy:busy||syncing,timers:[...timers.values()].filter(t=>t.end>Date.now()).length,editing:['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName),cooking:cookState.sessions.length>0}),notice:toast,installHost:$('#pwa-install')});
   sync();

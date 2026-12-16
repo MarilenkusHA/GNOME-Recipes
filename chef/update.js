@@ -41,6 +41,7 @@
     }).catch(()=>notice('Офлайн-режим пока недоступен.'));
     // No skipWaiting, claim, reload, or forced update. A new worker activates after all old clients close.
     document.addEventListener('visibilitychange',()=>{evaluate();if(document.visibilityState==='visible')registration?.update().catch(()=>{})});
+    root.addEventListener('online',()=>{if(document.visibilityState==='visible')registration?.update().catch(()=>{})});
     root.addEventListener('pageshow',evaluate);
     root.setInterval(evaluate,1000);
   }
