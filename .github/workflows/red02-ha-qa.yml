@@ -21,33 +21,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5e5f1fdd704e95afd6aeb39f0fc52b9f06894add
+          ref: 51f403e62fd97bccf8e6c33c9b98051b1ba171ea
           fetch-depth: 0
           persist-credentials: false
       - name: Build exact HAOS amd64 source
         run: |
           set -euo pipefail
-          docker build --platform linux/amd64 --build-arg BUILD_VERSION=1.0.11 --build-arg SOURCE_COMMIT="8f2f526b368a11c140eae71cbfee0b110936dbba" \
+          docker build --platform linux/amd64 --build-arg BUILD_VERSION=1.0.12 --build-arg SOURCE_COMMIT="5d9a66d1fe3733a46f17b4c6e66dba573da519c0" \
             --label org.opencontainers.image.source=https://github.com/MarilenkusHA/GNOME-Recipes \
-            --label org.opencontainers.image.revision="8f2f526b368a11c140eae71cbfee0b110936dbba" \
+            --label org.opencontainers.image.revision="5d9a66d1fe3733a46f17b4c6e66dba573da519c0" \
             --label "io.hass.name=GNOME CHEF EDITOR" \
             --label "io.hass.description=Private recipe editor with reviewed publication" \
             --label io.hass.url=https://github.com/MarilenkusHA/GNOME-Recipes/tree/feature/chef-online-editor/gnome_chef_editor \
             --tag red01-ha:ci gnome_chef_editor
-          test "$(docker image inspect red01-ha:ci --format '{{index .Config.Labels "io.hass.version"}}')" = 1.0.11
+          test "$(docker image inspect red01-ha:ci --format '{{index .Config.Labels "io.hass.version"}}')" = 1.0.12
           test "$(docker image inspect red01-ha:ci --format '{{.Architecture}}')" = amd64
           test "$(docker run --rm --entrypoint sh red01-ha:ci -c 'test ! -e /data/options.json && test ! -e /data/red01-private && printf clean')" = clean
       - name: Validate production candidate with real WebP inside Docker
-        run: docker run --rm -e RED01_REQUIRE_PIL=1 --entrypoint node red01-ha:ci --test /opt/red01/source/online-editor/production.test.mjs /opt/red01/source/online-editor/choice-contract.test.mjs /opt/red01/source/online-editor/artwork-repair.test.mjs
+        run: docker run --rm -e RED01_REQUIRE_PIL=1 --entrypoint node red01-ha:ci --test /opt/red01/source/online-editor/production.test.mjs /opt/red01/source/online-editor/choice-contract.test.mjs /opt/red01/source/online-editor/authoring.test.mjs /opt/red01/source/online-editor/artwork-repair.test.mjs
       - name: HA ingress security and persistent state in Docker
-        run: RED01_EXPECTED_SOURCE="8f2f526b368a11c140eae71cbfee0b110936dbba" bash gnome_chef_editor/ci-draft-smoke.sh
+        run: RED01_EXPECTED_SOURCE="5d9a66d1fe3733a46f17b4c6e66dba573da519c0" bash gnome_chef_editor/ci-draft-smoke.sh
       - name: Verify the exact Android and PWA compatibility runs
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if ! grep -Fxq 'version: "1.0.10"' gnome_chef_editor/config.yaml; then exit 0; fi
-          gh api repos/MarilenkusHA/GNOME-Recipes/actions/runs/49874508348 | jq -e '.head_sha == "8f2f526b368a11c140eae71cbfee0b110936dbba" and .conclusion == "success"'
+          if ! grep -Fxq 'version: "1.0.11"' gnome_chef_editor/config.yaml; then exit 0; fi
+          gh api repos/MarilenkusHA/GNOME-Recipes/actions/runs/49884061458 | jq -e '.head_sha == "5d9a66d1fe3733a46f17b4c6e66dba573da519c0" and .conclusion == "success"'
           gh api repos/MarilenkusHA/GNOME-Recipes/actions/runs/49712268636 | jq -e '.head_sha == "7cb592835c7cc4e795bd672579f93704dede0b5c" and .conclusion == "success"'
           gh api repos/MarilenkusHA/GNOME-Recipes/actions/runs/49712877596 | jq -e '.head_sha == "5372bf29c1663ee45dc234526029b603c593d13f" and .conclusion == "success"'
       - name: Publish and verify anonymous pull before activation
@@ -56,11 +56,11 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          if ! grep -Fxq 'version: "1.0.10"' gnome_chef_editor/config.yaml; then
+          if ! grep -Fxq 'version: "1.0.11"' gnome_chef_editor/config.yaml; then
             echo publish=false >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          tag=ghcr.io/marilenkusha/gnome-chef-editor-test:1.0.11
+          tag=ghcr.io/marilenkusha/gnome-chef-editor-test:1.0.12
           export DOCKER_CONFIG="$(mktemp -d)"
           trap 'rm -rf "$DOCKER_CONFIG"' EXIT
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
@@ -97,17 +97,17 @@ jobs:
           IMAGE_DIGEST: ${{ needs.ha-app.outputs.digest }}
         run: |
           set -euo pipefail
-          test "$(git ls-remote origin refs/heads/feature/chef-online-editor | cut -f1)" = "5e5f1fdd704e95afd6aeb39f0fc52b9f06894add"
+          test "$(git ls-remote origin refs/heads/feature/chef-online-editor | cut -f1)" = "51f403e62fd97bccf8e6c33c9b98051b1ba171ea"
           [[ "$IMAGE_DIGEST" =~ ^ghcr\.io/marilenkusha/gnome-chef-editor-test@sha256:[0-9a-f]{64}$ ]]
-          grep -Fx 'version: "1.0.10"' gnome_chef_editor/config.yaml
-          sed -i 's/^version: "1.0.10"$/version: "1.0.11"/;s/^name: "GNOME CHEF EDITOR — тест"$/name: "GNOME CHEF EDITOR"/;s/^description: .*/description: "Редактор рецептов GNOME CHEF с черновиками и публикацией одной кнопкой."/' gnome_chef_editor/config.yaml
-          sed -i "s/^ARG SOURCE_COMMIT=.*/ARG SOURCE_COMMIT=8f2f526b368a11c140eae71cbfee0b110936dbba/;s/^ARG BUILD_VERSION=.*/ARG BUILD_VERSION=1.0.11/" gnome_chef_editor/Dockerfile
-          sed -i "s/^expected_source=.*/expected_source=\"\${RED01_EXPECTED_SOURCE:-8f2f526b368a11c140eae71cbfee0b110936dbba}\"/" gnome_chef_editor/ci-draft-smoke.sh
-          printf '# 1.0.11 — RED-02\n\n- Исправлена проверка вариантов ингредиентов и иконок в черновиках. Добавлена поддержка актуального валидатора книги.\n- Source: %s\n- Image: %s\n\n' "8f2f526b368a11c140eae71cbfee0b110936dbba" "$IMAGE_DIGEST" > /tmp/red01-changelog
+          grep -Fx 'version: "1.0.11"' gnome_chef_editor/config.yaml
+          sed -i 's/^version: "1.0.11"$/version: "1.0.12"/;s/^name: "GNOME CHEF EDITOR — тест"$/name: "GNOME CHEF EDITOR"/;s/^description: .*/description: "Редактор рецептов GNOME CHEF с черновиками и публикацией одной кнопкой."/' gnome_chef_editor/config.yaml
+          sed -i "s/^ARG SOURCE_COMMIT=.*/ARG SOURCE_COMMIT=5d9a66d1fe3733a46f17b4c6e66dba573da519c0/;s/^ARG BUILD_VERSION=.*/ARG BUILD_VERSION=1.0.12/" gnome_chef_editor/Dockerfile
+          sed -i "s/^expected_source=.*/expected_source=\"\${RED01_EXPECTED_SOURCE:-5d9a66d1fe3733a46f17b4c6e66dba573da519c0}\"/" gnome_chef_editor/ci-draft-smoke.sh
+          printf '# 1.0.12 — RED-02\n\n- Фотографии ингредиентов из книги теперь видны в форме рецепта и в списке доступных фотографий. Ручной выбор сохраняется.\n- Source: %s\n- Image: %s\n\n' "5d9a66d1fe3733a46f17b4c6e66dba573da519c0" "$IMAGE_DIGEST" > /tmp/red01-changelog
           cat gnome_chef_editor/CHANGELOG.md >> /tmp/red01-changelog
           cp /tmp/red01-changelog gnome_chef_editor/CHANGELOG.md
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add gnome_chef_editor/config.yaml gnome_chef_editor/Dockerfile gnome_chef_editor/ci-draft-smoke.sh gnome_chef_editor/CHANGELOG.md
-          git commit -m "RED-01 activate verified HA editor 1.0.11"
+          git commit -m "RED-01 activate verified HA editor 1.0.12"
           git push origin HEAD:refs/heads/feature/chef-online-editor
