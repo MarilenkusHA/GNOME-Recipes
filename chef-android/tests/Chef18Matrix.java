@@ -71,6 +71,19 @@ public final class Chef18Matrix {
             ok("delayed old logout cannot delete new session",!FamilyProtocol.device(first,id,null)&&FamilyProtocol.device(second,id,token));
         }
         ok("valid final deregister",FamilyProtocol.device(second,id,null));
+        String noSession=UUID.randomUUID().toString();
+        try{
+            FamilyProtocol.device(new Rpc(base,a,"expiredToken"),noSession,token);
+            throw new AssertionError("expired JWT must not register");
+        }catch(FamilyFailure e){ok("expired JWT must reauthorize",e.kind==FamilyFailure.Kind.AUTH);}
+        Rpc missing=new Rpc(base,a,"missingSessionToken");
+        ok("both schemas reject JWT without a surviving session row",!FamilyProtocol.device(missing,noSession,token));
+        Rpc outsider=new Rpc(base,users.getJSONObject("outsider"),"token");
+        ok("different account has no membership or stale family selection",outsider.list().rows.length()==0);
+        try{
+            outsider.change(fid,"Не должно сохраниться",null,false,false);
+            throw new AssertionError("outsider wrote an alias");
+        }catch(FamilyFailure e){ok("different account cannot submit stale family form",e.kind==FamilyFailure.Kind.MEMBERSHIP);}
         ok("personal alias on second family isolated",result(first.change(other,"Другая QA",first.version(other),false,false),"ok")
             &&"Повтор QA".equals(first.member(fid).getString("alias")));
         first.rpc("chef_leave_family_v2",FamilyProtocol.args("p_family",other));
