@@ -15,7 +15,7 @@ class IntegrationTests(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory()
         self.root=Path(self.temp.name)
         (self.root/"recipes/product-icons").mkdir(parents=True)
-        for file in ("validate.py","publish_sync.py"):
+        for file in ("validate.py","publish_sync.py","ingredient_choices.py"):
             (self.root/"recipes"/file).write_bytes((HERE/file).read_bytes())
         (self.root/"recipes/product-icons/index.json").write_text("{}")
         self.recipe=dict(id=13,title="Шарлотка",category="Выпечка",markdown="# Шарлотка",cookingTime="20 мин",catalogLabel="Яблоки",catalogIcon="pastry",yieldLabel="2 порции",basePortions=2,difficulty="Легко",recipeTip="Совет",ingredients=[dict(group="Ингредиенты",name="Яблоки",quantity="400 г")],notes=[],dishImage="recipes/photos/013.webp",ingredientImage="recipes/ingredients/013.webp",stepGroups=[dict(title="Подготовка",alternative=False,steps=[dict(id="13-1-1",title="Замес",text="Замесите",image="recipes/images/013/13-1-1.webp",timers=[dict(label="Таймер",minSeconds=60,maxSeconds=60)],advice=[dict(type="tip",text="Совет")])])])

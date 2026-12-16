@@ -6,6 +6,7 @@ from pathlib import Path
 from PIL import Image
 from agent_completion import evaluate, fingerprint, target_key, PREFLIGHT
 from agent_artwork_queue import jobs, inventory, handoff_manifest, manifest_path
+from agent_artwork_manifest import build_manifest
 
 class CompletionTests(unittest.TestCase):
     def setUp(self):
@@ -49,8 +50,7 @@ class CompletionTests(unittest.TestCase):
         path=self.root/manifest_path(self.recipe)
         path.parent.mkdir(parents=True,exist_ok=True)
         requests=self.facts.get("missingProductIcons",[])
-        path.write_text(json.dumps(handoff_manifest(inventory(self.recipe,self.root,icon_requests=requests)),
-                                   ensure_ascii=False),encoding="utf-8")
+        path.write_text(json.dumps(build_manifest(self.root,self.recipe,requests),ensure_ascii=False),encoding="utf-8")
         self.git("add","data.json","recipes/product-icons",".agent")
         self.git("commit","-qm","checkpoint")
         self.git("push","-q","origin","HEAD:refs/heads/recipe/work-013-charlotte")
@@ -277,7 +277,10 @@ class CompletionTests(unittest.TestCase):
 
     def test_incomplete_icon_inventory_blocks_prompts(self):
         (self.root/"recipes/product-icons/index.json").write_text("{}",encoding="utf-8")
-        self.save_checkpoint()
+        self.git("rm",str(self.root/manifest_path(self.recipe)))
+        self.git("add","recipes/product-icons")
+        self.git("commit","-qm","remove known icon")
+        self.git("push","-q","origin","HEAD:refs/heads/recipe/work-013-charlotte")
         r=self.run_gate()
         self.assertEqual(r["state"],"complete-icon-inventory")
         self.assertNotIn("handoff",r)

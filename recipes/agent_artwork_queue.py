@@ -13,6 +13,16 @@ def jobs(recipe):
     paths = expected_art(recipe)
     ingredients = recipe.get("ingredients", [])
     products = list(dict.fromkeys(row["name"] for row in ingredients))
+    # Mandatory one-of choices are part of the canonical still life; show their
+    # selected default so a recipe whose protein/cheese lives in choices does
+    # not receive an ingredient still life with those products missing.
+    for group in recipe.get("ingredientChoices", {}).get("groups", []):
+        if group.get("mode") != "one":
+            continue
+        default = next((option for option in group.get("options", [])
+                        if option.get("id") == group.get("default")), None)
+        if default and default.get("name") not in products:
+            products.append(default["name"])
     product_list = "; ".join(products)
     result = [
         {"path": recipe["dishImage"], "kind": "dish", "aspectRatio": "16:9",
@@ -46,19 +56,35 @@ def add_product_icon_jobs(result, recipe, requests):
     """Add explicitly audited missing shared icons; never infer missing from a name."""
     if not isinstance(requests, list):
         raise ValueError("Missing product icon requests must be a list")
-    products={row["name"] for row in recipe.get("ingredients", [])}
+    from agent_client_icons import products as recipe_products
+    rows=recipe_products(recipe)
+    products=set(rows)
     paths={j["path"] for j in result}
+    grouped={}
+    seen_products=set()
     for req in requests:
         if not isinstance(req, dict):
             raise ValueError("Invalid shared icon request")
         name, path=req.get("product"), req.get("path")
         if (name not in products or not isinstance(path,str)
                 or not re.fullmatch(r"recipes/product-icons/[a-z][a-z0-9_]*\.webp",path)
-                or path in paths):
+                or path in paths or name in seen_products):
             raise ValueError("Invalid or duplicate shared icon request")
-        paths.add(path)
-        result.append({"path":path,"kind":"product-icon","aspectRatio":"1:1","subject":name,
-            "brief":f"One isolated recognizable product: {name}. {STYLE} True transparent background."})
+        seen_products.add(name)
+        grouped.setdefault(path,[]).append(name)
+    for path,names in grouped.items():
+        key=Path(path).stem
+        if any(rows[name].get("iconKey") not in (None,"",key) for name in names):
+            raise ValueError("Choice icon mismatch")
+        if len(names)>1 and any(rows[name].get("iconKey")!=key for name in names):
+            raise ValueError("Invalid or duplicate shared icon request")
+        subject=" / ".join(names)
+        brief=(f"One isolated recognizable product: {names[0]}. {STYLE} True transparent background."
+               if len(names)==1 else
+               f"One isolated recognizable product icon shared by interchangeable variants: {'; '.join(names)}. "
+               f"{STYLE} True transparent background.")
+        result.append({"path":path,"kind":"product-icon","aspectRatio":"1:1",
+                       "subject":subject,"brief":brief})
     return result
 
 def output_name(job):
@@ -80,17 +106,12 @@ def handoff_manifest(queue):
 def manifest_path(recipe):
     return f".agent/recipe-work/{recipe['id']:03d}-artwork.json"
 
-def verify_manifest(root, saved, recipe, queue):
-    """Require the committed handoff to cover every currently missing target."""
-    import subprocess
+def verify_manifest(root, saved, recipe, queue=None):
+    """Only a validated manifest committed at the verified checkpoint authorizes handoff."""
+    from agent_artwork_manifest import committed_manifest
     try:
-        raw=subprocess.check_output(["git","-C",str(root),"show",saved["head"]+":"+manifest_path(recipe)],
-                                    text=True,stderr=subprocess.PIPE,timeout=20)
-        stored=json.loads(raw)
-        targets={t["targetKey"]:t for t in stored["targets"]}
-        return (stored.get("recipeId")==recipe["id"] and
-                all(targets.get(t["targetKey"])==t for t in handoff_manifest(queue)["targets"]))
-    except (ValueError, KeyError, TypeError, subprocess.SubprocessError):
+        return committed_manifest(root,saved,recipe) is not None
+    except (ValueError, KeyError, TypeError, OSError):
         return False
 
 def owner_brief(job):
@@ -105,12 +126,15 @@ def owner_brief(job):
     name=output_name(job)
     purpose={"dish":"finished dish cover","still":"ingredient still life","step":"instruction step",
              "icon":"individual ingredient icon","product-icon":"shared product icon"}[kind]
+    key=hashlib.sha256(json.dumps({k:job.get(k) for k in ("path","kind","brief","aspectRatio")},
+        sort_keys=True,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
     return (f"{job['brief']} Purpose: {purpose}. Subject: {job['subject']}. "
             f"Aspect ratio {ratio}; {size}; {background}. "
             "One standalone illustration, no text, collage, spritesheet or watermark. "
             f"Deliver a ready WebP file named exactly {name}, with no extra suffixes. "
             "If the generator outputs PNG, convert to WebP without upscaling. "
-            "Do not draw the filename or any text on the image.")
+            f"Canonical path: {job['path']}. Target key: {key}. "
+            "Do not draw the filename, path, key or any text on the image.")
 
 def prompt_document(queue):
     """Export all outstanding owner prompts without generating artwork."""
@@ -139,6 +163,8 @@ def batches(pending, batch_size=MAX_BATCH):
 def inventory(recipe, root, batch_size=MAX_BATCH, icon_requests=None):
     root=Path(root)
     result=add_product_icon_jobs(jobs(recipe),recipe,icon_requests if icon_requests is not None else [])
+    from agent_client_icons import products as recipe_products
+    products=list(recipe_products(recipe))
     seen={}
     for job in result:
         p=root/job["path"]
@@ -174,7 +200,7 @@ def inventory(recipe, root, batch_size=MAX_BATCH, icon_requests=None):
             "state":"AWAITING_OWNER_ARTWORK" if todo else "FILES_COMPLETE_VISUAL_REVIEW_REQUIRED",
             "publicationApproved":False,
             "jobs":result,
-            "productIconAudit":{"required":True,"products":list(dict.fromkeys(r["name"] for r in recipe.get("ingredients",[]))),
+            "productIconAudit":{"required":True,"products":products,
                                 "status":"client_mapping_not_verified_by_this_tool"}}
 
 if __name__=="__main__":
@@ -191,19 +217,30 @@ if __name__=="__main__":
     args=parser.parse_args()
     catalog=json.loads((args.root/"data.json").read_text(encoding="utf-8"))
     recipe=next(r for r in catalog if r["id"]==args.id)
+    from agent_recipe_text import validate_text, checkpoint, audit_icons, icon_requests
+    from agent_artwork_manifest import build_manifest, committed_manifest
     requests=json.loads(args.icon_requests.read_text(encoding="utf-8")) if args.icon_requests else []
+    validate_text(recipe)
+    if args.prompts_out and not args.icon_requests:
+        saved=checkpoint(args.root,recipe,args.work_branch)
+        stored=committed_manifest(args.root,saved,recipe)
+        if not stored: raise SystemExit("Commit and push the handoff manifest before exporting prompts")
+        requests=stored["missingProductIcons"]
+    audit_icons(args.root,recipe,requests)
+    requests=icon_requests(args.root,recipe,requests)
     queue=inventory(recipe,args.root,args.batch_size,requests)
     if args.prompts_out or args.manifest_out:
-        from agent_recipe_text import validate_text, checkpoint, audit_icons
-        validate_text(recipe)
         saved=checkpoint(args.root,recipe,args.work_branch)
-        audit_icons(args.root,recipe,requests)
-        if args.prompts_out and not verify_manifest(args.root,saved,recipe,queue):
-            raise SystemExit("Commit and push the handoff manifest before exporting prompts")
         if args.prompts_out:
+            stored=committed_manifest(args.root,saved,recipe)
+            if not stored: raise SystemExit("Commit and push the handoff manifest before exporting prompts")
+            if args.icon_requests and requests!=stored["missingProductIcons"]:
+                raise SystemExit("Requested icons differ from committed manifest")
+            queue=inventory(recipe,args.root,args.batch_size,stored["missingProductIcons"])
             args.prompts_out.write_text(prompt_document(queue),encoding="utf-8")
         if args.manifest_out:
-            args.manifest_out.write_text(json.dumps(handoff_manifest(queue),ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+            args.manifest_out.write_text(json.dumps(build_manifest(args.root,recipe,requests),
+                ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     value=json.dumps(queue,ensure_ascii=False,indent=2)+"\n"
     if args.out:
         args.out.write_text(value,encoding="utf-8")

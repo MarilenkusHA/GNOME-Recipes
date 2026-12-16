@@ -12,6 +12,10 @@ class AgentRecipeTests(unittest.TestCase):
         self.old = [{"id": 12, "title": "existing"}]
         self.recipe = dict(id=13,title="Test",category="Основные блюда",markdown="# Test",cookingTime="20 мин",catalogLabel="Тест",catalogIcon="pot",yieldLabel="1 порция",basePortions=1,difficulty="Легко",recipeTip="General tip",ingredients=[dict(group="Ингредиенты",name="Мука",quantity="100 г")],notes=[],dishImage="recipes/photos/013.webp",ingredientImage="recipes/ingredients/013.webp",stepGroups=[dict(title="Подготовка",alternative=False,steps=[dict(id="13-1-1",title="Замес",text="Замесите",image="recipes/images/013/13-1-1.webp",timers=[],advice=[dict(type="tip",text="Use warm water")])])])
         self.paths = {"data.json"}
+        import json
+        icons=self.root/"recipes/product-icons";icons.mkdir(parents=True)
+        (icons/"index.json").write_text(json.dumps({"flour":["Мука"]}),encoding="utf-8")
+        Image.new("RGBA",(600,600),(1,2,3,0)).save(icons/"flour.webp","WEBP")
         for path, size, mode in [(self.recipe["dishImage"],(1280,720),"RGB"),(self.recipe["ingredientImage"],(600,600),"RGBA"),(self.recipe["stepGroups"][0]["steps"][0]["image"],(1200,600),"RGB")]:
             p=self.root/path
             p.parent.mkdir(parents=True,exist_ok=True)
@@ -21,6 +25,15 @@ class AgentRecipeTests(unittest.TestCase):
         self.temp.cleanup()
     def check(self, recipe=None, old=None, paths=None):
         return validate_addition(self.old, (self.old if old is None else old)+[self.recipe if recipe is None else recipe], self.root, self.paths if paths is None else paths)
+    def test_reserved_work_id(self):
+        base = [{"id":11}]
+        def run(branch, assembly):
+            return validate_addition(base,base+[self.recipe],self.root,self.paths,
+                                     assembly=assembly,work_branch=branch)
+        self.assertEqual(run("recipe/work-013-test",True)[0]["id"],13)
+        for name, mode in [("recipe/work-013-test",False),("recipe/work-012-test",True),("",True)]:
+            with self.assertRaisesRegex(ValueError,"next recipe ID"):
+                run(name,mode)
     def test_complete(self):
         self.assertEqual(self.check()[0]["id"],13)
     def test_missing_advice(self):

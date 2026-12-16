@@ -10,6 +10,7 @@ import warnings
 import zipfile
 from pathlib import Path, PurePosixPath
 from PIL import Image
+from ingredient_choices import validate_ingredient_choices
 
 MAX_FILE = 16 * 1024 * 1024
 MAX_TOTAL = 96 * 1024 * 1024
@@ -131,6 +132,7 @@ def main():
         recipe = previous
     else:
         fail("Unknown mode")
+    validate_ingredient_choices(recipe, root=root)
     expected = expected_art(recipe)
     writes = {}
     report = []

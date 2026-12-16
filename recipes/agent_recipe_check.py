@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 from import_mobile import validate_art, expected_art
+from ingredient_choices import validate_ingredient_choices
 
 ROOT = Path(__file__).resolve().parents[1]
 def need(ok, message):
@@ -23,6 +24,7 @@ def verify_recipe(recipe, root, *, assembly=False):
     for field in ("title", "category", "markdown", "cookingTime", "catalogLabel", "catalogIcon", "yieldLabel", "difficulty", "recipeTip"):
         need(filled(recipe.get(field)), "Missing field: " + field)
     need(type(recipe.get("basePortions")) is int and 0 <= recipe["basePortions"] <= 60, "Invalid basePortions")
+    validate_ingredient_choices(recipe, root=root, require_icons=not assembly)
     ingredients = recipe.get("ingredients")
     need(isinstance(ingredients, list) and ingredients, "Structured ingredients required")
     need(isinstance(recipe.get("notes"), list), "Explicit notes array required")
@@ -60,17 +62,31 @@ def verify_recipe(recipe, root, *, assembly=False):
         if "/ingredient-" in path:
             need(hashlib.sha256(data).hexdigest() == Path(path).stem[11:], "Invalid ingredient image hash")
     return (present, missing) if assembly else present
-def validate_addition(base, head, root, changed, *, assembly=False):
+def validate_addition(base, head, root, changed, *, assembly=False, work_branch=""):
     need(isinstance(base, list) and isinstance(head, list), "Invalid catalog")
     need(len(head) == len(base) + 1 and head[:-1] == base, "Exactly one append-only recipe required")
     recipe = head[-1]
-    need(type(recipe["id"]) is int and recipe["id"] == max((r["id"] for r in base), default=0)+1, "Use next recipe ID")
+    rid = recipe["id"]
+    next_id = max((r["id"] for r in base), default=0)+1
+    need(type(rid) is int and (rid == next_id or (
+        assembly and next_id < rid <= 999 and
+        re.fullmatch(rf"recipe/work-{rid:03d}-[a-z0-9-]+", work_branch)
+    )), "Use next recipe ID")
     result = verify_recipe(recipe, root, assembly=assembly)
     assets, missing = result if assembly else (result, [])
     allowed = assets | {"data.json", "recipes/product-icons/index.json"}
     for path in changed:
+        if assembly and path == f".agent/recipe-work/{recipe['id']:03d}-artwork.json":
+            from agent_artwork_manifest import validate_manifest
+            manifest_path=root/path
+            need(manifest_path.is_file() and not manifest_path.is_symlink(),"Invalid assembly manifest file")
+            validate_manifest(root,recipe,load(manifest_path))
+            continue
         need(path in allowed or re.fullmatch(r"recipes/product-icons/[a-z][a-z0-9_]{0,63}\.webp", path), "Unexpected changed path: " + path)
     need(assets <= set(changed), "All new recipe artwork must be introduced by this commit")
+    if not assembly:
+        from agent_client_icons import verify_materialized
+        verify_materialized(root,recipe)
     return (recipe, assets, missing) if assembly else (recipe, assets)
 def validate_edit(base, head, root, changed, rid):
     need(isinstance(base, list) and isinstance(head, list) and len(base) == len(head), "Edit must retain recipe count")
@@ -78,6 +94,7 @@ def validate_edit(base, head, root, changed, rid):
     pairs = [(old, new) for old, new in zip(base, head) if old != new]
     need(len(pairs) == 1 and pairs[0][0]["id"] == rid, "Edit must change exactly the requested recipe")
     original, recipe = pairs[0]
+    validate_ingredient_choices(recipe, root=root)
     if "artworkException" in original or "artworkException" in recipe:
         from agent_quota_policy import validate_repair_transition
         validate_repair_transition(original,recipe,root,changed)
@@ -116,7 +133,8 @@ def main():
         need((ROOT/path).is_file(), "Missing registered icon: "+name)
         if path in changed:
             need(name not in previous, "Do not replace an existing product icon")
-            validate_art(path, (ROOT/path).read_bytes(), "icon")
+            from agent_client_icons import validate_shared
+            validate_shared(ROOT,name,(ROOT/path).read_bytes())
     for path in changed:
         if path.startswith("recipes/product-icons/") and path.endswith(".webp"):
             need(Path(path).stem in current, "Unregistered new icon: "+path)
