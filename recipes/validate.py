@@ -5,6 +5,7 @@ import re
 import sys
 from pathlib import Path
 from datetime import datetime
+from ingredient_choices import ChoiceValidationError, validate_ingredient_choices
 ROOT = Path(__file__).resolve().parents[1]
 CATEGORIES = set("Блины и оладьи|Чай и напитки|Выпечка|Основные блюда|Супы|Салаты|Мясные блюда|Рыба и морепродукты|Паста и лапша|Десерты|Аэрогриль|Хлебопечка|Пароварка|Тестомес|Духовка|Сковорода".split("|"))
 ICONS = set("leaf heart bread bolt star pot pastry oven pasta catalog".split())
@@ -105,6 +106,10 @@ def main():
         require(bool(re.search(r"[0-9].*(мин|ч)",r.get("cookingTime") or "")),label+": time")
         require(r.get("difficulty") in ("Легко","Средне","Сложно"),label+": difficulty")
         require(integer(r.get("basePortions")) and 0<=r["basePortions"]<=60,label+": portions")
+        try:
+            validate_ingredient_choices(r, root=ROOT)
+        except ChoiceValidationError as exc:
+            errors.append(label+": "+str(exc))
         if strict:
             path=f"recipes/photos/{rid:03d}.webp"
             if path not in waived: artwork(r.get("dishImage"),path)

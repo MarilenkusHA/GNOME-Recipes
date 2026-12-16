@@ -1,0 +1,28 @@
+name: GNOME CHEF ART-07 inventory
+on:
+  push:
+    branches: ['feature/art-07-inventory-fix']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 -m pip install --disable-pip-version-check Pillow
+      - name: Verify pinned source commits are available
+        run: |
+          git cat-file -e f51e14e432ed1873da3b4414a2804a8bdd1f5546^{commit}
+          git cat-file -e d97933ab8a0ace1a744abb65935229a6b53dcbdd^{commit}
+      - run: python3 -m unittest discover -s recipes -p 'test_*.py'
+      - run: python3 recipes/validate.py
+      - run: node chef/tests/bundle.cjs --check
+      - run: node --test chef/tests/art07-icons.test.cjs
+      - run: git diff --check

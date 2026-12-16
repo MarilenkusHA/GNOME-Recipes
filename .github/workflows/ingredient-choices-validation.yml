@@ -1,0 +1,53 @@
+name: Validate ingredientChoices v1
+
+on:
+  push:
+    branches: [feature/art-08-ingredient-choices-validation]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  server-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate shared fixtures and canonical catalog
+        run: |
+          python3 recipes/test_ingredient_choices.py
+          python3 recipes/validate.py
+
+  pwa-parser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run the real PWA parser against shared fixtures
+        run: node --test recipes/test_ingredient_choices_pwa.cjs
+
+  existing-server-regressions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install --disable-pip-version-check Pillow
+      - name: Run existing recipe workflow regressions
+        run: |
+          python3 recipes/test_agent_recipe_check.py
+          python3 recipes/test_agent_artwork_transport.py
+          python3 recipes/test_agent_artwork_queue.py
+          python3 recipes/test_agent_quota_policy.py
+          python3 recipes/test_art04_integration.py
+          python3 recipes/test_agent_completion.py

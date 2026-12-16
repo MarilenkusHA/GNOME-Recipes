@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "androidSource": {
+    "commit": "f51e14e432ed1873da3b4414a2804a8bdd1f5546",
+    "archive": "chef-android/chef-art-v1.zip",
+    "archiveBlob": "a0fe2e604cec2b6b35cf9229a2566a54a09f280d",
+    "artJava": "chef-android/app/src/main/java/home/gnome/chef/Art.java",
+    "artJavaBlob": "b90f6138efd3ed31d2f9790e00173e0291ea518b"
+  },
+  "icons": {
+    "beef": {
+      "aliases": [
+        "Говядина"
+      ],
+      "source": "chef/art/recipe-product-ingredients-beef.webp",
+      "androidEntry": "art/ingredients/beef.webp",
+      "androidPath": "ingredients/beef",
+      "sha256": "82f6ec59862ecc7505fb528f9caa2717ae3fc3700da3d746f2e89bfb6ace260e"
+    },
+    "water": {
+      "aliases": [
+        "Вода"
+      ],
+      "source": "chef/art/recipe-product-ingredients-water.webp",
+      "androidEntry": "art/ingredients/water.webp",
+      "androidPath": "ingredients/water",
+      "sha256": "dc3e677fab7f05029b5169313151fce41fcc58822cec13d1d7f96d4f68839027"
+    },
+    "onion": {
+      "aliases": [
+        "Репчатый лук"
+      ],
+      "source": "chef/art/recipe-product-ingredients-onion.webp",
+      "androidEntry": "art/ingredients/onion.webp",
+      "androidPath": "ingredients/onion",
+      "sha256": "d729a7fb3ca63facab57f541b77abba329903b74de643912ce866ab4b0834caf"
+    },
+    "carrot": {
+      "aliases": [
+        "Морковь"
+      ],
+      "source": "chef/art/recipe-product-ingredients-carrot.webp",
+      "androidEntry": "art/ingredients/carrot.webp",
+      "androidPath": "ingredients/carrot",
+      "sha256": "401229e7070ef4a88cf35d677e643656b38dc24844bd425bec09381aed0acbc8"
+    },
+    "tomato_paste": {
+      "aliases": [
+        "Томатная паста 25–30%"
+      ],
+      "source": "chef/art/recipe-product-ingredients-tomato_paste.webp",
+      "androidEntry": "art/ingredients/tomato_paste.webp",
+      "androidPath": "ingredients/tomato_paste",
+      "sha256": "c6e1f151f98adc8c38da14209ff1501555691698406ff096b4eca8f54526dc1e"
+    },
+    "vegetable_oil": {
+      "aliases": [
+        "Растительное масло"
+      ],
+      "source": "chef/art/recipe-product-ingredients-vegetable_oil.webp",
+      "androidEntry": "art/ingredients/vegetable_oil.webp",
+      "androidPath": "ingredients/vegetable_oil",
+      "sha256": "87ccf495361099982d928f0d4b711073264a03e05abdb5503f965917bbabb7ed"
+    },
+    "potato": {
+      "aliases": [
+        "Картофель"
+      ],
+      "source": "chef/art/recipe-product-ingredients-potato.webp",
+      "androidEntry": "art/ingredients/potato.webp",
+      "androidPath": "ingredients/potato",
+      "sha256": "a680d280e1b7d69cb396ee8e470a66e3e0bd19652bdc4b80abfc5b760209cddc"
+    },
+    "garlic": {
+      "aliases": [
+        "Чеснок"
+      ],
+      "source": "chef/art/recipe-product-ingredients-garlic.webp",
+      "androidEntry": "art/ingredients/garlic.webp",
+      "androidPath": "ingredients/garlic",
+      "sha256": "06b3f454ab6ce395df0db1a7de735797ed4550b30874ab898bfdc5e60051b1d8"
+    },
+    "salt": {
+      "aliases": [
+        "Соль"
+      ],
+      "source": "chef/art/recipe-product-ingredients-salt.webp",
+      "androidEntry": "art/ingredients/salt.webp",
+      "androidPath": "ingredients/salt",
+      "sha256": "40677624d0814986950956eda14bed8ab2bceb1be28c65527ce23a428ce731bd"
+    },
+    "sour_cream": {
+      "aliases": [
+        "Сметана"
+      ],
+      "source": "chef/art/recipe-product-ingredients-sour_cream.webp",
+      "androidEntry": "art/ingredients/sour_cream.webp",
+      "androidPath": "ingredients/sour_cream",
+      "sha256": "7a44df2382d37435e647ee342a66234a48eb7c09e3632f092c3a34ebf5dbf98b"
+    },
+    "sugar": {
+      "aliases": [
+        "Сахар"
+      ],
+      "source": "chef/art/recipe-product-ingredients-sugar.webp",
+      "androidEntry": "art/ingredients/sugar.webp",
+      "androidPath": "ingredients/sugar",
+      "sha256": "369ed7d993d9e842ff74df200412cfa1da7763c2eef748052b53dee378fe2268"
+    },
+    "fresh_greens": {
+      "aliases": [
+        "Свежая зелень"
+      ],
+      "source": "chef/art/recipe-product-ingredients-greens.webp",
+      "androidEntry": "art/ingredients/greens.webp",
+      "androidPath": "ingredients/greens",
+      "sha256": "1a1656d95e7c22a5a6d06050bd47c0d654aa71483dc8b1e38b53286c9bef94bd"
+    }
+  }
+}
