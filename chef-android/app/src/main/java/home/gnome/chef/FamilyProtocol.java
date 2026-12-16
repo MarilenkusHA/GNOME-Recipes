@@ -27,6 +27,7 @@ final class FamilyProtocol {
             if(v2){
                 if(f.getLong("name_version")<1||f.getInt("member_count")<1||!f.has("alias")||!f.has("alias_version")||f.isNull("alias")!=f.isNull("alias_version"))throw new FamilyFailure(FamilyFailure.Kind.ACCESS);
                 if(!f.isNull("alias")){f.getString("alias");if(f.getLong("alias_version")<1)throw new FamilyFailure(FamilyFailure.Kind.ACCESS);}
+                aliasRevision(f);
             }
         }
         return new Snapshot(rows,v2);
@@ -70,6 +71,24 @@ final class FamilyProtocol {
         if(v!=null){v.getString("name");boolean already=v.getBoolean("already_member");if(already&&!v.isNull("family_id"))member(snapshot.rows,v.getString("family_id"));else if(!v.isNull("family_id"))throw new FamilyFailure(FamilyFailure.Kind.ACCESS);}
         return v;
     }
+    static Object aliasRevision(JSONObject f)throws Exception{
+        if(!f.has("alias_revision"))return f.isNull("alias_version")?JSONObject.NULL:f.getLong("alias_version");
+        if(f.isNull("alias_revision")){
+            if(!f.isNull("alias_version"))throw new FamilyFailure(FamilyFailure.Kind.OTHER);
+            return JSONObject.NULL;
+        }
+        Object raw=f.get("alias_revision");
+        if(!(raw instanceof Integer||raw instanceof Long))throw new FamilyFailure(FamilyFailure.Kind.OTHER);
+        long revision=((Number)raw).longValue();
+        if(revision<1||(!f.isNull("alias_version")&&revision!=f.getLong("alias_version")))throw new FamilyFailure(FamilyFailure.Kind.OTHER);
+        return revision;
+    }
+    static boolean device(Transport t,String id,String token)throws Exception{
+        String raw=t.rpc("chef_device",args("p_device",uuid(id),"p_token",token)).trim();
+        if("true".equals(raw))return true;
+        if("false".equals(raw))return false;
+        throw new FamilyFailure(FamilyFailure.Kind.OTHER);
+    }
     static JSONObject rename(Transport t,Snapshot snapshot,String family,String value,Object version,boolean common,boolean reset)throws Exception{
         JSONObject f=member(snapshot.rows,family);
         if(!snapshot.v2)throw new FamilyFailure(FamilyFailure.Kind.FUNCTION);
@@ -80,6 +99,7 @@ final class FamilyProtocol {
         if(!status.equals("ok")&&!status.equals("conflict"))throw new FamilyFailure(FamilyFailure.Kind.OTHER);
         String k=common?"name":"alias",v=common?"name_version":"alias_version";
         if(!result.has(k)||!result.has(v)||result.isNull(k)!=result.isNull(v)||common&&result.isNull(k))throw new FamilyFailure(FamilyFailure.Kind.OTHER);
+        if(!common)aliasRevision(result);
         return result;
     }
     static String create(Transport t,Snapshot snapshot,String name,String request)throws Exception{

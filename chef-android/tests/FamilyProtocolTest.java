@@ -70,6 +70,14 @@ public final class FamilyProtocolTest {
         ok("own alias independent version",FamilyProtocol.rename(f,snap,B,"Private",7,false,false).getLong("alias_version")==8&&f.method.equals("chef_set_family_alias_v2")&&f.body.getLong("p_version")==7);
         f.answer=FamilyProtocol.args("result","ok","alias",null,"alias_version",null).toString();
         ok("alias reset uses dedicated RPC",FamilyProtocol.rename(f,snap,B,"",8,false,true).isNull("alias")&&f.method.equals("chef_reset_family_alias_v2")&&!f.body.has("p_alias"));
+        ok("fixed tombstone preferred when alias remains null",FamilyProtocol.aliasRevision(row(B,V,"B","member",null).put("alias_revision",8)).equals(8L));
+        ok("old server uses alias_version",FamilyProtocol.aliasRevision(rows.getJSONObject(1)).equals(7L));
+        ok("no prior alias",FamilyProtocol.aliasRevision(rows.getJSONObject(0))==JSONObject.NULL);
+        ok("inconsistent revision rejected",fails(()->FamilyProtocol.aliasRevision(row(B,V,"B","member","name").put("alias_revision",9)),FamilyFailure.Kind.OTHER));
+        f.answer="false";ok("false device registration is not success",!FamilyProtocol.device(f,D,"test")&&f.body.getString("p_device").equals(D));
+        f.answer="true";ok("true device revoke explicitly sends null",FamilyProtocol.device(f,D,null)&&f.body.isNull("p_token"));
+        f.answer="{}";ok("unexpected device response fails closed",fails(()->FamilyProtocol.device(f,D,null),FamilyFailure.Kind.OTHER));
+        f.answer="\"true\"";ok("quoted device response is not a boolean",fails(()->FamilyProtocol.device(f,D,null),FamilyFailure.Kind.OTHER));
         ok("owner leave prohibited",fails(()->FamilyProtocol.leave(f,snap,A),FamilyFailure.Kind.ACCESS));
         FamilyProtocol.leave(f,snap,B);ok("leave B only",f.method.equals("chef_leave_family_v2")&&f.body.getString("p_family").equals(B));
         JSONObject data=FamilyProtocol.args("visibility","family");

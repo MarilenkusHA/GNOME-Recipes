@@ -1,0 +1,182 @@
+name: GNOME CHEF 18 Android compatibility (compile only)
+on:
+  push:
+    branches: [feature/chef-android-18-compat]
+permissions:
+  contents: read
+concurrency:
+  group: chef-android-18-compat
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Catalog logic and single-result layout contract
+        run: |
+          mkdir -p /tmp/catalog-tests
+          javac -encoding UTF-8 -d /tmp/catalog-tests chef-android/app/src/main/java/home/gnome/chef/CatalogPageRules.java chef-android/tests/CatalogPageRulesTest.java
+          java -cp /tmp/catalog-tests home.gnome.chef.CatalogPageRulesTest
+          javac -encoding UTF-8 -d /tmp/catalog-tests chef-android/app/src/main/java/home/gnome/chef/{Quantity,RecipePageRules,RecipePageIcons}.java chef-android/tests/RecipePageRulesTest.java
+          java -cp /tmp/catalog-tests home.gnome.chef.RecipePageRulesTest
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('chef-android/app/src/main/java/home/gnome/chef')
+          src=(p/'MainActivity.java').read_text()
+          row=(p/'CatalogCardRow.java').read_text()
+          assert 'new CatalogCardRow(this)' in src
+          assert 'present?ViewGroup.LayoutParams.WRAP_CONTENT:0' in src
+          assert 'present?-1:0' not in src
+          assert 'super.onMeasure(widthMeasureSpec, heightMeasureSpec)' in row
+          assert 'params.height != ViewGroup.LayoutParams.WRAP_CONTENT' in row
+          assert 'showRecipeSteps(' not in src
+          assert 'navigate("recipeSteps")' not in src
+          assert 'case "recipeSteps":' not in src
+          assert 'int count=expanded?steps.size():Math.min(6,steps.size())' in src
+          assert 'timeline.removeAllViews()' in src
+          assert 'allRecipeSteps=!allRecipeSteps' in src
+          assert 'drawRecipeTimeline(timeline,recipe,steps,allRecipeSteps)' in src
+          assert '"Свернуть шаги":"Все шаги"' in src
+          assert '()->recipePageStart(recipe)' in src
+          assert 'new CheckBox(this)' in src[src.index('private void recipeOptionalShoppingRow'):src.index('private View recipePageRadio')]
+          assert src.count('if(!optionalShoppingSelected(recipe,i,item,detail))continue;') == 2
+          assert 'if(!optionalShoppingSelected(r,i,ingredient,detail)' in src
+          assert 'prefs.getBoolean(optionalShoppingKey(recipe,index,item),false)' in src
+          assert 'optionalIndices.add(i)' in src
+          assert 'addCookbookBrandBanner(header,homeWidth()+18)' in src
+          assert 'addCookbookBrandBanner(header,homeWidth())' in src
+          assert 'art.view("ui_v1/headers/profile"' not in src
+          assert 'item.optJSONArray("choiceOptions")' in src
+          assert 'option.getString("quantity")' in src
+          assert 'option.optString("image")' in src
+          assert 'validateAuthorChoices(id,ingredients,files)' in (p/'RecipeCatalogNormalize.java').read_text()
+          reader=src[src.index('private final class NotebookReader'):src.index('private static final int NOTEBOOK_PHOTO_REQUEST')]
+          switch=reader[reader.index('void switchNotebookFamily'):reader.index('void measure(int w,int h)')]
+          assert 'familyCloud.multiple()?View.VISIBLE:View.GONE' in reader
+          assert 'showSecondaryFamilyDialog(picker)' in reader
+          assert 'familySheetFamily=next' in switch and 'mount(page)' in switch
+          assert 'familyChanged()' not in switch and 'renderAtSameScroll()' not in switch
+          assert 'Записки с домашней кухни' in src
+          print('IN-PLACE FAMILY NOTEBOOK SOURCE CONTRACT PASS')
+          print('AUTHORED PRODUCT ALTERNATIVES CONTRACT PASS')
+          print('ALL MASTHEADS BRAND CONTRACT PASS')
+          print('OPTIONAL SHOPPING SOURCE CONTRACT PASS')
+          print('INLINE RECIPE STEPS SOURCE CONTRACT PASS')
+          print('CATALOG ROW SOURCE CONTRACT PASS')
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: sudo apt-get update -qq && sudo apt-get install -y python3-pil
+      - name: Generate the inherited isolated editor fixture
+        run: node online-editor/production-fixture.mjs .compat-qa
+      - name: Fetch unchanged canonical artwork for compile prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin b03d963e0ded6b8e675d6cf419588fcb02f8a24e
+          git show FETCH_HEAD:data.json > data.json
+          test "$(git hash-object data.json)" = "$(jq -er .sourceBlob chef-android/app/src/main/assets/recipes.json)"
+          for dir in images ingredients product-icons photos; do
+            if git cat-file -e FETCH_HEAD:recipes/"$dir" 2>/dev/null; then git archive FETCH_HEAD recipes/"$dir" | tar -x; fi
+          done
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+          cache-read-only: true
+      - name: Book, family and activity recreation checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 chef-android/tests/family-onboarding-ui.py
+          python3 chef-android/tests/book-integration-contract.py
+          for host in https://repo.maven.apache.org/maven2 https://repo1.maven.org/maven2 https://maven-central.storage-download.googleapis.com/maven2; do
+            if curl -fsSL --connect-timeout 10 --max-time 40 --retry 1 "$host/org/json/json/20240303/json-20240303.jar" -o "$RUNNER_TEMP/chef-json.jar" && jar tf "$RUNNER_TEMP/chef-json.jar" | grep -Fxq org/json/JSONObject.class; then break; fi
+            rm -f "$RUNNER_TEMP/chef-json.jar"
+          done
+          test -s "$RUNNER_TEMP/chef-json.jar"
+          mkdir -p "$RUNNER_TEMP/book-tests"
+          javac -encoding UTF-8 -cp "$RUNNER_TEMP/chef-json.jar" -sourcepath chef-android/app/src/main/java -d "$RUNNER_TEMP/book-tests" chef-android/tests/{BookIntegrationTest,PartialArtworkTest}.java
+          java -cp "$RUNNER_TEMP/book-tests:$RUNNER_TEMP/chef-json.jar" home.gnome.chef.BookIntegrationTest
+          java -cp "$RUNNER_TEMP/book-tests:$RUNNER_TEMP/chef-json.jar" home.gnome.chef.PartialArtworkTest
+      - name: Verify the recipe sync transaction and canonical 013 from Git fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          qa="$RUNNER_TEMP/recipe-sync-qa"
+          tests=chef-android/tests
+          mkdir -p "$qa/classes"
+          git rev-parse HEAD > "$RUNNER_TEMP/chef17-checked-sha.txt"
+          git show e043f75d83c0e9ac119c6325b717a68287bf4815:recipes/sync-manifest.json > "$qa/manifest.json"
+          canonical="$(jq -er .ref "$qa/manifest.json")"
+          test "$canonical" = 61799fa86fa976b9e8c2af2fb968329692473479
+          git show "$canonical:data.json" > "$qa/data.json"
+          git show "$canonical:recipes/photos/013.webp" > "$qa/013.webp"
+          jar="$RUNNER_TEMP/chef-json.jar"
+          javac -encoding UTF-8 -cp "$jar" -sourcepath "chef-android/app/src/main/java:$tests/recipe-sync-jvm" \
+            -d "$qa/classes" "$tests"/{RecipeSyncTransactionTest,CanonicalRecipe013Test,PartialArtworkTest}.java
+          {
+            java -cp "$qa/classes:$jar" home.gnome.chef.RecipeSyncTransactionTest
+            java -cp "$qa/classes:$jar" home.gnome.chef.CanonicalRecipe013Test \
+              "$qa/manifest.json" "$qa/data.json" chef-android/app/src/main/assets/recipes.json "$qa/013.webp"
+          } | tee "$RUNNER_TEMP/chef17-book-transaction.log"
+      - name: Prepare historical 0.1.88 fixtures (no device or production)
+        shell: bash
+        run: |
+          set -euo pipefail
+          stable=ed4ab19b9edb92109078c48b8dfa709e6211fba7
+          mkdir -p "$RUNNER_TEMP/chef-stable"
+          for file in CookingSessions PersonalWorkshop; do
+            git show "$stable:chef-android/app/src/main/java/home/gnome/chef/$file.java" > "$RUNNER_TEMP/chef-stable/$file.java"
+          done
+          git diff --exit-code 87d254779f5fa043ac65d5e29b081bbfea187782 HEAD -- data.json recipes chef-android/app/src/main/assets/recipes.json chef-android/app/build.gradle
+      - name: Run 14.4, 16, family and cooking regressions, compile both variants
+        working-directory: chef-android
+        shell: bash
+        env:
+          CI: 'false' # Compile only, deliberately no real signing or Firebase credentials.
+        run: |
+          set -euo pipefail
+          gradle --no-daemon -PstableUpgradeSource="$RUNNER_TEMP/chef-stable" \
+            :app:verifyStableUpgrade :app:verifyCombinedCompatibility :app:verifyQuickIngredients \
+            :app:verifyCookingLogic :app:verifyCookingSessions :app:verifyTimersPageLogic \
+            :app:verifyMultiFamilyProtocol :app:verifyPartialArtwork :app:verifyProductionInterface \
+            :app:compileReviewJavaWithJavac :app:compileReleaseJavaWithJavac 2>&1 | tee "$RUNNER_TEMP/chef17-gradle.log"
+          CHEF_14_4_BASE=87d254779f5fa043ac65d5e29b081bbfea187782 python3 tests/validate_android_14_4.py "$RUNNER_TEMP/chef17-gradle.log"
+          if find app/build/outputs -type f \( -name '*.apk' -o -name '*.aab' \) 2>/dev/null | grep -q .; then exit 1; fi
+      - name: Real Android protocol on baseline and hardened PostgreSQL and PostgREST
+        shell: bash
+        run: |
+          set -euo pipefail
+          qa="$RUNNER_TEMP/chef18-family"
+          mkdir -p "$qa/classes"
+          jar="$RUNNER_TEMP/chef-json.jar"
+          javac -encoding UTF-8 -cp "$jar" -sourcepath chef-android/app/src/main/java -d "$qa/classes" chef-android/tests/Chef18Matrix.java
+          mkdir -p "$qa/previous-src" "$qa/previous-classes"
+          prior=2f7a6aade6c3592494b6ce7dca938fbac358f485
+          for name in FamilyProtocol FamilyFailure FamilySelection; do
+            git show "$prior:chef-android/app/src/main/java/home/gnome/chef/$name.java" > "$qa/previous-src/$name.java"
+          done
+          javac -encoding UTF-8 -cp "$jar" -d "$qa/previous-classes" "$qa/previous-src"/*.java chef-android/tests/Chef18PreviousMatrix.java
+          export CHEF18_MATRIX_CP="$qa/classes:$jar" CHEF18_PREVIOUS_CP="$qa/previous-classes:$jar"
+          bash tools/chef18/matrix.sh baseline -- java -cp "$CHEF18_MATRIX_CP" home.gnome.chef.Chef18Matrix | tee "$qa/baseline.log"
+          bash tools/chef18/matrix.sh fixed -- bash -ec 'java -cp "$CHEF18_PREVIOUS_CP" home.gnome.chef.Chef18PreviousMatrix; java -cp "$CHEF18_MATRIX_CP" home.gnome.chef.Chef18Matrix' | tee "$qa/fixed.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chef18-android-evidence
+          path: |
+            chef-android/app/build/reports/*.json
+            ${{ runner.temp }}/chef17-gradle.log
+            ${{ runner.temp }}/chef17-checked-sha.txt
+            ${{ runner.temp }}/chef17-book-transaction.log
+            ${{ runner.temp }}/chef18-family/*.log
+          if-no-files-found: error

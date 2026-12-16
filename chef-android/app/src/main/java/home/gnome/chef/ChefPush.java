@@ -14,6 +14,7 @@ public final class ChefPush extends FirebaseMessagingService {
     private static final String PREF="push:recipes";
     private static volatile Boolean subscribed;
     private static volatile boolean inFlight;
+    private static final java.util.concurrent.atomic.AtomicLong personalGeneration=new java.util.concurrent.atomic.AtomicLong();
     static boolean available(Context c){
         try{return !FirebaseApp.getApps(c).isEmpty()||FirebaseApp.initializeApp(c)!=null;}catch(Exception e){return false;}
     }
@@ -22,9 +23,9 @@ public final class ChefPush extends FirebaseMessagingService {
         if(!available(app))return;
         FamilyCloud cloud=new FamilyCloud(app,app.getSharedPreferences("chef",MODE_PRIVATE));
         if(cloud.hasSession())try{
-            String owner=cloud.account();long epoch=cloud.sessionEpoch();
+            String owner=cloud.account();long epoch=cloud.sessionEpoch(),generation=personalGeneration.incrementAndGet();
             FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token->new Thread(()->{
-                try{cloud.scoped(owner,epoch,()->{cloud.device(token);return null;});}catch(Exception ignored){}
+                try{cloud.scoped(owner,epoch,()->{if(generation==personalGeneration.get())cloud.device(token);return null;});}catch(Exception ignored){}
             },"chef-device").start());
         }catch(Exception ignored){}
         NotificationManager nm=app.getSystemService(NotificationManager.class);
@@ -83,6 +84,7 @@ public final class ChefPush extends FirebaseMessagingService {
             if(!cloud.hasSession())return;
             String owner=cloud.account();long epoch=cloud.sessionEpoch();
             cloud.scoped(owner,epoch,()->{
+            if(!cloud.hasConfirmedDevice())return null;
             org.json.JSONObject item=cloud.incoming(null);
             if(item==null||!id.equals(item.optString("delivery")))return null;
             sendBroadcast(new Intent("home.gnome.chef.INBOX").setPackage(getPackageName()));

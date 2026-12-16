@@ -23,6 +23,13 @@ final class FamilyCloud {
     private final AtomicFile file;
     private final SharedPreferences prefs;
     private static volatile long sessionEpoch;
+    private static final java.util.concurrent.ConcurrentMap<String,String> NAME_DRAFTS=new java.util.concurrent.ConcurrentHashMap<>();
+    private String nameDraftKey(String family,boolean common){return sessionEpoch+":"+family+":"+common;}
+    String nameDraft(String family,boolean common,String fallback){return NAME_DRAFTS.getOrDefault(nameDraftKey(family,common),fallback);}
+    void rememberNameDraft(String family,boolean common,String draft){NAME_DRAFTS.put(nameDraftKey(family,common),draft);}
+    private void clearNameDrafts(String family){
+        for(boolean common:new boolean[]{false,true})NAME_DRAFTS.remove(nameDraftKey(family,common));
+    }
     long sessionEpoch(){return sessionEpoch;}
     String account(){return prefs.getString("cloud:owner","");}
     interface ScopedWork {Object run()throws Exception;}
@@ -112,7 +119,7 @@ final class FamilyCloud {
             throw new FamilyFailure(FamilyFailure.Kind.BOUND);
         }
         if(!prefs.edit().putString("cloud:owner",id).putString("cloud:email",user.getString("email")).commit())throw new IOException("Не удалось сохранить привязку");
-        storeSession(session,id);sessionEpoch++;confirmed=new JSONArray();confirmedAccount="";lastV2=false;
+        prefs.edit().remove("chef:familyPushConfirmed").commit();storeSession(session,id);sessionEpoch++;NAME_DRAFTS.clear();confirmed=new JSONArray();confirmedAccount="";lastV2=false;
     }
     private void storeSession(JSONObject session,String id)throws Exception{
         long expires=session.optLong("expires_at",System.currentTimeMillis()/1000+session.optLong("expires_in",3600));
@@ -152,20 +159,46 @@ final class FamilyCloud {
             throw new FamilyFailure(FamilyFailure.Kind.MEMBERSHIP);
         return items;
     }
-    void device(String token)throws Exception{
+    private String pushSession()throws Exception{
+        String[] parts=read().getString("access").split("\\.",-1);
+        if(parts.length!=3)return "";
+        String sid=new JSONObject(new String(Base64.decode(parts[1],Base64.URL_SAFE|Base64.NO_WRAP|Base64.NO_PADDING),StandardCharsets.UTF_8)).optString("session_id");
+        return sid.isEmpty()?"":java.util.UUID.fromString(sid).toString();
+    }
+    boolean hasConfirmedDevice(){
+        synchronized(LOCK){try{
+            String sid=pushSession();return !sid.isEmpty()&&sid.equals(prefs.getString("chef:familyPushConfirmed",""));
+        }catch(Exception e){return false;}}
+    }
+    boolean device(String token)throws Exception{
         synchronized(LOCK){
-            if(!hasSession())return;
+            if(!prefs.edit().remove("chef:familyPushConfirmed").commit())return false;
+            if(!hasSession())return false;
             String id=prefs.getString("chef:device","");
             if(id.isEmpty()){
-                if(token==null)return;
+                if(token==null)return true;
                 id=java.util.UUID.randomUUID().toString();
-                if(!prefs.edit().putString("chef:device",id).commit())return;
+                if(!prefs.edit().putString("chef:device",id).commit())return false;
             }
-            call("chef_device","p_device",id,"p_token",token==null?JSONObject.NULL:token);
+            // Never replace the device UUID to bypass a live binding after offline logout.
+            boolean accepted=FamilyProtocol.device(transport(),id,token);
+            if(!accepted||token==null)return accepted;
+            // Keep the receipt on the exact session that authenticated the RPC, including across normal token refresh.
+            String sid=pushSession();
+            return !sid.isEmpty()&&prefs.edit().putString("chef:familyPushConfirmed",sid).commit();
         }
     }
     void logout()throws Exception{
-        synchronized(LOCK){try{device(null);}catch(Exception ignored){}try{if(hasSession())req("POST","/auth/v1/logout?scope=local",access(),null,null);}finally{file.delete();sessionEpoch++;confirmed=new JSONArray();confirmedAccount="";lastV2=false;}}
+        synchronized(LOCK){
+            Exception registrationFailure=null;
+            try{
+                if(hasSession())try{if(!device(null))registrationFailure=new FamilyFailure(FamilyFailure.Kind.OTHER);}catch(Exception e){registrationFailure=e;}
+                if(hasSession())req("POST","/auth/v1/logout?scope=local",access(),null,null);
+            }finally{
+                prefs.edit().remove("chef:familyPushConfirmed").commit();file.delete();sessionEpoch++;NAME_DRAFTS.clear();confirmed=new JSONArray();confirmedAccount="";lastV2=false;
+            }
+            if(registrationFailure!=null)throw registrationFailure;
+        }
     }
     // Capability is proven on each fresh authenticated list. Only exact missing-function codes allow legacy.
     private volatile boolean lastV2=false;
@@ -183,6 +216,12 @@ final class FamilyCloud {
         try{
             FamilyProtocol.Snapshot snap=FamilyProtocol.list(transport(),account());lastV2=snap.v2;
             JSONObject choice=selected(snap.rows);String key=FamilySelection.key(account()),id=choice==null?"":choice.getString("id");if(!id.equals(prefs.getString(key,"")))prefs.edit().putString(key,id).apply();
+            java.util.Set<String> allowed=new java.util.HashSet<>();
+            for(int i=0;i<snap.rows.length();i++){
+                String family=snap.rows.getJSONObject(i).getString("id");
+                allowed.add(nameDraftKey(family,false));allowed.add(nameDraftKey(family,true));
+            }
+            NAME_DRAFTS.keySet().removeIf(k->!allowed.contains(k));
             confirmed=snap.rows;confirmedAccount=account();return snap;
         }catch(Exception e){confirmed=new JSONArray();confirmedAccount="";throw e;}
     }
@@ -210,7 +249,9 @@ final class FamilyCloud {
     JSONObject preview(String token)throws Exception{synchronized(LOCK){return FamilyProtocol.preview(transport(),snapshot(),token);
     }}
     JSONObject rename(String family,String value,Object version,boolean common,boolean reset)throws Exception{synchronized(LOCK){
-        return FamilyProtocol.rename(transport(),snapshot(),family,value,version,common,reset);
+        JSONObject result=FamilyProtocol.rename(transport(),snapshot(),family,value,version,common,reset);
+        if("ok".equals(result.optString("result")))NAME_DRAFTS.remove(nameDraftKey(family,common));
+        return result;
     }}
     String workshop(String family,String request,JSONObject data)throws Exception{synchronized(LOCK){
         return FamilyProtocol.workshop(transport(),snapshot(),family,request,data,null);
@@ -227,7 +268,7 @@ final class FamilyCloud {
         String id=FamilyProtocol.join(transport(),snapshot(),token);select(id);return id;
     }}
     void leave(String family)throws Exception{synchronized(LOCK){
-        FamilyProtocol.leave(transport(),snapshot(),family);
+        FamilyProtocol.leave(transport(),snapshot(),family);clearNameDrafts(family);
         if(family.equals(selectedId()))prefs.edit().remove(FamilySelection.key(account())).apply();families();
     }}
     JSONArray members(String family)throws Exception{synchronized(LOCK){return new JSONArray(req("GET","/rest/v1/chef_members?select=user_id,role&family_id=eq."+java.util.UUID.fromString(family),access(),null,null));}}
@@ -238,6 +279,7 @@ final class FamilyCloud {
     void remove(String family,String member)throws Exception{synchronized(LOCK){rpc("chef_remove_member",object("p_family",family,"p_user",member));}}
     private String rpc(String name,JSONObject body)throws Exception{
         String value=req("POST","/rest/v1/rpc/"+name,access(),body,null);
+        if("chef_device".equals(name))return value; // Preserve the wire boolean type for FamilyProtocol.device.
         if(value.startsWith("\""))return (String)new JSONTokener(value).nextValue();return value;
     }
     void share(String family,JSONObject recipe)throws Exception{
