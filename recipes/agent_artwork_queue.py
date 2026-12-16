@@ -42,6 +42,42 @@ def jobs(recipe):
                        "brief":f"One isolated recognizable product: {row['name']}. {STYLE} True transparent background."})
     return result
 
+def add_product_icon_jobs(result, recipe, requests):
+    """Add explicitly audited missing shared icons; never infer missing from a name."""
+    if not isinstance(requests, list):
+        raise ValueError("Missing product icon requests must be a list")
+    products={row["name"] for row in recipe.get("ingredients", [])}
+    paths={j["path"] for j in result}
+    for req in requests:
+        if not isinstance(req, dict):
+            raise ValueError("Invalid shared icon request")
+        name, path=req.get("product"), req.get("path")
+        if (name not in products or not isinstance(path,str)
+                or not re.fullmatch(r"recipes/product-icons/[a-z][a-z0-9_]*\.webp",path)
+                or path in paths):
+            raise ValueError("Invalid or duplicate shared icon request")
+        paths.add(path)
+        result.append({"path":path,"kind":"product-icon","aspectRatio":"1:1","subject":name,
+            "brief":f"One isolated recognizable product: {name}. {STYLE} True transparent background."})
+    return result
+
+def prompt_document(queue):
+    """Export all outstanding owner prompts without generating artwork."""
+    lines = ["# GNOME CHEF — промпты для владельца", "",
+             "Создайте каждый оригинал отдельно и загрузите файлы с указанными путями.", ""]
+    for j in queue["jobs"]:
+        if j["status"] == "file_verified":
+            continue
+        minimum = {"dish": "не менее 1000 px по ширине", "still": "квадрат, прозрачный фон",
+                   "step": "не менее 1200×600 px, целевой размер 1600×800",
+                   "icon": "не менее 600×600 px, прозрачный фон",
+                   "product-icon": "не менее 600×600 px, прозрачный фон"}[j["kind"]]
+        key = hashlib.sha256(json.dumps({k:j.get(k) for k in ("path","kind","brief","aspectRatio")},
+            sort_keys=True,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
+        lines.extend([f"## {j['path']}", f"Пропорции {j['aspectRatio']}; {minimum}.",
+                      f"Target key: {key}", "", j["brief"], ""])
+    return "\n".join(lines)
+
 MAX_BATCH = 10
 
 def batches(pending, batch_size=MAX_BATCH):
@@ -50,9 +86,9 @@ def batches(pending, batch_size=MAX_BATCH):
         raise ValueError("Artwork batch size must be 1..10")
     return [pending[i:i+batch_size] for i in range(0,len(pending),batch_size)]
 
-def inventory(recipe, root, batch_size=MAX_BATCH):
+def inventory(recipe, root, batch_size=MAX_BATCH, icon_requests=None):
     root=Path(root)
-    result=jobs(recipe)
+    result=add_product_icon_jobs(jobs(recipe),recipe,icon_requests if icon_requests is not None else [])
     seen={}
     for job in result:
         p=root/job["path"]
@@ -61,7 +97,7 @@ def inventory(recipe, root, batch_size=MAX_BATCH):
             continue
         try:
             data=p.read_bytes()
-            job["dimensions"]=validate_art(job["path"],data,job["kind"])
+            job["dimensions"]=validate_art(job["path"],data,"icon" if job["kind"]=="product-icon" else job["kind"])
             digest=hashlib.sha256(data).hexdigest()
             if job["kind"]=="icon" and Path(job["path"]).stem[11:]!=digest:
                 raise ValueError("Ingredient image hash mismatch")
@@ -83,7 +119,7 @@ def inventory(recipe, root, batch_size=MAX_BATCH):
             "batchPlan":[[j["path"] for j in batch] for batch in planned],
             "required":len(result),"verified":len(result)-len(todo),
             "remaining":len(todo),"next":todo[0]["path"] if todo else None,
-            "state":"ARTWORK_PENDING" if todo else "FILES_COMPLETE_VISUAL_REVIEW_REQUIRED",
+            "state":"AWAITING_OWNER_ARTWORK" if todo else "FILES_COMPLETE_VISUAL_REVIEW_REQUIRED",
             "publicationApproved":False,
             "jobs":result,
             "productIconAudit":{"required":True,"products":list(dict.fromkeys(r["name"] for r in recipe.get("ingredients",[]))),
@@ -95,11 +131,17 @@ if __name__=="__main__":
     parser.add_argument("--root",type=Path,default=Path.cwd())
     parser.add_argument("--id",type=int,required=True)
     parser.add_argument("--out",type=Path)
+    parser.add_argument("--prompts-out",type=Path,help="Write individual prompts for owner upload")
+    parser.add_argument("--icon-requests",type=Path,help="JSON list of audited missing shared icons: product and path")
     parser.add_argument("--batch-size",type=int,default=MAX_BATCH)
     args=parser.parse_args()
     catalog=json.loads((args.root/"data.json").read_text(encoding="utf-8"))
     recipe=next(r for r in catalog if r["id"]==args.id)
-    value=json.dumps(inventory(recipe,args.root,args.batch_size),ensure_ascii=False,indent=2)+"\n"
+    requests=json.loads(args.icon_requests.read_text(encoding="utf-8")) if args.icon_requests else []
+    queue=inventory(recipe,args.root,args.batch_size,requests)
+    if args.prompts_out:
+        args.prompts_out.write_text(prompt_document(queue),encoding="utf-8")
+    value=json.dumps(queue,ensure_ascii=False,indent=2)+"\n"
     if args.out:
         args.out.write_text(value,encoding="utf-8")
     print(value,end="")
