@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 from import_mobile import expected_art, validate_art
 from validate import CATEGORIES, ICONS
+from ingredient_choices import validate_ingredient_choices
 
 def require(condition, message):
     if not condition:
@@ -22,6 +23,7 @@ def validate_text(r):
     require(len(r["catalogLabel"]) <= 22 and re.search(r"[0-9].*(мин|ч)", r["cookingTime"]), "Invalid label or time")
     require(r["difficulty"] in ("Легко","Средне","Сложно"), "Invalid difficulty")
     require(type(r.get("basePortions")) is int and 0 <= r["basePortions"] <= 60, "Invalid portions")
+    validate_ingredient_choices(r)
     require("artworkException" not in r, "New recipes cannot use partial artwork")
     require(isinstance(r.get("notes"), list) and all(isinstance(n,dict) and
         filled(n.get("title")) and filled(n.get("text")) for n in r["notes"]), "Invalid notes")
