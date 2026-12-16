@@ -18,7 +18,12 @@ test(engine+' editor-produced recipe: custom photo, advice priority, quick viewe
  const photo=recipe.ingredients[0].image;
  const verifyPhoto=async selector=>{const img=p.locator(selector).first();await img.waitFor();await img.evaluate(i=>{i.loading='eager'});await p.waitForFunction(sel=>{const i=document.querySelector(sel);return i?.complete&&i.naturalWidth>0},selector);assert.ok((await img.getAttribute('src')).endsWith(photo))};
  try{
-  await p.addInitScript(()=>{const original=window.setInterval;window.setInterval=function(fn,ms,...args){if(ms===30000)window.qaBookTick=fn;return original.call(this,fn,ms,...args)}});
+  await ctx.addInitScript(()=>{
+    // Two independent visible client windows can share a book. WebKit headless
+    // may mark the second synthetic page hidden depending on runner scheduling.
+    Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>window.qaVisibility||'visible'});
+    const original=window.setInterval;window.setInterval=function(fn,ms,...args){if(ms===30000)window.qaBookTick=fn;return original.call(this,fn,ms,...args)};
+  });
   await p.goto(url);await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&!syncing&&!photoLoading&&bookState==='fresh');
   assert.equal(await p.evaluate(id=>recipes.some(r=>r.id===id),recipe.id),true);
   assert.equal(await p.evaluate(()=>typeof window.qaBookTick),'function');
@@ -27,7 +32,7 @@ test(engine+' editor-produced recipe: custom photo, advice priority, quick viewe
   const search=p.getByRole('searchbox',{name:'Поиск рецептов'}),cards=p.locator('.catalog-grid .catalog-card');
   const initial=await cards.count();
   const beforeOffline=checks;
-  await p.evaluate(async()=>{Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});await window.qaBookTick();delete document.visibilityState});
+  await p.evaluate(async()=>{window.qaVisibility='hidden';try{await window.qaBookTick()}finally{window.qaVisibility='visible'}});
   assert.equal(checks,beforeOffline,'background must not fetch');
   await p.getByRole('button',{name:'Категория',exact:true}).click();
   await p.getByRole('button',{name:'Выпечка',exact:true}).click();
@@ -55,6 +60,7 @@ test(engine+' editor-produced recipe: custom photo, advice priority, quick viewe
   // Two real tabs obtain and commit ordered tickets against their shared IndexedDB.
   // The earlier response is held after reading its matching fixture manifest.
   const second=await ctx.newPage();await second.goto(url);await second.waitForFunction(()=>typeof ready!=='undefined'&&ready&&!syncing&&bookState==='fresh');
+  await p.waitForFunction(()=>!syncing);
   await p.evaluate(()=>{window.qaOriginalFetch=window.fetch;window.fetch=async(...args)=>{const r=await window.qaOriginalFetch(...args);if(String(args[0]).endsWith('/recipes/sync-manifest.json'))await new Promise(r=>window.qaRelease=r);return r};window.qaSlow=sync()});
   await p.waitForFunction(()=>typeof qaRelease==='function');
   updated=false;await second.evaluate(()=>sync());await second.waitForFunction(()=>!syncing&&!recipes.some(x=>x.id===9041));
