@@ -1,0 +1,95 @@
+name: GNOME CHEF PWA 62 Beget TEST
+on:
+  push:
+    branches: [feature/chef-pwa-parity]
+    paths: ['.github/workflows/chef18-beget-test.yml']
+permissions:
+  contents: read
+concurrency:
+  group: chef-pwa-parity-qa
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/feature/chef-pwa-parity'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5372bf29c1663ee45dc234526029b603c593d13f
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          git fetch origin fe0617fd72b0d2b48938f4ca559be167650c16f1
+          git archive FETCH_HEAD chef-preview | tar -x
+          python3 -m pip install Pillow==11.3.0
+          set -euo pipefail
+          export BRANCH=feature/chef-pwa-parity
+          export SOURCE=5372bf29c1663ee45dc234526029b603c593d13f
+          node chef/tests/bundle.cjs --check
+          node chef/tools/shell-release.cjs --check
+          sed -i '/,production=base.origin===.*supabase.co/s/,production=.*/,production=false;/' chef/chef.js
+          node -e 'require("./chef/tools/test-shell.cjs").build(".chef-preview-dist/GNOME-Recipes")'
+          python3 - <<'PY'
+          from pathlib import Path
+          src=Path("chef-preview/build.py").read_text()
+          exec(src[:src.index('subprocess.run(')].replace('Path(__file__).resolve().parents[1]','Path.cwd()'))
+          public=OUT/"GNOME-Recipes"
+          app=public/"chef"
+          exec(src[src.index("# Public recipe sources"):src.index("# Preserve original artwork")])
+          assert "function localFamilyConfig(){return null;" in (app/"chef.js").read_text()
+          assert not re.search('supabase[.]co|sb_publishable_|sb_secret_', (app/"chef.js").read_text())
+          (OUT/"index.html").write_text('<meta charset="utf-8"><a href="./GNOME-Recipes/chef/">GNOME CHEF TEST 62</a>')
+          (OUT/"robots.txt").write_text("User-agent: *\\nDisallow: /\\n".replace(chr(92)+"n",chr(10)))
+          (OUT/"build.json").write_text(json.dumps(dict(test=True,branch=branch,sha=os.environ.get("GITHUB_SHA",sha),source=os.environ["SOURCE"],shell=62,production_api_enabled=False,images=count,public_recipe_count=len(catalog))))
+          PY
+          node --check .chef-preview-dist/GNOME-Recipes/chef/chef.js
+          python3 chef-preview/package-beget.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chef-beget-test-package
+          path: .chef-beget-test.zip
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+  deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/feature/chef-pwa-parity'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    environment: beget-test
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: chef-beget-test-package
+      - name: Publish isolated TEST to Beget
+        shell: bash
+        env:
+          SSH_KEY: ${{ secrets.BEGET_TEST_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.BEGET_TEST_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$SSH_KEY" && test -n "$KNOWN_HOSTS"
+          umask 077
+          d="$(mktemp -d)"
+          trap 'rm -rf "$d"' EXIT
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > "$d/key"
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > "$d/known_hosts"
+          result="$(ssh -T -i "$d/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$d/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 p90013lu@p90013lu.beget.tech gnome-chef-deploy-test < .chef-beget-test.zip)"
+          printf '%s\n' "$result"
+          grep -Fxq 'GNOME CHEF TEST DEPLOY OK' <<< "$result"
+      - name: Verify published HTTPS build
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://test.gnome-chef.ru
+          curl -fsS --retry 4 --retry-delay 3 "$base/build.json?sha=$GITHUB_SHA" -o /tmp/chef-build.json
+          python3 -c 'import json,os; x=json.load(open("/tmp/chef-build.json")); assert x["test"] is True and x["production_api_enabled"] is False and x["sha"] == os.environ["GITHUB_SHA"]; print("Verified HTTPS TEST:", x["sha"])'
+          curl -fsS "$base/GNOME-Recipes/chef/" -o /tmp/chef-index.html
+          grep -Fq 'GNOME CHEF TEST' /tmp/chef-index.html
+          curl -fsS "$base/GNOME-Recipes/chef/art/header-home.webp" -o /tmp/chef-ribbon.png
