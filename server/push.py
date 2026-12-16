@@ -13,7 +13,7 @@ class WorkerError(Exception):
 
 
 def message(row):
-    delivery, _, token = row
+    delivery, _, token, _, _ = row
     return {"message": {"token": token, "android": {"priority": "high", "ttl": "300s"},
                         "data": {"type": "chef_inbox", "delivery": str(delivery)}}}
 
@@ -23,9 +23,11 @@ def drain(db, post, project):
     for _ in range(50):
         if time.monotonic() >= deadline:
             return
-        row = db.execute("select * from chef_private.claim_push()").fetchone()
+        row = db.execute("select * from chef_private.claim_push_v2()").fetchone()
         if not row:
             return
+        if db.execute("select chef_private.confirm_push_v2(%s,%s,%s,%s,%s)", row).fetchone() != (True,):
+            continue
         response = post(f"https://fcm.googleapis.com/v1/projects/{project}/messages:send",
                         json=message(row), timeout=10, allow_redirects=False)
         status = response.status_code
@@ -47,7 +49,7 @@ def drain(db, post, project):
             if status == 429 or status >= 500:
                 raise WorkerError("FCM temporarily unavailable")
             raise WorkerError("FCM rejected request")
-        db.execute("select chef_private.finish_push(%s,%s,%s,%s)", (*row, invalid))
+        db.execute("select chef_private.finish_push_v2(%s,%s,%s,%s,%s,%s)", (*row, invalid))
 
 
 def run_batch(db, post, project):
@@ -62,14 +64,17 @@ def run_batch(db, post, project):
 
 
 def rehearse(db):
-    """Check both RPC signatures and session locking without retaining claims."""
+    """Check current RPC signatures and session locking without retaining claims."""
     import uuid
     with db.transaction(force_rollback=True):
         if not db.execute("select pg_catalog.pg_try_advisory_xact_lock(%s)", (LOCK,)).fetchone()[0]:
             raise WorkerError("Queue busy during rehearsal")
-        db.execute("select count(*) from chef_private.claim_push()").fetchone()
-        db.execute("select chef_private.finish_push(%s,%s,%s,false)",
-                   (uuid.uuid4(), uuid.uuid4(), ""))
+        db.execute("select count(*) from chef_private.claim_push_v2()").fetchone()
+        empty = (uuid.uuid4(), uuid.uuid4(), "", uuid.uuid4(), uuid.uuid4())
+        if db.execute("select chef_private.confirm_push_v2(%s,%s,%s,%s,%s)", empty).fetchone() != (False,):
+            raise WorkerError("Unexpected rehearsal confirmation")
+        if db.execute("select chef_private.finish_push_v2(%s,%s,%s,%s,%s,false)", empty).fetchone() != (False,):
+            raise WorkerError("Unexpected rehearsal finish")
     print("Queue RPC rehearsal PASS: rolled back, no FCM messages")
 
 
@@ -100,8 +105,9 @@ def verify(db):
         select current_user, session_user, rolcanlogin,
           not (rolsuper or rolcreaterole or rolcreatedb or rolreplication or rolbypassrls),
           has_schema_privilege(current_user,'chef_private','usage'),
-          has_function_privilege(current_user,'chef_private.claim_push()','execute'),
-          has_function_privilege(current_user,'chef_private.finish_push(uuid,uuid,text,boolean)','execute'),
+          has_function_privilege(current_user,'chef_private.claim_push_v2()','execute'),
+          has_function_privilege(current_user,'chef_private.confirm_push_v2(uuid,uuid,text,uuid,uuid)','execute'),
+          has_function_privilege(current_user,'chef_private.finish_push_v2(uuid,uuid,text,uuid,uuid,boolean)','execute'),
           not exists(select from pg_auth_members where member=r.oid),
           not exists(select from pg_class where relnamespace in
              ('public'::regnamespace,'chef_private'::regnamespace,'auth'::regnamespace)
@@ -110,8 +116,9 @@ def verify(db):
              or has_any_column_privilege(current_user,oid,'SELECT,INSERT,UPDATE,REFERENCES'))),
           not exists(select from pg_proc where pronamespace in ('public'::regnamespace,'chef_private'::regnamespace)
              and prorettype not in ('trigger'::regtype,'event_trigger'::regtype)
-             and oid not in ('chef_private.claim_push()'::regprocedure,
-             'chef_private.finish_push(uuid,uuid,text,boolean)'::regprocedure)
+             and oid not in ('chef_private.claim_push_v2()'::regprocedure,
+             'chef_private.confirm_push_v2(uuid,uuid,text,uuid,uuid)'::regprocedure,
+             'chef_private.finish_push_v2(uuid,uuid,text,uuid,uuid,boolean)'::regprocedure)
              and has_function_privilege(current_user,oid,'EXECUTE')),
           not has_schema_privilege(current_user,'public','create')
              and not has_schema_privilege(current_user,'chef_private','create')

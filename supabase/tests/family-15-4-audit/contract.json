@@ -1,0 +1,454 @@
+{
+  "pins": {
+    "server": "6c9c96e5f423747297f156bf2d190accd7b78e8e",
+    "android": "8a90fc9f23b62d98deaea9dda0330bc6058739f6",
+    "pwa": "6067b9b5f35191f0867742c40c03824c9093e6dd"
+  },
+  "nullability": {
+    "p_delivery": "null/default",
+    "p_version": "null only alias create/reset when absent",
+    "p_family": "null only public workshop",
+    "p_token": "null only chef_device deregistration"
+  },
+  "errors": {
+    "22023": "Android INPUT / PWA input",
+    "23505": "Android OWNER_EXISTS for exact owner error / PWA owner",
+    "42501": "Android ACCESS/MEMBERSHIP / PWA denied",
+    "42883": "same as PGRST202",
+    "55000": "Android DISABLED or UPDATE / PWA gate with distinct message",
+    "PGRST202": "Android FUNCTION missingRpc / PWA missing-rpc; only explicit missing permits list fallback",
+    "network": "no legacy fallback; clear confirmed membership",
+    "CAS": "HTTP success result conflict, no write"
+  },
+  "rpcs": [
+    {
+      "rpc": "chef_my_families_v2",
+      "args": {},
+      "returns": "jsonb",
+      "shape": "array:id,name,name_version,alias,alias_version,role,owner_id,owner_name,member_count",
+      "android": "list",
+      "pwa": "refresh"
+    },
+    {
+      "rpc": "chef_create_family_v2",
+      "args": {
+        "p_name": "text",
+        "p_request": "uuid"
+      },
+      "returns": "uuid",
+      "shape": "uuid",
+      "android": "create",
+      "pwa": "create"
+    },
+    {
+      "rpc": "chef_rename_family_v2",
+      "args": {
+        "p_family": "uuid",
+        "p_name": "text",
+        "p_version": "bigint"
+      },
+      "returns": "jsonb",
+      "shape": "result,name,name_version",
+      "android": "rename",
+      "pwa": "rename"
+    },
+    {
+      "rpc": "chef_set_family_alias_v2",
+      "args": {
+        "p_family": "uuid",
+        "p_alias": "text",
+        "p_version": "bigint"
+      },
+      "returns": "jsonb",
+      "shape": "result,alias,alias_version",
+      "android": "rename",
+      "pwa": "rename"
+    },
+    {
+      "rpc": "chef_reset_family_alias_v2",
+      "args": {
+        "p_family": "uuid",
+        "p_version": "bigint"
+      },
+      "returns": "jsonb",
+      "shape": "result,alias,alias_version",
+      "android": "rename",
+      "pwa": "rename"
+    },
+    {
+      "rpc": "chef_pending_invites_v2",
+      "args": {},
+      "returns": "jsonb",
+      "shape": "array:token,name,expires_at",
+      "android": "pending",
+      "pwa": "refresh"
+    },
+    {
+      "rpc": "chef_preview_invite_v2",
+      "args": {
+        "p_token": "uuid"
+      },
+      "returns": "jsonb",
+      "shape": "nullable:name,expires_at,already_member,family_id",
+      "android": "preview",
+      "pwa": "preview"
+    },
+    {
+      "rpc": "chef_join_v2",
+      "args": {
+        "p_token": "uuid"
+      },
+      "returns": "uuid",
+      "shape": "uuid",
+      "android": "join",
+      "pwa": "join"
+    },
+    {
+      "rpc": "chef_leave_family_v2",
+      "args": {
+        "p_family": "uuid"
+      },
+      "returns": "void",
+      "shape": "empty",
+      "android": "leave",
+      "pwa": "leave"
+    },
+    {
+      "rpc": "chef_people_v2",
+      "args": {
+        "p_family": "uuid"
+      },
+      "returns": "jsonb",
+      "shape": "family,people",
+      "android": "people",
+      "pwa": "peopleData/scoped"
+    },
+    {
+      "rpc": "chef_inbox_v2",
+      "args": {
+        "p_delivery": "uuid"
+      },
+      "returns": "jsonb",
+      "shape": "nullable:delivery,family,family_name,name,kind,id,title,body",
+      "android": "inbox",
+      "pwa": "inbox"
+    },
+    {
+      "rpc": "chef_workshop_submit_v2",
+      "args": {
+        "p_family": "uuid",
+        "p_request": "uuid",
+        "p_data": "jsonb"
+      },
+      "returns": "jsonb",
+      "shape": "id,status",
+      "android": "workshop",
+      "pwa": "not implemented"
+    },
+    {
+      "rpc": "chef_workshop_personal_submit_v2",
+      "args": {
+        "p_family": "uuid",
+        "p_source": "uuid",
+        "p_request": "uuid",
+        "p_data": "jsonb"
+      },
+      "returns": "jsonb",
+      "shape": "id,status",
+      "android": "workshop",
+      "pwa": "not implemented"
+    },
+    {
+      "rpc": "chef_send",
+      "args": {
+        "p_family": "uuid",
+        "p_to": "uuid",
+        "p_kind": "text",
+        "p_id": "text",
+        "p_request": "uuid"
+      },
+      "returns": "text",
+      "shape": "sent|busy|conflict|membership|missing",
+      "android": "send",
+      "pwa": "share/scoped"
+    },
+    {
+      "rpc": "chef_ack",
+      "args": {
+        "p_delivery": "uuid"
+      },
+      "returns": "boolean",
+      "shape": "boolean",
+      "android": "ack",
+      "pwa": "openInbox"
+    },
+    {
+      "rpc": "chef_invite",
+      "args": {
+        "p_family": "uuid",
+        "p_email": "text"
+      },
+      "returns": "uuid",
+      "shape": "uuid",
+      "android": "FamilyCloud.invite",
+      "pwa": "roster/scoped"
+    },
+    {
+      "rpc": "chef_revoke_invite",
+      "args": {
+        "p_family": "uuid",
+        "p_email": "text",
+        "p_expires_at": "timestamp with time zone"
+      },
+      "returns": "boolean",
+      "shape": "boolean",
+      "android": "FamilyCloud.revokeInvite",
+      "pwa": "roster/scoped"
+    },
+    {
+      "rpc": "chef_remove_member",
+      "args": {
+        "p_family": "uuid",
+        "p_user": "uuid"
+      },
+      "returns": "void",
+      "shape": "empty",
+      "android": "FamilyCloud.remove",
+      "pwa": "roster/scoped"
+    },
+    {
+      "rpc": "chef_admin_roster",
+      "args": {
+        "p_family": "uuid"
+      },
+      "returns": "jsonb",
+      "shape": "members,invites",
+      "android": "FamilyCloud.roster",
+      "pwa": "roster/scoped"
+    },
+    {
+      "rpc": "chef_book",
+      "args": {
+        "p_family": "uuid",
+        "p_kind": "text",
+        "p_id": "text"
+      },
+      "returns": "jsonb",
+      "shape": "array",
+      "android": "MainActivity/FamilyCloud.call",
+      "pwa": "source only"
+    },
+    {
+      "rpc": "chef_device",
+      "args": {
+        "p_device": "uuid",
+        "p_token": "text"
+      },
+      "returns": "boolean",
+      "shape": "boolean",
+      "android": "FamilyCloud.device",
+      "pwa": "not applicable"
+    },
+    {
+      "rpc": "chef_people",
+      "args": {},
+      "returns": "jsonb",
+      "shape": "legacy family,people",
+      "android": "people fallback",
+      "pwa": "peopleData fallback"
+    },
+    {
+      "rpc": "chef_inbox",
+      "args": {
+        "p_delivery": "uuid"
+      },
+      "returns": "jsonb",
+      "shape": "legacy nullable delivery",
+      "android": "inbox fallback",
+      "pwa": "inbox fallback"
+    },
+    {
+      "rpc": "chef_create_family",
+      "args": {
+        "p_name": "text"
+      },
+      "returns": "uuid",
+      "shape": "uuid",
+      "android": "create fallback",
+      "pwa": "create fallback"
+    },
+    {
+      "rpc": "chef_join",
+      "args": {
+        "p_token": "uuid"
+      },
+      "returns": "uuid",
+      "shape": "uuid",
+      "android": "join fallback",
+      "pwa": "join fallback"
+    },
+    {
+      "rpc": "chef_leave_family",
+      "args": {},
+      "returns": "void",
+      "shape": "empty",
+      "android": "leave fallback",
+      "pwa": "leave fallback"
+    },
+    {
+      "rpc": "chef_workshop_submit",
+      "args": {
+        "p_request": "uuid",
+        "p_data": "jsonb"
+      },
+      "returns": "jsonb",
+      "shape": "id,status",
+      "android": "workshop fallback",
+      "pwa": "not implemented"
+    },
+    {
+      "rpc": "chef_workshop_personal_submit",
+      "args": {
+        "p_source": "uuid",
+        "p_request": "uuid",
+        "p_data": "jsonb"
+      },
+      "returns": "jsonb",
+      "shape": "id,status",
+      "android": "workshop fallback",
+      "pwa": "not implemented"
+    },
+    {
+      "rpc": "chef_notebook_page",
+      "args": {
+        "p_family": "uuid",
+        "p_index": "integer",
+        "p_id": "uuid",
+        "p_kind": "text"
+      },
+      "returns": "jsonb",
+      "shape": "notebook page",
+      "android": "MainActivity",
+      "pwa": "notebook/scoped"
+    },
+    {
+      "rpc": "chef_notebook_contents",
+      "args": {
+        "p_family": "uuid",
+        "p_search": "text",
+        "p_offset": "integer"
+      },
+      "returns": "jsonb",
+      "shape": "notebook contents",
+      "android": "not applicable",
+      "pwa": "source only"
+    },
+    {
+      "rpc": "chef_notebook_save",
+      "args": {
+        "p_family": "uuid",
+        "p_id": "uuid",
+        "p_expected_updated": "timestamp with time zone",
+        "p_title": "text",
+        "p_ingredients": "text",
+        "p_preparation": "text",
+        "p_photo": "text"
+      },
+      "returns": "boolean",
+      "shape": "CAS boolean",
+      "android": "MainActivity",
+      "pwa": "notebook/scoped"
+    },
+    {
+      "rpc": "chef_own_notes",
+      "args": {
+        "p_family": "uuid",
+        "p_id": "uuid"
+      },
+      "returns": "jsonb",
+      "shape": "note array",
+      "android": "MainActivity",
+      "pwa": "source only"
+    },
+    {
+      "rpc": "chef_delete_own_note",
+      "args": {
+        "p_family": "uuid",
+        "p_id": "uuid"
+      },
+      "returns": "boolean",
+      "shape": "boolean",
+      "android": "MainActivity",
+      "pwa": "source only"
+    },
+    {
+      "rpc": "chef_family_results",
+      "args": {
+        "p_family": "uuid",
+        "p_offset": "integer",
+        "p_id": "uuid"
+      },
+      "returns": "jsonb",
+      "shape": "family results",
+      "android": "MainActivity",
+      "pwa": "source only"
+    },
+    {
+      "rpc": "chef_family_result_media",
+      "args": {
+        "p_family": "uuid",
+        "p_id": "uuid",
+        "p_slot": "text"
+      },
+      "returns": "jsonb",
+      "shape": "media",
+      "android": "MainActivity",
+      "pwa": "source only"
+    },
+    {
+      "rpc": "chef_member_recipes",
+      "args": {
+        "p_family": "uuid",
+        "p_member": "uuid",
+        "p_offset": "integer"
+      },
+      "returns": "jsonb",
+      "shape": "member recipes",
+      "android": "MainActivity",
+      "pwa": "source only"
+    },
+    {
+      "rpc": "chef_workshop_mine",
+      "args": {
+        "p_id": "uuid",
+        "p_offset": "integer"
+      },
+      "returns": "jsonb",
+      "shape": "submission list",
+      "android": "MainActivity",
+      "pwa": "not implemented"
+    },
+    {
+      "rpc": "chef_workshop_result",
+      "args": {
+        "p_id": "uuid"
+      },
+      "returns": "jsonb",
+      "shape": "submission result",
+      "android": "MainActivity",
+      "pwa": "not implemented"
+    },
+    {
+      "rpc": "chef_write_note",
+      "args": {
+        "p_family": "uuid",
+        "p_title": "text",
+        "p_body": "text"
+      },
+      "returns": "uuid",
+      "shape": "note UUID",
+      "android": "not applicable",
+      "pwa": "source only"
+    }
+  ]
+}

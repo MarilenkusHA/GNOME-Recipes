@@ -1,0 +1,79 @@
+name: GNOME CHEF TZ15-4B isolated acceptance (NO DEPLOY)
+on:
+  push:
+    branches: [feature/chef-family-15-4b-fixes]
+permissions:
+  contents: read
+concurrency:
+  group: chef-family-15-4b-fixes
+  cancel-in-progress: false
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [baseline, fixed]
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGDATABASE: postgres
+      PGPASSWORD: local-test-only
+      CHEF_TEST_JWT_SECRET: local-isolated-secret-not-production-20261214
+      AUDIT_REPORTS: /tmp/family15b-reports
+      AUDIT_SOURCES: /tmp/family15b-sources
+      FAMILY15B_MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned test database adapter
+        if: matrix.mode == 'fixed'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/family-py"
+          "$RUNNER_TEMP/family-py/bin/pip" install 'psycopg[binary]==3.2.13'
+          echo "$RUNNER_TEMP/family-py/bin" >> "$GITHUB_PATH"
+      - name: Run real PostgreSQL and PostgREST audit
+        env:
+          AUDIT_PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker run --rm -d --name chef15-rest --network host \
+            -e PGRST_DB_URI=postgres://chef_test_authenticator:local-test-only@127.0.0.1:5432/postgres \
+            -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_LOG_LEVEL=warn \
+            -e PGRST_JWT_SECRET="$CHEF_TEST_JWT_SECRET" -e PGRST_SERVER_PORT=54330 \
+            postgrest/postgrest:v12.2.12
+          trap 'docker rm -f chef15-rest >/dev/null 2>&1 || true' EXIT
+          bash supabase/tests/family-15-4b/run.sh
+      - name: Check current pinned PWA deployment guard without network
+        run: |
+          git show 8a642b3b3872ac5ff292ca35e581802231699ff1:chef/family-v2.js > "$RUNNER_TEMP/current-family.cjs"
+          node supabase/tests/family-15-4b/current-pwa.cjs "$AUDIT_SOURCES/pwa/family-v2.js" "$RUNNER_TEMP/current-family.cjs" | tee "$AUDIT_REPORTS/current-pwa.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TZ15-4B-${{ matrix.mode }}
+          path: /tmp/family15b-reports/
+          if-no-files-found: error
