@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 from import_mobile import validate_art, expected_art
+from ingredient_choices import validate_ingredient_choices
 
 ROOT = Path(__file__).resolve().parents[1]
 def need(ok, message):
@@ -23,6 +24,7 @@ def verify_recipe(recipe, root, *, assembly=False):
     for field in ("title", "category", "markdown", "cookingTime", "catalogLabel", "catalogIcon", "yieldLabel", "difficulty", "recipeTip"):
         need(filled(recipe.get(field)), "Missing field: " + field)
     need(type(recipe.get("basePortions")) is int and 0 <= recipe["basePortions"] <= 60, "Invalid basePortions")
+    validate_ingredient_choices(recipe, root=root)
     ingredients = recipe.get("ingredients")
     need(isinstance(ingredients, list) and ingredients, "Structured ingredients required")
     need(isinstance(recipe.get("notes"), list), "Explicit notes array required")
@@ -78,6 +80,7 @@ def validate_edit(base, head, root, changed, rid):
     pairs = [(old, new) for old, new in zip(base, head) if old != new]
     need(len(pairs) == 1 and pairs[0][0]["id"] == rid, "Edit must change exactly the requested recipe")
     original, recipe = pairs[0]
+    validate_ingredient_choices(recipe, root=root)
     if "artworkException" in original or "artworkException" in recipe:
         from agent_quota_policy import validate_repair_transition
         validate_repair_transition(original,recipe,root,changed)

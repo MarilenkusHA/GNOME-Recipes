@@ -1,9 +1,11 @@
 """Publish an immutable-source manifest for GNOME CHEF Android sync."""
 import json, re, subprocess
 from pathlib import Path
+from ingredient_choices import validate_catalog
 def git(*args):
     return subprocess.check_output(["git",*args]).decode()
 root=Path(__file__).resolve().parents[1]
+validate_catalog(json.loads((root/"data.json").read_text(encoding="utf-8")), root=root)
 ref=git("rev-parse","HEAD").strip()
 files={}
 for row in git("ls-tree","-rl",ref).splitlines():
