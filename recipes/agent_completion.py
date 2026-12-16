@@ -12,7 +12,8 @@ import re
 import subprocess
 from pathlib import Path
 
-from agent_artwork_queue import inventory
+from agent_artwork_queue import inventory, handoff_manifest, manifest_path, verify_manifest, owner_brief
+from agent_recipe_text import validate_text, checkpoint, audit_icons
 
 SHA = re.compile(r"[0-9a-f]{40}")
 DIGEST = re.compile(r"[0-9a-f]{64}")
@@ -38,8 +39,8 @@ def target_key(job):
     return fingerprint({k: job.get(k) for k in ("path", "kind", "brief", "aspectRatio")})
 
 def target_view(job):
-    return {**{k: job[k] for k in ("path", "kind", "subject", "brief", "aspectRatio")},
-            "targetKey": target_key(job)}
+    return {**{k: job[k] for k in ("path", "kind", "subject", "aspectRatio")},
+            "brief":owner_brief(job), "targetKey": target_key(job)}
 
 def visual_ok(job, receipt):
     return (isinstance(receipt, dict) and receipt.get("decision") == "accepted"
@@ -65,6 +66,18 @@ def evaluate(recipe, root, settings, contract, facts=None, *, source_head=None):
     # Receipts are specific to this recipe revision. Unrelated or stale facts
     # cannot authorize work, quota, publication or completion.
     facts = facts if facts.get("recipeFingerprint") == digest else {}
+    try:
+        validate_text(recipe)
+    except (ValueError, KeyError, TypeError) as exc:
+        return {"state":"prepare-recipe-text","reason":str(exc),"recipeSuccess":False,"finalAllowed":False}
+    try:
+        saved=checkpoint(root,recipe)
+    except (ValueError, KeyError, TypeError) as exc:
+        return {"state":"save-recipe-checkpoint","reason":str(exc),"recipeSuccess":False,"finalAllowed":False}
+    try:
+        icon_map=audit_icons(root,recipe,facts.get("missingProductIcons", []))
+    except (ValueError, OSError, TypeError) as exc:
+        return {"state":"complete-icon-inventory","reason":str(exc),"recipeSuccess":False,"finalAllowed":False}
     q = inventory(recipe, root, icon_requests=facts.get("missingProductIcons", []))
     jobs = q["jobs"]
     if len({j["path"] for j in jobs}) != len(jobs):
@@ -80,6 +93,7 @@ def evaluate(recipe, root, settings, contract, facts=None, *, source_head=None):
                      if not icon_ok(p, icons.get(p), main_head)]
     report = {
         "schema": 1, "recipeId": recipe["id"], "recipeFingerprint": digest,
+        "checkpoint":saved, "iconInventory":icon_map,
         "sourceHead": source_head, "mainHead": main_head,
         "required": q["required"], "fileVerified": q["verified"],
         "visuallyAccepted": len(reviewed), "remaining": q["remaining"],
@@ -114,21 +128,26 @@ def evaluate(recipe, root, settings, contract, facts=None, *, source_head=None):
     # cannot authorize a partial candidate on this route.
     quota = None
     if pending:
-        j = pending[0]
-        if j["status"] == "invalid":
-            return next_action("repair-invalid-artwork", target_view(j))
-        target = target_view(j)
-        local = facts.get("localArtwork", {}).get(j["path"], {})
-        if (isinstance(local, dict) and local.get("targetKey") == target["targetKey"]
-                and nonempty(local.get("artifactRef"))
-                and isinstance(local.get("sha256"), str) and DIGEST.fullmatch(local["sha256"])
-                and local.get("available") is True):
-            if local.get("decision") == "accepted" and nonempty(local.get("observation")):
-                return next_action("transport-artwork", target, localArtwork=local)
-            if local.get("decision") != "rejected":
-                return next_action("validate-artwork", target, localArtwork=local)
+        manifest=handoff_manifest(q)
+        if not verify_manifest(root,saved,recipe,q):
+            return next_action("save-artwork-manifest", manifestPath=manifest_path(recipe), manifest=manifest)
+        for j in pending:
+            if j["status"] == "invalid":
+                return next_action("repair-invalid-artwork", target_view(j))
+            target = target_view(j)
+            local = facts.get("localArtwork", {}).get(j["path"], {})
+            if (isinstance(local, dict) and local.get("targetKey") == target["targetKey"]
+                    and nonempty(local.get("artifactRef"))
+                    and isinstance(local.get("sha256"), str) and DIGEST.fullmatch(local["sha256"])
+                    and local.get("available") is True):
+                if local.get("decision") == "accepted" and nonempty(local.get("observation")):
+                    return next_action("transport-artwork", target, localArtwork=local)
+                if local.get("decision") != "rejected":
+                    return next_action("validate-artwork", target, localArtwork=local)
+        target=target_view(pending[0])
         return next_action("await-user-artwork", target, finalAllowed=True,
-                           promptTargets=[target_view(item) for item in pending])
+                           promptTargets=[target_view(item) for item in pending],
+                           handoff=handoff_manifest(q))
 
     if unreviewed:
         return next_action("review-artwork", target_view(unreviewed[0]))
