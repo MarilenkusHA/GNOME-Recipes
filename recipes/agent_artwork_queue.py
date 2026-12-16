@@ -61,21 +61,71 @@ def add_product_icon_jobs(result, recipe, requests):
             "brief":f"One isolated recognizable product: {name}. {STYLE} True transparent background."})
     return result
 
+def output_name(job):
+    if job["kind"]=="icon":
+        return "ingredient-"+hashlib.sha256(job["path"].encode()).hexdigest()[:12]+".webp"
+    return Path(job["path"]).name
+
+def handoff_manifest(queue):
+    targets=[]
+    for j in queue["jobs"]:
+        if j["status"]=="file_verified":
+            continue
+        key=hashlib.sha256(json.dumps({k:j.get(k) for k in ("path","kind","brief","aspectRatio")},
+            sort_keys=True,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
+        targets.append({"path":j["path"],"outputName":output_name(j),"targetKey":key,
+                        "prompt":owner_brief(j)})
+    return {"schema":1,"recipeId":queue["recipeId"],"count":len(targets),"targets":targets}
+
+def manifest_path(recipe):
+    return f".agent/recipe-work/{recipe['id']:03d}-artwork.json"
+
+def verify_manifest(root, saved, recipe, queue):
+    """Require the committed handoff to cover every currently missing target."""
+    import subprocess
+    try:
+        raw=subprocess.check_output(["git","-C",str(root),"show",saved["head"]+":"+manifest_path(recipe)],
+                                    text=True,stderr=subprocess.PIPE,timeout=20)
+        stored=json.loads(raw)
+        targets={t["targetKey"]:t for t in stored["targets"]}
+        return (stored.get("recipeId")==recipe["id"] and
+                all(targets.get(t["targetKey"])==t for t in handoff_manifest(queue)["targets"]))
+    except (ValueError, KeyError, TypeError, subprocess.SubprocessError):
+        return False
+
+def owner_brief(job):
+    """Make each brief independently copyable, including delivery requirements."""
+    kind=job["kind"]
+    specs={"dish":("16:9","minimum width 1000 px; recommended 1600x900 px","opaque background"),
+           "still":("1:1","minimum 600x600 px; recommended 1024x1024 px","true transparent background with alpha"),
+           "step":("2:1","minimum 1200x600 px; recommended 1600x800 px","show the action and equipment clearly"),
+           "icon":("1:1","minimum 600x600 px; recommended 1024x1024 px","true transparent background with alpha"),
+           "product-icon":("1:1","minimum 600x600 px; recommended 1024x1024 px","true transparent background with alpha")}
+    ratio,size,background=specs[kind]
+    name=output_name(job)
+    purpose={"dish":"finished dish cover","still":"ingredient still life","step":"instruction step",
+             "icon":"individual ingredient icon","product-icon":"shared product icon"}[kind]
+    return (f"{job['brief']} Purpose: {purpose}. Subject: {job['subject']}. "
+            f"Aspect ratio {ratio}; {size}; {background}. "
+            "One standalone illustration, no text, collage, spritesheet or watermark. "
+            f"Deliver a ready WebP file named exactly {name}, with no extra suffixes. "
+            "If the generator outputs PNG, convert to WebP without upscaling. "
+            "Do not draw the filename or any text on the image.")
+
 def prompt_document(queue):
     """Export all outstanding owner prompts without generating artwork."""
-    lines = ["# GNOME CHEF — промпты для владельца", "",
+    pending=[j for j in queue["jobs"] if j["status"]!="file_verified"]
+    lines = ["# GNOME CHEF — промпты для владельца", f"Количество изображений: {len(pending)}", "",
              "Создайте каждый оригинал отдельно и загрузите файлы с указанными путями.", ""]
-    for j in queue["jobs"]:
-        if j["status"] == "file_verified":
-            continue
+    for number,j in enumerate(pending,1):
         minimum = {"dish": "не менее 1000 px по ширине", "still": "квадрат, прозрачный фон",
                    "step": "не менее 1200×600 px, целевой размер 1600×800",
                    "icon": "не менее 600×600 px, прозрачный фон",
                    "product-icon": "не менее 600×600 px, прозрачный фон"}[j["kind"]]
         key = hashlib.sha256(json.dumps({k:j.get(k) for k in ("path","kind","brief","aspectRatio")},
             sort_keys=True,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
-        lines.extend([f"## {j['path']}", f"Пропорции {j['aspectRatio']}; {minimum}.",
-                      f"Target key: {key}", "", j["brief"], ""])
+        lines.extend([f"## {number}. {output_name(j)}", f"Пропорции {j['aspectRatio']}; {minimum}.",
+                      f"Path: {j['path']} | Target key: {key}", "", owner_brief(j), ""])
     return "\n".join(lines)
 
 MAX_BATCH = 10
@@ -99,6 +149,8 @@ def inventory(recipe, root, batch_size=MAX_BATCH, icon_requests=None):
             data=p.read_bytes()
             job["dimensions"]=validate_art(job["path"],data,"icon" if job["kind"]=="product-icon" else job["kind"])
             digest=hashlib.sha256(data).hexdigest()
+            if job["kind"]=="still" and min(map(int,job["dimensions"].split("x")))<600:
+                raise ValueError("Still life must be at least 600 px on each side")
             if job["kind"]=="icon" and Path(job["path"]).stem[11:]!=digest:
                 raise ValueError("Ingredient image hash mismatch")
             if job["kind"]=="step" and digest in seen:
@@ -132,6 +184,8 @@ if __name__=="__main__":
     parser.add_argument("--id",type=int,required=True)
     parser.add_argument("--out",type=Path)
     parser.add_argument("--prompts-out",type=Path,help="Write individual prompts for owner upload")
+    parser.add_argument("--manifest-out",type=Path,help="Write resumable artwork handoff manifest")
+    parser.add_argument("--work-branch",help="Remote recipe/work-* checkpoint branch")
     parser.add_argument("--icon-requests",type=Path,help="JSON list of audited missing shared icons: product and path")
     parser.add_argument("--batch-size",type=int,default=MAX_BATCH)
     args=parser.parse_args()
@@ -139,8 +193,17 @@ if __name__=="__main__":
     recipe=next(r for r in catalog if r["id"]==args.id)
     requests=json.loads(args.icon_requests.read_text(encoding="utf-8")) if args.icon_requests else []
     queue=inventory(recipe,args.root,args.batch_size,requests)
-    if args.prompts_out:
-        args.prompts_out.write_text(prompt_document(queue),encoding="utf-8")
+    if args.prompts_out or args.manifest_out:
+        from agent_recipe_text import validate_text, checkpoint, audit_icons
+        validate_text(recipe)
+        saved=checkpoint(args.root,recipe,args.work_branch)
+        audit_icons(args.root,recipe,requests)
+        if args.prompts_out and not verify_manifest(args.root,saved,recipe,queue):
+            raise SystemExit("Commit and push the handoff manifest before exporting prompts")
+        if args.prompts_out:
+            args.prompts_out.write_text(prompt_document(queue),encoding="utf-8")
+        if args.manifest_out:
+            args.manifest_out.write_text(json.dumps(handoff_manifest(queue),ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     value=json.dumps(queue,ensure_ascii=False,indent=2)+"\n"
     if args.out:
         args.out.write_text(value,encoding="utf-8")
