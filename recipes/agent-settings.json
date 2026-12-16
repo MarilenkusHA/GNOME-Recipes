@@ -2,10 +2,11 @@
   "schema": 1,
   "newRecipeMode": "draft",
   "existingRecipeMode": "confirm",
-  "onConfirmedGlobalImageQuotaExhaustion": "publish-partial",
+  "onConfirmedGlobalImageQuotaExhaustion": "disabled",
   "partialArtworkClientCompatibility": true,
-  "completionPolicy": "continue-until-done-or-blocked",
-  "artworkContinuationPolicy": "next-target-from-verified-inventory",
+  "completionPolicy": "continue-until-done-or-awaiting-owner",
+  "artworkContinuationPolicy": "prompts-and-wait-for-owner",
   "finalResponseGate": "require-completion-audit",
-  "recoveryPolicy": "github-state-authoritative"
+  "recoveryPolicy": "github-state-authoritative",
+  "artworkSource": "owner-upload"
 }
