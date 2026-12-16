@@ -33,8 +33,13 @@ jobs:
           c=r["completion"]
           print("## ART-05 — next action, not publication")
           print(f"State: {c['state']} | finalAllowed: {c['finalAllowed']}")
-          if c["nextTarget"]: print("Next target: "+c["nextTarget"]["path"])
-          print("Full exact brief and target key: assembly-inventory artifact, completion.nextTarget.")
+          target=c.get("nextTarget")
+          if target:
+              print("Next target: "+target["path"])
+              print("Full exact brief and target key: assembly-inventory artifact, completion.nextTarget.")
+          elif c.get("reason"):
+              from html import escape
+              print("Reason: <code>"+escape(str(c["reason"]))+"</code>")
           PY
       - uses: actions/upload-artifact@v4
         with:
