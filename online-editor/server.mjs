@@ -78,7 +78,7 @@ const liveMode=haIngress&&process.env.RED01_LIVE_CATALOG==='1';
 const githubToken=liveMode&&process.env.RED01_GITHUB_TOKEN_FILE?fs.readFileSync(process.env.RED01_GITHUB_TOKEN_FILE,'utf8').trim():'';
 const github=makeGitHub({token:githubToken});
 async function refreshLive(force=false){if(!liveMode)return;if(!force&&liveSnapshot&&Date.now()-liveAt<60000)return;if(!liveLoading)liveLoading=github.snapshot().then(async s=>{
- if(s.catalog.some(r=>Object.hasOwn(r,'ingredientChoices')))s.choiceIcons=(await bookIcons(s,github)).keys;
+ if(s.entries.has('recipes/product-icons/index.json')||s.catalog.some(r=>Object.hasOwn(r,'ingredientChoices')))s.choiceIcons=(await bookIcons(s,github)).keys;
  for(const r of s.catalog)validateIngredientChoices(r,s.choiceIcons);liveSnapshot=s;liveAt=Date.now()}).catch(()=>{throw fail(503,'Не удалось получить актуальный каталог GitHub. Черновики сохранены; повторите подключение.')}).finally(()=>liveLoading=null);await liveLoading}
 async function liveImage(asset){if(!liveMode)return null;const sha=liveSnapshot.entries.get(asset);if(!sha)throw fail(404,'Иллюстрация отсутствует');const local=path.join(work,asset);if(fs.existsSync(local)){const b=fs.readFileSync(local);if(gitBlobSha(b)===sha)return b}return github.readAt(liveSnapshot.ref,asset,sha)}
 const requirePublication=()=>{if(!publicationEnabled)throw fail(403,'Публикация выключена в РЕД-01.2D. Сохраняйте только черновик.')};
@@ -130,7 +130,12 @@ function savedProductImages(){
  }
  return result
 }
-function canonicalProducts(){const result=new Map();for(const r of editorBook())for(const item of (r.ingredients??[]).flatMap(x=>[x,...(x.choiceOptions??[])]))if(typeof item.image==='string'&&/^recipes\/images\/[0-9]{3}\/ingredient-[a-f0-9]{64}\.webp$/.test(item.image)){const ref='canonical:'+item.image,names=result.get(ref)??[];if(!names.includes(item.name))names.push(item.name);result.set(ref,names)}return result}
+function canonicalProducts(){
+ const result=new Map();
+ for(const [key,names] of liveSnapshot?.choiceIcons??[]){
+  result.set('canonical:recipes/product-icons/'+key+'.webp',[...names]);
+ }
+ for(const r of editorBook())for(const item of (r.ingredients??[]).flatMap(x=>[x,...(x.choiceOptions??[])]))if(typeof item.image==='string'&&/^recipes\/images\/[0-9]{3}\/ingredient-[a-f0-9]{64}\.webp$/.test(item.image)){const ref='canonical:'+item.image,names=result.get(ref)??[];if(!names.includes(item.name))names.push(item.name);result.set(ref,names)}return result}
 function productLibrary(){return [...[...canonicalProducts()].map(([ref,names])=>({ref,names})),...[...bundledProducts].map(([ref,p])=>({ref,names:p.names})),...[...savedProductImages()].map(([ref,names])=>({ref,names:names.length?names:['Загруженное фото']}))]}
 function productBytes(id,ref,saved=savedProductImages()){
  if(bundledProducts.has(ref))return fs.readFileSync(bundledProducts.get(ref).file);

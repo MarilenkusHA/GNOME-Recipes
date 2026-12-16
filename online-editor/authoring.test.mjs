@@ -59,3 +59,23 @@ test('author can edit existing choice group and build independent alternatives w
  assert.equal(canEditAuthorIngredients(original),true);assert.equal(authorChoiceGroups(d).size,1);const alternatives=[...authorChoiceGroups(d).values()][0];assert.equal(alternatives.length,2);alternatives[1].quantity='150 г';assert.deepEqual(validateAuthor(d,original),d);assert.deepEqual(authorChoiceErrors(d),[]);
  d.ingredients=d.ingredients.filter(x=>x!==alternatives[0]);assert.match(authorChoiceErrors(d)[0],/2 до 20/);
 });
+
+test('Author form resolves book WebP without mutating saved rows',async()=>{
+ const {bookProductRef}=await import('./authoring.mjs');
+ const row={name:' Свекла '},ref='canonical:recipes/product-icons/beetroot.webp';
+ const library=[{ref,names:['Свёкла']}];
+ assert.equal(bookProductRef(row,library),ref);
+ assert.deepEqual(row,{name:' Свекла '});
+ assert.equal(bookProductRef({name:'Свёкла (по желанию)'},library),ref);
+ assert.equal(bookProductRef({name:'Свёкла',image:'library:ingredients/salt'},library),'library:ingredients/salt');
+ assert.equal(bookProductRef({name:'Свёкла сушёная'},library),undefined);
+ assert.equal(bookProductRef(row,[...library,...library]),undefined);
+ const choices={groups:[{options:[{name:'Шампиньоны',iconKey:'mushrooms'}]}]};
+ const shared='canonical:recipes/product-icons/mushrooms.webp';
+ assert.equal(bookProductRef({name:'Шампиньоны или вешенки'},[{ref:shared,names:['Шампиньоны']}],choices),shared);
+ const base=emptyAuthor(1000),doc=structuredClone(base);
+ doc.ingredients[0].image=ref;
+ assert.doesNotThrow(()=>validateAuthor(doc,base));
+ doc.ingredients[0].image='canonical:recipes/product-icons/../secret.webp';
+ assert.throws(()=>validateAuthor(doc,base));
+});

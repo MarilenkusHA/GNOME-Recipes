@@ -54,7 +54,7 @@ export function validateAuthor(d,original){
  const m=d.meta;check(obj(m)&&Object.keys(m).sort().join()===metaFields.slice().sort().join(),'Неверные поля рецепта');
  check(line(m.title,200)&&(categories.includes(m.category)||m.category==='Домашняя выпечка')&&line(m.cookingTime,80)&&line(m.catalogLabel,22)&&icons.includes(m.catalogIcon)&&line(m.yieldLabel,100)&&integer(m.basePortions,0,60)&&['Легко','Средне','Сложно'].includes(m.difficulty)&&prose(m.recipeTip,2000),'Проверьте основные данные рецепта');
  check(Array.isArray(d.ingredients)&&d.ingredients.length<=150,'Слишком много ингредиентов');
- for(const r of d.ingredients)check(obj(r)&&Object.keys(r).every(k=>['group','name','quantity','image','choiceGroup'].includes(k))&&(r.choiceGroup===undefined||r.choiceGroup===null||typeof r.choiceGroup==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(r.choiceGroup))&&line(r.name,200)&&line(r.quantity,120)&&line(r.group,120)&&(r.image===undefined||typeof r.image==='string'&&/^(?:library:(?:ingredients|product_icons)\/[a-z0-9_]+|asset:[0-9a-f]{32}|canonical:recipes\/images\/[0-9]{3}\/ingredient-[a-f0-9]{64}\.webp)$/.test(r.image)),'Проверьте ингредиент или ссылку на его фотографию');
+ for(const r of d.ingredients)check(obj(r)&&Object.keys(r).every(k=>['group','name','quantity','image','choiceGroup'].includes(k))&&(r.choiceGroup===undefined||r.choiceGroup===null||typeof r.choiceGroup==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(r.choiceGroup))&&line(r.name,200)&&line(r.quantity,120)&&line(r.group,120)&&(r.image===undefined||typeof r.image==='string'&&/^(?:library:(?:ingredients|product_icons)\/[a-z0-9_]+|asset:[0-9a-f]{32}|canonical:recipes\/product-icons\/[a-z][a-z0-9_]{0,63}\.webp|canonical:recipes\/images\/[0-9]{3}\/ingredient-[a-f0-9]{64}\.webp)$/.test(r.image)),'Проверьте ингредиент или ссылку на его фотографию');
  check(Array.isArray(d.stepGroups)&&d.stepGroups.length<=20,'Слишком много групп шагов');
  const oldSteps=new Map(original.stepGroups.flatMap(g=>g.steps).map(s=>[s.id,s])),seen=new Set();let count=0;
  for(const g of d.stepGroups){
@@ -114,4 +114,18 @@ export function authorMarkdown(d){
  if(d.meta.recipeTip.trim())parts.push('','## Совет Гнома','',d.meta.recipeTip);
  if(d.notes.trim())parts.push('','## Заметки','',d.notes);
  return parts.join('\n')+'\n';
+}
+
+const photoKey=name=>name.toLowerCase().replace(/ё/g,'е').trim().replace(/\s+/g,' ').replace(/ *\(по желанию\)$/,'');
+export function bookProductRef(row,products,choices){
+ if(row.image)return row.image;
+ const name=photoKey(row.name);
+ if(!name)return;
+ const first=name.split(' или ')[0];
+ const group=choices?.groups?.find(g=>g.options.some(o=>photoKey(o.name)===first));
+ const key=group?.options.find(o=>photoKey(o.name)===first)?.iconKey;
+ const matches=products.filter(p=>p.ref.startsWith('canonical:recipes/product-icons/')&&
+  (!key||p.ref==='canonical:recipes/product-icons/'+key+'.webp')&&
+  p.names.some(n=>photoKey(n)===(key?first:name)));
+ if(matches.length===1)return matches[0].ref;
 }

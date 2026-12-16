@@ -1,4 +1,4 @@
-import {categories,icons,authorReadiness,authorPublicationReadiness,authorMarkdown,isOptionalIngredient,setOptionalIngredient,canEditAuthorIngredients,authorChoiceGroups,makeAuthor,emptyAuthor} from './authoring.mjs';
+import {bookProductRef,categories,icons,authorReadiness,authorPublicationReadiness,authorMarkdown,isOptionalIngredient,setOptionalIngredient,canEditAuthorIngredients,authorChoiceGroups,makeAuthor,emptyAuthor} from './authoring.mjs';
 import {existingGroups} from './core.mjs';
 import {describeAuthorChanges} from './status.mjs';
 import {iconFor} from './icons.mjs';
@@ -97,7 +97,7 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,onConfir
   const controls=el('div',undefined,'actions');controls.append(btn('+ Совет Гнома',()=>addAdvice('tip')),btn('+ Предупреждение',()=>addAdvice('warning')));box.append(controls);return box
  }
  const normalizeName=s=>String(s).toLowerCase().replace(/ё/g,'е').trim().replace(/\s+/g,' ');
- const productRef=r=>r.image??productImages.find(p=>p.ref.startsWith('asset:')&&p.names.some(n=>normalizeName(n)===normalizeName(r.name)))?.ref??productImages.find(p=>p.ref==='library:'+iconFor(r.name))?.ref;
+ const productRef=r=>bookProductRef(r,productImages,result.original?.ingredientChoices)??productImages.find(p=>p.ref.startsWith('asset:')&&p.names.some(n=>normalizeName(n)===normalizeName(r.name)))?.ref??productImages.find(p=>p.ref==='library:'+iconFor(r.name))?.ref;
  const productUrl=ref=>'./api/author/'+d.id+'/product-image?ref='+encodeURIComponent(ref);
  function ingredientPhoto(r){
   const box=el('section',undefined,'author-product-photo');box.append(el('h4','Фотография ингредиента'));
