@@ -1,15 +1,18 @@
+import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 from PIL import Image
 from agent_completion import evaluate, fingerprint, target_key, PREFLIGHT
-from agent_artwork_queue import jobs, inventory
+from agent_artwork_queue import jobs, inventory, handoff_manifest, manifest_path
 
 class CompletionTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
-        self.root=Path(self.temp.name)
-        self.recipe={"id":13,"title":"Шарлотка","category":"Домашняя выпечка",
+        self.root=Path(self.temp.name)/"work"
+        self.root.mkdir()
+        self.recipe={"id":13,"title":"Шарлотка","category":"Выпечка",
             "markdown":"# Шарлотка","cookingTime":"40 мин","catalogLabel":"Яблоки",
             "catalogIcon":"pastry","yieldLabel":"8 порций","basePortions":8,
             "difficulty":"Легко","recipeTip":"Совет","notes":[],
@@ -26,6 +29,31 @@ class CompletionTests(unittest.TestCase):
         self.contract={"partialArtworkVersion":1,"partialArtworkPublicationEnabled":True}
         self.facts={"recipeFingerprint":fingerprint(self.recipe),"mainHead":"a"*40}
         self.plan=jobs(self.recipe)
+        icons=self.root/"recipes/product-icons"
+        icons.mkdir(parents=True)
+        (icons/"index.json").write_text(json.dumps({"apple":["Яблоки"]},ensure_ascii=False),encoding="utf-8")
+        Image.new("RGBA",(600,600),(1,2,3,0)).save(icons/"apple.webp","WEBP")
+        self.git("init","-q","-b","recipe/work-013-charlotte")
+        self.git("config","user.name","Test")
+        self.git("config","user.email","test@example.invalid")
+        remote=Path(self.temp.name)/"remote.git"
+        subprocess.run(["git","init","--bare","-q",str(remote)],check=True)
+        self.git("remote","add","origin",str(remote))
+        self.save_checkpoint()
+
+    def git(self,*args):
+        return subprocess.check_output(["git","-C",str(self.root),*args],text=True,stderr=subprocess.PIPE)
+
+    def save_checkpoint(self):
+        (self.root/"data.json").write_text(json.dumps([self.recipe],ensure_ascii=False),encoding="utf-8")
+        path=self.root/manifest_path(self.recipe)
+        path.parent.mkdir(parents=True,exist_ok=True)
+        requests=self.facts.get("missingProductIcons",[])
+        path.write_text(json.dumps(handoff_manifest(inventory(self.recipe,self.root,icon_requests=requests)),
+                                   ensure_ascii=False),encoding="utf-8")
+        self.git("add","data.json","recipes/product-icons",".agent")
+        self.git("commit","-qm","checkpoint")
+        self.git("push","-q","origin","HEAD:refs/heads/recipe/work-013-charlotte")
 
     def tearDown(self):
         self.temp.cleanup()
@@ -172,7 +200,7 @@ class CompletionTests(unittest.TestCase):
         self.write(range(6))
         self.facts["blocker"]={"kind":"generation_tool_unavailable","state":"await-user-artwork","target":self.plan[6]["path"],"observation":"fixture"}
         self.recipe["title"]="Changed"
-        self.assertEqual(self.run_gate()["state"],"await-user-artwork")
+        self.assertEqual(self.run_gate()["state"],"save-recipe-checkpoint")
         self.assertFalse(self.run_gate()["recipeSuccess"])
 
     def test_quota_evidence_never_allows_partial_new_recipe(self):
@@ -198,10 +226,73 @@ class CompletionTests(unittest.TestCase):
         self.assertFalse(r["recipeSuccess"])
 
     def test_audited_missing_shared_icon_is_in_handoff(self):
+        (self.root/"recipes/product-icons/index.json").write_text("{}",encoding="utf-8")
+        (self.root/"recipes/product-icons/apple.webp").unlink()
         self.facts["missingProductIcons"]=[{"product":"Яблоки","path":"recipes/product-icons/apple.webp"}]
+        self.save_checkpoint()
         r=self.run_gate()
         self.assertEqual(r["promptTargets"][-1]["kind"],"product-icon")
         self.assertEqual(r["promptTargets"][-1]["path"],"recipes/product-icons/apple.webp")
+
+    def test_resume_from_fresh_clone_and_repeat_upload(self):
+        self.write([0,1,2])
+        self.git("add","recipes/photos","recipes/ingredients","recipes/images")
+        self.git("commit","-qm","accepted uploads")
+        self.git("push","-q","origin","HEAD:refs/heads/recipe/work-013-charlotte")
+        before=self.run_gate()
+        clone=Path(self.temp.name)/"fresh"
+        remote=Path(self.temp.name)/"remote.git"
+        subprocess.run(["git","clone","-q","-b","recipe/work-013-charlotte",str(remote),str(clone)],check=True)
+        after=evaluate(self.recipe,clone,self.settings,self.contract,self.facts)
+        self.assertEqual(after["state"],"await-user-artwork")
+        self.assertEqual(after["pendingPaths"],before["pendingPaths"])
+        self.assertEqual(after["handoff"],before["handoff"])
+        # Replacing an upload with identical bytes does not create another target.
+        p=self.root/self.plan[2]["path"]
+        p.write_bytes(p.read_bytes())
+        self.assertEqual(self.run_gate()["handoff"],before["handoff"])
+
+    def test_uncommitted_manifest_blocks_handoff(self):
+        path=self.root/manifest_path(self.recipe)
+        self.git("rm",str(path))
+        self.git("commit","-qm","remove manifest")
+        self.git("push","-q","origin","HEAD:refs/heads/recipe/work-013-charlotte")
+        r=self.run_gate()
+        self.assertEqual(r["state"],"save-artwork-manifest")
+        self.assertNotIn("handoff",r)
+
+    def test_incomplete_text_blocks_prompts(self):
+        self.recipe["stepGroups"][0]["steps"][0]["advice"]=[]
+        r=self.run_gate()
+        self.assertEqual(r["state"],"prepare-recipe-text")
+        self.assertNotIn("handoff",r)
+
+    def test_unsaved_text_and_unpushed_commit_block_prompts(self):
+        self.recipe["title"]="Changed"
+        self.assertEqual(self.run_gate()["state"],"save-recipe-checkpoint")
+        (self.root/"data.json").write_text(json.dumps([self.recipe]),encoding="utf-8")
+        self.git("add","data.json")
+        self.git("commit","-qm","not pushed")
+        self.assertEqual(self.run_gate()["state"],"save-recipe-checkpoint")
+
+    def test_incomplete_icon_inventory_blocks_prompts(self):
+        (self.root/"recipes/product-icons/index.json").write_text("{}",encoding="utf-8")
+        self.save_checkpoint()
+        r=self.run_gate()
+        self.assertEqual(r["state"],"complete-icon-inventory")
+        self.assertNotIn("handoff",r)
+
+    def test_handoff_all_named_prompts_and_resume(self):
+        r=self.run_gate()
+        self.assertEqual(r["handoff"]["count"],15)
+        for item in r["handoff"]["targets"]:
+            self.assertIn(item["outputName"],item["prompt"])
+            self.assertIn("WebP",item["prompt"])
+        self.write([0,1,2])
+        r=self.run_gate()
+        self.assertEqual(r["handoff"]["count"],12)
+        self.assertNotIn(self.plan[0]["path"],[t["path"] for t in r["handoff"]["targets"]])
+        self.assertEqual(self.run_gate()["handoff"],r["handoff"])
 
     def test_waiting_is_not_a_blocker_or_publication(self):
         r=self.run_gate()
