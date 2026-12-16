@@ -83,43 +83,68 @@ def checkpoint(root, recipe, branch=None):
         raise ValueError("Remote checkpoint unavailable: "+str(exc)) from exc
 
 def audit_icons(root, recipe, requests):
-    """Resolve exact registered aliases and validate actual shared icon files."""
+    """Resolve exact registered or pinned client artwork, then explicit missing requests."""
+    from agent_client_icons import legacy_map, products, norm, KEY, validate_shared
     root=Path(root)
     registry=json.loads((root/"recipes/product-icons/index.json").read_text(encoding="utf-8"))
     require(isinstance(registry,dict) and isinstance(requests,list), "Invalid icon inventory")
-    norm=lambda s: " ".join(s.casefold().replace("ё","е").split())
+    legacy=legacy_map(root)
     known={}
-    for name,aliases in registry.items():
-        require(re.fullmatch(r"[a-z][a-z0-9_]{0,63}",name) and isinstance(aliases,list)
-                and all(filled(a) for a in aliases), "Invalid icon registry")
-        for alias in aliases:
-            known.setdefault(norm(alias),set()).add(name)
+    for source in (registry, {k:v["aliases"] for k,v in legacy.items()}):
+        for key,aliases in source.items():
+            require(KEY.fullmatch(key) and isinstance(aliases,list) and aliases and all(filled(a) for a in aliases),
+                    "Invalid icon registry")
+            for alias in aliases: known.setdefault(norm(alias),set()).add(key)
+    rows=products(recipe)
     requested={}
-    products={row["name"] for row in recipe["ingredients"]}
     for item in requests:
-        require(isinstance(item,dict) and item.get("product") in products
-                and item["product"] not in requested, "Invalid icon request")
+        require(isinstance(item,dict) and item.get("product") in rows and item["product"] not in requested,
+                "Invalid icon request")
         path=item.get("path")
         require(isinstance(path,str) and re.fullmatch(r"recipes/product-icons/[a-z][a-z0-9_]{0,63}\.webp",path),
                 "Invalid shared icon path")
         requested[item["product"]]=path
     result={}
-    for row in recipe["ingredients"]:
-        product=row["name"]
+    for name,row in rows.items():
+        matches=known.get(norm(name),set())
+        require(len(matches)<=1,"Ambiguous icon alias: "+name)
         if row.get("image"):
-            # Individual icons are checked by the artwork inventory and visual review.
-            result[product]=row["image"]
-            require(product not in requested, "Duplicate individual icon request")
+            require(not matches and name not in requested and not row.get("iconKey"),"Conflicting individual icon")
+            result[name]=row["image"]
             continue
-        matches=known.get(norm(product),set())
-        require(len(matches)<=1, "Ambiguous icon alias: "+product)
         if matches:
-            path="recipes/product-icons/"+next(iter(matches))+".webp"
-            validate_art(path,(root/path).read_bytes(),"icon")
-            require(product not in requested or requested[product]==path, "Existing icon must not be requested: "+product)
-            result[product]=path
+            key=next(iter(matches))
+            require(not row.get("iconKey") or row["iconKey"]==key,"Choice icon mismatch: "+name)
+            require(name not in requested or (key in registry and requested[name]=="recipes/product-icons/"+key+".webp"),
+                    "Existing icon must not be requested: "+name)
+            path="recipes/product-icons/"+key+".webp"
+            if key in registry:
+                validate_shared(root,key,(root/path).read_bytes())
+            elif key not in legacy:
+                raise ValueError("Unverified icon: "+key)
         else:
-            require(product in requested, "Icon inventory incomplete: "+product)
-            require(Path(requested[product]).stem not in registry, "Shared icon name already registered")
-            result[product]=requested[product]
+            if name in requested: path=requested[name]
+            elif row.get("iconKey"): path="recipes/product-icons/"+row["iconKey"]+".webp"
+            else: raise ValueError("Icon inventory incomplete: "+name)
+            key=Path(path).stem
+            require(KEY.fullmatch(key) and (not row.get("iconKey") or row["iconKey"]==key),
+                    "Choice icon mismatch: "+name)
+            require(key not in registry and key not in legacy,"Conflicting icon: "+key)
+            if (root/path).exists():
+                require(name in requested,"Unregistered icon needs its recorded request: "+key)
+                validate_shared(root,key,(root/path).read_bytes())
+        result[name]=path
+    # Distinct products may share a verified legacy image, but never collide as new artwork.
+    new=[p for p in result.values() if p.startswith("recipes/product-icons/") and
+         Path(p).stem not in registry and Path(p).stem not in legacy]
+    require(len(new)==len(set(new)),"Duplicate missing icon path")
     return result
+
+def icon_requests(root, recipe, requests):
+    from agent_client_icons import legacy_map
+    resolved=audit_icons(root,recipe,requests)
+    registry=json.loads((Path(root)/"recipes/product-icons/index.json").read_text(encoding="utf-8"))
+    existing=set(registry)|set(legacy_map(root))
+    explicit={r["product"] for r in requests}
+    return [{"product":name,"path":path} for name,path in resolved.items()
+            if name in explicit or (path.startswith("recipes/product-icons/") and Path(path).stem not in existing)]

@@ -69,8 +69,17 @@ def validate_addition(base, head, root, changed, *, assembly=False):
     assets, missing = result if assembly else (result, [])
     allowed = assets | {"data.json", "recipes/product-icons/index.json"}
     for path in changed:
+        if assembly and path == f".agent/recipe-work/{recipe['id']:03d}-artwork.json":
+            from agent_artwork_manifest import validate_manifest
+            manifest_path=root/path
+            need(manifest_path.is_file() and not manifest_path.is_symlink(),"Invalid assembly manifest file")
+            validate_manifest(root,recipe,load(manifest_path))
+            continue
         need(path in allowed or re.fullmatch(r"recipes/product-icons/[a-z][a-z0-9_]{0,63}\.webp", path), "Unexpected changed path: " + path)
     need(assets <= set(changed), "All new recipe artwork must be introduced by this commit")
+    if not assembly:
+        from agent_client_icons import verify_materialized
+        verify_materialized(root,recipe)
     return (recipe, assets, missing) if assembly else (recipe, assets)
 def validate_edit(base, head, root, changed, rid):
     need(isinstance(base, list) and isinstance(head, list) and len(base) == len(head), "Edit must retain recipe count")
@@ -116,7 +125,8 @@ def main():
         need((ROOT/path).is_file(), "Missing registered icon: "+name)
         if path in changed:
             need(name not in previous, "Do not replace an existing product icon")
-            validate_art(path, (ROOT/path).read_bytes(), "icon")
+            from agent_client_icons import validate_shared
+            validate_shared(ROOT,name,(ROOT/path).read_bytes())
     for path in changed:
         if path.startswith("recipes/product-icons/") and path.endswith(".webp"):
             need(Path(path).stem in current, "Unregistered new icon: "+path)
