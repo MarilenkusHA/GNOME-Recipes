@@ -1,0 +1,228 @@
+{
+  "schema": 2,
+  "recipeId": 16,
+  "count": 24,
+  "targets": [
+    {
+      "path": "recipes/photos/016.webp",
+      "outputName": "016.webp",
+      "targetKey": "dbbed2304c843591efc2622987c91d4815b2e6d93d0070465299192244fd132c",
+      "prompt": "Appetizing finished dish: Чесночное волшебство. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Show the finished food, not a recipe card. Purpose: finished dish cover. Subject: Чесночное волшебство. Aspect ratio 16:9; minimum width 1000 px; recommended 1600x900 px; opaque background. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 016.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/photos/016.webp. Target key: dbbed2304c843591efc2622987c91d4815b2e6d93d0070465299192244fd132c. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/ingredients/016.webp",
+      "outputName": "016.webp",
+      "targetKey": "4fc422d39975ead95c2fac616cc7c203e48386aec87c9bd9720318f424a342a6",
+      "prompt": "Still life of ONLY these raw ingredients: Сушёный молотый чеснок; Соль; Сушёный молотый лук; Сушёные молотые помидоры; Сахар; Петрушка; Крахмал; Чёрный молотый перец; Карри; Базилик; Мускатный орех; Кориандр; Куркума; Лимонная кислота; Куриное филе; Чесночное масло. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background; no finished dish. Purpose: ingredient still life. Subject: Сушёный молотый чеснок; Соль; Сушёный молотый лук; Сушёные молотые помидоры; Сахар; Петрушка; Крахмал; Чёрный молотый перец; Карри; Базилик; Мускатный орех; Кориандр; Куркума; Лимонная кислота; Куриное филе; Чесночное масло. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 016.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/ingredients/016.webp. Target key: 4fc422d39975ead95c2fac616cc7c203e48386aec87c9bd9720318f424a342a6. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/images/016/16-1-1.webp",
+      "outputName": "16-1-1.webp",
+      "targetKey": "7544b4228863a440873530057045f2b6124e904963e0ffd6bbe68693c93aba1b",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Чесночное волшебство. Stage/equipment: Подготовка овощей. Action: Подготовить овощи. Visual context: Очисти лук и чеснок и нарежь их тонкими пластинками. Помидоры нарежь тонкими ломтиками. Ориентируйся на нужный выход после полной сушки: 25 г сушёного чеснока, 20 г сушёного лука и 12 г сушёных помидоров.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Подготовить овощи. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 16-1-1.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/images/016/16-1-1.webp. Target key: 7544b4228863a440873530057045f2b6124e904963e0ffd6bbe68693c93aba1b. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/images/016/16-2-1.webp",
+      "outputName": "16-2-1.webp",
+      "targetKey": "d9d4f59a9bba46094779b38aa98828f7ff0fb39ba972cd3e2fd80ccd854906b3",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Чесночное волшебство. Stage/equipment: Духовка с конвекцией. Action: Высушить овощи в духовке. Visual context: Разогрей духовку в режиме конвекции. Выложи ломтики в один слой на пергамент с небольшими промежутками. Суши чеснок при 50–60 °C 4–7 часов, лук — при 55–60 °C 5–9 часов, помидоры — при 60–65 °C 8–14 часов. Снимай овощи по мере готовности: они должны стать полностью ломкими.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Высушить овощи в духовке. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 16-2-1.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/images/016/16-2-1.webp. Target key: d9d4f59a9bba46094779b38aa98828f7ff0fb39ba972cd3e2fd80ccd854906b3. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/images/016/16-3-1.webp",
+      "outputName": "16-3-1.webp",
+      "targetKey": "3a7d1f1b20179077130ca39eee102adde8aca31db951e8de50e0a98b650d79dd",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Чесночное волшебство. Stage/equipment: Аэрогриль с дегидратацией. Action: Высушить овощи в аэрогриле. Visual context: Включи в аэрогриле режим дегидратации, если он предусмотрен. Разложи ломтики в один слой на поддоне или пергаменте, разрешённом производителем прибора. Суши чеснок при 50–60 °C 3–6 часов, лук — при 55–60 °C 4–8 часов, помидоры — при 60–65 °C 6–12 часов. Снимай овощи, когда они станут полностью ломкими.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Высушить овощи в аэрогриле. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 16-3-1.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/images/016/16-3-1.webp. Target key: 3a7d1f1b20179077130ca39eee102adde8aca31db951e8de50e0a98b650d79dd. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/images/016/16-4-1.webp",
+      "outputName": "16-4-1.webp",
+      "targetKey": "25682b403432167fb55bd740f48f25602024df7d5c1e66da8d373ce55d3160cd",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Чесночное волшебство. Stage/equipment: Измельчение и смесь. Action: Измельчить сушёные овощи. Visual context: Полностью остуди высушенные овощи. Измельчи их в кофемолке или мельнице до состояния мелкого порошка.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Измельчить сушёные овощи. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 16-4-1.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/images/016/16-4-1.webp. Target key: 25682b403432167fb55bd740f48f25602024df7d5c1e66da8d373ce55d3160cd. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/images/016/16-4-2.webp",
+      "outputName": "16-4-2.webp",
+      "targetKey": "3e46a8f37bd2ef0ae554d3492bcad9ac2f389cf8bac517cd53014513c001ecf1",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Чесночное волшебство. Stage/equipment: Измельчение и смесь. Action: Смешать сухую смесь. Visual context: Взвесь 25 г сушёного молотого чеснока, 24 г соли, 20 г сушёного молотого лука, 12 г сушёных молотых помидоров, 5 г сахара, 4 г петрушки, 4 г крахмала, 1,6 г чёрного молотого перца, 1 г карри, 0,9 г базилика, 0,8 г мускатного ореха, 0,7 г кориандра, 0,5 г куркумы и 0,5 г лимонной кислоты. Тщательно перемешай до однородности и пересыпь в сухую герметичную баночку.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Смешать сухую смесь. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 16-4-2.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/images/016/16-4-2.webp. Target key: 3e46a8f37bd2ef0ae554d3492bcad9ac2f389cf8bac517cd53014513c001ecf1. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/images/016/16-5-1.webp",
+      "outputName": "16-5-1.webp",
+      "targetKey": "1c7715fc37ebf19dbc6785de384c2c2ffa3ee2c01c9242dd56be81139ecd281a",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Чесночное волшебство. Stage/equipment: Ароматный пергамент. Action: Подготовить ароматный пергамент. Visual context: Вырежи пергамент прямоугольником 17 × 22 см. Сложи его пополам и разверни. Смажь обе внутренние половинки чесночным маслом — всего 2,5 мл. Равномерно распредели по внутренней стороне 2 г сухой смеси.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Подготовить ароматный пергамент. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 16-5-1.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/images/016/16-5-1.webp. Target key: 1c7715fc37ebf19dbc6785de384c2c2ffa3ee2c01c9242dd56be81139ecd281a. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/images/016/16-6-1.webp",
+      "outputName": "16-6-1.webp",
+      "targetKey": "714643d27a3bacf9fa543a698fea353c19bc1de4f6685e272b0b00907ee39228",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Чесночное волшебство. Stage/equipment: Подготовка курицы. Action: Подготовить курицу. Visual context: Нарежь куриное филе порциями по 100 г и выровняй каждую порцию до толщины 1,5–2 см. Положи мясо на одну половинку ароматного листа и накрой второй. Дополнительно солить курицу не нужно.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Подготовить курицу. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 16-6-1.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/images/016/16-6-1.webp. Target key: 714643d27a3bacf9fa543a698fea353c19bc1de4f6685e272b0b00907ee39228. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/images/016/16-7-1.webp",
+      "outputName": "16-7-1.webp",
+      "targetKey": "12492225c062b65a1a23c79d7bbbb8a148e717e9205474232161d83b9c929736",
+      "prompt": "Depict ONE cooking action, not the whole recipe. Dish: Чесночное волшебство. Stage/equipment: Приготовление в аэрогриле. Action: Приготовить курицу в аэрогриле. Visual context: Разогрей аэрогриль до 180 °C. Уложи порции в корзину так, чтобы они не перекрывали друг друга, а курица прижимала пергамент. Готовь ориентировочно 12 минут. Перед подачей проверь, что внутренняя температура курицы не ниже 74 °C.. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. Wide native 2:1, target at least 1600x800. Purpose: instruction step. Subject: Приготовить курицу в аэрогриле. Aspect ratio 2:1; minimum 1200x600 px; recommended 1600x800 px; show the action and equipment clearly. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly 16-7-1.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/images/016/16-7-1.webp. Target key: 12492225c062b65a1a23c79d7bbbb8a148e717e9205474232161d83b9c929736. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/dried_garlic.webp",
+      "outputName": "dried_garlic.webp",
+      "targetKey": "301275483a0618234447cf8aaf0d935ef21ffb3dadb45136e239682abfe5f16d",
+      "prompt": "One isolated recognizable product: Сушёный молотый чеснок. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Сушёный молотый чеснок. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly dried_garlic.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/product-icons/dried_garlic.webp. Target key: 301275483a0618234447cf8aaf0d935ef21ffb3dadb45136e239682abfe5f16d. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/dried_onion.webp",
+      "outputName": "dried_onion.webp",
+      "targetKey": "e78a1b372c2319b98c38d65fcb4285720bb5fac3fb8448bf804766f1df46b635",
+      "prompt": "One isolated recognizable product: Сушёный молотый лук. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Сушёный молотый лук. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly dried_onion.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/product-icons/dried_onion.webp. Target key: e78a1b372c2319b98c38d65fcb4285720bb5fac3fb8448bf804766f1df46b635. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/dried_tomato.webp",
+      "outputName": "dried_tomato.webp",
+      "targetKey": "99fe285027f32a7d75bdbe8f47e3495f43059f91bd4084c449b27dc12ead3040",
+      "prompt": "One isolated recognizable product: Сушёные молотые помидоры. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Сушёные молотые помидоры. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly dried_tomato.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/product-icons/dried_tomato.webp. Target key: 99fe285027f32a7d75bdbe8f47e3495f43059f91bd4084c449b27dc12ead3040. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/parsley.webp",
+      "outputName": "parsley.webp",
+      "targetKey": "49e2073ad2c3c0761ba15fd23c15a996834febac386f14262907f32c0a2635ca",
+      "prompt": "One isolated recognizable product: Петрушка. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Петрушка. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly parsley.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/product-icons/parsley.webp. Target key: 49e2073ad2c3c0761ba15fd23c15a996834febac386f14262907f32c0a2635ca. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/starch.webp",
+      "outputName": "starch.webp",
+      "targetKey": "a2100ae312a7b7bdb3d91a5509025cd1502a92d43d7cb4aadb1a1418e01f0bb6",
+      "prompt": "One isolated recognizable product: Крахмал. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Крахмал. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly starch.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/product-icons/starch.webp. Target key: a2100ae312a7b7bdb3d91a5509025cd1502a92d43d7cb4aadb1a1418e01f0bb6. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/ground_black_pepper.webp",
+      "outputName": "ground_black_pepper.webp",
+      "targetKey": "18861b504e1608bb5749a1413feeef1d2db04367cde1a4a6a3d7cd0e3a1b6609",
+      "prompt": "One isolated recognizable product: Чёрный молотый перец. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Чёрный молотый перец. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly ground_black_pepper.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/product-icons/ground_black_pepper.webp. Target key: 18861b504e1608bb5749a1413feeef1d2db04367cde1a4a6a3d7cd0e3a1b6609. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/curry.webp",
+      "outputName": "curry.webp",
+      "targetKey": "c4ecfa522571ae3c7a1d559b1f0b0a99f99879f7ca993b13cbc7eaa8b01797ee",
+      "prompt": "One isolated recognizable product: Карри. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Карри. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly curry.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/product-icons/curry.webp. Target key: c4ecfa522571ae3c7a1d559b1f0b0a99f99879f7ca993b13cbc7eaa8b01797ee. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/basil.webp",
+      "outputName": "basil.webp",
+      "targetKey": "80adedb63105a89de3c2231a5d275dd3502c551bdb58e4fef16efd263bd06b50",
+      "prompt": "One isolated recognizable product: Базилик. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Базилик. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly basil.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/product-icons/basil.webp. Target key: 80adedb63105a89de3c2231a5d275dd3502c551bdb58e4fef16efd263bd06b50. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/nutmeg.webp",
+      "outputName": "nutmeg.webp",
+      "targetKey": "c206c5b37c704240a11df2531f69f7d00e35fc1d0c7145fb05ac968406df1315",
+      "prompt": "One isolated recognizable product: Мускатный орех. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Мускатный орех. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly nutmeg.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/product-icons/nutmeg.webp. Target key: c206c5b37c704240a11df2531f69f7d00e35fc1d0c7145fb05ac968406df1315. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/coriander.webp",
+      "outputName": "coriander.webp",
+      "targetKey": "a69debcf4d2858bbfdb0a1679008f4394fede3219335aff10e5684f61ed809aa",
+      "prompt": "One isolated recognizable product: Кориандр. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Кориандр. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly coriander.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/product-icons/coriander.webp. Target key: a69debcf4d2858bbfdb0a1679008f4394fede3219335aff10e5684f61ed809aa. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/turmeric.webp",
+      "outputName": "turmeric.webp",
+      "targetKey": "f4b599569e6ce98843be4c9206a1cfe51c84f636fbf9655811104e64566055d0",
+      "prompt": "One isolated recognizable product: Куркума. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Куркума. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly turmeric.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/product-icons/turmeric.webp. Target key: f4b599569e6ce98843be4c9206a1cfe51c84f636fbf9655811104e64566055d0. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/citric_acid.webp",
+      "outputName": "citric_acid.webp",
+      "targetKey": "bd8c1bdb877c4dba09a63805826b29c244d05f33ee72963585670bc8dbff848a",
+      "prompt": "One isolated recognizable product: Лимонная кислота. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Лимонная кислота. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly citric_acid.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/product-icons/citric_acid.webp. Target key: bd8c1bdb877c4dba09a63805826b29c244d05f33ee72963585670bc8dbff848a. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/chicken.webp",
+      "outputName": "chicken.webp",
+      "targetKey": "f49e104c7da91f65122b0cfb90278c3bc53761c24949c0c11834e760a9e4599a",
+      "prompt": "One isolated recognizable product: Куриное филе. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Куриное филе. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly chicken.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/product-icons/chicken.webp. Target key: f49e104c7da91f65122b0cfb90278c3bc53761c24949c0c11834e760a9e4599a. Do not draw the filename, path, key or any text on the image."
+    },
+    {
+      "path": "recipes/product-icons/garlic_oil.webp",
+      "outputName": "garlic_oil.webp",
+      "targetKey": "65dad53703fa319f41eb13b28b97035e8da5e34224b24185cbb97615651f76b2",
+      "prompt": "One isolated recognizable product: Чесночное масло. Original hand-painted GNOME CHEF cottagecore watercolor, warm natural light, cream parchment, muted sage, olive and terracotta, detailed food and utensils. ONE independent illustration. No words, letters, labels, numbers, UI, panels, collage, spritesheet, border or watermark. True transparent background. Purpose: shared product icon. Subject: Чесночное масло. Aspect ratio 1:1; minimum 600x600 px; recommended 1024x1024 px; true transparent background with alpha. One standalone illustration, no text, collage, spritesheet or watermark. Deliver a ready WebP file named exactly garlic_oil.webp, with no extra suffixes. If the generator outputs PNG, convert to WebP without upscaling. Canonical path: recipes/product-icons/garlic_oil.webp. Target key: 65dad53703fa319f41eb13b28b97035e8da5e34224b24185cbb97615651f76b2. Do not draw the filename, path, key or any text on the image."
+    }
+  ],
+  "recipeFingerprint": "2c5d6f532dbf2bc9bc6e8bb2bd683b2401d39f77a72989d34206086cc4b22369",
+  "missingProductIcons": [
+    {
+      "product": "Сушёный молотый чеснок",
+      "path": "recipes/product-icons/dried_garlic.webp"
+    },
+    {
+      "product": "Сушёный молотый лук",
+      "path": "recipes/product-icons/dried_onion.webp"
+    },
+    {
+      "product": "Сушёные молотые помидоры",
+      "path": "recipes/product-icons/dried_tomato.webp"
+    },
+    {
+      "product": "Петрушка",
+      "path": "recipes/product-icons/parsley.webp"
+    },
+    {
+      "product": "Крахмал",
+      "path": "recipes/product-icons/starch.webp"
+    },
+    {
+      "product": "Чёрный молотый перец",
+      "path": "recipes/product-icons/ground_black_pepper.webp"
+    },
+    {
+      "product": "Карри",
+      "path": "recipes/product-icons/curry.webp"
+    },
+    {
+      "product": "Базилик",
+      "path": "recipes/product-icons/basil.webp"
+    },
+    {
+      "product": "Мускатный орех",
+      "path": "recipes/product-icons/nutmeg.webp"
+    },
+    {
+      "product": "Кориандр",
+      "path": "recipes/product-icons/coriander.webp"
+    },
+    {
+      "product": "Куркума",
+      "path": "recipes/product-icons/turmeric.webp"
+    },
+    {
+      "product": "Лимонная кислота",
+      "path": "recipes/product-icons/citric_acid.webp"
+    },
+    {
+      "product": "Куриное филе",
+      "path": "recipes/product-icons/chicken.webp"
+    },
+    {
+      "product": "Чесночное масло",
+      "path": "recipes/product-icons/garlic_oil.webp"
+    }
+  ],
+  "iconInventory": {
+    "Сушёный молотый чеснок": "recipes/product-icons/dried_garlic.webp",
+    "Соль": "recipes/product-icons/salt.webp",
+    "Сушёный молотый лук": "recipes/product-icons/dried_onion.webp",
+    "Сушёные молотые помидоры": "recipes/product-icons/dried_tomato.webp",
+    "Сахар": "recipes/product-icons/sugar.webp",
+    "Петрушка": "recipes/product-icons/parsley.webp",
+    "Крахмал": "recipes/product-icons/starch.webp",
+    "Чёрный молотый перец": "recipes/product-icons/ground_black_pepper.webp",
+    "Карри": "recipes/product-icons/curry.webp",
+    "Базилик": "recipes/product-icons/basil.webp",
+    "Мускатный орех": "recipes/product-icons/nutmeg.webp",
+    "Кориандр": "recipes/product-icons/coriander.webp",
+    "Куркума": "recipes/product-icons/turmeric.webp",
+    "Лимонная кислота": "recipes/product-icons/citric_acid.webp",
+    "Куриное филе": "recipes/product-icons/chicken.webp",
+    "Чесночное масло": "recipes/product-icons/garlic_oil.webp"
+  }
+}
