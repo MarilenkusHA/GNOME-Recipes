@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "ref": "61799fa86fa976b9e8c2af2fb968329692473479",
+  "ref": "e4c625d47c8340e2735fd3921cc4283946d0136c",
   "files": {
     "data.json": {
-      "sha": "8d5e3f91082441cc65ebbb097bf20427b5273c7f",
-      "size": 163009
+      "sha": "bbb58b3e2e1b1aff13387906335848b0e11dc90e",
+      "size": 198651
     },
     "recipes/images/001/1-1-1.webp": {
       "sha": "92b6781e7423560e128049a7e2e2bc26b8c652e8",
@@ -482,6 +482,70 @@
       "sha": "a6330aefb030d45d945efb33033576490b10b97c",
       "size": 66188
     },
+    "recipes/images/014/14-1-1.webp": {
+      "sha": "9e8b88b0b05d0253d4744b49f751554148cde4f9",
+      "size": 366644
+    },
+    "recipes/images/014/14-2-1.webp": {
+      "sha": "e7f4375acddb0bb12cab24f95749fc493d3e022f",
+      "size": 397680
+    },
+    "recipes/images/014/14-2-2.webp": {
+      "sha": "072155cf510b856175cd978c8f7e76e5b08ae198",
+      "size": 381446
+    },
+    "recipes/images/014/14-2-3.webp": {
+      "sha": "acc500f16af89a82a457e1146354bd70a1df59dc",
+      "size": 378406
+    },
+    "recipes/images/014/14-2-4.webp": {
+      "sha": "a7d3b5a50bd4eb003ceb708677aba6b9405e0fcd",
+      "size": 341074
+    },
+    "recipes/images/014/14-3-1.webp": {
+      "sha": "6e6e8658d046e1894658e2e63689b18b522ebbc5",
+      "size": 345232
+    },
+    "recipes/images/014/14-3-2.webp": {
+      "sha": "600f417e678d3f25fe3d106d8f9f2aefb060c244",
+      "size": 318052
+    },
+    "recipes/images/014/14-3-3.webp": {
+      "sha": "d3de690ecb6928a5022fcc9e9096e20671cc8bbd",
+      "size": 319686
+    },
+    "recipes/images/014/14-3-4.webp": {
+      "sha": "4a36f85d616f1dd9a33be9867f3d568127a26b01",
+      "size": 291938
+    },
+    "recipes/images/014/14-4-1.webp": {
+      "sha": "f24ec5ae46248a10239d37d4b26ce91ff0dc2055",
+      "size": 345138
+    },
+    "recipes/images/014/14-4-2.webp": {
+      "sha": "3d7c1311d2dd163944c0148afa991578c7fb8cab",
+      "size": 357970
+    },
+    "recipes/images/014/14-4-3.webp": {
+      "sha": "919961bdd814ef961f9309471b047aefcf464aaa",
+      "size": 268150
+    },
+    "recipes/images/014/14-4-4.webp": {
+      "sha": "4fd8c0347b49fc7eec23f6919a6a098e2ee79ef9",
+      "size": 283558
+    },
+    "recipes/images/014/14-4-5.webp": {
+      "sha": "97506fa0fa8090431e8de7b4c65248ebe3b2e820",
+      "size": 316480
+    },
+    "recipes/images/014/14-4-6.webp": {
+      "sha": "0db176b177dc2b1940e94ac848518339619fbdbb",
+      "size": 333394
+    },
+    "recipes/images/014/14-4-7.webp": {
+      "sha": "4f438bdab2178428670e8653b4d1b6856ab64699",
+      "size": 366756
+    },
     "recipes/ingredients/001.webp": {
       "sha": "76db5bb1da6c23338c056548950d714480202867",
       "size": 37354
@@ -534,6 +598,10 @@
       "sha": "9f6ba9ac4711d31d1cb45f5b4449172a478b533a",
       "size": 520806
     },
+    "recipes/ingredients/014.webp": {
+      "sha": "99135fa8cd3e18a3524411f5692c60934357bc8d",
+      "size": 586554
+    },
     "recipes/photos/011.webp": {
       "sha": "9a7dc570656ef7e90056e14c37d24a672195f551",
       "size": 340400
@@ -546,9 +614,65 @@
       "sha": "d9c1285a43e6be03961e36542d402029b89a6bbd",
       "size": 546806
     },
+    "recipes/photos/014.webp": {
+      "sha": "e5b2dccc1d4ac6104731939b4f09ae202c14760e",
+      "size": 445902
+    },
+    "recipes/product-icons/allspice.webp": {
+      "sha": "e0a5dcf3f5945cd985b75dbd8bc98173dd0f59d8",
+      "size": 324394
+    },
+    "recipes/product-icons/bay_leaf.webp": {
+      "sha": "67d5387a79449a513d178baa98582c96f92d17d3",
+      "size": 447334
+    },
+    "recipes/product-icons/beef.webp": {
+      "sha": "e49dd95aee38478f8f49c4c33e7de40b9579aeb9",
+      "size": 74074
+    },
+    "recipes/product-icons/beetroot.webp": {
+      "sha": "486588fd665d2ffeccae497075990b40a41d135d",
+      "size": 379810
+    },
+    "recipes/product-icons/bell_pepper.webp": {
+      "sha": "3143be9118e899d5ef3a3087c1b05c7e1661beb0",
+      "size": 316548
+    },
+    "recipes/product-icons/black_peppercorns.webp": {
+      "sha": "7bcd5f7e0dd0ace6e5ddde9d5b4a4637905bdabd",
+      "size": 302860
+    },
+    "recipes/product-icons/cabbage.webp": {
+      "sha": "33474b5a7bd59edbc1416b5558509ee6ef0f8b40",
+      "size": 286492
+    },
+    "recipes/product-icons/carrot.webp": {
+      "sha": "c5b6d454f82d1d2792949630212e5381933fb57a",
+      "size": 78722
+    },
     "recipes/product-icons/crab_sticks.webp": {
       "sha": "ca8f6fff97f706611b169539d6957530ec463164",
       "size": 388288
+    },
+    "recipes/product-icons/dill.webp": {
+      "sha": "3320df0b35ce11455188771c815e8bdcf5750a3b",
+      "size": 420066
+    },
+    "recipes/product-icons/fresh_greens.webp": {
+      "sha": "2daa7ce72fbea0fdf3c52c056b1cb3c07da8af8d",
+      "size": 105606
+    },
+    "recipes/product-icons/garlic.webp": {
+      "sha": "60898691f161f4a2ef2207d1d23d66b2a6f4f9b8",
+      "size": 65772
+    },
+    "recipes/product-icons/garlic_buns.webp": {
+      "sha": "ab0f2b190158fca380f7d1511163d14d3b32007b",
+      "size": 357350
+    },
+    "recipes/product-icons/ground_black_pepper.webp": {
+      "sha": "bbc9638e426cec48c7870252e2199f5f5d67ca41",
+      "size": 393798
     },
     "recipes/product-icons/kefir.webp": {
       "sha": "c2fd606c38c7ac2e585b85bfa60d667f660e046d",
@@ -562,9 +686,49 @@
       "sha": "6ee27c9839b9373bd4fab4583d91e6c2616b7844",
       "size": 434832
     },
+    "recipes/product-icons/onion.webp": {
+      "sha": "5ff4ef4db2eff97bad40ec40d39dfa115e064352",
+      "size": 72766
+    },
+    "recipes/product-icons/parsley.webp": {
+      "sha": "26f791b48c4f95ed8b40fc204a967476a51918bb",
+      "size": 417978
+    },
+    "recipes/product-icons/potato.webp": {
+      "sha": "3b10c974855e0e63fe5601ebf8495fdbb23724b4",
+      "size": 72898
+    },
     "recipes/product-icons/roe.webp": {
       "sha": "31d9cc753d0f4d2422e11c9b657e6a1db057df0d",
       "size": 330772
+    },
+    "recipes/product-icons/salt.webp": {
+      "sha": "7d633f61fe517e0fb321990f9045692474887433",
+      "size": 52492
+    },
+    "recipes/product-icons/sour_cream.webp": {
+      "sha": "4a47e64db24a6c3798ad46e92fd92db96d6347ca",
+      "size": 67766
+    },
+    "recipes/product-icons/sugar.webp": {
+      "sha": "854353f0f82cbfab3a99ad1cd833e2f8e9ac4783",
+      "size": 69120
+    },
+    "recipes/product-icons/tomato_paste.webp": {
+      "sha": "496173137c1c0caded940bdbe4b82ec131539ef1",
+      "size": 67688
+    },
+    "recipes/product-icons/vegetable_oil.webp": {
+      "sha": "7e24be2914af1bd7878688a1879b0969617b55d4",
+      "size": 59488
+    },
+    "recipes/product-icons/vinegar.webp": {
+      "sha": "734099bd58d43e8fd8224c1ea0174bf5613aa2e7",
+      "size": 917626
+    },
+    "recipes/product-icons/water.webp": {
+      "sha": "7507e015f2839ef9869b47f807cd370a9697bff5",
+      "size": 68298
     }
   },
   "iconRules": {
@@ -582,6 +746,75 @@
     ],
     "kefir": [
       "кефир"
+    ],
+    "bay_leaf": [
+      "Лавровый лист"
+    ],
+    "black_peppercorns": [
+      "Чёрный перец горошком"
+    ],
+    "allspice": [
+      "Душистый перец"
+    ],
+    "beetroot": [
+      "Свёкла"
+    ],
+    "cabbage": [
+      "Белокочанная капуста"
+    ],
+    "dill": [
+      "Укроп"
+    ],
+    "parsley": [
+      "Петрушка"
+    ],
+    "ground_black_pepper": [
+      "Чёрный молотый перец"
+    ],
+    "bell_pepper": [
+      "Красный сладкий перец"
+    ],
+    "vinegar": [
+      "Уксус 9%"
+    ],
+    "garlic_buns": [
+      "Чесночные пампушки"
+    ],
+    "beef": [
+      "Говядина"
+    ],
+    "water": [
+      "Вода"
+    ],
+    "onion": [
+      "Репчатый лук"
+    ],
+    "carrot": [
+      "Морковь"
+    ],
+    "tomato_paste": [
+      "Томатная паста 25–30%"
+    ],
+    "vegetable_oil": [
+      "Растительное масло"
+    ],
+    "potato": [
+      "Картофель"
+    ],
+    "garlic": [
+      "Чеснок"
+    ],
+    "salt": [
+      "Соль"
+    ],
+    "sour_cream": [
+      "Сметана"
+    ],
+    "sugar": [
+      "Сахар"
+    ],
+    "fresh_greens": [
+      "Свежая зелень"
     ]
   }
 }
