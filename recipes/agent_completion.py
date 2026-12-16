@@ -13,12 +13,11 @@ import subprocess
 from pathlib import Path
 
 from agent_artwork_queue import inventory
-from agent_quota_policy import prepare, quota_record, require_client_release
 
 SHA = re.compile(r"[0-9a-f]{40}")
 DIGEST = re.compile(r"[0-9a-f]{64}")
 BLOCKERS = {
-    "generation_tool_unavailable", "transport_unavailable", "ci_unavailable",
+    "transport_unavailable", "ci_unavailable",
     "unresolvable_conflict", "missing_input", "platform_ended_turn",
     "client_verification_unavailable", "quota_compatibility_disabled",
 }
@@ -62,14 +61,14 @@ def evaluate(recipe, root, settings, contract, facts=None, *, source_head=None):
         raise ValueError("ART-05 facts must be an object")
     if settings.get("newRecipeMode") not in ("draft", "publish"):
         raise ValueError("Unknown new recipe mode")
-    q = inventory(recipe, root)
-    jobs = q["jobs"]
-    if len({j["path"] for j in jobs}) != len(jobs):
-        raise ValueError("Duplicate target path")
     digest = fingerprint(recipe)
     # Receipts are specific to this recipe revision. Unrelated or stale facts
     # cannot authorize work, quota, publication or completion.
     facts = facts if facts.get("recipeFingerprint") == digest else {}
+    q = inventory(recipe, root, icon_requests=facts.get("missingProductIcons", []))
+    jobs = q["jobs"]
+    if len({j["path"] for j in jobs}) != len(jobs):
+        raise ValueError("Duplicate target path")
     main_head = facts.get("mainHead")
     visual = facts.get("visual", {})
     icons = facts.get("icons", {})
@@ -108,28 +107,16 @@ def evaluate(recipe, root, settings, contract, facts=None, *, source_head=None):
         if (isinstance(v, dict) and v.get("decision") == "rejected"
                 and v.get("blob") == j.get("gitBlobSha") and v.get("targetKey") == target_key(j)
                 and nonempty(v.get("observation"))):
-            return next_action("generate-next-artwork", target_view(j), rejection=v["observation"])
+            return next_action("await-user-artwork", target_view(j), finalAllowed=True, rejection=v["observation"],
+                               promptTargets=[target_view(j)])
 
+    # New recipes always wait for owner-provided artwork. Legacy quota evidence
+    # cannot authorize a partial candidate on this route.
     quota = None
-    if pending and facts.get("quotaEvidence") is not None:
-        try:
-            quota_record(facts["quotaEvidence"])
-        except (ValueError, TypeError):
-            # Batch limits, provider mistakes and invalid evidence never permit partial publication.
-            quota = None
-        else:
-            if any(j["status"] == "invalid" for j in pending):
-                return next_action("repair-invalid-artwork", target_view(next(j for j in pending if j["status"] == "invalid")))
-            try:
-                require_client_release(settings, contract)
-            except ValueError as exc:
-                return next_action("quota-compatibility-check", reason=str(exc))
-            quota = prepare(recipe, root, facts["quotaEvidence"], settings)
-            report["partial"] = True
-            report["quotaMissingPaths"] = quota["missing"]
-
-    if pending and quota is None:
+    if pending:
         j = pending[0]
+        if j["status"] == "invalid":
+            return next_action("repair-invalid-artwork", target_view(j))
         target = target_view(j)
         local = facts.get("localArtwork", {}).get(j["path"], {})
         if (isinstance(local, dict) and local.get("targetKey") == target["targetKey"]
@@ -140,26 +127,18 @@ def evaluate(recipe, root, settings, contract, facts=None, *, source_head=None):
                 return next_action("transport-artwork", target, localArtwork=local)
             if local.get("decision") != "rejected":
                 return next_action("validate-artwork", target, localArtwork=local)
-            return next_action("generate-next-artwork", target, rejection=local.get("observation"))
-        return next_action("generate-next-artwork", target)
+        return next_action("await-user-artwork", target, finalAllowed=True,
+                           promptTargets=[target_view(item) for item in pending])
 
     if unreviewed:
         return next_action("review-artwork", target_view(unreviewed[0]))
-    # Missing individual icon slots can be waived only when explicitly tracked
-    # by ART-04. All other product mapping reviews remain required.
-    if quota:
-        waived = set(quota["missing"])
-        missing_icons = [p for p in missing_icons if not any(
-            row.get("name") == p and row.get("image") in waived
-            for row in recipe.get("ingredients", []))]
-        report["pendingProducts"] = missing_icons
     if missing_icons:
         return next_action("review-product-icons", product=missing_icons[0])
 
     if not valid_sha(main_head):
         return next_action("refresh-main")
-    mode = "publish-partial" if quota else settings["newRecipeMode"]
-    candidate_recipe = quota["candidate"] if quota else recipe
+    mode = settings["newRecipeMode"]
+    candidate_recipe = recipe
     candidate_digest = fingerprint(candidate_recipe)
     # Only the actual verified files are allowed into a candidate. The executor
     # compares these fingerprints with a fresh remote tree before supplying receipt.
@@ -167,7 +146,7 @@ def evaluate(recipe, root, settings, contract, facts=None, *, source_head=None):
     assets_digest = fingerprint(assets)
     report.update(mode=mode, candidateFingerprint=candidate_digest, assetsFingerprint=assets_digest)
     candidate = facts.get("candidate", {})
-    prefix = "recipe/quota-" if quota else "recipe/agent-"
+    prefix = "recipe/agent-"
     expected_prefix = prefix + f"{recipe['id']:03d}-"
     if not (isinstance(candidate, dict) and valid_sha(candidate.get("head"))
             and isinstance(candidate.get("branch"), str) and candidate["branch"].startswith(expected_prefix)
@@ -175,7 +154,7 @@ def evaluate(recipe, root, settings, contract, facts=None, *, source_head=None):
             and candidate.get("recipeFingerprint") == candidate_digest
             and candidate.get("assetsFingerprint") == assets_digest):
         return next_action("prepare-candidate", branchPrefix=expected_prefix,
-                           candidateRecipe=candidate_recipe if quota else None)
+                           candidateRecipe=None)
 
     head = candidate["head"]
     ci = facts.get("preflight", {})
