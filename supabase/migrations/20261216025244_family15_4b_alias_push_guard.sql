@@ -177,8 +177,10 @@ $$;
 create function chef_private.finish_push_v2(p_delivery uuid,p_device uuid,p_token text,p_claim uuid,p_registration uuid,p_invalid boolean)
 returns boolean language plpgsql security definer set search_path='' as $$
 begin
- -- Same device-before-attempt lock order as claim and registration. The second
- -- statement rechecks under this lock, including the concrete attempt and session.
+ -- Serialize with acknowledgement/exclusion, then lock device before attempt,
+ -- as registration does. Recheck the concrete attempt and session under locks.
+ perform 1 from chef_private.deliveries where id=p_delivery and read_at is null for update;
+ if not found then return false; end if;
  perform 1 from chef_private.devices where device=p_device for update;
  if not found or p_invalid is null or not chef_private.confirm_push_v2(p_delivery,p_device,p_token,p_claim,p_registration)
  then return false; end if;

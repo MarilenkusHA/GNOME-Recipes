@@ -298,6 +298,16 @@ def main(phase):
         ok("disabled retains both audit memberships",len(before)==2 and sql("select enabled from chef_private.multi_family_gate")=="f")
         ok("disabled retains scoped people",rpc("chef_people_v2",t,{"p_family":f["A"]})["family"]==f["A"])
         dump_restore("after")
+        if FIXED:
+            after=json.loads((OUT/"after-restore.json").read_text())["restored"]
+            covered=["family_aliases","family_codes_v3","devices","push_attempts","deliveries"]
+            ok("restore covers nonempty alias, code and stamped queue state",
+               all(after["chef_private."+t]["count"]>0 for t in covered))
+            ok("restored claim registration and delivery reference agree",
+               sql("""select count(*) from chef_private.push_attempts a
+                 join chef_private.devices t on a.device=t.device and a.registration=t.registration
+                 join chef_private.deliveries d on a.delivery=d.id and t.user_id=d.recipient_id
+                 where a.claim_id is not null and a.retry_at is not null""","audit_restore_after")=="1")
         ok("restored gate disabled",sql("select enabled from chef_private.multi_family_gate","audit_restore_after")=="f")
         ok("restored owner constraints",sql("select count(*) from (select owner_id from public.chef_families group by owner_id having count(*)>1) s","audit_restore_after")=="0")
     else:raise ValueError(phase)

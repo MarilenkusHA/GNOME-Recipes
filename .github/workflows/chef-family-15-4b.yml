@@ -59,18 +59,23 @@ jobs:
         env:
           AUDIT_PG_CONTAINER: ${{ job.services.postgres.id }}
         run: |
-          set -euo pipefail
-          docker run --rm -d --name chef15-rest --network host \
-            -e PGRST_DB_URI=postgres://chef_test_authenticator:local-test-only@127.0.0.1:5432/postgres \
-            -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_LOG_LEVEL=warn \
-            -e PGRST_JWT_SECRET="$CHEF_TEST_JWT_SECRET" -e PGRST_SERVER_PORT=54330 \
-            postgrest/postgrest:v12.2.12
-          trap 'docker rm -f chef15-rest >/dev/null 2>&1 || true' EXIT
-          bash supabase/tests/family-15-4b/run.sh
-      - name: Check current pinned PWA deployment guard without network
+          AUDIT_START_POSTGREST_DOCKER=1 bash supabase/tests/family-15-4b/run.sh
+      - name: Check current Android and PWA contracts without network
         run: |
-          git show 8a642b3b3872ac5ff292ca35e581802231699ff1:chef/family-v2.js > "$RUNNER_TEMP/current-family.cjs"
-          node supabase/tests/family-15-4b/current-pwa.cjs "$AUDIT_SOURCES/pwa/family-v2.js" "$RUNNER_TEMP/current-family.cjs" | tee "$AUDIT_REPORTS/current-pwa.txt"
+          set -euo pipefail
+          for sha in cb1488c0edb98df5f1872498bb54f27fef06b931 8a642b3b3872ac5ff292ca35e581802231699ff1; do
+            git show "$sha:chef/family-v2.js" > "$RUNNER_TEMP/current-family.cjs"
+            printf '%s: ' "$sha"
+            node supabase/tests/family-15-4b/current-pwa.cjs "$AUDIT_SOURCES/pwa/family-v2.js" "$RUNNER_TEMP/current-family.cjs"
+          done | tee "$AUDIT_REPORTS/current-pwa.txt"
+          a="$RUNNER_TEMP/android-profile"
+          mkdir -p "$a"
+          root=chef-android/app/src/main/java/home/gnome/chef
+          for source in FamilyProtocol FamilySelection FamilyFailure; do
+            git show "18a12380e87a1b717adeae3f93c0788e29c9d3aa:$root/$source.java" > "$a/$source.java"
+          done
+          javac -encoding UTF-8 -cp "$AUDIT_SOURCES/json.jar" -d "$a" "$a/"*.java supabase/tests/family-15-4b/CurrentAndroid.java
+          java -cp "$a:$AUDIT_SOURCES/json.jar" home.gnome.chef.CurrentAndroid | tee "$AUDIT_REPORTS/current-android.txt"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
