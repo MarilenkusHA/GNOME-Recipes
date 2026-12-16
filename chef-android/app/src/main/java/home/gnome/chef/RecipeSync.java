@@ -64,7 +64,7 @@ final class RecipeSync {
         if(!refreshFlight.join(callback))return;
         worker.execute(()->{
             boolean ok=false;
-            try{update(c);ok=true;}catch(Exception e){Log.w("RecipeSync","Keeping last verified book",e);}
+            try{update(c,RecipeSync::download);ok=true;}catch(Exception e){Log.w("RecipeSync","Keeping last verified book",e);}
             final boolean success=ok;
             new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
                 for(java.util.function.Consumer<Boolean> listener:refreshFlight.complete())listener.accept(success);
@@ -112,6 +112,13 @@ final class RecipeSync {
     private static boolean validBlob(Context c,String hash,long size){
         File f=blob(c,hash);return f.isFile()&&f.length()==size;
     }
+    private static boolean verifiedBlob(Context c,String hash,long size){
+        if(!validBlob(c,hash,size))return false;
+        // A prior interrupted refresh can leave staged blobs. Length alone
+        // does not prove that the bytes still match the incoming manifest.
+        try(InputStream in=new FileInputStream(blob(c,hash))){return hash.equals(hash(in,size));}
+        catch(Exception damaged){return false;}
+    }
     private static long apkVersion(Context c)throws Exception {return c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionCode;}
     private static void validateState(Context c,JSONObject s)throws Exception{
         boolean sameApk=s.optLong("apkVersion",-1)==apkVersion(c);
@@ -141,8 +148,9 @@ final class RecipeSync {
         }
         return best==null?null:"product_icons/"+best;
     }
-    private static void update(Context c)throws Exception{
-        byte[] bytes=download(MANIFEST+"?check="+System.currentTimeMillis(),2*1024*1024);JSONObject m=json(bytes);
+    @FunctionalInterface interface Source { byte[] read(String url,long limit)throws Exception; }
+    static void update(Context c,Source source)throws Exception{
+        byte[] bytes=source.read(MANIFEST+"?check="+System.currentTimeMillis(),2*1024*1024);JSONObject m=json(bytes);
         if(m.getInt("schema")!=1)throw new IOException("schema");
         String ref=m.getString("ref"),version=hash(bytes);if(!sha(ref))throw new IOException("ref");
         JSONObject old=current;if(old!=null&&version.equals(old.optString("version")))return;
@@ -151,7 +159,7 @@ final class RecipeSync {
         String previous=old==null?"":old.optString("ref");
         if(!previous.isEmpty()){
             if(!sha(previous)||previous.equals(ref))throw new IOException("stale manifest");
-            JSONObject range=json(download("https://api.github.com/repos/MarilenkusHA/GNOME-Recipes/compare/"+previous+"..."+ref+"?per_page=1",2*1024*1024));
+            JSONObject range=json(source.read("https://api.github.com/repos/MarilenkusHA/GNOME-Recipes/compare/"+previous+"..."+ref+"?per_page=1",2*1024*1024));
             if(!BookRefreshPolicy.advances(previous,ref,range.optString("status"),
                     range.getJSONObject("merge_base_commit").getString("sha"),range.getInt("behind_by")))
                 throw new IOException("stale or divergent manifest");
@@ -164,7 +172,7 @@ final class RecipeSync {
             if(!sha(x.getString("sha"))||n<1||n>MAX_FILE||(total+=n)>MAX_TOTAL)throw new IOException("file limits");
             if(!p.equals("data.json"))asset(p);
         }
-        JSONObject data=files.getJSONObject("data.json");byte[] content=download(BASE+ref+"/data.json",data.getLong("size"));
+        JSONObject data=files.getJSONObject("data.json");byte[] content=source.read(BASE+ref+"/data.json",data.getLong("size"));
         if(!data.getString("sha").equals(hash(content)))throw new IOException("recipe hash");
         JSONArray recipes=RecipeCatalogNormalize.normalize(new JSONArray(new String(content,StandardCharsets.UTF_8)),old==null?bundled:old.getJSONArray("recipes"),bundled,files);
         for(Iterator<String> it=rules.keys();it.hasNext();){
@@ -178,10 +186,10 @@ final class RecipeSync {
             JSONObject x=files.getJSONObject(p);String h=x.getString("sha"),target=asset(p);long n=x.getLong("size");
             JSONObject prior=old==null?null:old.getJSONObject("art").optJSONObject(target);
             boolean embedded=prior!=null&&h.equals(prior.optString("sha"))&&prior.optBoolean("bundled");
-            if(!embedded&&!validBlob(c,h,n)){
+            if(!embedded&&!verifiedBlob(c,h,n)){
                 embedded=sameAsset(c,target,h,n);
                 if(!embedded){
-                    byte[] image=download(BASE+ref+"/"+p,n);
+                    byte[] image=source.read(BASE+ref+"/"+p,n);
                     if(!h.equals(hash(image))||image.length<12||!new String(image,0,4,StandardCharsets.US_ASCII).equals("RIFF")||!new String(image,8,4,StandardCharsets.US_ASCII).equals("WEBP"))throw new IOException("image hash/format "+p);
                     android.graphics.BitmapFactory.Options options=new android.graphics.BitmapFactory.Options();options.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeByteArray(image,0,image.length,options);
                     if(options.outWidth<1||options.outHeight<1||(long)options.outWidth*options.outHeight>20_000_000L)throw new IOException("image dimensions");

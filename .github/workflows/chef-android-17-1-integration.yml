@@ -107,6 +107,27 @@ jobs:
           javac -encoding UTF-8 -cp "$RUNNER_TEMP/chef-json.jar" -sourcepath chef-android/app/src/main/java -d "$RUNNER_TEMP/book-tests" chef-android/tests/{BookIntegrationTest,PartialArtworkTest}.java
           java -cp "$RUNNER_TEMP/book-tests:$RUNNER_TEMP/chef-json.jar" home.gnome.chef.BookIntegrationTest
           java -cp "$RUNNER_TEMP/book-tests:$RUNNER_TEMP/chef-json.jar" home.gnome.chef.PartialArtworkTest
+      - name: Verify the recipe sync transaction and canonical 013 from Git fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          qa="$RUNNER_TEMP/recipe-sync-qa"
+          tests=chef-android/tests
+          mkdir -p "$qa/classes"
+          git rev-parse HEAD > "$RUNNER_TEMP/chef17-checked-sha.txt"
+          git show e043f75d83c0e9ac119c6325b717a68287bf4815:recipes/sync-manifest.json > "$qa/manifest.json"
+          canonical="$(jq -er .ref "$qa/manifest.json")"
+          test "$canonical" = 61799fa86fa976b9e8c2af2fb968329692473479
+          git show "$canonical:data.json" > "$qa/data.json"
+          git show "$canonical:recipes/photos/013.webp" > "$qa/013.webp"
+          jar="$RUNNER_TEMP/chef-json.jar"
+          javac -encoding UTF-8 -cp "$jar" -sourcepath "chef-android/app/src/main/java:$tests/recipe-sync-jvm" \
+            -d "$qa/classes" "$tests"/{RecipeSyncTransactionTest,CanonicalRecipe013Test,PartialArtworkTest}.java
+          {
+            java -cp "$qa/classes:$jar" home.gnome.chef.RecipeSyncTransactionTest
+            java -cp "$qa/classes:$jar" home.gnome.chef.CanonicalRecipe013Test \
+              "$qa/manifest.json" "$qa/data.json" chef-android/app/src/main/assets/recipes.json "$qa/013.webp"
+          } | tee "$RUNNER_TEMP/chef17-book-transaction.log"
       - name: Prepare historical 0.1.88 fixtures (no device or production)
         shell: bash
         run: |
@@ -138,4 +159,6 @@ jobs:
           path: |
             chef-android/app/build/reports/*.json
             ${{ runner.temp }}/chef17-gradle.log
-          if-no-files-found: warn
+            ${{ runner.temp }}/chef17-checked-sha.txt
+            ${{ runner.temp }}/chef17-book-transaction.log
+          if-no-files-found: error
