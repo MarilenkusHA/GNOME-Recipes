@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from PIL import Image
-from agent_artwork_queue import jobs,inventory,batches,prompt_document
+from agent_artwork_queue import jobs,inventory,batches,prompt_document,handoff_manifest,owner_brief
 
 class QueueTests(unittest.TestCase):
     def setUp(self):
@@ -84,6 +84,30 @@ class QueueTests(unittest.TestCase):
             inventory(self.recipe,self.root,icon_requests=[{"product":"Соль","path":"recipes/product-icons/salt.webp"}])
         with self.assertRaises(ValueError):
             inventory(self.recipe,self.root,icon_requests=[{"product":"Мука","path":"../flour.webp"}])
+
+    def test_each_prompt_contains_delivery_contract(self):
+        queue=inventory(self.recipe,self.root)
+        manifest=handoff_manifest(queue)
+        self.assertEqual(manifest["count"],15)
+        for job,target in zip(queue["jobs"],manifest["targets"]):
+            self.assertIn(target["outputName"],target["prompt"])
+            self.assertIn("WebP",target["prompt"])
+            self.assertIn("minimum",target["prompt"])
+            self.assertIn("recommended",target["prompt"])
+            self.assertIn("Aspect ratio",target["prompt"])
+            if job["kind"]=="still":
+                self.assertIn("transparent",target["prompt"])
+            if job["kind"]=="step":
+                self.assertIn(job["action"],target["prompt"])
+                self.assertIn(job["group"],target["prompt"])
+
+    def test_content_addressed_icon_uses_stable_temporary_name(self):
+        self.recipe["ingredients"][0]["image"]="recipes/images/013/ingredient-"+"a"*64+".webp"
+        q=inventory(self.recipe,self.root)
+        icon=handoff_manifest(q)["targets"][-1]
+        self.assertRegex(icon["outputName"],r"^ingredient-[0-9a-f]{12}\.webp$")
+        self.assertIn(icon["outputName"],icon["prompt"])
+        self.assertNotEqual(icon["outputName"],Path(icon["path"]).name)
 
     def test_batch_limits_and_smaller_provider_capacity(self):
         self.assertEqual([len(x) for x in batches(list(range(23)))],[10,10,3])
