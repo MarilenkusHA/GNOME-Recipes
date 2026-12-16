@@ -80,3 +80,6 @@ Local editable profile name, first-run prompt, dynamic greeting and monogram. Ex
 
 ## Family account pilot (0.1.51)
 HTTPS Supabase auth with public publishable key only, email/password login and signup, email OTP confirmation/recovery, AES-GCM Android Keystore protected session, explicit single-account device binding, family creation/email-bound invites/join, shared recipe viewing and explicit personal backup creation. No automatic upload, no account switching, no backup restore yet. OTP templates must be configured; two-device and server isolation tests pending. UI intentionally minimal for family pilot.
+
+## Технический задачник: ТЗ №18.1
+- [Перенос обновления книги в настройки](TZ-18-1-ANDROID.md). Границы изменений, проверки и физическая приёмка Android.

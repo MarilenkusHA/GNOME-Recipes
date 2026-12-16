@@ -43,8 +43,8 @@ public final class MainActivity extends Activity {
     private static final BookRefreshPolicy.PollOwner BOOK_POLLER=new BookRefreshPolicy.PollOwner();
     private final Runnable releaseBookResources=this::releaseBookPollingResources;
     private boolean bookChecking;
-    private String bookCheckError="";
-    private TextView bookStatus;
+    private BookSyncPresentation.Status bookResult=BookSyncPresentation.Status.IDLE;
+    private BookSyncDialog bookSyncDialog;
     private android.net.ConnectivityManager bookConnectivity;
     private android.net.ConnectivityManager.NetworkCallback bookNetworkCallback;
     private final Runnable bookPoll=new Runnable(){
@@ -75,32 +75,88 @@ public final class MainActivity extends Activity {
         if(bookNetworkCallback!=null&&bookConnectivity!=null)try{bookConnectivity.unregisterNetworkCallback(bookNetworkCallback);}catch(RuntimeException ignored){}
         bookNetworkCallback=null;
     }
-    private void updateBookStatus(){
-        if(bookStatus==null||!bookStatus.isAttachedToWindow())return;
-        long checked=prefs.getLong("book:lastSuccessfulCheck",0);
-        String last=checked==0?"Проверка ещё не выполнена":"Проверено: "+java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.MEDIUM).format(new Date(checked));
-        bookStatus.setText((bookChecking?"Проверяем книгу… · ":bookCheckError.isEmpty()?"":"Не удалось обновить · ")+last);
+    private void updateBookSyncDialog(){
+        BookSyncDialog view=bookSyncDialog;
+        if(view!=null&&view.dialog.isShowing()){
+            view.update(bookChecking?BookSyncPresentation.Status.CHECKING:bookResult,
+                    prefs.getLong("book:lastSuccessfulCheck",0));
+        }
     }
-    private void addBookSyncControls(){
-        LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);
-        bookStatus=homeText("",11,false);bookStatus.setTextColor(MUTED);
-        row.addView(bookStatus,new LinearLayout.LayoutParams(0,-2,1));
-        row.addView(shoppingButton("Обновить книгу","",false,this::refreshBook),new LinearLayout.LayoutParams(-2,-2));
-        add(body,row,8);updateBookStatus();
-        bookStatus.post(this::updateBookStatus);
+    private boolean bookHasInternet(){
+        android.net.ConnectivityManager cm=(android.net.ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+        if(cm==null)return true; // Unknown connectivity is not evidence that the device is offline.
+        try{
+            android.net.Network network=cm.getActiveNetwork();
+            if(network==null)return false;
+            android.net.NetworkCapabilities caps=cm.getNetworkCapabilities(network);
+            return caps==null||caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        }catch(SecurityException unavailable){return true;}
+    }
+    private void showBookSyncSettings(){
+        if(isFinishing()||isDestroyed()||(bookSyncDialog!=null&&bookSyncDialog.dialog.isShowing()))return;
+        BookSyncDialog view=new BookSyncDialog();
+        bookSyncDialog=view;
+        view.dialog.setOnDismissListener(d->{if(bookSyncDialog==view)bookSyncDialog=null;});
+        showReviewDialog(view.dialog);
+        updateBookSyncDialog();
+    }
+    private void closeBookSyncSettings(){
+        BookSyncDialog view=bookSyncDialog;
+        bookSyncDialog=null;
+        if(view!=null)view.dialog.dismiss();
+    }
+    private final class BookSyncDialog {
+        final Dialog dialog;
+        final TextView lastCheck,status;
+        final View refresh;
+        BookSyncDialog(){
+            LinearLayout content=column();dialog=reviewDialog(content,true);
+            LinearLayout head=horizontal();head.setGravity(Gravity.CENTER_VERTICAL);
+            View close=planDayAction("×","Закрыть",false,dialog::dismiss);
+            LinearLayout decorated=horizontal();decorated.setGravity(Gravity.CENTER);
+            ImageView left=art.view("decor/olive",dp(40));
+            ImageView right=art.view("decor/olive",dp(40));right.setScaleX(-1);
+            TextView title=masterTitle("Обновление книги",22);
+            title.setGravity(Gravity.CENTER);
+            decorated.addView(left,new LinearLayout.LayoutParams(dp(24),dp(25)));
+            decorated.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+            decorated.addView(right,new LinearLayout.LayoutParams(dp(24),dp(25)));
+            head.addView(decorated,new LinearLayout.LayoutParams(0,-2,1));
+            head.addView(close,new LinearLayout.LayoutParams(dp(48),dp(48)));add(content,head,0);
+            TextView intro=homeText("Книга обновляется автоматически. Новые рецепты и изменения появятся при подключении к интернету.",15,false);
+            intro.setGravity(Gravity.CENTER);add(content,intro,8);
+            lastCheck=homeText("",14,true);lastCheck.setGravity(Gravity.CENTER);add(content,lastCheck,12);
+            status=homeText("",14,false);status.setGravity(Gravity.CENTER);
+            status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);add(content,status,6);
+            refresh=profileAction("↻ Обновить книгу","",true,false,true,()->{
+                if(bookSyncDialog==this&&dialog.isShowing()&&!bookChecking)refreshBook();
+            });
+            add(content,refresh,10);
+        }
+        void update(BookSyncPresentation.Status state,long checked){
+            lastCheck.setVisibility(checked>0?View.VISIBLE:View.GONE);
+            if(checked>0)lastCheck.setText("Последняя успешная проверка\n"+
+                    BookSyncPresentation.format(checked,TimeZone.getDefault()));
+            String message=state.message(checked);
+            status.setVisibility(message.isEmpty()?View.GONE:View.VISIBLE);
+            status.setText(message);
+            boolean enabled=state!=BookSyncPresentation.Status.CHECKING;
+            refresh.setEnabled(enabled);refresh.setAlpha(enabled?1f:.62f);
+        }
     }
     private boolean bookRefreshScreen(){
         return screen.equals("home")||screen.equals("catalog")||screen.equals("categories");
     }
     private void refreshBook(){
         if(bookChecking||recipes==null||isFinishing()||isDestroyed())return;
-        bookChecking=true;updateBookStatus();
+        String previousVersion=RecipeSync.version();
+        bookChecking=true;updateBookSyncDialog();
         RecipeSync.refresh(this,success->{
             bookChecking=false;
             if(isFinishing()||isDestroyed()||recipes==null)return;
-            bookCheckError=success?"":"sync";
+            bookResult=BookSyncPresentation.finish(success,success||bookHasInternet(),previousVersion,RecipeSync.version());
             if(success)prefs.edit().putLong("book:lastSuccessfulCheck",System.currentTimeMillis()).apply();
-            updateBookStatus();
+            updateBookSyncDialog();
             // The verified snapshot may be committed while an editor, dialog or cooking session is open.
             // Apply it only on a safe foreground screen; normal navigation also applies it.
             if(foreground&&hasWindowFocus()&&!(getCurrentFocus() instanceof EditText)&&bookRefreshScreen()){
@@ -248,6 +304,7 @@ public final class MainActivity extends Activity {
     @Override protected void onPause(){stopBookPolling();checkpointCooking(false,false);stopInbox();handler.removeCallbacks(tick);handler.removeCallbacks(refreshHomeDate);super.onPause();}
     @Override protected void onDestroy() {
         stopBookPolling();
+        closeBookSyncSettings();
         if(quickIngredientsDialog!=null)quickIngredientsDialog.dismiss();
         if (speech!=null) speech.shutdown();
         super.onDestroy();
@@ -380,7 +437,6 @@ public final class MainActivity extends Activity {
         if(!screen.equals("cook")&&!screen.equals("cookTimer")&&!screen.equals("cookComplete")&&!appliedBookVersion.equals(RecipeSync.version())){
             try{applySyncedBook();art=new Art(this);}catch(JSONException ignored){}
         }
-        bookStatus=null;
         clocks.clear();
         clearInbox();inboxSlot=null;
         homeFamilyRefresh=null;
@@ -456,7 +512,6 @@ public final class MainActivity extends Activity {
             case "home": showHome(); break;
             default: showCatalog();
         }
-        if(home)addBookSyncControls();
         if((cooking||screen.equals("cookComplete"))&&cookingFooter!=null){
             shell.setClipChildren(false);
             shell.addView(cookingFooter,new LinearLayout.LayoutParams(-1,-2));
@@ -858,7 +913,6 @@ public final class MainActivity extends Activity {
         catalogPageCategoryLabel=(TextView)category.getChildAt(0);catalogPageSortLabel=(TextView)sort.getChildAt(0);
         selectors.addView(category,new LinearLayout.LayoutParams(0,-1,1));
         LinearLayout.LayoutParams sortSlot=new LinearLayout.LayoutParams(0,-1,1);sortSlot.leftMargin=dp(7);selectors.addView(sort,sortSlot);add(body,selectors,8);
-        addBookSyncControls();
         LinearLayout heading=catalogPageHeading("Все рецепты");catalogPageTitle=(TextView)heading.getChildAt(1);add(body,heading,9);
         catalogPageCount=catalogPageText("",12,Typeface.NORMAL,0xff806247);add(body,catalogPageCount,0);
         catalogPageGrid=column();catalogPageGrid.setClipChildren(false);catalogPageGrid.setClipToPadding(false);add(body,catalogPageGrid,4);
@@ -7999,6 +8053,7 @@ public final class MainActivity extends Activity {
         add(options,profileSetting("export","Экспорт","Рецепты и заметки в файл","",()->{dialog.dismiss();profileExport(localArray("journal"));}),5);
         add(options,profileSetting("family","Семейный аккаунт",familyCloud.hasSession()?prefs.getString("cloud:email","Подключён"):"Вход, регистрация и семейная книга","",()->{dialog.dismiss();accountMenu();}),5);
         add(options,profileSwitchSetting("bell","Новые рецепты",ChefPush.available(this)?"Push о новых блюдах":"Push пока не подключён",prefs.getBoolean("push:recipes",true),ChefPush.available(this),enabled->{prefs.edit().putBoolean("push:recipes",enabled).apply();ChefPush.configure(this);}),5);
+        add(options,profileSetting("catalog","Обновление книги","Рецепты и изображения","",()->{dialog.dismiss();showBookSyncSettings();}),5);
         add(options,profileSetting("download","Обновления приложения","Проверить новую версию","",()->{dialog.dismiss();ChefUpdates.check(this,true);}),5);
         add(options,profileSwitchSetting("filters","Масштабирование жестом","Увеличение страницы двумя пальцами",prefs.getBoolean("profile:gestureZoom",false),true,enabled->{prefs.edit().putBoolean("profile:gestureZoom",enabled).apply();if(pageZoom!=null)pageZoom.setZoomEnabled(enabled);}),5);
         add(options,profileSetting("catalog","Мои рецепты","Личная коллекция","",()->{dialog.dismiss();profileRecipeList("Мои рецепты",profilePersonal(),this::newRecipe);}),5);
@@ -8181,6 +8236,7 @@ public final class MainActivity extends Activity {
         weight(second,profileSetting("export","Экспорт","Рецепты и заметки в файл","",()->profileExport(notes)));add(settings,second,4);
         add(settings,profileSetting("family","Семейный аккаунт",familyCloud.hasSession()?prefs.getString("cloud:email","Подключён"):"Вход, регистрация и семейная книга","",this::accountMenu),5);
         add(settings,profileSwitchSetting("bell","Новые рецепты",ChefPush.available(this)?"Push о новых блюдах":"Push пока не подключён",prefs.getBoolean("push:recipes",true),ChefPush.available(this),enabled->{prefs.edit().putBoolean("push:recipes",enabled).apply();ChefPush.configure(this);}),5);
+        add(settings,profileSetting("catalog","Обновление книги","Рецепты и изображения","",this::showBookSyncSettings),5);
         add(settings,profileSetting("download","Обновления приложения","Проверить новую версию","",()->ChefUpdates.check(this,true)),5);
         LinearLayout accessibility=profilePanel(6);profileHeading(accessibility,"Специальные возможности","filters",null,null);
         add(accessibility,profileSwitchSetting("filters","Масштабирование жестом","Увеличение страницы двумя пальцами",prefs.getBoolean("profile:gestureZoom",false),true,enabled->{prefs.edit().putBoolean("profile:gestureZoom",enabled).apply();if(pageZoom!=null)pageZoom.setZoomEnabled(enabled);}),3);
