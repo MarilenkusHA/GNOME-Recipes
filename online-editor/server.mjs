@@ -1,3 +1,4 @@
+import {isDeepStrictEqual} from 'node:util';
 // RED-01 isolated test server. Never connects to production or remote Git.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -253,14 +254,17 @@ async function submitAuthor(id,b){
    const changes=describeAuthorChanges(makeAuthor(latest,existingGroups(latest)),a.doc);
    if(!changes.changed)throw fail(409,'Изменений нет. Рецепт уже опубликован; новая версия не создаётся.');
   }
-  if(a.legacy_revision){const old=draft(id),legacyCheck=validatePayload(id,old.payload);if(legacyCheck.blocked)throw fail(422,legacyCheck.blocked);}
+  let legacyPatch;
+  if(a.legacy_revision){const old=draft(id),legacyCheck=validatePayload(id,old.payload);if(legacyCheck.blocked)throw fail(422,legacyCheck.blocked);
+   if(latest?.ingredientChoices)legacyPatch=old.payload.patch;
+  }
   const missing=authorPublicationReadiness(a.doc,a.source);if(missing.length)throw fail(422,'Заполните: '+missing.join(', '));
   const marker=snap.entries.get('recipes/editor-contract.json');
   if(!marker)throw fail(409,'Новый контракт книги ещё не активирован. Сначала выпустите совместимые Android и PWA.');
   const contract=JSON.parse((await github.readAt(snap.ref,'recipes/editor-contract.json',marker)).toString('utf8'));
   if(contract.version!==2||contract.publicationEnabled!==true)throw fail(409,'Публикация нового формата выключена до приёмки клиентов.');
   const photos=new Map();for(const row of a.doc.ingredients)if(row.image?.startsWith('canonical:')){if(snap.entries.has(row.image.slice(10)))photos.set(row.image,await liveImage(row.image.slice(10)))}
-  const candidate=preparePublication({raw:snap.raw,doc:a.doc,source:a.legacy_revision?latest:a.source,assetFor:asset=>q('SELECT bytes FROM author_assets WHERE id=? AND recipe_id=?',asset,id)?.bytes,productFor:ref=>photos.get(ref)??productBytes(id,ref),compose:composeProductCollage});
+  const candidate=preparePublication({raw:snap.raw,doc:a.doc,legacyPatch,source:a.legacy_revision&&!legacyPatch?latest:a.source,assetFor:asset=>q('SELECT bytes FROM author_assets WHERE id=? AND recipe_id=?',asset,id)?.bytes,productFor:ref=>photos.get(ref)??productBytes(id,ref),compose:composeProductCollage});
   if(!hasPublicationChanges(snap,candidate))throw fail(422,'Нет изменений: данные и ресурсы совпадают с опубликованной книгой.');
   await validateProduction(snap,candidate,github,work);
   if(await github.head()!==snap.ref)throw fail(409,'Основная книга обновилась во время проверки; сохранённый черновик не отправлен.');
@@ -372,11 +376,6 @@ function validatePayload(id,p,publish=false){
   const draft=restore??draftRecipe(c.recipe,p.patch);
   const groups=validateGroups(draft,p.groups);
   let wireBlock=null;
-  if(Object.hasOwn(p,'ingredientChoices')){
-    const wire={...draft,ingredients:draft.ingredients??[],ingredientChoices:p.ingredientChoices};
-    try{validateIngredientChoices(wire,liveSnapshot?.choiceIcons)}catch(e){if(e.code!=='CHOICE_LEGACY_CONFLICT')throw fail(422,e.message);wireBlock=e.message}
-    wireBlock??='Не согласована привязка условного шага и старой строки к ID варианта. Только черновик; публикация v1 не поддержана.';
-  }
   const hasChoices=Object.hasOwn(p,'ingredientChoices')||Object.hasOwn(draft,'ingredientChoices');
   const combined={...draft,...(Object.hasOwn(p,'ingredientChoices')?{ingredientChoices:p.ingredientChoices}:{}),...(Object.hasOwn(p,'conditionalInstructions')?{conditionalInstructions:p.conditionalInstructions}:{})};
   if(Object.hasOwn(combined,'conditionalInstructions')){
@@ -387,7 +386,11 @@ function validatePayload(id,p,publish=false){
     if((priorDraft?.payload.conditionalInstructions||c.recipe.conditionalInstructions)&&choiceIdentity(oldChoices)!==choiceIdentity(combined.ingredientChoices))throw fail(422,'Изменение ID/default требует отдельной миграции');
     wireBlock??='Условные инструкции — только приватный черновик';
   }
-  if(Object.hasOwn(draft,'ingredientChoices'))wireBlock??='Публикация v1 не поддержана текущими клиентами. Только черновик.';
+  if(hasChoices){
+    try{validateIngredientChoices({...combined,ingredients:combined.ingredients??[]},liveSnapshot?.choiceIcons)}catch(e){if(e.code!=='CHOICE_LEGACY_CONFLICT')throw fail(422,e.message);wireBlock=e.message}
+    if(!liveMode||restore||!isDeepStrictEqual(combined.ingredientChoices,c.recipe.ingredientChoices))
+      wireBlock??='Изменение вариантов в прежней форме доступно только в черновике.';
+  }
   const blocked=wireBlock||publicationBlock(c.recipe,c.groups,p.patch,groups,restore);
   if(publish&&blocked)throw fail(422,blocked,{draftOnly:true});
   const recipe=publish?candidate(c.recipe,p.patch,restore):draft;

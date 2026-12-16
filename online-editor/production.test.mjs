@@ -1,10 +1,11 @@
+import {androidFields} from './compat.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {makeAuthor,emptyAuthor,authorChoiceGroups} from './authoring.mjs';
-import {existingGroups} from './core.mjs';
+import {existingGroups,apply,rows} from './core.mjs';
 import {preparePublication,makeGitHub,gitBlobSha,validateProduction,composeProductCollage,reviewMatches,recordHash,mergeAuthorValue,hasPublicationChanges} from './production.mjs';
 const raw=readFileSync(new URL('../data.json',import.meta.url),'utf8'),book=JSON.parse(raw),recipe=book[0];
 const opts={raw,source:recipe,assetFor:()=>null,productFor:()=>null,compose:()=>null};
@@ -159,4 +160,17 @@ test('choice images are separate content-addressed options and validated as mani
 test('current main validator is pinned and old draft baking category publishes under canonical name',()=>{
  const validator=readFileSync(new URL('./validate-main-20261215.py',import.meta.url));assert.equal(gitBlobSha(validator),'e06465681024b01949a23c36a6a8ef0081f5d2d4');
  const d=makeAuthor(recipe);d.meta.category='Домашняя выпечка';d.meta.recipeTip='Совместимость со старым черновиком';const c=preparePublication({...opts,doc:d});assert.equal(c.recipe.category,'Выпечка');assert.equal(d.meta.category,'Домашняя выпечка');
+});
+
+test('validated legacy edits preserve published optional groups and reject a stale source',()=>{
+ const published={...androidFields(recipe),ingredientChoices:{version:1,recipeId:recipe.id,groups:[{id:'optional_pepper',mode:'optional',default:null,options:[{id:'opt_pepper',productId:'pepper',iconKey:'bell_pepper',name:'Красный сладкий перец',quantity:'150 г',group:'Для подачи',shopping:true}]}]}};
+ const first=rows(published)[0];
+ const legacyPatch=[{kind:'row',index:first.index,oldName:first.name,oldQuantity:first.quantity,name:first.name,quantity:'501 г'}];
+ const source=apply(published,legacyPatch);
+ const input={...opts,raw:JSON.stringify([published]),source,legacyPatch,doc:makeAuthor(source)};
+ const result=preparePublication(input).recipe;
+ assert.deepEqual(result.ingredientChoices,published.ingredientChoices);
+ assert.deepEqual(result.ingredients,source.ingredients);
+ assert.equal(result.markdown,source.markdown);
+ assert.throws(()=>preparePublication({...input,source:published}),/Исходная версия/);
 });

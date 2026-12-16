@@ -104,13 +104,17 @@ function replaceIngredientSection(recipe,doc){
  for(let i=start;i<end;i++)requireThat(indices.has(i)||/^\s*$|^#{1,6}\s|^\|/.test(lines[i]),'Неоднозначная область ингредиентов: изменения не опубликованы');
  return [...lines.slice(0,start),...authorIngredientMarkdown(doc).trimEnd().split('\n'),...lines.slice(end)].join('\n')
 }
-export function preparePublication({raw,doc,source,assetFor,productFor,compose}){
+export function preparePublication({raw,doc,source,legacyPatch,assetFor,productFor,compose}){
  const catalog=JSON.parse(raw);requireThat(Array.isArray(catalog)&&catalog.every(r=>Number.isInteger(r.id))&&new Set(catalog.map(r=>r.id)).size===catalog.length,'Неверный основной каталог');
  const existing=source!==null;
- const original=existing?catalog.find(r=>r.id===doc.id):null;
+ const published=existing?catalog.find(r=>r.id===doc.id):null;
+ // Replay the validated legacy edits against the current book before locking
+ // conditional rows in the full form. Compare changes against the unedited book.
+ const original=legacyPatch?apply(published,legacyPatch):published;
+ if(legacyPatch)requireThat(equal(source,original),'Исходная версия прежнего черновика изменилась');
  if(existing){requireThat(original,'Рецепт удалён из основной книги; черновик сохранён.');doc=migrateAuthorChoices(clone(doc),source);if(!equal(source,original))doc=rebaseAuthor(source,doc,original);}
  validateAuthor(doc,existing?makeAuthor(original,existingGroups(original)):emptyAuthor(doc.id));
- if(existing){const baseline=makeAuthor(original,existingGroups(original)),assetsBaseline={dishImage:original.dishImage??null,ingredientImage:original.ingredientImage??null};const changes=describeAuthorChanges({...baseline,publishedAssets:assetsBaseline},{...doc,publishedAssets:assetsBaseline});requireThat(changes.changed,'Нет изменений: рецепт уже совпадает с опубликованной версией.');}
+ if(existing){const baseline=makeAuthor(published,existingGroups(published)),assetsBaseline={dishImage:original.dishImage??null,ingredientImage:original.ingredientImage??null};const changes=describeAuthorChanges({...baseline,publishedAssets:assetsBaseline},{...doc,publishedAssets:assetsBaseline});requireThat(changes.changed,'Нет изменений: рецепт уже совпадает с опубликованной версией.');}
  // The old category remains readable in saved drafts, but newly published records use the canonical name.
  if(doc.meta.category==='Домашняя выпечка')doc={...doc,meta:{...doc.meta,category:'Выпечка'}};
  const missing=authorReadiness(doc);requireThat(!missing.length,'Заполните: '+missing.join(', '));
