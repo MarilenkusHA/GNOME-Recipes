@@ -1,6 +1,7 @@
 """Assembly inventory. A successful inventory is NOT a publication approval."""
 import json
 import sys
+import os
 from pathlib import Path
 from agent_recipe_check import validate_addition, ROOT, git, load
 from agent_artwork_queue import inventory, manifest_path
@@ -12,7 +13,8 @@ def main():
     base = json.loads(git("show", base_ref+":data.json"))
     head = load(ROOT/"data.json")
     changed = set(git("diff", "--name-only", base_ref, "HEAD").splitlines())
-    recipe, present, missing = validate_addition(base, head, ROOT, changed, assembly=True)
+    recipe, present, missing = validate_addition(base, head, ROOT, changed, assembly=True,
+        work_branch=os.environ.get("GITHUB_REF_NAME") or git("branch","--show-current").strip())
     report = {"recipeId": recipe["id"], "title": recipe["title"],
               "present": sorted(present), "missing": sorted(missing),
               "status": "ASSEMBLY_INCOMPLETE" if missing else "ASSEMBLY_COMPLETE",

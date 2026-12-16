@@ -62,11 +62,16 @@ def verify_recipe(recipe, root, *, assembly=False):
         if "/ingredient-" in path:
             need(hashlib.sha256(data).hexdigest() == Path(path).stem[11:], "Invalid ingredient image hash")
     return (present, missing) if assembly else present
-def validate_addition(base, head, root, changed, *, assembly=False):
+def validate_addition(base, head, root, changed, *, assembly=False, work_branch=""):
     need(isinstance(base, list) and isinstance(head, list), "Invalid catalog")
     need(len(head) == len(base) + 1 and head[:-1] == base, "Exactly one append-only recipe required")
     recipe = head[-1]
-    need(type(recipe["id"]) is int and recipe["id"] == max((r["id"] for r in base), default=0)+1, "Use next recipe ID")
+    rid = recipe["id"]
+    next_id = max((r["id"] for r in base), default=0)+1
+    need(type(rid) is int and (rid == next_id or (
+        assembly and next_id < rid <= 999 and
+        re.fullmatch(rf"recipe/work-{rid:03d}-[a-z0-9-]+", work_branch)
+    )), "Use next recipe ID")
     result = verify_recipe(recipe, root, assembly=assembly)
     assets, missing = result if assembly else (result, [])
     allowed = assets | {"data.json", "recipes/product-icons/index.json"}

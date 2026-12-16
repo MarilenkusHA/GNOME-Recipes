@@ -25,6 +25,15 @@ class AgentRecipeTests(unittest.TestCase):
         self.temp.cleanup()
     def check(self, recipe=None, old=None, paths=None):
         return validate_addition(self.old, (self.old if old is None else old)+[self.recipe if recipe is None else recipe], self.root, self.paths if paths is None else paths)
+    def test_reserved_work_id(self):
+        base = [{"id":11}]
+        def run(branch, assembly):
+            return validate_addition(base,base+[self.recipe],self.root,self.paths,
+                                     assembly=assembly,work_branch=branch)
+        self.assertEqual(run("recipe/work-013-test",True)[0]["id"],13)
+        for name, mode in [("recipe/work-013-test",False),("recipe/work-012-test",True),("",True)]:
+            with self.assertRaisesRegex(ValueError,"next recipe ID"):
+                run(name,mode)
     def test_complete(self):
         self.assertEqual(self.check()[0]["id"],13)
     def test_missing_advice(self):
