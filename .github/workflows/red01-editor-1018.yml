@@ -1,17 +1,17 @@
-name: GNOME CHEF EDITOR 1.0.17 release
+name: GNOME CHEF EDITOR 1.0.18 release
 on:
   push:
     branches: [feature/chef-online-editor]
     paths:
       - gnome_chef_editor/config.yaml
       - gnome_chef_editor/Dockerfile
-      - .github/workflows/red01-editor-1017.yml
+      - .github/workflows/red01-editor-1018.yml
   workflow_dispatch:
 permissions:
   contents: read
   packages: write
 concurrency:
-  group: red01-editor-1017
+  group: red01-editor-1018
   cancel-in-progress: false
 jobs:
   release:
@@ -28,24 +28,25 @@ jobs:
       - name: Check release pin and current catalog contract
         run: |
           set -euo pipefail
-          grep -Fx 'version: "1.0.17"' gnome_chef_editor/config.yaml
-          grep -Fx 'ARG SOURCE_COMMIT=a05939b68e6fd1087059453328ee3b293550b533' gnome_chef_editor/Dockerfile
-          git merge-base --is-ancestor a05939b68e6fd1087059453328ee3b293550b533 HEAD
+          grep -Fx 'version: "1.0.18"' gnome_chef_editor/config.yaml
+          grep -Fx 'ARG SOURCE_COMMIT=af1dd9d65e59b98b1cdd177fbd00e1136fa4b826' gnome_chef_editor/Dockerfile
+          git merge-base --is-ancestor af1dd9d65e59b98b1cdd177fbd00e1136fa4b826 HEAD
+          node --check online-editor/ui.mjs
           node --test online-editor/validator-main-20261217.test.mjs online-editor/production.test.mjs online-editor/live-catalog.test.mjs
       - name: Build and verify isolated HA editor
         run: |
           set -euo pipefail
           docker build --platform linux/amd64 --tag red01-ha:ci gnome_chef_editor
-          test "$(docker image inspect red01-ha:ci --format '{{index .Config.Labels "io.hass.version"}}')" = 1.0.17
+          test "$(docker image inspect red01-ha:ci --format '{{index .Config.Labels "io.hass.version"}}')" = 1.0.18
           test "$(docker image inspect red01-ha:ci --format '{{.Architecture}}')" = amd64
-          RED01_EXPECTED_SOURCE=a05939b68e6fd1087059453328ee3b293550b533 bash gnome_chef_editor/ci-draft-smoke.sh
+          RED01_EXPECTED_SOURCE=af1dd9d65e59b98b1cdd177fbd00e1136fa4b826 bash gnome_chef_editor/ci-draft-smoke.sh
       - name: Publish immutable image and verify anonymous pull
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           test "$(git ls-remote origin refs/heads/feature/chef-online-editor | cut -f1)" = "$GITHUB_SHA"
-          tag=ghcr.io/marilenkusha/gnome-chef-editor-test:1.0.17
+          tag=ghcr.io/marilenkusha/gnome-chef-editor-test:1.0.18
           export DOCKER_CONFIG="$(mktemp -d)"
           trap 'rm -rf "$DOCKER_CONFIG"' EXIT
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
