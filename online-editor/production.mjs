@@ -203,7 +203,16 @@ export function makeGitHub({token='',fetcher=fetch}={}){
   const tree=await request('/git/trees/'+commit.tree.sha+'?recursive=1');requireThat(!tree.truncated&&Array.isArray(tree.tree),'Неполное дерево основной книги');
   const entries=new Map(tree.tree.filter(x=>x.type==='blob').map(x=>[x.path,x.sha]));requireThat(entries.has('data.json'),'Нет каталога');
   const raw=(await readAt(ref,'data.json',entries.get('data.json'))).toString('utf8'),catalog=JSON.parse(raw);requireThat(Array.isArray(catalog)&&catalog.every(r=>Number.isInteger(r.id)),'Неверная книга GitHub');
-  return {ref,tree:commit.tree.sha,parents:commit.parents.map(x=>x.sha),entries,raw,catalog}
+  const indexPath='recipes/product-icons/index.json',indexSha=entries.get(indexPath);
+  requireThat(indexSha,'Нет справочника иконок основной книги');
+  const index=JSON.parse((await readAt(ref,indexPath,indexSha)).toString('utf8'));
+  requireThat(index&&typeof index==='object'&&!Array.isArray(index),'Неверный справочник иконок');
+  const iconKeys=new Set();
+  for(const [key,aliases] of Object.entries(index)){
+   requireThat(/^[a-z][a-z0-9_]{0,63}$/.test(key)&&Array.isArray(aliases)&&aliases.every(x=>typeof x==='string'),'Неверная запись справочника иконок');
+   if(entries.has('recipes/product-icons/'+key+'.webp'))iconKeys.add(key);
+  }
+  return {ref,tree:commit.tree.sha,parents:commit.parents.map(x=>x.sha),entries,raw,catalog,iconKeys}
  }
  async function snapshot(){return snapshotAt(await head())}
  async function agentRefs(){
