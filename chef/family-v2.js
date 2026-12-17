@@ -68,9 +68,9 @@
   function bind(id){if(id!==null&&!uuid(id))throw fail('session','Некорректная учётная запись.');epoch++;selectionEpoch++;refreshEpoch++;account=id;list=[];selected=null;status=id?'loading':'signed-out';mode=null;pending=[];createReceipt=null;drafts.clear();emit();}
   function scope(id=null){if(!account||status!=='ready'||id&&!list.some(r=>r.id===id))throw fail('denied','Членство не подтверждено.');return {account,epoch,selectionEpoch,id}}
   function guard(c,selection=false){if(c.account!==account||c.epoch!==epoch||selection&&c.selectionEpoch!==selectionEpoch)throw stale();if(c.id&&(status!=='ready'||!list.some(r=>r.id===c.id)))throw fail('denied','Членство больше не подтверждено.');}
-  async function refresh(){
+  async function refresh({quiet=false}={}){
    if(!account)throw fail('session','Войдите снова.');
-   const c={account,epoch}, ticket=++refreshEpoch;status=mode?'checking':'loading';pending=[];selectionEpoch++;emit();
+   const c={account,epoch}, ticket=++refreshEpoch,keep=quiet&&status==='ready';if(!keep){status=mode?'checking':'loading';pending=[];selectionEpoch++;emit();}
    try{
     let next,kind='v2';
     try{next=await api.rpc('chef_my_families_v2')}catch(e){if(e.kind!=='missing-rpc')throw e;kind='legacy';next=await api.request('/rest/v1/chef_families?select=id,name,owner_id');}
@@ -78,7 +78,7 @@
     next=rows(next,account,kind==='legacy');
     let invites=[];
     if(kind==='v2'){invites=await api.rpc('chef_pending_invites_v2');guard(c);if(ticket!==refreshEpoch)throw stale();if(!Array.isArray(invites)||invites.some(i=>!i||!uuid(i.token)||typeof i.name!=='string'||!Number.isFinite(Date.parse(i.expires_at))))throw fail('protocol','Некорректный список приглашений.');invites=invites.filter(i=>Date.parse(i.expires_at)>Date.now());}
-    const previous=selected||saved();for(const k of drafts.keys()){const id=k.split(':')[1];if(!next.some(r=>r.id===id))drafts.delete(k)}list=next;mode=kind;pending=invites;selected=next.some(r=>r.id===previous)?previous:next.length===1?next[0].id:null;status='ready';persist();emit();return snapshot();
+    const previous=selected||saved();for(const k of drafts.keys()){const id=k.split(':')[1];if(!next.some(r=>r.id===id))drafts.delete(k)}list=next;mode=kind;pending=invites;selected=next.some(r=>r.id===previous)?previous:next.length===1?next[0].id:null;if(keep&&selected!==previous)selectionEpoch++;status='ready';persist();emit();return snapshot();
    }catch(e){if(c.account===account&&c.epoch===epoch&&ticket===refreshEpoch){pending=[];status=e.kind||'server';if(['session','denied'].includes(status)){list=[];selected=null;mode=null;drafts.clear()}emit();}throw e;}
   }
   function select(id){scope(id);if(!id)throw fail('input','Выберите семью.');if(selected!==id){selected=id;selectionEpoch++;persist();emit()}return snapshot();}

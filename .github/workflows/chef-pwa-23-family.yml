@@ -1,0 +1,29 @@
+name: GNOME CHEF PWA 23 family recipes
+on:
+  push:
+    branches: [feature/chef-pwa-18-compat]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify boundaries and generated shell
+        run: |
+          set -euo pipefail
+          git diff --exit-code 1cec995854ac7298ce851559c79b26657bc9dfb1 HEAD -- chef-android online-editor data.json recipes
+          node chef/tests/bundle.cjs --check
+          node chef/tools/shell-release.cjs --check b4b6db50098dd6a99e3a02e9dba4875e6afa2d0b
+          git diff --check
+      - name: Verify private cooking metadata
+        run: node --test chef/tests/pwa23-family.test.cjs
+      - name: Verify access with isolated PostgreSQL and PostgREST
+        run: bash tools/chef18/matrix.sh fixed -- node --test chef/tests/pwa23-isolation.test.cjs

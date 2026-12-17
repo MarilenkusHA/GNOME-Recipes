@@ -15,10 +15,12 @@
   }
   const Book=typeof module!=='undefined'?require('./book.js'):root.ChefBook;
   const catalogValid=Book.catalogValid;
+  const FamilyCooking=typeof module!=='undefined'?require('./family-cooking.js'):root.ChefFamilyCooking;
   const Personal=typeof module!=='undefined'?require('./personal-recipe.js'):root.ChefPersonal;
   function choiceEvidence(rows,source,icons){const used=rows.flatMap(r=>Book.choiceGroups(r).flatMap(g=>g.options.map(o=>o.iconKey)));return !used.length||source==='manifest-verified'&&Array.isArray(icons)&&used.every(i=>icons.includes(i))}
   function valid(k,v){
     if(k==='catalog-cache')return legacyCatalogValid(v);
+    if(k==='family-data')return FamilyCooking.validData(v);
     if(k==='favorites')return Array.isArray(v)&&v.every(recipeId);
     if(k==='personal-recipes')return Array.isArray(v)&&v.length<=200&&new Set(v.map(r=>r?.id)).size===v.length&&v.every(r=>{try{return object(r)&&r.personal===true&&Number.isSafeInteger(r.id)&&r.id>=1000000000&&r.id<2000000000&&Book.validateRecipe(r)&&Personal.valid(r)}catch{return false}});
     if(k==='plan')return Array.isArray(v)&&v.every(x=>object(x)&&recipeId(x.id)&&typeof x.title==='string'&&typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date));
@@ -40,7 +42,7 @@
     for(const [full,txt] of Object.entries(raw)){
       const k=full.slice(PREFIX.length);let v;
       try{v=JSON.parse(txt)}catch{quarantine[full]='invalid JSON';continue}
-      if(!valid(k,v)){quarantine[full]='invalid or unknown';continue}
+      if(k==='family-data'||!valid(k,v)){quarantine[full]='invalid or unknown';continue}
       if(k==='catalog-cache'){catalog.data[k]=v;continue}
       // No legacy owner exists. Family records remain in the raw backup, never assigned to a guest/account.
       if(k==='favorites'||k==='plan'){
@@ -59,7 +61,7 @@
     return Number.isSafeInteger(c.accepted)&&c.accepted>0&&c.accepted<=c.issued&&/^[a-f0-9]{64}$/.test(c.version)&&Number.isFinite(c.checkedAt)&&c.checkedAt>0&&['same-origin','manifest-verified'].includes(c.source)&&catalogValid(c.data['catalog-cache'])&&choiceEvidence(c.data['catalog-cache'],c.source,c.choiceIcons)&&(c.source==='same-origin'?c.manifest==null:object(c.manifest)&&/^[a-f0-9]{40}$/.test(c.manifest.ref)&&/^[a-f0-9]{40}$/.test(c.manifest.blob));
   }
   function snapshotValid(s){
-    return object(s)&&s.schema===1&&s.migration?.complete===true&&object(s.legacy)&&object(s.scopes)&&object(s.scopes.guest)&&Number.isSafeInteger(s.catalog?.rev)&&s.catalog.rev>=0&&object(s.catalog?.data)&&catalogMetaValid(s.catalog)&&Object.entries(s.catalog.data).every(([k,v])=>k==='catalog-cache'&&valid(k,v))&&Object.entries(s.scopes).every(([owner,rec])=>(owner==='guest'||owner.startsWith('user:')&&uuid(owner.slice(5)))&&Number.isSafeInteger(rec?.rev)&&rec.rev>=0&&object(rec.data)&&Object.entries(rec.data).every(([k,v])=>k!=='catalog-cache'&&!(owner==='guest'&&k.startsWith('recipe-note:family-'))&&valid(k,v)));
+    return object(s)&&s.schema===1&&s.migration?.complete===true&&object(s.legacy)&&object(s.scopes)&&object(s.scopes.guest)&&Number.isSafeInteger(s.catalog?.rev)&&s.catalog.rev>=0&&object(s.catalog?.data)&&catalogMetaValid(s.catalog)&&Object.entries(s.catalog.data).every(([k,v])=>k==='catalog-cache'&&valid(k,v))&&Object.entries(s.scopes).every(([owner,rec])=>(owner==='guest'||owner.startsWith('user:')&&uuid(owner.slice(5)))&&Number.isSafeInteger(rec?.rev)&&rec.rev>=0&&object(rec.data)&&Object.entries(rec.data).every(([k,v])=>k!=='catalog-cache'&&!(owner==='guest'&&(k==='family-data'||k.startsWith('recipe-note:family-')))&&valid(k,v)));
   }
   function safeLocal(){try{return root.localStorage}catch{return null}}
   function createStore({idb=root.indexedDB,local=safeLocal(),name=DB,fault=()=>{}}={}){
@@ -130,7 +132,7 @@
       return enqueue(async()=>{
         if(mode!=='ready'||who!==owner)return false;
         const keys=Object.keys(items);
-        if(!keys.length||keys.some(k=>!valid(k,items[k])||who==='guest'&&k.startsWith('recipe-note:family-')))return false;
+        if(!keys.length||keys.some(k=>!valid(k,items[k])||who==='guest'&&(k==='family-data'||k.startsWith('recipe-note:family-'))))return false;
         const isCatalog=keys.includes('catalog-cache');
         if(isCatalog&&(keys.length!==1||!catalogValid(items['catalog-cache'])||!choiceEvidence(items['catalog-cache'],'same-origin',null)))return false;
         const expected=(isCatalog?state.catalog:record(state,who)).rev;

@@ -2,7 +2,7 @@
 (function(root){
  'use strict';
  const F=root.ChefFamilyV2;
- function create({state,api,notify=()=>{},redraw=()=>{},openPublic=()=>false,isPublicOpen=()=>false,personalNote=()=>{}}){
+ function create({state,api,notify=()=>{},redraw=()=>{},openFamily=()=>{},openPublic=()=>false,isPublicOpen=()=>false,personalNote=()=>{}}){
   let active=null,editing=null,serial=0,receiptAccount=null;const sendReceipts=new Map();
   const n=(tag,text='',cls='')=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
   const b=(text,action,cls='')=>{const e=n('button',text,cls);e.type='button';e.addEventListener('click',async()=>{if(e.disabled||!e.isConnected||e.closest('[inert]'))return;e.disabled=true;try{await action()}catch(error){if(error.kind!=='stale')notify(error.message||'Ошибка семейного сервера.')}finally{e.disabled=false}});return e};
@@ -120,26 +120,14 @@
   async function sharedRecipes(id){
    const scope=state.scope(id),v=modal('Семейные рецепты',body=>body.append(p('Загрузка…')),{privateId:id});
    try{
-    const rows=await api.request('/rest/v1/chef_shared_recipes?select=id,title,recipe&order=created_at.desc&limit=100&family_id=eq.'+encodeURIComponent(id));
-    state.guard(scope);if(!valid(v))return;
-    if(!Array.isArray(rows))throw Error('Не удалось загрузить семейные рецепты.');
+    const rows=[];for(let offset=0;;offset+=100){
+     const batch=await api.request('/rest/v1/chef_shared_recipes?select=id,title&order=created_at.desc,id.asc&limit=100&offset='+offset+'&family_id=eq.'+encodeURIComponent(id));
+     state.guard(scope);if(!valid(v))return;if(!Array.isArray(batch))throw Error('Не удалось загрузить семейные рецепты.');
+     rows.push(...batch);if(batch.length<100)break
+    }
     v.body.replaceChildren();if(!rows.length)v.body.append(p('Семья пока не добавила рецепты.'));
-    for(const row of rows)if(F.uuid(row.id)&&row.recipe&&typeof row.title==='string')v.body.append(b(row.title,()=>readShared(id,row)));
+    for(const row of rows)if(F.uuid(row.id)&&typeof row.title==='string')v.body.append(b(row.title,async()=>{state.guard(scope);if(state.snapshot().selected?.id!==id)state.select(id);close({force:true});await openFamily({family:id,id:row.id})}));
    }catch(e){if(valid(v))v.body.replaceChildren(p('Не удалось загрузить семейные рецепты.'),b('Повторить',()=>sharedRecipes(id)));throw e}
-  }
-  function readShared(id,row){
-   state.scope(id);
-   const v=modal(row.title,(body,foot)=>{
-    const recipe=row.recipe,book=root.ChefBook;
-    if(!book||!recipe||typeof recipe!=='object'){body.append(p('Рецепт недоступен.'));return}
-    body.append(n('h3','Ингредиенты'));
-    for(const item of book.ingredients(recipe))body.append(p([item.name,item.quantity].filter(Boolean).join(' — ')));
-    body.append(n('h3','Приготовление'));
-    for(const group of book.groups(recipe)){if(group.title)body.append(n('h4',group.title));for(const step of group.steps){const text=book.instruction(step);if(text)body.append(p(text))}}
-    if(recipe.sourceMarkdown&&!book.groups(recipe).some(g=>g.steps.length))body.append(n('article',recipe.sourceMarkdown,'family-v2-notebook'));
-    foot.append(b('Личная заметка',()=>personalNote(id,row.id,row.title)),b('К списку',()=>sharedRecipes(id)));
-   },{privateId:id,frame:'paper'});
-   return v
   }
   function sharePersonal(recipe){
    const s=current();if(s.status!=='ready'||!s.rows.length){notify('Сначала подтвердите членство в семье.');return}
