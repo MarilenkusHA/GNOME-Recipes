@@ -2953,6 +2953,7 @@ function validLegacyPhotos(rows){
 }
 async function restoreLegacyPhotos(){
  try{
+  if(!await caches.has(LEGACY_PHOTO_CACHE))return;
   const c=await caches.open(LEGACY_PHOTO_CACHE),r=await c.match(legacyPhotoKey());
   if(!r)return;
   const rows=await r.json();if(!validLegacyPhotos(rows))return;
