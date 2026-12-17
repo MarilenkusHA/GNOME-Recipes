@@ -7,7 +7,7 @@ nav button img{width:30px;height:30px}
 nav button span{white-space:normal;overflow-wrap:anywhere}
 main[data-home] .home-featured{grid-template-columns:minmax(0,48fr) minmax(0,52fr);gap:7px;padding:8px 9px;min-height:max(118px,calc((min(100vw,840px) - 18px)*.27 + 16px))}
 main[data-home] .home-featured>.home-picture{min-height:102px;height:auto;aspect-ratio:auto}
-main[data-home] .home-featured-copy h2{font-size:1.1875rem;line-height:1.15;text-align:left;font-style:normal}
+main[data-home] .home-featured-copy h2{font-size:1.1875rem;line-height:1.15;text-align:left;font-style:italic}
 main[data-home] .home-day-badge span{font-size:.8125rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 main[data-home] .home-day-badge img:last-child{width:clamp(28px,10vw,65px);height:33px}
 main[data-home] .home-suggestions-row{gap:4px;padding:0}
@@ -23,9 +23,10 @@ main[data-catalog] .catalog-card h3{font-size:1.125rem;line-height:1.12;min-heig
 main[data-catalog] .catalog-card .card-content{padding:3px 5px 6px;gap:2px}
 main[data-catalog] .catalog-facts{font-size:.75rem;line-height:1.2}
 main[data-catalog] .catalog-fact,main[data-catalog] .catalog-facts .difficulty{min-height:24px}
-main[data-recipe] .recipe-hero{aspect-ratio:4;min-height:90px}
-main[data-recipe] .recipe-title{font-size:1.6875rem;line-height:1.15}
-main[data-recipe] .recipe-ingredient-title,main[data-recipe] .recipe-overview .section-heading{font-size:1.1875rem}
+main[data-recipe] .recipe-hero{aspect-ratio:auto;height:calc(min(100vw,840px)*.25)}
+main[data-recipe] .recipe-title{font-size:1.75rem;line-height:1.15}
+main[data-recipe] .recipe-ingredient-title{font-size:1.25rem}
+main[data-recipe] .recipe-overview .section-heading{font-size:1.5625rem}
 .plan-meal,.shopping-section{margin:8px 0;min-width:0}
 .plan-meal-head{display:flex;align-items:center;gap:4px;min-height:51px}
 .plan-meal-head img{width:68px;height:51px;object-fit:contain;flex:none}
@@ -57,7 +58,9 @@ main[data-recipe] .recipe-ingredient-title,main[data-recipe] .recipe-overview .s
  main[data-catalog]>.section-heading{font-size:2rem}
  main[data-catalog] .catalog-card h3{font-size:1.3125rem}
  main[data-catalog] .catalog-facts{font-size:.875rem}
- main[data-recipe] .recipe-title{font-size:2rem}
+ main[data-recipe] .recipe-title{font-size:2.25rem}
+ main[data-recipe] .recipe-ingredient-title{font-size:1.625rem}
+ main[data-recipe] .recipe-overview .section-heading{font-size:2rem}
  .plan-meal-head img{width:84px;height:61px}
  .plan-meal-head h3{font-size:1.75rem}
  .plan-entry .plan-photo{width:132px;height:91px}
