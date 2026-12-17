@@ -264,7 +264,7 @@ async function submitAuthor(id,b){
   const contract=JSON.parse((await github.readAt(snap.ref,'recipes/editor-contract.json',marker)).toString('utf8'));
   if(contract.version!==2||contract.publicationEnabled!==true)throw fail(409,'Публикация нового формата выключена до приёмки клиентов.');
   const photos=new Map();for(const row of a.doc.ingredients)if(row.image?.startsWith('canonical:')){if(snap.entries.has(row.image.slice(10)))photos.set(row.image,await liveImage(row.image.slice(10)))}
-  const candidate=preparePublication({raw:snap.raw,doc:a.doc,legacyPatch,source:a.legacy_revision&&!legacyPatch?latest:a.source,assetFor:asset=>q('SELECT bytes FROM author_assets WHERE id=? AND recipe_id=?',asset,id)?.bytes,productFor:ref=>photos.get(ref)??productBytes(id,ref),compose:composeProductCollage});
+  const candidate=preparePublication({raw:snap.raw,doc:a.doc,legacyPatch,choiceIcons:snap.choiceIcons,source:a.legacy_revision&&!legacyPatch?latest:a.source,assetFor:asset=>q('SELECT bytes FROM author_assets WHERE id=? AND recipe_id=?',asset,id)?.bytes,productFor:ref=>photos.get(ref)??productBytes(id,ref),compose:composeProductCollage});
   if(!hasPublicationChanges(snap,candidate))throw fail(422,'Нет изменений: данные и ресурсы совпадают с опубликованной книгой.');
   await validateProduction(snap,candidate,github,work);
   if(await github.head()!==snap.ref)throw fail(409,'Основная книга обновилась во время проверки; сохранённый черновик не отправлен.');
@@ -326,7 +326,7 @@ function saveAuthor(id,b){
  const a=authorRecord(id);ensureAuthorSource(a,b);
  if(!Number.isInteger(b.revision)||b.revision!==a.revision)throw fail(409,'Авторский черновик изменён в другой вкладке');
  const original=a.source===null?emptyAuthor(id):makeAuthor(a.source,draft(id)?.payload.groups??existingGroups(a.source));
- try{validateAuthor(b.doc,original)}catch(e){throw fail(422,e.message)}
+ try{validateAuthor(b.doc,original,a.source)}catch(e){throw fail(422,e.message)}
  const savedImages=savedProductImages();for(const r of b.doc.ingredients)if(r.image&&!canonicalProducts().has(r.image)&&!productBytes(id,r.image,savedImages))throw fail(422,'Фотография ингредиента отсутствует или недоступна');
  for(const asset of Object.values(b.doc.artwork))if(!q('SELECT id FROM author_assets WHERE id=? AND recipe_id=?',asset,id))throw fail(422,'Изображение не принадлежит этому черновику');
  b.doc=normalizeAuthorUploads(a,b.doc);

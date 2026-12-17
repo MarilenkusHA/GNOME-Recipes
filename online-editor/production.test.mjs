@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {makeAuthor,emptyAuthor,authorChoiceGroups} from './authoring.mjs';
+import {makeAuthor,emptyAuthor,authorChoiceGroups,canEditAuthorIngredients,setOptionalIngredient,validateAuthor,linkedSteps} from './authoring.mjs';
 import {existingGroups,apply,rows} from './core.mjs';
 import {preparePublication,makeGitHub,gitBlobSha,validateProduction,composeProductCollage,reviewMatches,recordHash,mergeAuthorValue,hasPublicationChanges} from './production.mjs';
 const raw=readFileSync(new URL('../data.json',import.meta.url),'utf8'),book=JSON.parse(raw),recipe=book[0];
@@ -173,4 +173,40 @@ test('validated legacy edits preserve published optional groups and reject a sta
  assert.deepEqual(result.ingredients,source.ingredients);
  assert.equal(result.markdown,source.markdown);
  assert.throws(()=>preparePublication({...input,source:published}),/Исходная версия/);
+});
+
+test('structured choices stay separate during ingredient edits and linked rules protect only their own rows',()=>{
+ const group='Для бульона',option={id:'opt_pepper',productId:'pepper',iconKey:'bell_pepper',name:'Перец',quantity:'1 шт.',group,shopping:true};
+ const source={...androidFields(recipe),basePortions:4,ingredients:['Вода','Лук','Морковь'].map(name=>({name,quantity:'1 шт.',group})),
+  markdown:'# '+recipe.title+'\n\n## Для бульона\n\n| Ингредиент | Количество |\n| --- | --- |\n| Вода | 1 шт. |\n| Лук | 1 шт. |\n| Морковь | 1 шт. |\n| Перец (по желанию) | 1 шт. |\n\n## Шаги\n\n1. Текст шага',
+  ingredientChoices:{version:1,recipeId:recipe.id,groups:[{id:'optional_pepper',mode:'optional',default:null,options:[option]}]}};
+ const doc=makeAuthor(source),choiceIcons=new Map([['bell_pepper',['Перец']],['onion',['Лук']],['water',['Вода']]]);
+ assert.ok(canEditAuthorIngredients(doc,source));
+ doc.ingredients.splice(2,1);
+ doc.ingredients.reverse();
+ setOptionalIngredient(doc.ingredients[1],true,true);
+ assert.equal(doc.ingredients[1].name,'Лук');
+ assert.equal(doc.ingredients[0].name,'Перец');
+ doc.ingredients.push({name:'Соль',quantity:'1 г',group});
+ const publish=()=>preparePublication({...opts,source,doc,choiceIcons,raw:JSON.stringify([source])}).recipe;
+ const out=publish();
+ assert.deepEqual(out.ingredients.map(x=>x.name),['Вода','Соль']);
+ assert.deepEqual(out.ingredientChoices.groups[0],source.ingredientChoices.groups[0]);
+ assert.equal(out.ingredientChoices.groups[1].options[0].iconKey,'onion');
+ assert.ok(canEditAuthorIngredients(makeAuthor(out),out));
+ assert.doesNotMatch(out.markdown,/по желанию/);
+ assert.equal(makeAuthor(out).ingredients[1].optionId,out.ingredientChoices.groups[1].options[0].id);
+ assert.ok(out.markdown.endsWith('1. Текст шага'));
+ setOptionalIngredient(doc.ingredients[1],false);
+ doc.ingredients[1].choiceGroup=doc.ingredients[2].choiceGroup='pair';
+ const pair=publish();
+ assert.equal(makeAuthor(pair).ingredients[1].choiceGroup,'pair');
+ assert.equal(pair.ingredientChoices.groups[1].mode,'one');
+ source.conditionalInstructions={steps:[{stepId:source.stepGroups[0].steps[0].id,groups:['optional_pepper']}]};
+ assert.deepEqual(linkedSteps(source,doc.ingredients[0]),[source.stepGroups[0].steps[0].title]);
+ validateAuthor(doc,makeAuthor(source),source);
+ doc.ingredients.shift();
+ assert.throws(()=>validateAuthor(doc,makeAuthor(source),source),/условие шага/);
+ delete source.conditionalInstructions;
+ assert.equal(publish().ingredientChoices.groups.length,1);
 });

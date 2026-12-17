@@ -8,7 +8,7 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {apply,rows,replaceRecord,existingGroups} from './core.mjs';
 import {androidFields} from './compat.mjs';
-import {authorReadiness,authorMarkdown,authorIngredientMarkdown,authorChoiceGroups,canEditAuthorIngredients,migrateAuthorChoices,makeAuthor,emptyAuthor,validateAuthor} from './authoring.mjs';
+import {isOptionalIngredient,authorReadiness,authorMarkdown,authorIngredientMarkdown,authorChoiceGroups,canEditAuthorIngredients,migrateAuthorChoices,makeAuthor,emptyAuthor,validateAuthor} from './authoring.mjs';
 import {iconFor} from './icons.mjs';
 import {repairArtwork} from './artwork-repair.mjs';
 import {describeAuthorChanges} from './status.mjs';
@@ -79,7 +79,7 @@ export function mergeAuthorValue(base,edit,current,label='recipe'){
 }
 export function rebaseAuthor(source,doc,current){
  const base=makeAuthor(source,existingGroups(source)),latest=makeAuthor(current,existingGroups(current));
- validateAuthor(doc,base);
+ validateAuthor(doc,base,source);
  const merged=mergeAuthorValue(base,doc,latest);
  merged.legacyLocked=latest.legacyLocked;
  return merged;
@@ -96,6 +96,40 @@ function choiceRows(doc,prior=[]){
  }
  return out
 }
+// Keep structured options out of the base list, including when a user
+// switches a regular row to optional or turns it into an alternative.
+function writeChoiceRows(recipe,doc,icons){
+ const prior=recipe.ingredientChoices.groups,groups=new Map(),base=[];
+ const norm=s=>s.trim().toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ');
+ for(const row of doc.ingredients){
+  if(!row.choiceGroup&&!isOptionalIngredient(row)){base.push(row);continue}
+  // Reuse identities after a round trip through required mode.
+  const matches=o=>row.optionId?o.id===row.optionId:o.name===row.name&&o.group===row.group;
+  const previous=prior.find(g=>g.options.some(matches));
+  let option=previous?.options.find(matches);
+  if(option&&row.image)requireThat(row.image==='canonical:recipes/product-icons/'+option.iconKey+'.webp','Для варианта «'+row.name+'» нужна фотография из справочника книги.');
+  if(!option){
+   const name=row.name.replace(/\s*\(по желанию\)$/iu,'').trim();
+   const keys=[...(icons??[])].filter(([,names])=>[...names].some(n=>norm(n)===norm(name)));
+   requireThat(keys.length===1,'Для «'+name+'» нужна однозначная иконка из справочника книги.');
+   const iconKey=keys[0][0],key=createHash('sha256').update(norm(name)).digest('hex').slice(0,20);
+   requireThat(!row.image||row.image==='canonical:recipes/product-icons/'+iconKey+'.webp','Для варианта «'+name+'» нужна фотография из справочника книги.');
+   option={id:'opt_'+key,productId:'product_'+key,iconKey,name,shopping:true};
+  }
+  const id=row.choiceGroup||(previous?.mode==='optional'?previous.id:'extra_'+option.id.slice(-40));
+  if(!groups.has(id))groups.set(id,{id,mode:row.choiceGroup?'one':'optional',default:null,options:[]});
+  groups.get(id).options.push({...option,quantity:row.quantity,group:row.group});
+ }
+ for(const g of groups.values())if(g.mode==='one'){
+  const old=prior.find(x=>x.id===g.id)?.default;
+  g.default=g.options.some(o=>o.id===old)?old:g.options[0].id;
+ }
+ recipe.ingredients=choiceRows({...doc,ingredients:base},recipe.ingredients);
+ if(groups.size)recipe.ingredientChoices.groups=[...groups.values()];
+ else delete recipe.ingredientChoices;
+ if(groups.size)validateIngredientChoices(recipe,icons);
+
+}
 function replaceIngredientSection(recipe,doc){
  const list=rows(recipe),lines=recipe.markdown.split('\n');requireThat(list.length,'Нет исходного списка ингредиентов');
  let start=list[0].index;while(start>0&&!/^#{1,6}\s/.test(lines[start]))start--;
@@ -104,7 +138,7 @@ function replaceIngredientSection(recipe,doc){
  for(let i=start;i<end;i++)requireThat(indices.has(i)||/^\s*$|^#{1,6}\s|^\|/.test(lines[i]),'Неоднозначная область ингредиентов: изменения не опубликованы');
  return [...lines.slice(0,start),...authorIngredientMarkdown(doc).trimEnd().split('\n'),...lines.slice(end)].join('\n')
 }
-export function preparePublication({raw,doc,source,legacyPatch,assetFor,productFor,compose}){
+export function preparePublication({raw,doc,source,legacyPatch,choiceIcons,assetFor,productFor,compose}){
  const catalog=JSON.parse(raw);requireThat(Array.isArray(catalog)&&catalog.every(r=>Number.isInteger(r.id))&&new Set(catalog.map(r=>r.id)).size===catalog.length,'Неверный основной каталог');
  const existing=source!==null;
  const published=existing?catalog.find(r=>r.id===doc.id):null;
@@ -113,7 +147,7 @@ export function preparePublication({raw,doc,source,legacyPatch,assetFor,productF
  const original=legacyPatch?apply(published,legacyPatch):published;
  if(legacyPatch)requireThat(equal(source,original),'Исходная версия прежнего черновика изменилась');
  if(existing){requireThat(original,'Рецепт удалён из основной книги; черновик сохранён.');doc=migrateAuthorChoices(clone(doc),source);if(!equal(source,original))doc=rebaseAuthor(source,doc,original);}
- validateAuthor(doc,existing?makeAuthor(original,existingGroups(original)):emptyAuthor(doc.id));
+ validateAuthor(doc,existing?makeAuthor(original,existingGroups(original)):emptyAuthor(doc.id),original);
  if(existing){const baseline=makeAuthor(published,existingGroups(published)),assetsBaseline={dishImage:original.dishImage??null,ingredientImage:original.ingredientImage??null};const changes=describeAuthorChanges({...baseline,publishedAssets:assetsBaseline},{...doc,publishedAssets:assetsBaseline});requireThat(changes.changed,'Нет изменений: рецепт уже совпадает с опубликованной версией.');}
  // The old category remains readable in saved drafts, but newly published records use the canonical name.
  if(doc.meta.category==='Домашняя выпечка')doc={...doc,meta:{...doc.meta,category:'Выпечка'}};
@@ -140,7 +174,12 @@ export function preparePublication({raw,doc,source,legacyPatch,assetFor,productF
   if(stepShape){const oldSteps=original.stepGroups.flatMap(g=>g.steps),newSteps=doc.stepGroups.flatMap(g=>g.steps);for(const [i,s] of newSteps.entries())if(s.text!==oldSteps[i].text)patches.push({kind:'step',id:s.id,oldText:oldSteps[i].text,text:s.text})}
   const rowOrderChanged=rowShape&&doc.ingredients.some((r,i)=>oldRows.some((o,j)=>j!==i&&o.name===r.name&&o.group===r.group&&oldRows[i].name!==r.name));
   let rebuild=!rowShape||!stepShape||rowOrderChanged||choiceChanged;
-  if(choiceChanged&&stepShape&&!stepChanged){recipe.ingredients=choiceRows(doc,recipe.ingredients);recipe.markdown=replaceIngredientSection(recipe,doc);rebuild=false;patches.length=0;}
+  if(original.ingredientChoices&&canEditAuthorIngredients(oldDoc,original)&&!equal(oldDoc.ingredients,doc.ingredients)){
+   writeChoiceRows(recipe,doc,choiceIcons);
+   recipe.markdown=replaceIngredientSection(recipe,doc);
+   rebuild=false;patches.length=0;
+  }
+  else if(choiceChanged&&stepShape&&!stepChanged){recipe.ingredients=choiceRows(doc,recipe.ingredients);recipe.markdown=replaceIngredientSection(recipe,doc);rebuild=false;patches.length=0;}
   if(!rebuild&&patches.length){try{recipe=apply(recipe,patches)}catch(e){if(doc.legacyLocked)throw e;rebuild=true}}
   if(rebuild){
    requireThat(!doc.legacyLocked||canEditAuthorIngredients(oldDoc),'Связанные варианты требуют совместимого формата');
@@ -171,6 +210,7 @@ export function preparePublication({raw,doc,source,legacyPatch,assetFor,productF
  for(const [i,s] of steps.entries()){const dest=assign(oldStepIds[i],pathFor(id,s.id));if(dest)s.image=dest;if(!existing||!original.stepGroups.some(g=>g.steps.some(o=>o.id===s.id)))requireThat(s.image,'Загрузите иллюстрацию шага: '+s.title)}
  // A content-addressed image is scoped to the real recipe ID and uses the existing sync path family.
  for(const row of doc.ingredients){
+  if(original?.ingredientChoices&&(row.choiceGroup||isOptionalIngredient(row)))continue;
   const matches=row.choiceGroup?recipe.ingredients.filter(r=>r.choiceGroupId===row.choiceGroup).flatMap(r=>r.choiceOptions??[]).filter(r=>r.name===row.name&&r.quantity===row.quantity):recipe.ingredients.filter(r=>r.name===row.name&&r.quantity===row.quantity&&r.group===row.group);
   if(matches.length!==1){requireThat(!row.image,'Неоднозначная привязка фото: '+row.name);continue}
   const target=matches[0];

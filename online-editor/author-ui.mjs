@@ -1,4 +1,4 @@
-import {bookProductRef,categories,icons,authorReadiness,authorPublicationReadiness,authorMarkdown,isOptionalIngredient,setOptionalIngredient,canEditAuthorIngredients,authorChoiceGroups,makeAuthor,emptyAuthor} from './authoring.mjs';
+import {bookProductRef,categories,icons,authorReadiness,authorPublicationReadiness,authorMarkdown,isOptionalIngredient,setOptionalIngredient,canEditAuthorIngredients,linkedSteps,authorChoiceGroups,makeAuthor,emptyAuthor} from './authoring.mjs';
 import {existingGroups} from './core.mjs';
 import {describeAuthorChanges} from './status.mjs';
 import {iconFor} from './icons.mjs';
@@ -6,7 +6,7 @@ const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefine
 const clone=x=>JSON.parse(JSON.stringify(x));
 export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,onConfirmed=()=>{},error}){
  let d=clone(result.doc),savedDoc=clone(result.doc),revision=result.revision,dirty=false,saving=false,uploading=0,productImages=result.productImages??[],review=result.review??null;
- const ingredientsLocked=!canEditAuthorIngredients(result.doc);
+ const ingredientsLocked=!canEditAuthorIngredients(result.doc,result.original);
  let disposed=false,checking=false,lastError='',formHeading=null;
  const baselineDoc=()=>result.publishedBaseline??(result.existing&&result.original?makeAuthor(result.original,existingGroups(result.original)):emptyAuthor(d.id));
  const withAssets=doc=>({...doc,publishedAssets:{dishImage:result.original?.dishImage,ingredientImage:result.original?.ingredientImage}});
@@ -33,7 +33,11 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,onConfir
   i.value=value??'';i.maxLength=max;i.disabled=disabled;i.oninput=()=>{set(type==='number'?Number(i.value):i.value);mark()};l.append(i);return l;
  };
  const move=(a,i,n)=>{if(i+n<0||i+n>=a.length)return;[a[i],a[i+n]]=[a[i+n],a[i]];mark();render()};
- const remove=(a,i)=>{if(!confirm('Удалить этот элемент из черновика?'))return;const x=a[i];if(x?.id)delete d.artwork[x.id];if(Array.isArray(x?.steps))for(const s of x.steps)delete d.artwork[s.id];a.splice(i,1);mark();render()};
+ const remove=(a,i)=>{const row=a[i];
+  const steps=a===d.ingredients?linkedSteps(result.original,row):[];
+  if(steps.length){alert('«'+row.name+'» определяет инструкцию шага «'+steps.join('», «')+'». Сначала измените условие шага. Продукт сохранён.');return}
+  const mentions=a===d.ingredients?d.stepGroups.flatMap(g=>g.steps).filter(s=>s.text.toLowerCase().includes(row.name.split(' (')[0].trim().toLowerCase())).map(s=>s.title):[];
+  if(!confirm((mentions.length?'Продукт упоминается в шагах «'+mentions.join('», «')+'». Текст останется прежним.\n':'')+'Удалить этот элемент из черновика?'))return;const x=a[i];if(x?.id)delete d.artwork[x.id];if(Array.isArray(x?.steps))for(const s of x.steps)delete d.artwork[s.id];a.splice(i,1);mark();render()};
  const actions=(a,i,locked=false)=>{const x=el('div',undefined,'actions');for(const [t,fn] of [['↑',()=>move(a,i,-1)],['↓',()=>move(a,i,1)],['Удалить',()=>remove(a,i)]]){const b=btn(t,fn);b.disabled=locked;x.append(b)}return x};
  const add=(a,x)=>{a.push(x);mark();render()};
  async function save({forSubmission=false}={}){
@@ -104,6 +108,7 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,onConfir
   const current=productRef(r);
   if(current){const img=el('img');img.className='author-product-image';img.alt='Фото ингредиента: '+r.name;img.src=productUrl(current);img.onerror=()=>{img.replaceWith(el('p','Не удалось загрузить фото','muted'))};box.append(img)}
   else box.append(el('p','Фотография отсутствует','muted'));
+  if(r.optionId)return box;
   const choose=el('details');choose.append(el('summary',current?'Выбрать другое фото':'Выбрать из существующих'));
   const filter=el('input');filter.placeholder='Поиск изображения';filter.setAttribute('aria-label','Поиск фотографии продукта');const list=el('div',undefined,'author-product-library');
   function populate(){const term=normalizeName(filter.value);const found=productImages.filter(p=>!term||p.names.some(n=>normalizeName(n).includes(term)));list.replaceChildren();if(!found.length)list.append(el('p','Нет подходящих фотографий','muted'));for(const p of found){const choice=btn(p.names[0],()=>{r.image=p.ref;mark();render()});choice.setAttribute('aria-label','Выбрать фото: '+p.names[0]);const img=el('img');img.src=productUrl(p.ref);img.alt='';img.loading='lazy';choice.prepend(img);list.append(choice)}}
@@ -129,21 +134,24 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,onConfir
   const ing=el('section');ing.append(el('h2','Ингредиенты'),el('p','Укажите режим каждого продукта: обязательный, по желанию или на выбор. Альтернативы объединяются в группы; шаги приготовления автоматически не изменяются.','muted'));
   for(const [i,r] of d.ingredients.entries()){
    const box=el('div',undefined,'ingredient author-ingredient');const fields=el('div');let photo=ingredientPhoto(r);
+   const steps=linkedSteps(result.original,r),locked=ingredientsLocked||steps.length>0;
+   if(steps.length)fields.append(el('p','Продукт определяет инструкцию шага «'+steps.join('», «')+'». Перед удалением измените условие шага.','warning'));
+   if(r.optionId)fields.append(el('p','Название и фото взяты из справочника вариантов. Чтобы заменить продукт, переведите его в обязательные.','muted'));
    const mode=field('Режим продукта',r.choiceGroup?'На выбор':isOptionalIngredient(r)?'По желанию':'Обязательный',v=>{
     if(v==='На выбор'){setOptionalIngredient(r,false);r.choiceGroup??='choice-'+crypto.randomUUID()}
-    else {r.choiceGroup=null;setOptionalIngredient(r,v==='По желанию')}
+    else {if(r.choiceGroup&&r.optionId)r.optionId=null;r.choiceGroup=null;setOptionalIngredient(r,v==='По желанию',!!result.original?.ingredientChoices)}
     mark();render()
-   },{options:['Обязательный','По желанию','На выбор'],disabled:ingredientsLocked});
+   },{options:['Обязательный','По желанию','На выбор'],disabled:locked});
    mode.querySelector('select').setAttribute('aria-label','Режим продукта');
-   const name=field('Название продукта',r.name,v=>{r.name=v;const next=ingredientPhoto(r);photo.replaceWith(next);photo=next},{max:200,disabled:ingredientsLocked});
-   const qty=field('Количество и единица',r.quantity,v=>r.quantity=v,{max:120,disabled:ingredientsLocked});
-   fields.append(name,qty,field('Группа ингредиентов',r.group,v=>r.group=v,{max:120,disabled:ingredientsLocked}),mode);
+   const name=field('Название продукта',r.name,v=>{r.name=v;const next=ingredientPhoto(r);photo.replaceWith(next);photo=next},{max:200,disabled:locked||!!r.optionId});
+   const qty=field('Количество и единица',r.quantity,v=>r.quantity=v,{max:120,disabled:locked});
+   fields.append(name,qty,field('Группа ингредиентов',r.group,v=>r.group=v,{max:120,disabled:locked}),mode);
    if(r.choiceGroup){
-    const l=el('label','Группа «На выбор»'),select=el('select');select.disabled=ingredientsLocked;select.setAttribute('aria-label','Группа «На выбор»');
+    const l=el('label','Группа «На выбор»'),select=el('select');select.disabled=locked;select.setAttribute('aria-label','Группа «На выбор»');
     for(const [id,rs] of authorChoiceGroups(d)){const o=el('option',rs.map(x=>x.name||'Новый продукт').join(' / '));o.value=id;select.append(o)}
     const fresh=el('option','Создать отдельную группу');fresh.value='new';select.append(fresh);select.value=r.choiceGroup;
     select.onchange=()=>{r.choiceGroup=select.value==='new'?'choice-'+crypto.randomUUID():select.value;mark();render()};l.append(select);
-    const addVariant=btn('+ Добавить альтернативу',()=>{add(d.ingredients,{name:'',quantity:'',group:r.group,choiceGroup:r.choiceGroup})});addVariant.disabled=ingredientsLocked;
+    const addVariant=btn('+ Добавить альтернативу',()=>{add(d.ingredients,{name:'',quantity:'',group:r.group,choiceGroup:r.choiceGroup})});addVariant.disabled=locked;
     fields.append(l,addVariant)
    }
    fields.append(actions(d.ingredients,i,ingredientsLocked));box.append(fields,photo);ing.append(box)
