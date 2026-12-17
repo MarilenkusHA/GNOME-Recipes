@@ -1,0 +1,44 @@
+name: GNOME CHEF PWA 27 timers and voice
+on:
+  push:
+    branches: [feature/chef-pwa-18-compat]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      CHEF_BOOK_DIR: /tmp/chef-pwa27-book
+      CHEF_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify scope and generated shell
+        run: |
+          set -euo pipefail
+          git diff --exit-code 111b8676582065846d60dd58c821535f2a9f9130 HEAD -- chef-android online-editor data.json recipes supabase server
+          git diff --check 111b8676582065846d60dd58c821535f2a9f9130 HEAD
+          node chef/tests/bundle.cjs --check
+          node chef/tools/shell-release.cjs --check 111b8676582065846d60dd58c821535f2a9f9130
+      - name: Extract published book
+        run: |
+          mkdir -p "$CHEF_BOOK_DIR"
+          git fetch origin 5166d391fae9f5ea99146f37a02d211196c6868b
+          git archive FETCH_HEAD data.json recipes | tar -x -C "$CHEF_BOOK_DIR"
+      - name: Install browser
+        run: |
+          npm install --prefix chef/tests --no-save --no-package-lock --ignore-scripts playwright@1.65.2
+          chef/tests/node_modules/.bin/playwright install --with-deps ${{ matrix.browser }}
+      - name: Timer state and browser tests
+        run: node --test chef/tests/pwa27-timers-{unit,browser}.test.cjs

@@ -1,0 +1,62 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const {chromium,webkit}=require('playwright');
+const root=path.resolve(__dirname,'../..'),book=process.env.CHEF_BOOK_DIR||root,engine=process.env.CHEF_BROWSER||'chromium';
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.ttf':'font/ttf','.mp3':'audio/mpeg','.webmanifest':'application/manifest+json'};
+test('PWA-27 timers, sound and Russian speech '+engine,{timeout:180000},async t=>{
+ const server=http.createServer((req,res)=>{
+  const u=new URL(req.url,'http://127.0.0.1'),prefix='/GNOME-Recipes/';
+  if(!u.pathname.startsWith(prefix))return res.writeHead(404).end();
+  let rel=u.pathname.slice(prefix.length);if(rel==='chef/')rel='chef/index.html';if(!rel)rel='index.html';
+  const base=rel==='data.json'||rel.startsWith('recipes/')?book:root,file=path.resolve(base,rel);
+  if(!file.startsWith(path.resolve(base)+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return res.writeHead(404).end();
+  res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-cache','Content-Security-Policy':"connect-src 'self'"}).end(fs.readFileSync(file))
+ });
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>{server.closeAllConnections();server.close(r)}));
+ const browser=await (engine==='webkit'?webkit:chromium).launch();t.after(()=>browser.close());
+ const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),p=await ctx.newPage(),errors=[];
+ await ctx.addInitScript(()=>{
+  window.__rings=0;window.__spoken=[];window.__cancels=0;window.__ru=true;
+  const play=HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play=function(){if(this.src.includes('quick-bell.mp3')){if(!this.muted&&this.volume>0)window.__rings++;return Promise.resolve()}return play.call(this)};
+  Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices:()=>window.__ru?[{lang:'ru-RU',localService:true}]:[{lang:'en-US'}],speak:u=>window.__spoken.push(u.text),cancel:()=>window.__cancels++}});
+  Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:class{constructor(text){this.text=text}}});
+ });
+ p.on('pageerror',e=>errors.push(e.message));
+ await p.goto('http://127.0.0.1:'+server.address().port+'/GNOME-Recipes/chef/');
+ await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&!syncing&&bookState==='fresh');
+ await p.evaluate(()=>show('timers'));
+ await p.getByRole('button',{name:'Новый таймер'}).click();
+ await p.getByLabel('Минуты',{exact:true}).fill('0');await p.getByLabel('Секунды',{exact:true}).fill('10');
+ await p.getByLabel('Название таймера').fill('Чай');await p.getByRole('button',{name:'Запустить',exact:true}).click();
+ await p.locator('#dialog').waitFor({state:'hidden'});await p.getByRole('button',{name:'Настроить таймер Чай'}).click();
+ await p.getByRole('button',{name:'Изменить оставшееся время'}).click();
+ await p.getByLabel('Секунды',{exact:true}).fill('30');await p.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await p.locator('#dialog').waitFor({state:'hidden'});
+ await p.getByRole('button',{name:'Пауза',exact:true}).click();await p.getByRole('button',{name:'Продолжить',exact:true}).click();
+ await p.evaluate(async()=>{window.__oldNow=Date.now;const end=Math.max(...cookState.timers.map(t=>t.end));Date.now=()=>end+1000;await refreshCooking()});
+ await p.waitForFunction(()=>cookState.timers[0].status==='done');
+ assert.equal(await p.evaluate(()=>window.__rings),1);
+ await p.evaluate(async()=>{await refreshCooking();await refreshCooking()});assert.equal(await p.evaluate(()=>window.__rings),1);
+ await p.getByRole('button',{name:'Отключить сигнал'}).click();
+ await p.getByRole('button',{name:'Повторить',exact:true}).click();
+ await p.waitForFunction(()=>cookState.timers[0].status==='running');
+ await p.getByRole('button',{name:'Настроить таймер Чай'}).click();await p.getByRole('button',{name:'Сбросить',exact:true}).click();
+ await p.getByRole('button',{name:'Сбросить',exact:true}).click();await p.locator('#dialog').waitFor({state:'hidden'});
+ await p.waitForFunction(()=>cookState.timers[0].status==='paused');
+ assert.equal(await p.evaluate(()=>cookState.timers[0].remaining),10000);
+ await p.evaluate(()=>{Date.now=window.__oldNow});
+ await p.reload();await p.waitForFunction(()=>ready&&!syncing);
+ assert.equal(await p.evaluate(()=>cookState.timers[0].status),'paused');
+ await p.evaluate(()=>openRecipe(recipes[0]));await p.getByRole('button',{name:'Начать готовить'}).click();
+ await p.getByRole('button',{name:'К первому шагу'}).click();await p.locator('.cook-reading-photo').waitFor();
+ await p.getByRole('button',{name:'Озвучить шаг'}).click();assert.equal(await p.evaluate(()=>__spoken.length),1);
+ await p.getByRole('button',{name:'Остановить озвучку'}).click();
+ await p.getByRole('button',{name:'Озвучить шаг'}).click();
+ await p.getByRole('button',{name:'Следующий шаг'}).click();
+ assert.equal(await p.evaluate(()=>cookSpeaking),null);
+ await p.evaluate(()=>{window.__ru=false});await p.getByRole('button',{name:'Озвучить шаг'}).click();
+ assert.equal(await p.evaluate(()=>__spoken.length),2);
+ assert.deepEqual(errors,[]);await ctx.close()
+});

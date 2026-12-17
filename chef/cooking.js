@@ -50,7 +50,7 @@
   }catch{return false}
  }
  function validTimer(t,ss){
-  return obj(t)&&id(t.run)&&(t.session===null||id(t.session)&&ss.some(s=>s.run===t.session&&steps(s.recipe,s.settings.methods,s.settings.legacyRoute).some(x=>x.id===t.stepId)))&&(t.session!==null||t.stepId===null)&&text(t.slot)&&text(t.title)&&finite(t.duration)&&t.duration>0&&finite(t.end)&&finite(t.remaining)&&t.remaining<=t.duration&&['running','paused','done'].includes(t.status)&&typeof t.notified==='boolean'&&Number.isSafeInteger(t.rev)&&t.rev>=0
+  return obj(t)&&id(t.run)&&(t.session===null||id(t.session)&&ss.some(s=>s.run===t.session&&steps(s.recipe,s.settings.methods,s.settings.legacyRoute).some(x=>x.id===t.stepId)))&&(t.session!==null||t.stepId===null)&&text(t.slot)&&text(t.title)&&(t.initialDuration===undefined||finite(t.initialDuration)&&t.initialDuration>0&&t.initialDuration<=604800000)&&finite(t.duration)&&t.duration<=604800000&&t.duration>0&&finite(t.end)&&finite(t.remaining)&&t.remaining<=t.duration&&['running','paused','done'].includes(t.status)&&typeof t.notified==='boolean'&&Number.isSafeInteger(t.rev)&&t.rev>=0
  }
  function recover(raw){
   if(raw===undefined)return fresh();
@@ -158,6 +158,18 @@
     const old=n.timers.find(t=>t.run===v.run||v.session!==null&&t.session===v.session&&t.slot===v.slot);
     if(old)return {state,result:{ok:true,run:old.run}};
     n.timers.push(copy(v));touch();result={run:v.run};break
+   }
+   case 'timer-time': {
+    if(!t||t.rev!==c.rev)return fail('stale-timer');
+    const initial=t.initialDuration??t.duration,phase=status(t,now);
+    if(!['set','add','reset','restart'].includes(c.mode))return fail('invalid-time');
+    const amount=c.mode==='reset'||c.mode==='restart'?initial:c.ms;
+    if(!Number.isSafeInteger(amount)||amount<1000||amount>604800000)return fail('invalid-time');
+    const remaining=c.mode==='add'?left(t,now)+amount:amount;
+    if(remaining>604800000)return fail('invalid-time');
+    t.initialDuration=initial;t.duration=Math.max(initial,remaining);t.remaining=remaining;
+    const paused=c.mode==='reset'||(c.mode==='set'||c.mode==='add')&&phase==='paused';
+    t.status=paused?'paused':'running';t.end=now+remaining;t.notified=false;t.rev++;changed=true;break
    }
    case 'pause': case 'resume': case 'ack': case 'stop':
     if(!t||t.rev!==c.rev)return fail('stale-timer');

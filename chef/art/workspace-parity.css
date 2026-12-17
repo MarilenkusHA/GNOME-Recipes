@@ -86,3 +86,8 @@
 .method-option:has(.method-picture:empty){min-height:46px;padding:7px 25px 7px 7px;justify-content:center}
 .method-picture:empty{display:none}
 .method-option:has(.method-picture:empty) .method-option-label{min-height:0}
+.timer-time-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.timer-time-fields input{width:100%;min-width:0}
+.cook-sound-setting{display:flex;align-items:center;gap:8px;min-height:44px}
+.cook-signal{position:fixed;z-index:8;bottom:calc(var(--nav-space) + 10px);left:50%;transform:translateX(-50%);width:min(92%,440px);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border:1px solid #c48b37;border-radius:16px;background:#fff3d4;color:#523d2e;box-shadow:0 4px 16px #47321e55}
+.cook-voice.is-speaking{outline:2px solid #71862f}
