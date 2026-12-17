@@ -1,0 +1,43 @@
+name: Publish verified GNOME CHEF Android 0.1.100
+on:
+  push:
+    branches: [release/chef-102]
+    paths: ['.github/workflows/chef-stable-102.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency: chef-stable-102
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Verify the exact signed Android build and its source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49995674971" | jq -e '.head_sha=="ae23f36f02ce06c675ef3724b32785943677acda" and .conclusion=="success" and .head_branch=="feature/chef-ingredients-100"'
+      - uses: actions/download-artifact@v4
+        with:
+          name: GNOME-CHEF-102
+          github-token: ${{ github.token }}
+          run-id: 49995674971
+      - name: Publish new stable tag and verify public asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS.txt
+          mv GNOME-CHEF-102.apk GNOME-CHEF.apk
+          sha=$(sha256sum GNOME-CHEF.apk | cut -d' ' -f1)
+          gh api "repos/$GH_REPO/releases?per_page=100" | jq -e '[.[] | .tag_name | select(test("^gnome-chef-[0-9]+$")) | split("-")[-1]|tonumber] | max == 101'
+          echo "APK SHA256 $sha"
+          if gh release view gnome-chef-102 >/dev/null 2>&1; then exit 1; fi
+          gh release create gnome-chef-102 GNOME-CHEF.apk --target "ae23f36f02ce06c675ef3724b32785943677acda" --latest=false --title "GNOME CHEF 0.1.100" --notes "Вернули одну общую рамку вокруг раздела «По желанию». Компактные строки с галочками и маленькими картинками остались без отдельных рамок."
+          gh api "repos/$GH_REPO/releases/tags/gnome-chef-102" > release.json
+          jq -e --arg d "sha256:$sha" '.draft==false and .prerelease==false and any(.assets[]; .name=="GNOME-CHEF.apk" and .state=="uploaded" and .digest==$d)' release.json
+          mkdir verified
+          curl -fLsS --retry 5 --retry-all-errors "https://github.com/$GH_REPO/releases/download/gnome-chef-102/GNOME-CHEF.apk" -o verified/GNOME-CHEF.apk
+          echo "$sha  verified/GNOME-CHEF.apk" | sha256sum -c -
