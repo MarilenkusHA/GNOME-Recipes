@@ -1,0 +1,68 @@
+name: GNOME CHEF EDITOR 1.0.16 release
+on:
+  push:
+    branches: [feature/chef-online-editor]
+    paths:
+      - gnome_chef_editor/config.yaml
+      - gnome_chef_editor/Dockerfile
+      - .github/workflows/red01-editor-1016.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: red01-editor-1016
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/feature/chef-online-editor'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check release pin and current catalog contract
+        run: |
+          set -euo pipefail
+          grep -Fx 'version: "1.0.16"' gnome_chef_editor/config.yaml
+          grep -Fx 'ARG SOURCE_COMMIT=6cf236711de288d48c31d281fec7d4008ce7842c' gnome_chef_editor/Dockerfile
+          git merge-base --is-ancestor 6cf236711de288d48c31d281fec7d4008ce7842c HEAD
+          node --test online-editor/validator-main-20261217.test.mjs online-editor/production.test.mjs
+      - name: Build and verify isolated HA editor
+        run: |
+          set -euo pipefail
+          docker build --platform linux/amd64 --tag red01-ha:ci gnome_chef_editor
+          test "$(docker image inspect red01-ha:ci --format '{{index .Config.Labels "io.hass.version"}}')" = 1.0.16
+          test "$(docker image inspect red01-ha:ci --format '{{.Architecture}}')" = amd64
+          RED01_EXPECTED_SOURCE=6cf236711de288d48c31d281fec7d4008ce7842c bash gnome_chef_editor/ci-draft-smoke.sh
+      - name: Publish immutable image and verify anonymous pull
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin refs/heads/feature/chef-online-editor | cut -f1)" = "$GITHUB_SHA"
+          tag=ghcr.io/marilenkusha/gnome-chef-editor-test:1.0.16
+          export DOCKER_CONFIG="$(mktemp -d)"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          unset GHCR_TOKEN
+          if docker manifest inspect "$tag" >/dev/null 2>&1; then
+            echo "Version tag already exists; refusing overwrite"
+            exit 1
+          fi
+          docker tag red01-ha:ci "$tag"
+          image_id=$(docker image inspect "$tag" --format '{{.Id}}')
+          docker push "$tag"
+          digest=$(docker image inspect "$tag" --format '{{index .RepoDigests 0}}')
+          docker logout ghcr.io
+          rm -rf "$DOCKER_CONFIG"
+          export DOCKER_CONFIG="$(mktemp -d)"
+          docker image rm "$tag"
+          docker pull --platform linux/amd64 "$tag"
+          test "$(docker image inspect "$tag" --format '{{.Id}}')" = "$image_id"
+          test "$(docker image inspect "$tag" --format '{{index .RepoDigests 0}}')" = "$digest"
+          echo "Verified $digest"
