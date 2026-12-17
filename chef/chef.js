@@ -514,7 +514,10 @@
     let t,output,err;try{t=db.transaction('owners',command?'readwrite':'readonly')}catch(e){reject(e);return}
     const os=t.objectStore('owners'),q=os.get(who);
     t.oncomplete=()=>resolve(output);t.onabort=()=>reject(err||t.error||Error('transaction aborted'));t.onerror=()=>{};
-    q.onsuccess=()=>{try{const old=recover(q.result);output=command?reduce(old,command,now()):{state:old,result:{ok:true}};if(command&&output.state.rev!==old.rev){os.put(output.state,who);fault('before-commit')}}catch(e){err=e;try{t.abort()}catch{}}}
+    q.onsuccess=()=>{try{const old=recover(q.result);if(command?.type==='__replace'){
+      if(old.rev!==command.expected)output={state:old,result:{ok:false,reason:'stale-revision'}};
+      else {const next=recover({...command.state,rev:old.rev+1});if(next.quarantine.length!==old.quarantine.length)throw Error('Invalid replacement');output={state:next,result:{ok:true}}}
+     }else output=command?reduce(old,command,now()):{state:old,result:{ok:true}};if(command&&output.state.rev!==old.rev){os.put(output.state,who);fault('before-commit')}}catch(e){err=e;try{t.abort()}catch{}}}
    })
   }
   function enqueue(fn){const p=queue.then(fn);queue=p.catch(()=>{});return p}
@@ -528,7 +531,8 @@
    }catch(e){problem=e;return {ok:false,reason:'storage-error'}}
   })}
   function switchOwner(account){const who=owner(account);if(!who)return Promise.resolve(false);epoch++;scope=who;state=fresh();const g=epoch;return enqueue(async()=>{if(g!==epoch)return false;try{if(mode==='ready'){const next=await tx(who,null);if(g===epoch)state=next.state}else if(mode==='temporary')state=copy(temp.get(who)||fresh());else return false;return g===epoch}catch(e){problem=e;return false}})}
-  return {init,refresh,change,switchOwner,snapshot:()=>copy(state),get scope(){return scope},get mode(){return mode},get problem(){return problem},close(){db?.close();db=null;mode='readonly'}}
+  async function readOwner(account){const who=owner(account);if(!who||mode!=='ready')throw Error('Хранилище недоступно.');return enqueue(async()=>copy((await tx(who,null)).state))}
+  return {init,refresh,change,readOwner,replace:(state,expected)=>change({type:'__replace',state,expected},scope),switchOwner,snapshot:()=>copy(state),get scope(){return scope},get mode(){return mode},get problem(){return problem},close(){db?.close();db=null;mode='readonly'}}
  }
  root.ChefCooking={createStore,reduce,recover,fresh,newSession,quickIngredients,legacyIngredientGroups,legacyIngredientSelection,legacyRecipeSelection,legacyRecipeRows,validSession,validTimer,steps,legacyRoutes,routeTime,advice,left,status,owner};
  if(typeof module!=='undefined')module.exports=root.ChefCooking;
@@ -713,6 +717,11 @@
       }
       return mode;
     }
+    async function readScope(id){
+      const who=id===null?'guest':uuid(id)?'user:'+id.toLowerCase():null;if(!who||mode!=='ready')throw Error('Хранилище недоступно.');
+      return enqueue(()=>transact('readonly',(s,os,done)=>{if(!snapshotValid(s))throw Error('invalid snapshot');done(copy(record(s,who).data))}));
+    }
+    function exportData(){return copy(state?record(state,owner).data:{})}
     function get(k,fallback){
       const bag=k==='catalog-cache'?state?.catalog?.data:state&&record(state,owner).data;
       return copy(bag&&own(bag,k)?bag[k]:fallback);
@@ -792,10 +801,244 @@
         owner=nextOwner;return true;
       });
     }
-    return {init,get,write,beginBook,commitBook,refresh,switchOwner,whenIdle:()=>queue,get book(){const c=state?.catalog;return c?{version:c.version??null,source:c.source??'legacy',checkedAt:c.checkedAt??null,manifestRef:c.manifest?.ref??null,accepted:c.accepted??0}:null},get mode(){return mode},get owner(){return owner},get problem(){return problem},get report(){return copy(state?.migration)},close(){db?.close();db=null;mode='readonly'}};
+    return {init,get,write,readScope,exportData,beginBook,commitBook,refresh,switchOwner,whenIdle:()=>queue,get book(){const c=state?.catalog;return c?{version:c.version??null,source:c.source??'legacy',checkedAt:c.checkedAt??null,manifestRef:c.manifest?.ref??null,accepted:c.accepted??0}:null},get mode(){return mode},get owner(){return owner},get problem(){return problem},get report(){return copy(state?.migration)},close(){db?.close();db=null;mode='readonly'}};
   }
   root.ChefStore={createStore,prepare,scanLegacy,valid,catalogValid,legacyCatalogValid,snapshotValid,publicId,uuid};
   if(typeof module!=='undefined')module.exports=root.ChefStore;
+})(globalThis);
+
+'use strict';
+// Account-scoped, revisioned synchronization. Transport and storage are injected.
+(function(root){
+ const copy=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
+ const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+ const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+ const keyOK=k=>typeof k==='string'&&/^[a-z][a-z0-9:-]{0,159}$/.test(k);
+ const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x);
+ const empty=()=>({version:1,base:{},pending:{},conflicts:{},imports:{},archive:[],draft:{}});
+ const content=r=>!r||r.deleted?undefined:r.value;
+ const record=(key,value,rev=0)=>({key,rev,deleted:value===undefined,value:value===undefined?null:copy(value)});
+ const validRecord=r=>!!r&&keyOK(r.key)&&Number.isSafeInteger(r.rev)&&r.rev>=0&&typeof r.deleted==='boolean'&&(r.deleted?r.value===null:r.value!==null&&r.value!==undefined);
+ function create({journal,transport,capture,apply,lock=async(_name,fn)=>fn(),random=()=>root.crypto.randomUUID(),guard=()=>true}){
+  let running=null;
+  const check=()=>{if(!guard())throw Error('Аккаунт изменился.')};
+  async function all(){
+   const out={};let after='';
+   for(let page=0;page<=126;page++){
+    check();const rows=await transport.pull(after);check();
+    if(!Array.isArray(rows)||rows.length>8)throw Error('Некорректный ответ синхронизации.');
+    for(const r of rows){if(!validRecord(r)||r.rev<1||r.key<=after||out[r.key])throw Error('Некорректная запись синхронизации.');out[r.key]=r;after=r.key}
+    if(rows.length<8)return out
+   }throw Error('Превышен размер книги.');
+  }
+  async function run(){
+   check();let s=await journal.get()||empty();let local=await capture();check();
+   // Persist the latest local state even when the network is unavailable.
+   s.draft=copy(local);await journal.put(s);
+   const remote=await all();
+   // Replay durable operations before comparing new edits.
+   for(const [k,op] of Object.entries(s.pending)){
+    check();const result=await transport.push(op);check();
+    if(!['ok','conflict'].includes(result?.status)||result.record!==null&&!validRecord(result.record))throw Error('Некорректное подтверждение.');
+    if(result.status==='ok'){s.base[k]=result.record;delete s.pending[k]}
+    else{delete s.pending[k];s.conflicts[k]={local:copy(local[k]),remote:result.record||record(k,undefined,0)};}
+    await journal.put(s)
+   }
+   // Pull again after replay so a concurrent writer is included.
+   const latest=await all();local=await capture();check();
+   const keys=new Set([...Object.keys(s.base),...Object.keys(local),...Object.keys(remote),...Object.keys(latest),...Object.keys(s.conflicts)]);
+   for(const k of [...keys].sort()){
+    if(!keyOK(k))throw Error('Недопустимый ключ.');
+    check();const base=s.base[k],r=latest[k],l=local[k],b=content(base),rv=content(r);
+    if(equal(l,rv)){if(r)s.base[k]=r;else delete s.base[k];delete s.conflicts[k];continue}
+    if(equal(l,b)){
+     if(await apply(k,copy(rv),copy(l))){if(r)s.base[k]=r;else delete s.base[k];delete s.conflicts[k]}
+     continue
+    }
+    if(!equal(rv,b)){
+     s.conflicts[k]={local:copy(l),remote:r||record(k,undefined,0)};continue
+    }
+    // A changed revision with identical content can be used as the new base.
+    const op={id:random(),key:k,expected:r?.rev||0,deleted:l===undefined,value:l===undefined?null:copy(l)};
+    if(!uuid(op.id))throw Error('Некорректный идентификатор операции.');
+    s.pending[k]=op;await journal.put(s);check();
+    const result=await transport.push(op);check();
+    if(!['ok','conflict'].includes(result?.status)||result.record!==null&&!validRecord(result.record))throw Error('Некорректное подтверждение.');
+    if(result.status==='ok'){s.base[k]=result.record;delete s.conflicts[k]}
+    else s.conflicts[k]={local:copy(l),remote:result.record||record(k,undefined,0)};
+    delete s.pending[k];await journal.put(s)
+   }
+   s.draft=await capture();await journal.put(s);
+   return {conflicts:copy(s.conflicts),imports:copy(s.imports),pending:Object.keys(s.pending).length}
+  }
+  function sync(){
+   if(running)return running;
+   running=lock('personal-sync',run).finally(()=>{running=null});return running
+  }
+  async function resolve(k,choice){
+   return lock('personal-sync',async()=>{
+    check();if(!keyOK(k)||!['local','remote'].includes(choice))throw Error('Некорректный выбор.');
+    const s=await journal.get()||empty(),c=s.conflicts[k];if(!c)return false;
+    const remote=(await all())[k]||record(k,undefined,0),local=(await capture())[k];check();
+    if(!equal(remote,c.remote)||!equal(local,c.local)){s.conflicts[k]={local:copy(local),remote};await journal.put(s);return false}
+    s.archive.push({key:k,local:copy(local),remote:copy(remote),at:Date.now()});
+    if(choice==='remote'){
+     if(!await apply(k,copy(content(remote)),copy(local)))return false;
+     s.base[k]=remote
+    }else{
+     // Accept the observed remote revision as base. The next sync sends local with CAS.
+     s.base[k]=remote
+    }
+    delete s.conflicts[k];await journal.put(s);return true
+   })
+  }
+  async function importGuest(values){
+   return lock('personal-sync',async()=>{
+    check();const s=await journal.get()||empty(),local=await capture();
+    for(const [k,v] of Object.entries(values)){
+     if(!keyOK(k)||v===undefined||equal(local[k],v))continue;
+     if(local[k]===undefined){if(!await apply(k,copy(v),undefined))throw Error('Не удалось перенести данные.')}
+     else s.imports[k]={guest:copy(v),local:copy(local[k])};
+     await journal.put(s)
+    }return copy(s.imports)
+   })
+  }
+  async function resolveImport(k,choice){
+   return lock('personal-sync',async()=>{
+    check();const s=await journal.get()||empty(),c=s.imports[k];if(!c||!['local','guest'].includes(choice))return false;
+    const local=(await capture())[k];if(!equal(local,c.local)){c.local=copy(local);await journal.put(s);return false}
+    s.archive.push({key:k,local:copy(local),guest:copy(c.guest),at:Date.now()});await journal.put(s);
+    if(choice==='guest'&&!await apply(k,copy(c.guest),copy(local)))return false;
+    delete s.imports[k];await journal.put(s);return true
+   })
+  }
+  return {sync,resolve,importGuest,resolveImport,status:()=>journal.get().then(s=>s||empty())}
+ }
+ function idbJournal(idb,owner){
+  if(!uuid(owner))throw Error('Некорректный аккаунт.');
+  let db;
+  async function open(){if(db)return db;db=await new Promise((resolve,reject)=>{
+   const q=idb.open('gnome-chef-personal-sync-v1',1);q.onupgradeneeded=()=>q.result.createObjectStore('accounts');
+   q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);q.onblocked=()=>reject(Error('Хранилище занято.'))
+  });return db}
+  async function tx(write,value){const d=await open();return new Promise((resolve,reject)=>{
+   const t=d.transaction('accounts',write?'readwrite':'readonly'),os=t.objectStore('accounts'),q=write?os.put(value,owner.toLowerCase()):os.get(owner.toLowerCase());
+   t.oncomplete=()=>resolve(write?true:q.result);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||Error('Ошибка хранилища.'))
+  })}
+  return {get:()=>tx(false),put:v=>tx(true,v)}
+ }
+ root.ChefPersonalSync={create,idbJournal,equal,keyOK,content,record,empty};
+ if(typeof module!=='undefined')module.exports=root.ChefPersonalSync;
+})(globalThis);
+
+'use strict';
+// Converts local stores to independent sync records. Family content stays in the
+// authenticated family API; only opaque family references and progress are copied.
+(function(root){
+ const S=typeof module!=='undefined'?require('./storage.js'):root.ChefStore;
+ const C=typeof module!=='undefined'?require('./cooking.js'):root.ChefCooking;
+ const F=typeof module!=='undefined'?require('./family-cooking.js'):root.ChefFamilyCooking;
+ const X=typeof module!=='undefined'?require('./personal-sync.js'):root.ChefPersonalSync;
+ const copy=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
+ const simple=['favorites','plan','shopping','family-data'];
+ const empty=k=>k==='family-data'?{progress:[],plan:[],shopping:[]}:k==='favorites'||k==='plan'||k==='shopping'?[]:k.startsWith('recipe-note:')?'':k.startsWith('recipe-products:')?{legacy:{},wire:{}}:{};
+ function encode(data,cook){
+  const out={};
+  for(const k of simple)if(data[k]!==undefined&&!X.equal(data[k],empty(k)))out[k]=copy(data[k]);
+  for(const r of data['personal-recipes']||[])out['recipe:'+r.id]=copy(r);
+  for(const [k,v] of Object.entries(data)){
+   if(k.startsWith('recipe-note:')&&v)out['note:'+k.slice(12)]=v;
+   if(k.startsWith('recipe-products:')&&!X.equal(v,empty(k)))out['products:'+k.slice(16)]=copy(v);
+   if(k.startsWith('ingredients:')&&Object.keys(v).length)out['ingredients:'+k.slice(12)]=copy(v);
+   if(k.startsWith('steps:')&&Object.keys(v).length)out['steps:'+k.slice(6)]=copy(v);
+  }
+  for(const s of cook?.sessions||[])if(!s.recipe.familyRef){
+   const timers=(cook.timers||[]).filter(t=>t.session===s.run);
+   out['cook:'+s.run]={session:copy(s),timers:copy(timers)}
+  }
+  for(const t of cook?.timers||[])if(t.session===null)out['timer:'+t.run]=copy(t);
+  return out
+ }
+ function localKey(k){
+  if(simple.includes(k))return k;
+  if(/^note:(?:[1-9]\d*|family-[0-9a-f-]{36})$/.test(k))return 'recipe-note:'+k.slice(5);
+  if(/^products:[1-9]\d*$/.test(k))return 'recipe-products:'+k.slice(9);
+  if(/^ingredients:[1-9]\d*$/.test(k)||/^steps:[1-9]\d*$/.test(k))return k;
+  return null
+ }
+ function changeData(data,k,value){
+  if(/^recipe:[1-9]\d*$/.test(k)){
+   const id=Number(k.slice(7)),list=(data['personal-recipes']||[]).filter(r=>r.id!==id);
+   if(value!==undefined){if(value.id!==id||!S.valid('personal-recipes',[value]))throw Error('Некорректный личный рецепт.');list.push(copy(value))}
+   return {'personal-recipes':list}
+  }
+  const key=localKey(k);if(!key)throw Error('Неизвестный тип данных.');
+  const v=value===undefined?empty(key):value;if(!S.valid(key,v))throw Error('Некорректные данные синхронизации.');
+  return {[key]:copy(v)}
+ }
+ function changeCook(state,k,value){
+  if(!/^(cook|timer):[0-9a-f-]{36}$/.test(k))throw Error('Некорректная готовка.');
+  const next=copy(state),id=k.slice(k.indexOf(':')+1);
+  if(k.startsWith('cook:')){
+   next.sessions=next.sessions.filter(s=>s.run!==id);next.timers=next.timers.filter(t=>t.session!==id);
+   if(value!==undefined){
+    if(value.session?.run!==id||value.session?.recipe?.familyRef||!C.validSession(value.session)||!Array.isArray(value.timers)||!value.timers.every(t=>C.validTimer(t,[value.session])))throw Error('Некорректная готовка.');
+    next.sessions.push(copy(value.session));next.timers.push(...copy(value.timers))
+   }
+  }else{
+   next.timers=next.timers.filter(t=>t.run!==id);
+   if(value!==undefined){if(value.run!==id||value.session!==null||!C.validTimer(value,[]))throw Error('Некорректный таймер.');next.timers.push(copy(value))}
+  }
+  return next
+ }
+ function create({store,cookStore,guard=()=>true,onApply=()=>{}}){
+  async function capture(){if(!guard())throw Error('Аккаунт изменился.');return encode(store.exportData(),cookStore.snapshot())}
+  async function apply(k,value,expected){
+   if(!guard())return false;
+   if(!await store.refresh()||!await cookStore.refresh()||!guard())return false;
+   const data=store.exportData(),state=cookStore.snapshot(),current=encode(data,state)[k];
+   if(!X.equal(current,expected))return false;
+   try{
+    let ok;
+    if(k.startsWith('cook:')||k.startsWith('timer:')){
+     const next=changeCook(state,k,value);ok=(await cookStore.replace(next,state.rev)).ok
+    }else ok=await store.write(changeData(data,k,value));
+    if(ok&&guard())onApply();return !!ok&&guard()
+   }catch{return false}
+  }
+  async function guest(){
+   if(!guard())throw Error('Аккаунт изменился.');
+   const data=await store.readScope(null);
+   // Guest cooking is deliberately kept on the device until separately exported.
+   const guestCook=await cookStore.readOwner(null);const values=encode(data,guestCook);delete values['family-data'];return values
+  }
+  return {capture,apply,guest}
+ }
+ root.ChefPersonalSyncAdapter={encode,changeData,changeCook,create};
+ if(typeof module!=='undefined')module.exports=root.ChefPersonalSyncAdapter;
+})(globalThis);
+
+'use strict';
+// Device-only session vault. Tokens never enter the sync journal or server records.
+(function(root){
+ const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
+ function valid(s){return !!s&&uuid(s.user?.id)&&!!s.user.email_confirmed_at&&typeof s.access_token==='string'&&typeof s.refresh_token==='string'&&Number.isFinite(s.expires_at)}
+ function vault(idb){
+  let db;
+  async function open(){if(db)return db;db=await new Promise((resolve,reject)=>{
+   const q=idb.open('gnome-chef-device-session-v1',1);q.onupgradeneeded=()=>q.result.createObjectStore('session');
+   q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);q.onblocked=()=>reject(Error('Хранилище занято.'))
+  });return db}
+  async function run(action,value){const d=await open();return new Promise((resolve,reject)=>{
+   const t=d.transaction('session',action==='get'?'readonly':'readwrite'),os=t.objectStore('session'),q=os.get('current');let out;
+   q.onsuccess=()=>{const old=q.result;if(action==='get')out=valid(old?.session)&&Date.now()-old.saved<30*86400000?old:null;
+    else if(action==='put'){if(!valid(value.session))throw Error('Некорректная сессия.');os.put({...value,saved:Date.now()},'current');out=true}
+    else if(action==='clear'){if(!value||old?.session?.user?.id===value)os.delete('current');out=true}};
+   t.oncomplete=()=>resolve(out);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||Error('Ошибка сессии.'))
+  })}
+  return {get:()=>run('get'),put:(session,marker)=>run('put',{session,marker}),clear:id=>run('clear',id)}
+ }
+ root.ChefPersonalSession={valid,vault};if(typeof module!=='undefined')module.exports=root.ChefPersonalSession;
 })(globalThis);
 
 'use strict';
@@ -1499,25 +1742,114 @@ if(location.search||new URLSearchParams(location.hash.slice(1)).has('invite')){t
 function showConfirm(email){const form=el('div','','form'),otp=field(form,'Код из письма');otp.inputMode='numeric';otp.autocomplete='one-time-code';form.append(btn('Подтвердить почту',()=>cloud(async()=>{if(!/^[0-9]{6,10}$/.test(otp.value.trim()))throw Error('Введите код из письма');const result=await request('/auth/v1/verify',{method:'POST',body:{email,token:otp.value.trim(),type:'email'}});if(!result?.access_token)throw Error('Не удалось подтвердить почту');await bindSession(result);closeDialog();await loadFamily();try{await acceptPending()}finally{familyPage()}}),'primary'),btn('Отправить код снова',()=>cloud(async()=>{await request('/auth/v1/resend',{method:'POST',body:{email,type:'signup'}});toast('Код отправлен')})));dialog('Подтверждение почты',form)}
 async function acceptPending(){}
 
+let personalEngine=null,personalOwner=null,personalTimer=null,personalStatus='Вход не выполнен',personalBusy=false;
+const deviceVault=()=>ChefPersonalSession.vault(indexedDB);
+function stopPersonalSync(){clearTimeout(personalTimer);personalEngine=null;personalOwner=null;personalStatus='Вход не выполнен';personalBusy=false}
+function personalContext(){
+ const id=session?.user?.id,epoch=cookAccountEpoch;
+ if(!id||!store||!cookStore)return null;
+ if(personalEngine&&personalOwner===id+':'+epoch)return personalEngine;
+ const guard=()=>session?.user?.id===id&&cookAccountEpoch===epoch&&store.owner==='user:'+id.toLowerCase();
+ const adapter=ChefPersonalSyncAdapter.create({store,cookStore,guard,onApply:()=>{applyCookingState();if(ready)redraw();hydrateFamily().catch(()=>{})}});
+ const transport={
+  pull:after=>request('/rest/v1/rpc/chef_personal_sync_pull',{method:'POST',token:session?.access_token,body:{p_after:after}}),
+  push:async op=>request('/rest/v1/rpc/chef_personal_sync_push',{method:'POST',token:await access(),body:{p_id:op.id,p_key:op.key,p_expected:op.expected,p_deleted:op.deleted,p_value:op.value}})
+ };
+ transport.pull=async after=>request('/rest/v1/rpc/chef_personal_sync_pull',{method:'POST',token:await access(),body:{p_after:after}});
+ const lock=(name,fn)=>navigator.locks?navigator.locks.request('gnome-chef-'+id+'-'+name,fn):Promise.reject(Error('Браузер не поддерживает безопасную синхронизацию.'));
+ personalOwner=id+':'+epoch;
+ personalEngine={...ChefPersonalSync.create({journal:ChefPersonalSync.idbJournal(indexedDB,id),transport,capture:adapter.capture,apply:adapter.apply,guard,lock}),guest:adapter.guest,guard};
+ return personalEngine
+}
+function schedulePersonalSync(){
+ if(!session)return;clearTimeout(personalTimer);personalTimer=setTimeout(()=>runPersonalSync(),1200)
+}
+async function runPersonalSync(){
+ const engine=personalContext();if(!engine||personalBusy)return;
+ personalBusy=true;personalStatus='Синхронизация…';
+ try{
+  const result=await engine.sync();if(!engine.guard())return;
+  personalStatus=Object.keys(result.conflicts).length||Object.keys(result.imports).length?'Нужно разрешить конфликты':'Синхронизировано';
+ }catch(e){if(engine.guard())personalStatus=navigator.onLine?'Синхронизация недоступна. Локальные данные сохранены.':'Нет сети. Изменения сохранены на устройстве.'}
+ finally{if(engine.guard()){personalBusy=false;if(ready&&page==='family'&&!dlg.open&&!familyUI.isOpen())redraw()}}
+}
+function syncLabel(k){
+ if(k.startsWith('recipe:'))return 'Личный рецепт '+k.slice(7);
+ if(k.startsWith('note:'))return 'Личная заметка '+k.slice(5);
+ if(k.startsWith('cook:'))return 'Приготовление';
+ if(k.startsWith('timer:'))return 'Таймер';
+ return ({favorites:'Избранное',plan:'План питания',shopping:'Покупки','family-data':'Семейный план и покупки'})[k]||'Настройки рецепта'
+}
+function syncPreview(value){
+ if(value===undefined||value===null)return 'Удалено или отсутствует';
+ const s=JSON.stringify(value,(k,v)=>typeof v==='string'&&v.startsWith('data:image/')?'[Фотография]':v,2);
+ return s.length>2500?s.slice(0,2500)+'…':s
+}
+async function syncPanel(){
+ const engine=personalContext();if(!engine)return;
+ const state=await engine.status();if(!engine.guard())return;
+ const box=el('div','','form');box.append(el('p',personalStatus));
+ const refresh=async()=>{closeDialog();afterCookDialog(()=>syncPanel())};
+ for(const [k,c] of Object.entries(state.conflicts)){
+  const section=panel(el('h3',syncLabel(k)),el('p','На этом устройстве'),el('pre',syncPreview(c.local)),el('p','На сервере'),el('pre',syncPreview(c.remote?.deleted?undefined:c.remote?.value)));
+  for(const [title,choice] of [['Оставить локальную версию','local'],['Принять серверную версию','remote']])section.append(btn(title,async()=>{
+   if(!confirm('Подтвердить выбор? Обе версии сохранятся в локальном архиве конфликтов.'))return;
+   const ok=await engine.resolve(k,choice);if(!ok)toast('Версия изменилась. Проверьте её снова.');await runPersonalSync();await refresh()
+  },'secondary'));box.append(section)
+ }
+ for(const [k,c] of Object.entries(state.imports)){
+  const section=panel(el('h3','Перенос гостевых данных · '+syncLabel(k)),el('p','В аккаунте'),el('pre',syncPreview(c.local)),el('p','У гостя'),el('pre',syncPreview(c.guest)));
+  for(const [title,choice] of [['Оставить данные аккаунта','local'],['Принять гостевую версию','guest']])section.append(btn(title,async()=>{if(!confirm('Подтвердить выбор версии?'))return;await engine.resolveImport(k,choice);await runPersonalSync();await refresh()},'secondary'));box.append(section)
+ }
+ if(!Object.keys(state.conflicts).length&&!Object.keys(state.imports).length)box.append(el('p','Конфликтов нет.'));
+ if(state.archive.length)box.append(btn('Скачать архив конфликтов',()=>{
+  const url=URL.createObjectURL(new Blob([JSON.stringify(state.archive)],{type:'application/json'})),a=el('a');a.href=url;a.download='gnome-chef-conflicts.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+ },'secondary'));
+ dialog('Личная синхронизация',box,btn('Проверить сейчас',async()=>{await runPersonalSync();await refresh()},'primary'))
+}
+async function importGuestData(){
+ const engine=personalContext();if(!engine)return;
+ const data=await engine.guest();if(!engine.guard())return;
+ if(!Object.keys(data).length){toast('Гостевых данных для переноса нет.');return}
+ if(!confirm('Перенести гостевые данные в этот аккаунт? При совпадениях потребуется выбрать версию. Гостевой оригинал останется на устройстве.'))return;
+ await engine.importGuest(data);await runPersonalSync();applyCookingState();redraw();await syncPanel()
+}
+async function restorePersonalSession(){
+ if(!localFamilyConfig()||session)return;
+ try{
+  const saved=await deviceVault().get();if(!saved||readLogoutMarker(saved.session.user.id)!==saved.marker)return;
+  let next=saved.session,offline=!navigator.onLine;
+  if(!offline){
+   try{
+    if(next.expires_at<Date.now()/1000+90){const refreshed=await request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:next.refresh_token}});if(refreshed.user?.id!==next.user.id)throw Error('Аккаунт изменился.');next={...refreshed,user:refreshed.user}}
+    await bindSession(next,{remember:true});
+   }catch(e){if(e.kind==='network')offline=true;else{await deviceVault().clear(next.user.id);return}}
+  }
+  if(offline&&!session)await bindSession(next,{offline:true,remember:false});
+  if(session){redraw();schedulePersonalSync();if(!offline)loadFamily().catch(()=>{})}
+ }catch{}
+}
+
 function read(k,d){return store&&(k==='catalog-cache'||store.owner===(session?'user:'+session.user.id.toLowerCase():'guest'))?store.get(k,d):d}
-async function saveMany(entries){if(store.owner!==(session?'user:'+session.user.id.toLowerCase():'guest'))return false;const ok=await store.write(entries);if(!ok)toast('Не удалось сохранить данные. Исходные записи сохранены; откройте приложение снова.');return ok}
+async function saveMany(entries){if(store.owner!==(session?'user:'+session.user.id.toLowerCase():'guest'))return false;const ok=await store.write(entries);if(!ok)toast('Не удалось сохранить данные. Исходные записи сохранены; откройте приложение снова.');else {schedulePersonalSync();try{localStorage.setItem('gnome-chef-personal-sync-ping',crypto.randomUUID())}catch{}}return ok}
 function save(k,v){return saveMany({[k]:v})}
-async function bindSession(next){
-  const epoch=++cookAccountEpoch,verified=await request('/auth/v1/user',{token:next.access_token});
+async function bindSession(next,{offline=false,remember=true}={}){
+  const epoch=++cookAccountEpoch,verified=offline?next.user:await request('/auth/v1/user',{token:next.access_token});
   if(epoch!==cookAccountEpoch)throw Error('Аккаунт изменился');
   if(!ChefStore.uuid(verified?.id)||!verified.email_confirmed_at||next.user?.id&&next.user.id!==verified.id)throw Error('Подтвердите электронную почту и войдите снова');
-  const previous=session?.user?.id,marker=readLogoutMarker(verified.id);accountSwitching=true;session=null;sessionLogoutMarker=null;timers.clear();cookState=ChefCooking.fresh();activeRecipe=null;pendingRecipe=null;familyGeneration++;family=null;homeInbox=null;privateRecipe=null;privateReturn=null;
+  stopPersonalSync();const previous=session?.user?.id,marker=readLogoutMarker(verified.id);accountSwitching=true;session=null;sessionLogoutMarker=null;timers.clear();cookState=ChefCooking.fresh();activeRecipe=null;pendingRecipe=null;familyGeneration++;family=null;homeInbox=null;privateRecipe=null;privateReturn=null;
   if(previous){familyUI.suspend();restoreWindows(0);if(previous!==verified.id)try{localStorage.setItem(familyLogoutKey(previous),crypto.randomUUID())}catch{}}familyState.bind(null);
   redraw();const switching=cookStore.switchOwner(verified.id);
   if(!await store.switchOwner(verified.id)||epoch!==cookAccountEpoch){if(epoch===cookAccountEpoch){await store.switchOwner(null);await cookStore.switchOwner(null);accountSwitching=false;applyCookingState();redraw()}throw Error('Не удалось открыть хранилище аккаунта')}
   const switched=await switching;if(epoch!==cookAccountEpoch)throw Error('Аккаунт изменился');if(!switched)cookStorageWarning='Хранилище готовки недоступно.';accountSwitching=false;applyCookingState();
   if(readLogoutMarker(verified.id)!==marker){await dropSession(false);throw Error('Аккаунт изменился')}session={...next,user:verified};sessionLogoutMarker=marker;familyGeneration++;family=null;homeInbox=null;privateRecipe=null;privateReturn=null;query='';category='';recipePortionPreview=null;catalogFilters=catalogOptions(null);router?.clearView();familyState.bind(verified.id);
+  if(remember&&!offline){try{await deviceVault().put(session,marker)}catch{toast('Не удалось сохранить вход на устройстве.')}}schedulePersonalSync();
 }
 const familyLogoutKey=id=>'gnome-chef-family-v2:logout:'+id;
 function readLogoutMarker(id){try{return localStorage.getItem(familyLogoutKey(id))}catch{return null}}
 async function verifyResumedAccount(){if(session&&readLogoutMarker(session.user.id)!==sessionLogoutMarker){await dropSession(false);if(page==='family')familyPage();return false}return true}
 async function dropSession(broadcast=true){
-  const previous=session?.user?.id,epoch=++cookAccountEpoch;accountSwitching=true;
+  const previous=session?.user?.id,epoch=++cookAccountEpoch;stopPersonalSync();if(previous)deviceVault().clear(previous).catch(()=>{});accountSwitching=true;
   if(broadcast&&previous)try{localStorage.setItem(familyLogoutKey(previous),crypto.randomUUID())}catch{}
   familyAuthMode='';session=null;sessionLogoutMarker=null;familyGeneration++;family=null;homeInbox=null;privateRecipe=null;privateReturn=null;activeRecipe=null;pendingRecipe=null;timers.clear();cookState=ChefCooking.fresh();familyState.bind(null);familyUI.suspend();restoreWindows(0);clearInvite();
   const switching=cookStore.switchOwner(null);redraw();await store.switchOwner(null);await switching;if(epoch!==cookAccountEpoch)return;accountSwitching=false;applyCookingState();query='';category='';catalogFilters=catalogOptions(null);router?.clearView();
@@ -1679,7 +2011,7 @@ function repaintCooking(){if(!dlg.open&&!familyUI.isOpen())cookSignature=cookSta
 async function cookChange(c,expected=cookStore.scope,{paint=true}={}){
  const epoch=cookAccountEpoch;if(accountSwitching)return {ok:false,reason:'owner-changed'};const result=privateCommand(c)?await familyChange(c):await cookStore.change(c,expected);
  if(epoch!==cookAccountEpoch||accountSwitching)return {ok:false,reason:'owner-changed'};applyCookingState();if(!result.ok){cookStorageWarning=/storage/.test(result.reason)?'Не удалось сохранить готовку. Предыдущая запись сохранена.':cookStorageWarning;toast(result.reason==='timer-decision'?'Выберите, что делать с таймером.':result.reason==='owner-changed'?'Аккаунт изменился.':/storage/.test(result.reason)?'Не удалось сохранить готовку.':'Состояние уже изменилось. Обновлено.')}
- if(paint)repaintCooking();else if(c.type==='product')cookSignature=cookStamp();return result
+ if(result.ok)schedulePersonalSync();if(paint)repaintCooking();else if(c.type==='product')cookSignature=cookStamp();return result
 }
 async function refreshCooking(){
  if(!cookStore||cookRefreshing||accountSwitching)return;const epoch=cookAccountEpoch;cookRefreshing=true;
@@ -2363,7 +2695,7 @@ async function request(path,{method='GET',body,token,prefer}={}){
  const raw=await r.text();let data=null;try{data=raw?JSON.parse(raw):null}catch{if(r.ok)throw Error('Некорректный ответ авторизации.')}
  if(!r.ok)throw ChefFamilyV2.httpFailure(r.status,data);return data
 }
-async function access(){if(!session)throw Object.assign(Error('Войдите в аккаунт'),{kind:'session'});const old=session;if(old.expires_at>Date.now()/1000+90)return old.access_token;const next=await request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:old.refresh_token}});if(session!==old)throw Object.assign(Error('Семейный контекст изменился.'),{kind:'stale'});if(next.user?.id!==old.user?.id){await dropSession();throw Object.assign(Error('Войдите снова'),{kind:'session'})}session={...next,user:old.user};return session.access_token}
+async function access(){if(!session)throw Object.assign(Error('Войдите в аккаунт'),{kind:'session'});const old=session;if(old.expires_at>Date.now()/1000+90)return old.access_token;const next=await request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:old.refresh_token}});if(session!==old)throw Object.assign(Error('Семейный контекст изменился.'),{kind:'stale'});if(next.user?.id!==old.user?.id){await dropSession();throw Object.assign(Error('Войдите снова'),{kind:'session'})}session={...next,user:old.user};deviceVault().put(session,sessionLogoutMarker).catch(()=>{});return session.access_token}
 async function cloud(fn){if(busy)return;busy=true;try{await fn()}catch(e){toast(e instanceof TypeError?'Нет связи с сервером.':e.message||'Ошибка сервера')}finally{busy=false}}
 function field(form,label,type='text'){const i=el('input');i.type=type;i.autocomplete=type==='password'?'current-password':type==='email'?'email':'off';add(form,add(el('label',label),i));return i}
 async function loadInbox(){const owner=session?.user?.id,ticket=familyState.snapshot().selectionEpoch,epoch=cookAccountEpoch;if(!owner||familyState.snapshot().status!=='ready')return;try{const item=await familyUI.inbox();if(session?.user?.id!==owner||epoch!==cookAccountEpoch||ticket!==familyState.snapshot().selectionEpoch||familyState.snapshot().status!=='ready')return;homeInbox=item?{owner,title:item.title||'Входящее',text:[item.name,item.family_name].filter(Boolean).join(' · '),delivery:item.delivery}:null;if(page==='home')redraw()}catch(e){if(session?.user?.id===owner&&epoch===cookAccountEpoch&&ticket===familyState.snapshot().selectionEpoch){homeInbox=null;if(page==='home')redraw()}}}
@@ -2389,6 +2721,7 @@ function familyPage(){
   form.append(btn('Назад',()=>{familyAuthMode='';familyPage()},'secondary'));main.append(panel(form));return
  }
  familyAuthMode='';familyUI.profile(main);
+ main.append(panel(heading('Личные данные','h3'),el('p',personalStatus),btn('Синхронизация и конфликты',syncPanel,'secondary'),btn('Перенести данные гостя',importGuestData,'secondary')));
  const account=el('details','','panel');account.append(el('summary','Настройки аккаунта'),btn('Выйти',()=>cloud(async()=>{try{await request('/auth/v1/logout?scope=local',{method:'POST',token:await access()})}finally{await dropSession();familyPage()}}),'secondary'));main.append(account);
 }
 function passwordRecovery(initial=''){
@@ -2484,14 +2817,16 @@ async function boot(){
   window.addEventListener('storage',e=>{if(session&&e.key===familyLogoutKey(session.user.id)&&e.newValue){dropSession(false).then(()=>{if(page==='family')familyPage()}).catch(()=>{})}});
   window.addEventListener('pageshow',()=>{if(session)familyUI.protect();resume().then(()=>{if(session)return loadFamily()}).catch(()=>{})});
   window.addEventListener('popstate',()=>familyUI.suspend());
-  window.addEventListener('online',()=>{sync();if(session)loadFamily().catch(()=>{})});
+  window.addEventListener('online',()=>{sync();schedulePersonalSync();if(session)loadFamily().catch(()=>{})});
   window.addEventListener('offline',()=>{lockFamily();familyUI.protect();if(ready)redraw();if(session)loadFamily().catch(()=>{})});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){resume().then(()=>{if(session)return loadFamily()}).catch(()=>{})}else{lockFamily();familyUI.protect();if(ready)redraw();router.record()}});
   document.addEventListener('focusout',()=>requestAnimationFrame(paintBook));
   dlg.addEventListener('close',()=>requestAnimationFrame(paintBook));
+  window.addEventListener('storage',e=>{if(session&&e.key==='gnome-chef-personal-sync-ping')schedulePersonalSync()});
+  setInterval(()=>{if(session&&document.visibilityState==='visible')runPersonalSync()},45000);
   setInterval(sync,BOOK_CHECK_INTERVAL_MS);
   setInterval(()=>{if(session&&document.visibilityState==='visible'&&!busy)loadFamily().catch(()=>{})},45000);
   ChefUpdate.init({safe:()=>ChefUpdate.canOfferUpdate({modal:dlg.open||familyUI.isOpen(),busy:busy||syncing,timers:[...timers.values()].filter(t=>t.end>Date.now()).length,editing:['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName),cooking:cookState.sessions.length>0}),notice:toast,installHost:$('#pwa-install')});
-  sync();
+  sync();restorePersonalSession();
 }
 boot();

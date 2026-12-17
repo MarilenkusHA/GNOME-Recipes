@@ -185,7 +185,10 @@
     let t,output,err;try{t=db.transaction('owners',command?'readwrite':'readonly')}catch(e){reject(e);return}
     const os=t.objectStore('owners'),q=os.get(who);
     t.oncomplete=()=>resolve(output);t.onabort=()=>reject(err||t.error||Error('transaction aborted'));t.onerror=()=>{};
-    q.onsuccess=()=>{try{const old=recover(q.result);output=command?reduce(old,command,now()):{state:old,result:{ok:true}};if(command&&output.state.rev!==old.rev){os.put(output.state,who);fault('before-commit')}}catch(e){err=e;try{t.abort()}catch{}}}
+    q.onsuccess=()=>{try{const old=recover(q.result);if(command?.type==='__replace'){
+      if(old.rev!==command.expected)output={state:old,result:{ok:false,reason:'stale-revision'}};
+      else {const next=recover({...command.state,rev:old.rev+1});if(next.quarantine.length!==old.quarantine.length)throw Error('Invalid replacement');output={state:next,result:{ok:true}}}
+     }else output=command?reduce(old,command,now()):{state:old,result:{ok:true}};if(command&&output.state.rev!==old.rev){os.put(output.state,who);fault('before-commit')}}catch(e){err=e;try{t.abort()}catch{}}}
    })
   }
   function enqueue(fn){const p=queue.then(fn);queue=p.catch(()=>{});return p}
@@ -199,7 +202,8 @@
    }catch(e){problem=e;return {ok:false,reason:'storage-error'}}
   })}
   function switchOwner(account){const who=owner(account);if(!who)return Promise.resolve(false);epoch++;scope=who;state=fresh();const g=epoch;return enqueue(async()=>{if(g!==epoch)return false;try{if(mode==='ready'){const next=await tx(who,null);if(g===epoch)state=next.state}else if(mode==='temporary')state=copy(temp.get(who)||fresh());else return false;return g===epoch}catch(e){problem=e;return false}})}
-  return {init,refresh,change,switchOwner,snapshot:()=>copy(state),get scope(){return scope},get mode(){return mode},get problem(){return problem},close(){db?.close();db=null;mode='readonly'}}
+  async function readOwner(account){const who=owner(account);if(!who||mode!=='ready')throw Error('Хранилище недоступно.');return enqueue(async()=>copy((await tx(who,null)).state))}
+  return {init,refresh,change,readOwner,replace:(state,expected)=>change({type:'__replace',state,expected},scope),switchOwner,snapshot:()=>copy(state),get scope(){return scope},get mode(){return mode},get problem(){return problem},close(){db?.close();db=null;mode='readonly'}}
  }
  root.ChefCooking={createStore,reduce,recover,fresh,newSession,quickIngredients,legacyIngredientGroups,legacyIngredientSelection,legacyRecipeSelection,legacyRecipeRows,validSession,validTimer,steps,legacyRoutes,routeTime,advice,left,status,owner};
  if(typeof module!=='undefined')module.exports=root.ChefCooking;

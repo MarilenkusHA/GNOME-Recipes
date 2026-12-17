@@ -122,6 +122,11 @@
       }
       return mode;
     }
+    async function readScope(id){
+      const who=id===null?'guest':uuid(id)?'user:'+id.toLowerCase():null;if(!who||mode!=='ready')throw Error('Хранилище недоступно.');
+      return enqueue(()=>transact('readonly',(s,os,done)=>{if(!snapshotValid(s))throw Error('invalid snapshot');done(copy(record(s,who).data))}));
+    }
+    function exportData(){return copy(state?record(state,owner).data:{})}
     function get(k,fallback){
       const bag=k==='catalog-cache'?state?.catalog?.data:state&&record(state,owner).data;
       return copy(bag&&own(bag,k)?bag[k]:fallback);
@@ -201,7 +206,7 @@
         owner=nextOwner;return true;
       });
     }
-    return {init,get,write,beginBook,commitBook,refresh,switchOwner,whenIdle:()=>queue,get book(){const c=state?.catalog;return c?{version:c.version??null,source:c.source??'legacy',checkedAt:c.checkedAt??null,manifestRef:c.manifest?.ref??null,accepted:c.accepted??0}:null},get mode(){return mode},get owner(){return owner},get problem(){return problem},get report(){return copy(state?.migration)},close(){db?.close();db=null;mode='readonly'}};
+    return {init,get,write,readScope,exportData,beginBook,commitBook,refresh,switchOwner,whenIdle:()=>queue,get book(){const c=state?.catalog;return c?{version:c.version??null,source:c.source??'legacy',checkedAt:c.checkedAt??null,manifestRef:c.manifest?.ref??null,accepted:c.accepted??0}:null},get mode(){return mode},get owner(){return owner},get problem(){return problem},get report(){return copy(state?.migration)},close(){db?.close();db=null;mode='readonly'}};
   }
   root.ChefStore={createStore,prepare,scanLegacy,valid,catalogValid,legacyCatalogValid,snapshotValid,publicId,uuid};
   if(typeof module!=='undefined')module.exports=root.ChefStore;

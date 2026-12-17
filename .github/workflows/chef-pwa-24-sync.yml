@@ -1,0 +1,32 @@
+name: GNOME CHEF PWA 24 personal sync
+on:
+  push:
+    branches: [feature/chef-pwa-18-compat]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify source boundaries and generated shell
+        run: |
+          set -euo pipefail
+          git diff --exit-code d7e2bc7bc5f83ce5714e57df334d23231ed4a3a0 HEAD -- chef-android online-editor data.json recipes supabase
+          node chef/tests/bundle.cjs --check
+          node chef/tools/shell-release.cjs --check d7e2bc7bc5f83ce5714e57df334d23231ed4a3a0
+          node --test chef/tests/pwa24-sync.test.cjs
+          git diff --check
+      - name: Install browser engines
+        run: |
+          npm install --prefix chef/tests --no-save --no-package-lock --ignore-scripts playwright@1.65.2
+          chef/tests/node_modules/.bin/playwright install --with-deps chromium webkit
+      - name: Test candidate API and two independent profiles in disposable database
+        run: bash tools/chef18/matrix.sh fixed -- bash chef/tests/run-pwa24-isolated.sh
