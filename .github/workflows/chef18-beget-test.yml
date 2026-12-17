@@ -1,4 +1,4 @@
-name: GNOME CHEF PWA 29 Beget preview
+name: GNOME CHEF PWA 30 Beget preview
 on:
   push:
     branches: [feature/chef-pwa-parity]
@@ -10,14 +10,27 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
+    permissions:
+      contents: read
+      actions: read
     if: github.ref == 'refs/heads/feature/chef-pwa-parity'
     runs-on: ubuntu-24.04
     timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8e97df681a3a25ff7f0ed793a88af83e54635ba1
+          ref: 7286e87b898edd156b83f812f4a352845bb9a883
           persist-credentials: false
+      - name: Require all PWA checks for the exact source before deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source_sha=$(git rev-parse HEAD)
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$source_sha&event=push&per_page=100" --jq ' .workflow_runs[] | select(.head_branch=="feature/chef-pwa-18-compat") | [.workflow_id,.conclusion] | @tsv' > "$RUNNER_TEMP/chef-runs"
+          for id in 456000409 457871943 457934907 457997166 458055682 458131850 458215557 458281679 458361780 458448287 458482953; do
+            grep -Fxq "$(printf "%s\tsuccess" "$id")" "$RUNNER_TEMP/chef-runs" || { echo "Missing successful workflow $id"; exit 1; }
+          done
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -30,7 +43,7 @@ jobs:
           python3 -m pip install Pillow==11.3.0
           set -euo pipefail
           export BRANCH=feature/chef-pwa-parity
-          export SOURCE=8e97df681a3a25ff7f0ed793a88af83e54635ba1
+          export SOURCE=7286e87b898edd156b83f812f4a352845bb9a883
           node chef/tests/bundle.cjs --check
           node chef/tools/shell-release.cjs --check
           sed -i '/,production=base.origin===.*supabase.co/s/,production=.*/,production=false;/' chef/chef.js
@@ -49,7 +62,7 @@ jobs:
           assert not re.search('supabase[.]co|sb_publishable_|sb_secret_', (app/"chef.js").read_text())
           (OUT/"index.html").write_text('<meta charset="utf-8"><a href="./GNOME-Recipes/chef/">Кулинарная книга Гнома</a>')
           (OUT/"robots.txt").write_text("User-agent: *\\nDisallow: /\\n".replace(chr(92)+"n",chr(10)))
-          (OUT/"build.json").write_text(json.dumps(dict(test=True,branch=branch,sha=os.environ.get("GITHUB_SHA",sha),source=os.environ["SOURCE"],book=os.environ["BOOK_SHA"],shell=81,production_api_enabled=False,images=count,public_recipe_count=len(catalog))))
+          (OUT/"build.json").write_text(json.dumps(dict(test=True,branch=branch,sha=os.environ.get("GITHUB_SHA",sha),source=os.environ["SOURCE"],book=os.environ["BOOK_SHA"],shell=82,production_api_enabled=False,images=count,public_recipe_count=len(catalog))))
           PY
           node --check .chef-preview-dist/GNOME-Recipes/chef/chef.js
           python3 chef-preview/package-beget.py
@@ -107,7 +120,7 @@ jobs:
           set -euo pipefail
           base=https://test.gnome-chef.ru
           curl -fsS --retry 4 --retry-delay 3 "$base/build.json?sha=$GITHUB_SHA" -o /tmp/chef-build.json
-          python3 -c 'import json,os; x=json.load(open("/tmp/chef-build.json")); assert x["test"] is True and x["production_api_enabled"] is False and x["sha"] == os.environ["GITHUB_SHA"]; assert x["source"] == "8e97df681a3a25ff7f0ed793a88af83e54635ba1" and x["book"] == "527fb44986337b767eb1344cf7a14e5cc728d01a" and x["shell"] == 81; print("Verified HTTPS TEST:", x["sha"], "shell", x["shell"])'
+          python3 -c 'import json,os; x=json.load(open("/tmp/chef-build.json")); assert x["test"] is True and x["production_api_enabled"] is False and x["sha"] == os.environ["GITHUB_SHA"]; assert x["source"] == "7286e87b898edd156b83f812f4a352845bb9a883" and x["book"] == "527fb44986337b767eb1344cf7a14e5cc728d01a" and x["shell"] == 82; print("Verified HTTPS TEST:", x["sha"], "shell", x["shell"])'
           curl -fsS "$base/GNOME-Recipes/chef/" -o /tmp/chef-index.html
           grep -Fq 'Кулинарная книга Гнома' /tmp/chef-index.html
           grep -Fq 'chef-public-book' /tmp/chef-index.html
