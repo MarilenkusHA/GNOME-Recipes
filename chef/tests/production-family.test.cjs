@@ -23,6 +23,7 @@ test(engine+' official origin, existing server legacy fallback, guest migration 
    assert.equal(req.headers().authorization,'Bearer qa-'+account);
    if(u.pathname==='/auth/v1/user')return reply(200,userFor(account));
    if(u.pathname==='/auth/v1/logout')return reply(200,{});
+   if(u.pathname==='/rest/v1/rpc/chef_personal_sync_pull')return reply(404,{code:'PGRST202',message:'function not found'});
    if(account===other&&u.pathname.endsWith('/chef_my_families_v2'))return reply(200,[]);
    if(u.pathname.endsWith('/chef_my_families_v2'))return multi?reply(200,[row(fid,'Семья QA',uid),row(fid2,'Вторая семья QA',other)]):reply(404,{code:'PGRST202',message:'function not found'});
    if(u.pathname.endsWith('/chef_pending_invites_v2'))return reply(200,[]);
