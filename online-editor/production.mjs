@@ -193,7 +193,7 @@ export function makeGitHub({token='',fetcher=fetch}={}){
  }
  const head=async()=>{const r=await request('/git/ref/heads/main');requireThat(shaOk(r.object?.sha),'Неверный HEAD основной книги');return r.object.sha};
  async function readAt(ref,p,expected,limit=4*1024*1024){
-  requireThat(shaOk(ref)&&(p==='data.json'||p==='recipes/validate.py'||p==='recipes/editor-contract.json'||p==='recipes/product-icons/index.json'||allowedAsset(p)),'Недопустимый путь чтения');
+  requireThat(shaOk(ref)&&(p==='data.json'||p==='recipes/validate.py'||p==='recipes/ingredient_choices.py'||p==='recipes/editor-contract.json'||p==='recipes/product-icons/index.json'||allowedAsset(p)),'Недопустимый путь чтения');
   const res=await fetcher(PUBLIC+'/'+ref+'/'+p,{redirect:'error',signal:AbortSignal.timeout(25000)});
   requireThat(res.ok,'Не удалось прочитать файл основной книги: '+p);const len=Number(res.headers.get('content-length'));requireThat(!len||len<=limit,'Файл превышает лимит');
   const bytes=Buffer.from(await res.arrayBuffer());requireThat(bytes.length<=limit&&(!expected||gitBlobSha(bytes)===expected),'Файл основной книги не совпадает с Git SHA: '+p);return bytes
@@ -259,9 +259,22 @@ export async function validateProduction(snap,candidate,github,localRoot){
  const dir=mkdtempSync(path.join(tmpdir(),'red01-publish-'));
  const put=(p,b)=>{mkdirSync(path.dirname(path.join(dir,p)),{recursive:true});writeFileSync(path.join(dir,p),b)};
  try{
+  const modernValidator=readFileSync(path.join(root,'online-editor/validate-main-20261217.py'));
+  const modernChoices=readFileSync(path.join(root,'online-editor/ingredient-choices-main-20261217.py'));
+  const modern=snap.entries.get('recipes/validate.py')===gitBlobSha(modernValidator);
   const approvedValidators=['recipes/validate.py','online-editor/validate-art04.py','online-editor/validate-main-20261215.py'].map(p=>readFileSync(path.join(root,p)));
-  const validator=approvedValidators.find(b=>snap.entries.get('recipes/validate.py')===gitBlobSha(b));
+  const validator=modern?modernValidator:approvedValidators.find(b=>snap.entries.get('recipes/validate.py')===gitBlobSha(b));
   requireThat(validator,'Валидатор основной книги изменился; сначала обновите редактор');
+  if(modern){
+   requireThat(snap.entries.get('recipes/ingredient_choices.py')===gitBlobSha(modernChoices),'Проверка вариантов основной книги изменилась');
+   put('recipes/ingredient_choices.py',modernChoices);
+   const registry='recipes/product-icons/index.json',registrySha=snap.entries.get(registry);
+   requireThat(registrySha,'Нет реестра иконок основной книги');
+   put(registry,await github.readAt(snap.ref,registry,registrySha));
+   const keys=new Set();
+   for(const r of JSON.parse(candidate.raw))for(const g of r.ingredientChoices?.groups??[])for(const o of g.options??[]){requireThat(typeof o.iconKey==='string'&&/^[a-z][a-z0-9_]{0,63}$/.test(o.iconKey),'Неверный ключ иконки');keys.add(o.iconKey)}
+   for(const key of keys){const file='recipes/product-icons/'+key+'.webp',sha=snap.entries.get(file);requireThat(sha,'Нет иконки основной книги: '+key);put(file,await github.readAt(snap.ref,file,sha))}
+  }
   put('recipes/validate.py',validator);put('data.json',candidate.raw);
   const needed=new Set();for(const r of JSON.parse(candidate.raw)){if(r.id>10&&(!r.artworkException||r.dishImage!=null))needed.add(r.dishImage);if(r.ingredientImage)needed.add(r.ingredientImage);for(const item of r.ingredients??[]){if(item.image)needed.add(item.image);for(const option of item.choiceOptions??[])if(option.image)needed.add(option.image)}for(const g of r.stepGroups)for(const s of g.steps)if(s.image)needed.add(s.image);for(const p of [...(r.artworkException?.missingPaths??[]),...(r.artworkException?.missingIngredientIcons??[]).map(x=>x.path)])requireThat(!snap.entries.has(p)&&!candidate.assets.has(p),'Отсутствующее изображение уже есть в книге: '+p)}
   for(const p of needed){requireThat(typeof p==='string'&&allowedAsset(p),'Отсутствует обязательная иллюстрация');let bytes=candidate.assets.get(p);if(!bytes){const local=path.join(localRoot,p),sha=snap.entries.get(p);requireThat(sha,'Отсутствует файл основной книги: '+p);if(existsSync(local)){const b=readFileSync(local);if(gitBlobSha(b)===sha)bytes=b}if(!bytes)bytes=await github.readAt(snap.ref,p,sha)}put(p,bytes)}
