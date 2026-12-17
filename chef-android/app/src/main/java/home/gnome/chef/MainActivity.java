@@ -1336,19 +1336,20 @@ public final class MainActivity extends Activity {
                     +text.getCompoundPaddingLeft()+text.getCompoundPaddingRight()+1;
         }
         @Override protected void onMeasure(int widthSpec,int heightSpec) {
-            if(getChildCount()==4 && MeasureSpec.getMode(widthSpec)!=MeasureSpec.UNSPECIFIED) {
-                TextView product=(TextView)getChildAt(1),quantity=(TextView)getChildAt(3);
+            int label=getChildCount()==5?2:1;
+            if(getChildCount()==label+3 && MeasureSpec.getMode(widthSpec)!=MeasureSpec.UNSPECIFIED) {
+                TextView product=(TextView)getChildAt(label),quantity=(TextView)getChildAt(label+2);
                 int budget=Math.max(0,MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight()
-                        -getChildAt(0).getLayoutParams().width);
+                        -getChildAt(0).getLayoutParams().width-(label==2?getChildAt(1).getLayoutParams().width:0));
                 int gap=Math.min(dp(12),budget);
                 int available=budget-gap;
                 int nameWanted=naturalWidth(product),quantityWanted=naturalWidth(quantity);
                 int nameMin=Math.min(nameWanted,Math.min(dp(64),available/3));
                 int quantityWidth=Math.min(quantityWanted,Math.max(0,available-nameMin));
                 int nameWidth=Math.min(nameWanted,Math.max(0,available-quantityWidth));
-                getChildAt(1).getLayoutParams().width=nameWidth;
-                getChildAt(2).getLayoutParams().width=budget-nameWidth-quantityWidth;
-                getChildAt(3).getLayoutParams().width=quantityWidth;
+                getChildAt(label).getLayoutParams().width=nameWidth;
+                getChildAt(label+1).getLayoutParams().width=budget-nameWidth-quantityWidth;
+                getChildAt(label+2).getLayoutParams().width=quantityWidth;
             }
             super.onMeasure(widthSpec,heightSpec);
         }
@@ -1671,18 +1672,49 @@ public final class MainActivity extends Activity {
     }
     private View recipePageIngredient(String name,String quantity,boolean readOnly){return recipePageIngredient(name,quantity,readOnly,"");}
     private View recipePageIngredient(String name,String quantity,boolean readOnly,String image){
-        LinearLayout row=new IngredientRow();row.setMinimumHeight(dp(largeLayout()?52:33));
-        int iconWidth=largeLayout()?68:59;
-        String asset=RecipeCatalogNormalize.productArt(image);
+        return recipePageIngredient(name,quantity,readOnly,image,null,null);
+    }
+    private View recipePageIngredient(String name,String quantity,boolean readOnly,String image,String icon,Boolean checked){
+
+        LinearLayout row=new IngredientRow();
+        boolean optional=checked!=null;
+        row.setMinimumHeight(dp(optional?(largeLayout()?38:33):(largeLayout()?52:33)));
+        int side=largeLayout()?22:19;
+        if(optional){
+            View box=new View(this){
+                final android.graphics.Paint pen=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                @Override protected void onDraw(android.graphics.Canvas canvas){
+                    float size=getHeight(),left=(getWidth()-size)/2f,stroke=Math.max(1f,dp(1.6f));
+                    pen.setColor(RECIPE_GREEN);pen.setStyle(android.graphics.Paint.Style.STROKE);
+                    pen.setStrokeWidth(stroke);pen.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                    canvas.drawRoundRect(left+stroke/2,stroke/2,left+size-stroke/2,size-stroke/2,dp(3),dp(3),pen);
+                    if(checked){
+                        canvas.drawLine(left+size*.22f,size*.51f,left+size*.43f,size*.73f,pen);
+                        canvas.drawLine(left+size*.43f,size*.73f,left+size*.80f,size*.26f,pen);
+                    }
+                }
+            };
+            box.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            row.addView(box,new LinearLayout.LayoutParams(dp(side+12),dp(side)));
+            row.setSelected(checked);
+            row.setAccessibilityDelegate(new View.AccessibilityDelegate(){
+                @Override public void onInitializeAccessibilityNodeInfo(View v,android.view.accessibility.AccessibilityNodeInfo info){
+                    super.onInitializeAccessibilityNodeInfo(v,info);
+                    info.setClassName(CheckBox.class.getName());info.setCheckable(true);info.setChecked(checked);
+                }
+            });
+        }
+        int iconWidth=optional?side:(largeLayout()?68:59);
+        String asset=icon!=null?icon:RecipeCatalogNormalize.productArt(image);
         if(asset==null||!art.exists(asset))asset=RecipeSync.productIcon(name);
         if(asset==null||!art.exists(asset))asset=RecipePageIcons.path(name);
         View picture=asset!=null&&art.exists(asset)?recipeIllustration(asset,iconWidth):new View(this);
-        row.addView(picture,new LinearLayout.LayoutParams(dp(iconWidth),dp(largeLayout()?49:32)));
+        row.addView(picture,new LinearLayout.LayoutParams(dp(iconWidth),dp(optional?side:(largeLayout()?49:32))));
         TextView product=recipePageText(name,largeLayout()?21:16,Typeface.NORMAL,RECIPE_INK);
         product.setTextScaleX(.9f);product.getPaint().setFakeBoldText(true);
         product.setPadding(dp(5),dp(3),dp(4),dp(3));
         row.addView(product,new LinearLayout.LayoutParams(-2,-2));
-        row.addView(ingredientLeader(),new LinearLayout.LayoutParams(dp(12),dp(16)));
+        row.addView(quantity.isEmpty()?new View(this):ingredientLeader(),new LinearLayout.LayoutParams(dp(12),dp(16)));
         String compact=readOnly?quantity:RecipePageRules.compactAmount(quantity);
         TextView amount=recipePageText(compact,largeLayout()?19:15,Typeface.NORMAL,RECIPE_INK);
         if(!compact.equals(quantity)){
@@ -1707,22 +1739,26 @@ public final class MainActivity extends Activity {
     private boolean optionalShoppingSelected(JSONObject recipe,int index,JSONObject item,JSONObject detail){
         return !legacyOptional(item,detail)||prefs.getBoolean(optionalShoppingKey(recipe,index,item),false);
     }
+    private LinearLayout optionalIngredientList(){
+        LinearLayout list=column();
+        add(list,recipePageText("По желанию",17,Typeface.BOLD_ITALIC,RECIPE_GREEN),5);
+        add(body,list,0);
+        return list;
+    }
+    private void optionalIngredientRow(LinearLayout list,String name,String amount,String image,String icon,boolean checked,Runnable toggle){
+        String quantity="по желанию".equalsIgnoreCase(amount.trim())?"":amount;
+        View row=recipePageIngredient(name,quantity,false,image,icon,checked);
+        click(row,name+(quantity.isEmpty()?"":", "+quantity)+", по желанию"+(checked?", выбрано":", не выбрано"),toggle);
+        add(list,row,0);
+    }
     private void recipeOptionalShoppingRow(LinearLayout parent,JSONObject recipe,int index,JSONObject item,JSONObject detail){
         String key=optionalShoppingKey(recipe,index,item),owner=ingredientAccount();
         String name=RecipePageRules.optionalName(item.optString("name"));
-        String amount=recipePageAmount(recipe,item,detail,null);
-        LinearLayout row=horizontal();row.setMinimumHeight(dp(48));row.setPadding(dp(4),dp(2),dp(4),dp(2));
-        row.setBackground(recipeGlaze(false,9));
-        CheckBox mark=new CheckBox(this);mark.setButtonTintList(android.content.res.ColorStateList.valueOf(RECIPE_GREEN));
-        mark.setContentDescription(name+", по желанию");mark.setChecked(prefs.getBoolean(key,false));
-        mark.setOnCheckedChangeListener((v,checked)->{
-            if(owner.equals(ingredientAccount()))prefs.edit().putBoolean(key,checked).apply();
+        boolean checked=prefs.getBoolean(key,false);
+        optionalIngredientRow(parent,name,recipePageAmount(recipe,item,detail,null),item.optString("image"),null,checked,()->{
+            if(!owner.equals(ingredientAccount()))return;
+            prefs.edit().putBoolean(key,!checked).apply();renderAtSameScroll();
         });
-        row.addView(mark,new LinearLayout.LayoutParams(dp(42),dp(48)));
-        View ingredient=recipePageIngredient(name,amount,false,item.optString("image"));
-        row.addView(ingredient,new LinearLayout.LayoutParams(0,-2,1));
-        click(ingredient,name+", по желанию",()->mark.setChecked(!mark.isChecked()));
-        add(parent,row,3);
     }
     private View recipePageRadio(boolean checked){
         return new View(this){
@@ -1964,37 +2000,42 @@ public final class MainActivity extends Activity {
             JSONObject group=groups.optJSONObject(i);String gid=group.optString("id");
             boolean optional=IngredientChoices.optional(group);String selected=IngredientChoices.selected(group,ingredientV1Selection(recipe,gid));
             JSONArray options=group.optJSONArray("options");
-            LinearLayout panel=optional?optionalPanel:null;
-            if(panel==null){
+            LinearLayout panel;
+            if(optional){
+                if(optionalPanel==null)optionalPanel=optionalIngredientList();
+                panel=optionalPanel;
+            }else{
                 panel=column();panel.setPadding(dp(6),dp(4),dp(6),dp(4));panel.setBackground(recipeGlaze(false,12));
-                add(panel,recipePageText(optional?"По желанию":"Выберите один вариант",16,Typeface.BOLD_ITALIC,RECIPE_GREEN),3);
-                if(optional)optionalPanel=panel;
+                add(panel,recipePageText("Выберите один вариант",16,Typeface.BOLD_ITALIC,RECIPE_GREEN),3);
                 add(body,panel,6);
             }
             for(int j=0;j<options.length();j++){
                 JSONObject option=options.optJSONObject(j);String oid=option.optString("id"),name=option.optString("name");
                 boolean checked=oid.equals(selected);
+                Runnable toggle=()->{
+                    if(!choiceAccount.equals(ingredientAccount()))return;
+                    if(hasActiveCookingForRecipe(recipe.optInt("id"))){Toast.makeText(this,"Выбор сохранён для текущего приготовления.",Toast.LENGTH_SHORT).show();return;}
+                    prefs.edit().putString(ingredientV1Key(recipe,gid),optional&&checked?"":oid).apply();renderAtSameScroll();
+                };
+                String asset="product_icons/"+option.optString("iconKey");
+                String amount=IngredientChoices.amount(option,ingredientV1Factor(recipe));
+                if(optional){
+                    optionalIngredientRow(panel,name,amount,"",asset,checked,toggle);
+                    continue;
+                }
                 LinearLayout row=horizontal();row.setMinimumHeight(dp(48));row.setPadding(dp(4),dp(3),dp(4),dp(3));
                 row.setBackground(shoppingSurface(checked?0xffeee8bd:0xfffffaf0,checked?0xffded8a0:0xfff4ecd8,RECIPE_EDGE,9));
-                String asset="product_icons/"+option.optString("iconKey");
                 View image=art.exists(asset)?recipeIllustration(asset,54):new View(this);
                 row.addView(image,new LinearLayout.LayoutParams(dp(54),dp(42)));
                 LinearLayout words=column();
                 add(words,recipePageText(name,16,Typeface.BOLD,RECIPE_INK),0);
-                String amount=IngredientChoices.amount(option,ingredientV1Factor(recipe));
-                if(!optional||!"по желанию".equalsIgnoreCase(amount.trim()))
-                    add(words,recipePageText(amount,14,Typeface.NORMAL,RECIPE_INK),2);
+                add(words,recipePageText(amount,14,Typeface.NORMAL,RECIPE_INK),2);
                 row.addView(words,new LinearLayout.LayoutParams(0,-2,1));
-                View mark;
-                if(optional){TextView square=homeText(checked?"☑":"☐",25,true);square.setGravity(Gravity.CENTER);square.setTextColor(RECIPE_GREEN);mark=square;}
-                else mark=recipePageRadio(checked);
+                View mark=recipePageRadio(checked);
                 mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 row.addView(mark,new LinearLayout.LayoutParams(dp(34),dp(40)));
-                row.setSelected(checked);click(row,name+", "+IngredientChoices.amount(option,ingredientV1Factor(recipe))+(optional?", по желанию":"")+(checked?", выбрано":", не выбрано"),()->{
-                    if(!choiceAccount.equals(ingredientAccount()))return;
-                    if(hasActiveCookingForRecipe(recipe.optInt("id"))){Toast.makeText(this,"Выбор сохранён для текущего приготовления.",Toast.LENGTH_SHORT).show();return;}
-                    prefs.edit().putString(ingredientV1Key(recipe,gid),optional&&checked?"":oid).apply();renderAtSameScroll();
-                });add(panel,row,3);
+                row.setSelected(checked);click(row,name+", "+amount+(checked?", выбрано":", не выбрано"),toggle);
+                add(panel,row,3);
             }
         }
     }
@@ -2078,10 +2119,8 @@ public final class MainActivity extends Activity {
             recipePageAlternative(body,recipe,i,item,detail,recipePageChoices(recipe,item,detail));
         }
         if(!optionalIndices.isEmpty()){
-            LinearLayout optionalPanel=column();optionalPanel.setPadding(dp(6),dp(4),dp(6),dp(4));optionalPanel.setBackground(recipeGlaze(false,12));
-            add(optionalPanel,recipePageText("По желанию",16,Typeface.BOLD_ITALIC,RECIPE_GREEN),3);
+            LinearLayout optionalPanel=optionalIngredientList();
             for(int i:optionalIndices)recipeOptionalShoppingRow(optionalPanel,recipe,i,items.optJSONObject(i),recipePageDetail(recipe,i));
-            add(body,optionalPanel,6);
         }
         add(body,recipePageButton("Добавить продукты в покупки","basket",false,()->recipePageShopping(recipe)),10);
     }
