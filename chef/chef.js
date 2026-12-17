@@ -1389,7 +1389,6 @@ function lockFamily(){
  if(privateRecipe?.familyRef){privateRecipe=null;privateReturn=null}
  if(activeRecipe?.familyRef)activeRecipe=null;
  if(sensitive&&dlg.open)restoreWindows(0);
- if(typeof familyUI!=='undefined'&&familyUI)familyUI.suspend();
  if(cookStore)applyCookingState();
 }
 function updateFamilyContext(s){
