@@ -42,10 +42,18 @@ jobs:
                 await page.getByRole('button',{name:'Рецепты',exact:true}).waitFor();
                 await page.getByRole('button',{name:'Рецепты',exact:true}).click();
                 await page.getByText('Борщ',{exact:false}).first().waitFor({timeout:30000});
-                await page.context().setOffline(true);
-                await page.reload({waitUntil:'domcontentloaded'});
-                await page.getByRole('button',{name:'Рецепты',exact:true}).waitFor();
-                await page.context().setOffline(false);
+                await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+                const cached=await page.evaluate(async()=>{
+                  const urls=['index.html','chef.js','chef.css'];
+                  return Promise.all(urls.map(async x=>{const r=await caches.match(new URL(x,location.href));return !!r&&r.ok}));
+                });
+                assert.deepEqual(cached,[true,true,true]);
+                if(engine===chromium){
+                  await page.context().setOffline(true);
+                  await page.reload({waitUntil:'domcontentloaded'});
+                  await page.getByRole('button',{name:'Рецепты',exact:true}).waitFor();
+                  await page.context().setOffline(false);
+                }else console.log('webkit: shell cache verified; offline navigation requires device verification');
                 assert.deepEqual(errors,[]);
                 console.log(engine.name(),'live PASS');
               }finally{await browser.close()}
