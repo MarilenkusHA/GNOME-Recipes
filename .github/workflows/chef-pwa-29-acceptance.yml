@@ -1,0 +1,60 @@
+name: GNOME CHEF PWA 29 acceptance
+on:
+  push:
+    branches: [feature/chef-pwa-18-compat]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify scope and generated files
+        run: |
+          set -euo pipefail
+          BASE=de140848ef088ac2de406cd3441f1cfcff903c58
+          git diff --exit-code "$BASE" HEAD -- chef-android online-editor data.json recipes supabase server
+          git diff --check "$BASE" HEAD
+          node chef/tests/bundle.cjs --check
+          node chef/tools/shell-release.cjs --check "$BASE"
+      - name: Load verified public cookbook
+        run: |
+          set -euo pipefail
+          BOOK=527fb44986337b767eb1344cf7a14e5cc728d01a
+          git fetch origin "$BOOK"
+          mkdir -p "$RUNNER_TEMP/chef-book"
+          git archive "$BOOK" data.json recipes index.html | tar -x -C "$RUNNER_TEMP/chef-book"
+      - name: Install browser
+        run: |
+          npm install --prefix chef/tests --no-save --no-package-lock --ignore-scripts playwright@1.65.2
+          chef/tests/node_modules/.bin/playwright install --with-deps ${{ matrix.browser }}
+      - name: Test cookbook contracts and lifecycle
+        env:
+          CHEF_BOOK_DIR: ${{ runner.temp }}/chef-book
+        run: node --test chef/tests/pwa29-acceptance.test.cjs
+      - name: Exercise all cooking combinations in browser
+        env:
+          CHEF_BROWSER: ${{ matrix.browser }}
+          CHEF_BOOK_DIR: ${{ runner.temp }}/chef-book
+          CHEF_REQUIRE_BOOK_IMAGES: '1'
+        run: node --test chef/tests/pwa29-browser.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PWA-29-acceptance-${{ matrix.browser }}
+          path: .chef-visual/pwa29/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30

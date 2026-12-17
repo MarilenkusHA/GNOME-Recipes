@@ -140,6 +140,68 @@
   for(const icon of icons){check(obj(icon)&&Number.isInteger(icon.row)&&icon.row>=0&&icon.row<(r.ingredients??[]).length&&!indices.has(icon.row)&&typeof icon.path==='string'&&new RegExp('^recipes/images/'+n+'/ingredient-[a-f0-9]{64}\\.webp$').test(icon.path)&&r.ingredients[icon.row].image==null,'invalid missing ingredient icon');indices.add(icon.row);missing.add(icon.path)}
   check(missing.size>0,'empty artwork exception');
  }
+ // Android ConditionalInstructions v1. The base instruction remains intact for older clients.
+ function conditionalRules(r){
+  if(!own(r,'conditionalInstructions'))return new Map();
+  const e=r.conditionalInstructions,keys=(o,ks)=>obj(o)&&Object.keys(o).length===ks.length&&Object.keys(o).every(k=>ks.includes(k));
+  check(own(r,'ingredientChoices')&&keys(e,['version','recipeId','safeBase','steps'])&&e.version===1&&e.recipeId===r.id&&e.safeBase===true,'invalid conditional instructions');
+  const groups=new Map(choiceGroups(r).map(g=>[g.id,g])),steps=new Map();
+  for(const g of groupsOfSteps(r))for(const step of g.steps){check(text(step.id)&&!steps.has(step.id),'conditional step identity');steps.set(step.id,step)}
+  check(Array.isArray(e.steps)&&e.steps.length>0&&e.steps.length<=steps.size,'conditional step count');
+  const out=new Map(),boundedText=(v,max)=>text(v)&&Array.from(v).length<=max;
+  for(const rule of e.steps){
+   check(keys(rule,['stepId','groups','branches'])&&steps.has(rule.stepId)&&!out.has(rule.stepId),'conditional step ID');
+   const step=steps.get(rule.stepId);check(boundedText(step.title,200)&&boundedText(step.text,4000),'conditional base text');
+   check(Array.isArray(rule.groups)&&rule.groups.length>=1&&rule.groups.length<=4&&new Set(rule.groups).size===rule.groups.length&&rule.groups.every(id=>groups.has(id)),'conditional groups');
+   const states=rule.groups.map(id=>{const g=groups.get(id);return [...(g.mode==='optional'?[null]:[]),...g.options.map(o=>o.id)]});
+   const count=states.reduce((n,a)=>n*a.length,1);check(count<=400&&Array.isArray(rule.branches)&&rule.branches.length===count,'conditional combination count');
+   const branches=new Map();
+   for(const b of rule.branches){
+    check(keys(b,['when','overview','text','tip'])&&keys(b.when,rule.groups)&&boundedText(b.overview,200)&&boundedText(b.text,4000)&&(b.tip===null||boundedText(b.tip,2000)),'conditional branch');
+    const values=rule.groups.map(id=>b.when[id]);check(values.every((v,i)=>states[i].includes(v)),'conditional option');
+    const key=JSON.stringify(values);check(!branches.has(key),'duplicate conditional branch');branches.set(key,b);
+   }
+   out.set(rule.stepId,{groups:rule.groups,branches});
+  }return out;
+ }
+ function groupsOfSteps(r){return groups(r)}
+ function projectStep(r,step,methods={},choices={}){
+  const rules=conditionalRules(r),rule=rules.get(step.id);if(!rule)return step;
+  check(methodSteps(r,methods).some(s=>s.id===step.id),'conditional step outside method route');
+  const selected=choiceSelection(r,choices),branch=rule.branches.get(JSON.stringify(rule.groups.map(id=>selected[id])));
+  check(branch,'unresolved conditional branch');
+  const next={...step,title:branch.overview,text:step.text+'\n\n'+branch.text};
+  if(branch.tip){
+   const advice=Array.isArray(step.advice)?copy(step.advice):obj(step.advice)?[copy(step.advice)]:!own(step,'advice')&&text(step.tip)?[{type:'tip',text:step.tip}]:[];
+   next.advice=[...advice,{type:'tip',text:branch.tip}];
+  }return next;
+ }
+ // Combined Android contract requires stable identities and reachable conditional steps.
+ function validateCombined(r){
+  if(!own(r,'ingredientChoices')||!(r.methodGroups?.length||r.methods?.length))return;
+  check(own(r,'conditionalInstructions'),'mixed choices require conditional instructions');
+  const gs=methodGroups(r),rows=r.ingredients,details=r.ingredientDetails;
+  check(Array.isArray(rows)&&(!details||details.length===rows.length),'mixed ingredient details');
+  const ids=new Set();
+  for(const [i,row] of rows.entries()){
+   check(ident(row.id)&&!ids.has(row.id)&&(!details||details[i].id===row.id)&&!own(row,'quantityVariants'),'mixed ingredient identity');ids.add(row.id);
+  }
+  for(const g of gs)for(const o of g.options)for(const x of o.excludes??[])check(x.groupId!==g.id,'self-excluding method');
+  for(const g of groups(r))for(const step of g.steps){
+   check(typeof step.id==='string'&&new RegExp('^'+r.id+'-[0-9A-Za-z-]+$').test(step.id)&&text(step.title)&&text(step.text)&&Array.isArray(step.timers),'mixed step identity');
+   const timers=new Set();for(const timer of step.timers){check(ident(timer.id)&&!timers.has(timer.id),'mixed timer identity');timers.add(timer.id)}
+  }
+  check(Array.isArray(r.overview),'mixed overview');
+  const reachable=new Set();let count=0;
+  function walk(i,sel){
+   if(i<gs.length){const g=gs[i];for(const v of [...(!g.required?[null]:[]),...g.options.map(o=>o.id)])walk(i+1,{...sel,[g.id]:v});return}
+   let route;try{route=methodSteps(r,sel)}catch{return}
+   check(++count<=400,'mixed method combinations');
+   const visible=new Set(rows.filter((row,j)=>matches(row,sel)&&(!details||matches(details[j],sel))).map(row=>row.id));
+   for(const step of route){reachable.add(step.id);for(const id of step.ingredientIds??[])check(visible.has(id),'mixed step ingredient unavailable')}
+  }
+  walk(0,{});check(count>0&&r.conditionalInstructions.steps.every(x=>reachable.has(x.stepId)),'unreachable conditional step');
+ }
  function validateRecipe(r,base){
   check(obj(r)&&Number.isSafeInteger(r.id)&&r.id>0&&text(r.title),'recipe ID/title');
   for(const k of ['markdown','sourceMarkdown','category','cookingTime','yieldLabel','difficulty','recipeTip','tip','file'])if(r[k]!=null)check(typeof r[k]==='string',k);
@@ -153,7 +215,8 @@
   if(r.ingredientDetails!=null)check(Array.isArray(r.ingredientDetails),'ingredientDetails');
   const detailIds=unique(r.ingredientDetails??[],'ingredientDetails ID'),baseIds=new Set();
   for(const i of r.ingredients??[])if(i.id!=null){check(ident(i.id)&&!baseIds.has(i.id),'ingredient ID');baseIds.add(i.id)}
-  choiceGroups(r);
+  choiceGroups(r);conditionalRules(r);
+  if(own(r,'ingredientChoices')&&(r.methodGroups?.length||r.methods?.length))check(own(r,'conditionalInstructions'),'mixed choices require conditional instructions');
   const gs=methodGroups(r),gids=unique(gs,'method group ID'),opts=new Map();
   for(const g of gs){check(Array.isArray(g.options)&&g.options.length&&typeof g.required==='boolean','method options');opts.set(g.id,unique(g.options,'method option ID'));check(g.defaultOptionId==null||opts.get(g.id).has(g.defaultOptionId),'method default')}
   for(const g of gs)for(const o of g.options){if(o.excludes!=null){check(Array.isArray(o.excludes),'exclusions');for(const e of o.excludes)check(obj(e)&&opts.get(e.groupId)?.has(e.optionId),'exclusion reference')}}
@@ -181,6 +244,7 @@
   validateArtworkException(r);
   check(structured||markdownRoute(r),'no available instruction');
   if(gs.length&&structured){let visited=0,usable=0;const walk=(i,sel)=>{check(++visited<=10000,'method combinations exceed validation limit');if(i===gs.length){let steps;try{steps=methodSteps(r,sel)}catch{return}check(steps.some(s=>instruction(s)&&s.timing?.mode!=='included'),'empty method route');usable++;return}const g=gs[i];for(const v of [...(!g.required?[null]:[]),...g.options.map(o=>o.id)])walk(i+1,{...sel,[g.id]:v})};walk(0,{});check(usable>0,'no compatible method route')}
+  validateCombined(r);
   return {structured,markdown:markdownRoute(r)}
  }
  function unpack(v){if(Array.isArray(v))return v;if(obj(v)&&v.schemaVersion===1&&Array.isArray(v.recipes))return v.recipes;fail('unknown catalog schema')}
@@ -255,6 +319,6 @@
   if(!manifest)check(rows.every(r=>!own(r,'ingredientChoices')&&!(r.ingredients??[]).some(i=>own(i,'image')||(i.choiceOptions??[]).some(o=>own(o,'image')))),'choice or ingredient image registry unavailable');
   return {rows,hash,source,manifest,offlineAssets,...(choiceIcons.size?{choiceIcons:[...choiceIcons]}:{})}
  }
- root.ChefBook={offlineAssetEntries,shoppingGroups,productIconPath,optionalIngredient,optionalName,productImagePath,adviceFor,methodQuantity,methodProjection,timeRange,validate,catalogValid,validateRecipe,unpack,model,ingredients,markdownIngredients,markdownRoute,instruction,groups,quantity,scale,difficulty,assetPath,choiceGroups,choiceSelection,projectIngredients,replaceContribution,methodGroups,methodSelection,methodSteps,pinRecipe,legacyPhotos,digest,blobSHA,fetchBook};
+ root.ChefBook={conditionalRules,projectStep,offlineAssetEntries,shoppingGroups,productIconPath,optionalIngredient,optionalName,productImagePath,adviceFor,methodQuantity,methodProjection,timeRange,validate,catalogValid,validateRecipe,unpack,model,ingredients,markdownIngredients,markdownRoute,instruction,groups,quantity,scale,difficulty,assetPath,choiceGroups,choiceSelection,projectIngredients,replaceContribution,methodGroups,methodSelection,methodSteps,pinRecipe,legacyPhotos,digest,blobSHA,fetchBook};
  if(typeof module!=='undefined')module.exports=root.ChefBook;
 })(globalThis);

@@ -691,7 +691,8 @@ function quickIngredientTrigger(s){const b=btn('',()=>quickCookingIngredients(s)
 function cookScreen(){
  const s=currentRun();main.dataset.cooking='true';
  if(!s){activeRecipe=null;main.replaceChildren(heading('Готовим'),panel(el('p','Приготовление недоступно для текущего профиля.'),btn('К рецептам',()=>show('catalog'),'primary')));return}
- activeRecipe=s.recipe;const route=ChefCooking.steps(s.recipe,s.settings.methods,s.settings.legacyRoute),i=route.findIndex(x=>x.id===s.stepId),step=route[i],scope=cookStore.scope;
+ activeRecipe=s.recipe;const route=ChefCooking.steps(s.recipe,s.settings.methods,s.settings.legacyRoute),i=route.findIndex(x=>x.id===s.stepId),baseStep=route[i],scope=cookStore.scope;
+ let step=baseStep;try{if(baseStep)step=ChefBook.projectStep(s.recipe,baseStep,s.settings.methods,s.settings.choices)}catch{main.replaceChildren(el('p','Выбор ингредиентов устарел. Приготовление сохранено.'));return}
  if(!step){main.replaceChildren(el('p','Сохранённый шаг недоступен. Таймеры сохранены.'));return}
  main.replaceChildren(el('h2',s.recipe.title,'cook-reading-title'));const warning=cookWarning();if(warning)main.append(warning);
  const picture=el('div','','cook-photo cook-reading-photo'),src=(s.recipe.personal&&ChefPersonal.photo(step.userPhoto)?step.userPhoto:null)||asset(step.image),instruction=ChefBook.instruction(step);if(src){const img=el('img');img.src=src;img.alt=step.title||'Шаг приготовления';img.onerror=()=>img.replaceWith(el('div','','placeholder'));picture.append(img)}else picture.append(el('div','','placeholder'));
@@ -1375,7 +1376,7 @@ async function boot(){
   if(oldController)toast('Открыта старая версия. Завершите работу и закройте все окна «Кулинарная книга Гнома» для обновления. Данные пока доступны только для чтения.');
   else if(store.mode!=='ready')toast('Хранилище недоступно. Данные не очищены; открыт режим чтения.');
   else if(store.report?.legacyChanged)toast('Старое хранилище изменилось после переноса. Обе копии сохранены.');
-  window.addEventListener('scroll',()=>{clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>router.record(),120)},{passive:true});
+  window.addEventListener('scroll',()=>{clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>router.record(),300)},{passive:true});
   window.addEventListener('pagehide',()=>{if(session)document.documentElement.classList.add('account-frozen');familyUI.protect();router.record()});
   async function resume(){
     try{await verifyResumedAccount()}finally{document.documentElement.classList.remove('account-frozen')}

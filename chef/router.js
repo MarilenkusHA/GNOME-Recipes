@@ -22,7 +22,7 @@
     const view=()=>{const v=readView();return {query:typeof v.query==='string'?v.query.slice(0,500):'',category:typeof v.category==='string'?v.category.slice(0,200):'',scroll:Number.isFinite(v.scroll)?Math.max(0,v.scroll):0,homePage:Number.isInteger(v.homePage)?Math.max(0,v.homePage):0,...(v.catalogOptions&&typeof v.catalogOptions==='object'?{catalogOptions:{sort:[0,1,2].includes(v.catalogOptions.sort)?v.catalogOptions.sort:0,max:[0,30,60,90,120,180,240,300].includes(v.catalogOptions.max)?v.catalogOptions.max:0,difficulty:String(v.catalogOptions.difficulty||'').slice(0,100),equipment:String(v.catalogOptions.equipment||'').slice(0,100),favorites:v.catalogOptions.favorites===true,quick:v.catalogOptions.quick===true}}:{})}};
     const entry=(route,depth=0,source='catalog')=>({chefRoute:1,route,depth,source,modal:0,view:{query:'',category:'',scroll:0}});
     function replace(s){hist.replaceState(s,'',routeHash(s.route));current=s}
-    function record(){if(!current||popping||current.modal||current.transient)return;replace({...current,view:view()})}
+    function record(){if(!current||popping||current.modal||current.transient)return;const next=view();if(JSON.stringify(next)===JSON.stringify(current.view))return;replace({...current,view:next})}
     function apply(s){current=s;render(s.route,s.view,s.source)}
     function go(route,initialView=null){
       if(!current||popping||current.modal)return false;
