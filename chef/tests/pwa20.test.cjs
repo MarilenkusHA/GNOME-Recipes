@@ -12,8 +12,8 @@ test('explicit ingredient artwork is safe and optional names are compact',()=>{
 });
 test('shopping groups comparable amounts without losing source indices or check state',()=>{
  const groups=B.shoppingGroups([{title:'Молоко — 200 мл',checked:true,recipeContribution:'1'},{title:'молоко — 100 мл',checked:false,recipeContribution:'2'},{title:'Молоко — 1 л',checked:false},{title:'Соль — по вкусу',checked:false}]);
- assert.equal(groups.length,3);assert.equal(groups[0].title,'Молоко — 300 мл');
- assert.deepEqual(groups[0].indices,[0,1]);assert.equal(groups[0].partial,true);
+ assert.equal(groups.length,2);assert.equal(groups[0].title,'Молоко — 1300 мл');
+ assert.deepEqual(groups[0].indices,[0,1,2]);assert.equal(groups[0].partial,true);
 });
 test('the published catalog and matching resource manifest load from the approved public source',async()=>{
  const root=process.env.CHEF_BOOK_DIR||path.resolve(__dirname,'../..');

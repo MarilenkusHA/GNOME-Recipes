@@ -19,10 +19,12 @@
   function valid(k,v){
     if(k==='catalog-cache')return legacyCatalogValid(v);
     if(k==='favorites')return Array.isArray(v)&&v.every(recipeId);
+    if(k==='personal-recipes')return Array.isArray(v)&&v.length<=200&&new Set(v.map(r=>r?.id)).size===v.length&&v.every(r=>{try{return object(r)&&r.personal===true&&Number.isSafeInteger(r.id)&&r.id>=1000000000&&r.id<2000000000&&Book.validateRecipe(r)}catch{return false}});
     if(k==='plan')return Array.isArray(v)&&v.every(x=>object(x)&&recipeId(x.id)&&typeof x.title==='string'&&typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date));
     if(k==='shopping')return Array.isArray(v)&&v.every(x=>object(x)&&typeof x.title==='string'&&typeof x.checked==='boolean');
     if(k.startsWith('recipe-products:'))return publicId(k.slice(16))&&object(v)&&Object.keys(v).every(k=>['legacy','wire'].includes(k))&&['legacy','wire'].every(k=>object(v[k])&&Object.keys(v[k]).length<=150&&Object.entries(v[k]).every(([id,x])=>/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(id)&&!['constructor','prototype'].includes(id)&&(x===null||typeof x==='string'&&x.length<=200))); 
-    if(k.startsWith('recipe-note:'))return publicId(k.slice(12))&&typeof v==='string'&&v.length<=10000;
+    if(k.startsWith('recipe-note:'))return recipeId(k.slice(12))&&typeof v==='string'&&v.length<=10000;
+    if(k==='notification-settings')return object(v)&&typeof v.timers==='boolean'&&Object.keys(v).length===1;
     if(k.startsWith('ingredients:'))return recipeId(k.slice(12))&&boolMap(v)&&Object.keys(v).every(i=>/^\d+$/.test(i));
     if(k.startsWith('steps:'))return recipeId(k.slice(6))&&boolMap(v);
     return false;
@@ -45,7 +47,7 @@
         if(kept.length!==v.length)quarantine[full]='legacy private IDs: raw preserved';
         guest[k]=kept;continue;
       }
-      if(/^(ingredients|steps):family-/.test(k)){quarantine[full]='legacy private ID: raw preserved';continue}
+      if(/^(ingredients|steps|recipe-note):family-/.test(k)){quarantine[full]='legacy private ID: raw preserved';continue}
       guest[k]=v;
     }
     return {schema:1,migration:{complete:false,keys:Object.keys(raw).length,quarantine},legacy:copy(raw),catalog,scopes:{guest:{rev:0,data:guest}}};
@@ -56,7 +58,7 @@
     return Number.isSafeInteger(c.accepted)&&c.accepted>0&&c.accepted<=c.issued&&/^[a-f0-9]{64}$/.test(c.version)&&Number.isFinite(c.checkedAt)&&c.checkedAt>0&&['same-origin','manifest-verified'].includes(c.source)&&catalogValid(c.data['catalog-cache'])&&choiceEvidence(c.data['catalog-cache'],c.source,c.choiceIcons)&&(c.source==='same-origin'?c.manifest==null:object(c.manifest)&&/^[a-f0-9]{40}$/.test(c.manifest.ref)&&/^[a-f0-9]{40}$/.test(c.manifest.blob));
   }
   function snapshotValid(s){
-    return object(s)&&s.schema===1&&s.migration?.complete===true&&object(s.legacy)&&object(s.scopes)&&object(s.scopes.guest)&&Number.isSafeInteger(s.catalog?.rev)&&s.catalog.rev>=0&&object(s.catalog?.data)&&catalogMetaValid(s.catalog)&&Object.entries(s.catalog.data).every(([k,v])=>k==='catalog-cache'&&valid(k,v))&&Object.entries(s.scopes).every(([owner,rec])=>(owner==='guest'||owner.startsWith('user:')&&uuid(owner.slice(5)))&&Number.isSafeInteger(rec?.rev)&&rec.rev>=0&&object(rec.data)&&Object.entries(rec.data).every(([k,v])=>k!=='catalog-cache'&&valid(k,v)));
+    return object(s)&&s.schema===1&&s.migration?.complete===true&&object(s.legacy)&&object(s.scopes)&&object(s.scopes.guest)&&Number.isSafeInteger(s.catalog?.rev)&&s.catalog.rev>=0&&object(s.catalog?.data)&&catalogMetaValid(s.catalog)&&Object.entries(s.catalog.data).every(([k,v])=>k==='catalog-cache'&&valid(k,v))&&Object.entries(s.scopes).every(([owner,rec])=>(owner==='guest'||owner.startsWith('user:')&&uuid(owner.slice(5)))&&Number.isSafeInteger(rec?.rev)&&rec.rev>=0&&object(rec.data)&&Object.entries(rec.data).every(([k,v])=>k!=='catalog-cache'&&!(owner==='guest'&&k.startsWith('recipe-note:family-'))&&valid(k,v)));
   }
   function safeLocal(){try{return root.localStorage}catch{return null}}
   function createStore({idb=root.indexedDB,local=safeLocal(),name=DB,fault=()=>{}}={}){
@@ -127,7 +129,7 @@
       return enqueue(async()=>{
         if(mode!=='ready'||who!==owner)return false;
         const keys=Object.keys(items);
-        if(!keys.length||keys.some(k=>!valid(k,items[k])))return false;
+        if(!keys.length||keys.some(k=>!valid(k,items[k])||who==='guest'&&k.startsWith('recipe-note:family-')))return false;
         const isCatalog=keys.includes('catalog-cache');
         if(isCatalog&&(keys.length!==1||!catalogValid(items['catalog-cache'])||!choiceEvidence(items['catalog-cache'],'same-origin',null)))return false;
         const expected=(isCatalog?state.catalog:record(state,who)).rev;

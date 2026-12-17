@@ -309,3 +309,12 @@ html.account-frozen body{visibility:hidden!important}
 .recipe-product-choice{min-width:0;margin:6px 0;padding:6px 8px;border:1px solid #af9f40;border-radius:10px}.recipe-product-choice legend{color:#626d36;font-weight:700;padding:0 6px}.recipe-product-choice-row{display:flex;align-items:center;gap:6px;min-height:44px}.recipe-product-choice-row>input{flex:0 0 auto;accent-color:#68763c;width:19px;height:19px;margin:0}.recipe-product-choice-row>.recipe-ingredient-row{flex:1;min-width:0}
 
 .family-v2-notebook-selector{width:100%;min-width:0}.family-v2-notebook-selector[hidden]{display:none}.family-v2-notebook-selector select{width:100%;max-width:100%;min-height:44px;background:#fff9e8;border:1px solid #bca272;border-radius:12px;padding:8px;color:#59472e;font:inherit}
+
+.plan-week-switch{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}
+.plan-week-switch strong{flex:1;text-align:center;padding:8px;border:1px solid #bca272;border-radius:14px;background:#fff5df;color:#536329}
+.plan-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:8px 0 14px}
+.plan-day{min-width:0;min-height:58px;padding:4px 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid #bca272;border-radius:12px;background:#fff5df;color:#59472e;font:inherit}
+.plan-day span{font-size:.8rem}.plan-day.selected{background:#68763c;color:#fff9e8;box-shadow:inset 0 1px 3px #ffffff66,0 2px 3px #59472e55}
+.plan-entry{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #c9b991;overflow-wrap:anywhere}
+.plan-entry>strong{flex:1 1 12rem;min-width:0}.plan-entry .actions{margin:0;flex-wrap:wrap}
+@media(max-width:420px){.plan-entry .actions{width:100%}.plan-days{gap:2px}.plan-day{border-radius:8px}}

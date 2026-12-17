@@ -87,13 +87,18 @@
  // Source-tagged rows are a pure projection for later shopping UI. Existing manual/legacy rows are not guessed.
  function shoppingGroups(items){
   const groups=[],byKey=new Map();
+  const measure=u=>{switch(u.toLowerCase().replace(/\s/g,'')){
+   case 'кг':return ['mass',1000];case 'г':return ['mass',1];
+   case 'л':return ['volume',1000];case 'мл':return ['volume',1];
+   default:return [u.toLowerCase().replace(/\s/g,''),1]
+  }};
   items.forEach((item,index)=>{
    const title=String(item.title||''),split=title.lastIndexOf(' — '),name=split<0?title:title.slice(0,split),amount=split<0?null:quantity(title.slice(split+3));
-   // Only combine quantities whose units and qualifiers can be compared safely.
-   const key=amount?JSON.stringify([name.trim().toLocaleLowerCase('ru').replaceAll('ё','е'),amount.unit,amount.suffix]):null;
+   const unit=amount?measure(amount.unit):null;
+   const key=amount?JSON.stringify([name.trim().toLocaleLowerCase('ru').replaceAll('ё','е'),unit[0],amount.suffix]):null;
    let g=key?byKey.get(key):null;
-   if(!g){g={indices:[],name,amount:amount?{...amount}:null,title};groups.push(g);if(key)byKey.set(key,g)}
-   else{g.amount.low+=amount.low;g.amount.high+=amount.high}
+   if(!g){g={indices:[],name,amount:amount?{...amount}:null,title,unitFactor:unit?.[1]||1};groups.push(g);if(key)byKey.set(key,g)}
+   else{g.amount.low+=amount.low*unit[1]/g.unitFactor;g.amount.high+=amount.high*unit[1]/g.unitFactor}
    g.indices.push(index);
   });
   return groups.map(g=>({...g,title:g.indices.length>1&&g.amount?g.name+' — '+fmt(g.amount.low)+(g.amount.high!==g.amount.low?'–'+fmt(g.amount.high):'')+' '+g.amount.unit+g.amount.suffix:g.title,

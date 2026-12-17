@@ -1,0 +1,52 @@
+name: GNOME CHEF PWA 21 parity
+on:
+  push:
+    branches: [feature/chef-pwa-18-compat]
+permissions:
+  contents: read
+concurrency:
+  group: chef-pwa-21-parity
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Load the pinned published book
+        run: |
+          set -euo pipefail
+          BOOK=527fb44986337b767eb1344cf7a14e5cc728d01a
+          git fetch origin "$BOOK"
+          mkdir -p "$RUNNER_TEMP/chef-book"
+          git archive "$BOOK" data.json recipes | tar -x -C "$RUNNER_TEMP/chef-book"
+          git diff --exit-code 5372bf29c1663ee45dc234526029b603c593d13 HEAD -- chef-android online-editor data.json recipes
+          node chef/tests/bundle.cjs --check
+          node chef/tools/shell-release.cjs --check
+      - name: Install browser
+        run: |
+          npm install --prefix chef/tests --no-save --no-package-lock --ignore-scripts playwright@1.65.2
+          chef/tests/node_modules/.bin/playwright install --with-deps ${{ matrix.browser }}
+      - name: Verify all recipes, responsive screens, personal recipes and meal plan
+        env:
+          CHEF_BROWSER: ${{ matrix.browser }}
+          CHEF_BOOK_DIR: ${{ runner.temp }}/chef-book
+        run: node --test --test-reporter=tap chef/tests/pwa21.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chef-pwa21-${{ matrix.browser }}
+          path: .chef-visual/pwa21/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
