@@ -1,0 +1,45 @@
+name: GNOME CHEF PWA 25 visual parity
+on:
+  push:
+    branches: [feature/chef-pwa-18-compat]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check boundaries and generated shell
+        run: |
+          set -euo pipefail
+          git diff --exit-code c2e4e1e56a52ab1bbbea81f27852b2cd039a80cd HEAD -- chef-android online-editor data.json recipes supabase
+          node chef/tests/bundle.cjs --check
+          node chef/tools/shell-release.cjs --check c2e4e1e56a52ab1bbbea81f27852b2cd039a80cd
+          git diff --check c2e4e1e56a52ab1bbbea81f27852b2cd039a80cd HEAD
+      - name: Install browser
+        run: |
+          npm install --prefix chef/tests --no-save --no-package-lock --ignore-scripts playwright@1.65.2
+          chef/tests/node_modules/.bin/playwright install --with-deps ${{ matrix.browser }}
+      - name: Capture and verify seven screens at five sizes
+        env:
+          CHEF_BROWSER: ${{ matrix.browser }}
+        run: node --test chef/tests/pwa25-visual.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PWA-25-visual-${{ matrix.browser }}
+          path: .chef-visual/pwa25/${{ matrix.browser }}/
+          if-no-files-found: warn
+          retention-days: 30

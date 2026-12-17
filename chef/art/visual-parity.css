@@ -1,0 +1,73 @@
+/* Android dimensions are dp/sp. One CSS px represents one dp at the default
+   text scale. Keep browser text zoom and the device safe areas available. */
+nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:0;border-radius:18px 18px 0 0;padding:4px max(3px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(3px,env(safe-area-inset-left));background:#fff5df;border-color:#e6d5c0}
+nav button,nav button[aria-current=page]{min-height:0;padding:4px 2px;gap:2px;font:700 .75rem/1.2 Georgia,serif;border:0;border-radius:18px;text-shadow:none;box-shadow:none}
+nav button[aria-current=page]{background:#77804c;color:#fff}
+nav button img{width:30px;height:30px}
+nav button span{white-space:normal;overflow-wrap:anywhere}
+main[data-home] .home-featured{grid-template-columns:minmax(0,48fr) minmax(0,52fr);gap:7px;padding:8px 9px;min-height:max(118px,calc((min(100vw,840px) - 18px)*.27 + 16px))}
+main[data-home] .home-featured>.home-picture{min-height:102px;height:auto;aspect-ratio:auto}
+main[data-home] .home-featured-copy h2{font-size:1.1875rem;line-height:1.15;text-align:left;font-style:normal}
+main[data-home] .home-day-badge span{font-size:.8125rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main[data-home] .home-day-badge img:last-child{width:clamp(28px,10vw,65px);height:33px}
+main[data-home] .home-suggestions-row{gap:4px;padding:0}
+main[data-home] .home-suggestion{padding:0;overflow:hidden;border:1px solid #c7b477}
+main[data-home] .home-suggestion-open{gap:5px;font-size:.75rem;text-align:center}
+main[data-home] .home-suggestion-open .home-picture{height:74px;border-radius:0}
+main[data-home] .home-suggestion-open strong{min-height:3.6em;padding:0 5px 5px;font-size:.75rem;line-height:1.2}
+main[data-home] .section-heading{font-size:1.1875rem;grid-template-columns:minmax(0,33px) minmax(0,auto) minmax(0,33px)}
+main[data-catalog] .catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}
+main[data-catalog]>.section-heading{font-size:1.6875rem;grid-template-columns:clamp(22px,16%,64px) minmax(0,1fr) clamp(22px,16%,64px)}
+main[data-catalog] .catalog-picture{aspect-ratio:1.266;min-height:100px}
+main[data-catalog] .catalog-card h3{font-size:1.125rem;line-height:1.12;min-height:49px;letter-spacing:-.025em}
+main[data-catalog] .catalog-card .card-content{padding:3px 5px 6px;gap:2px}
+main[data-catalog] .catalog-facts{font-size:.75rem;line-height:1.2}
+main[data-catalog] .catalog-fact,main[data-catalog] .catalog-facts .difficulty{min-height:24px}
+main[data-recipe] .recipe-hero{aspect-ratio:4;min-height:90px}
+main[data-recipe] .recipe-title{font-size:1.6875rem;line-height:1.15}
+main[data-recipe] .recipe-ingredient-title,main[data-recipe] .recipe-overview .section-heading{font-size:1.1875rem}
+.plan-meal,.shopping-section{margin:8px 0;min-width:0}
+.plan-meal-head{display:flex;align-items:center;gap:4px;min-height:51px}
+.plan-meal-head img{width:68px;height:51px;object-fit:contain;flex:none}
+.plan-meal-head h3{font-size:1.4375rem;font-style:italic;margin:0;line-height:1.15}
+.plan-meal-head::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,#c48a2d,#daa23a88)}
+.plan-meal .plan-entry{display:grid;grid-template-columns:99px minmax(0,1fr);gap:5px 8px;padding:5px;border:1px solid #c7b477;border-radius:14px;background:var(--ceramic);margin:5px 0}
+.plan-entry .plan-photo{width:99px;height:77px;object-fit:cover;border-radius:10px;grid-row:span 2}
+.plan-meal .plan-entry>strong{font-size:1.125rem;font-style:italic;align-self:end}
+.plan-meal .plan-entry .actions{grid-column:1/-1;margin:0;display:flex;gap:4px;flex-wrap:wrap}
+.plan-meal .plan-add{display:flex;align-items:center;justify-content:center;min-height:54px;width:100%;border:1px dashed #bda469;background:#ffe5a633;box-shadow:none;border-radius:14px;color:#61791f;font-size:1.0625rem}
+.shopping-section{border:1px solid #c7b477;border-radius:15px;overflow:hidden;background:linear-gradient(#fffaf2,#f7ebdc,#fdf9ef)}
+.shopping-section-head{display:flex;align-items:center;gap:7px;padding:0 8px;min-height:37px;background:linear-gradient(90deg,#e6e5c8,#f0ead4);font-size:.9375rem;font-weight:bold}
+.shopping-section-head img{width:82px;height:34px;object-fit:contain;margin-left:auto}
+.shopping-section:nth-of-type(even) .shopping-section-head{background:linear-gradient(90deg,#efd2c7,#f5e1d7)}
+.shopping-row{display:flex;align-items:center;gap:5px;padding:2px 5px;min-height:40px;font-size:.75rem;line-height:1.25}
+.shopping-row input{width:23px;height:23px;flex:0 0 23px;accent-color:#75834e;margin:0 5px}
+.shopping-row .shopping-name{flex:1;min-width:0}
+.shopping-row .shopping-amount{background:#eae7cf;padding:3px 6px;border-radius:12px;font-size:.6875rem;max-width:34%;overflow-wrap:anywhere}
+.shopping-row button{min-width:44px;min-height:40px;border:0;background:transparent;box-shadow:none;color:#834b35;font-size:1.125rem}
+@media(min-width:540px){main[data-catalog] .catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:760px){main[data-catalog] .catalog-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:600px){
+ main[data-home] .home-featured{min-height:191px}
+ main[data-home] .home-featured>.home-picture{min-height:175px}
+ main[data-home] .home-suggestion-open .home-picture{height:118px}
+ main[data-home] .home-suggestion-open strong{font-size:.9375rem}
+ main[data-home] .home-featured-copy h2{font-size:1.5625rem}
+ main[data-home] .section-heading{font-size:1.5rem}
+ main[data-catalog]>.section-heading{font-size:2rem}
+ main[data-catalog] .catalog-card h3{font-size:1.3125rem}
+ main[data-catalog] .catalog-facts{font-size:.875rem}
+ main[data-recipe] .recipe-title{font-size:2rem}
+ .plan-meal-head img{width:84px;height:61px}
+ .plan-meal-head h3{font-size:1.75rem}
+ .plan-entry .plan-photo{width:132px;height:91px}
+ .plan-meal .plan-entry{grid-template-columns:132px minmax(0,1fr)}
+ .shopping-section-head{min-height:44px;font-size:1.125rem}
+ .shopping-section-head img{width:122px;height:42px}
+ .shopping-row{font-size:.875rem}
+}
+@media(max-width:299px){main[data-catalog] .catalog-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:300px){main[data-home] .home-featured{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.shopping-row .shopping-name{display:flex;align-items:center;gap:3px;cursor:pointer}
+.shopping-row .shopping-remove{flex:none}

@@ -2623,12 +2623,19 @@ function plan(){
  for(const [meal,name] of planMeals.entries()){
   const rows=entries.map((x,i)=>({x,i})).filter(({x})=>x.date===selected&&(x.meal??-1)===meal);
   const familyRows=familyPlanRows(selected,meal);if(meal>=3&&!rows.length&&!familyRows.length)continue;
-  const card=panel(heading(name,'h3'));
-  for(const {x,i} of rows)card.append(add(el('div','','plan-entry'),el('strong',x.title),el('span','Порции: '+(x.portions||1),'muted'),actions(
-   btn('Открыть',()=>{const r=findRecipeById(x.id);if(r)openRecipe(r);else toast('Рецепт недоступен')},'small'),
-   btn('Изменить',()=>editPlan(null,i),'small'),btn('Удалить',()=>removePlan(i,x),'small'))));
-  for(const {x,r} of familyRows)card.append(familyPlanRow(x,r));
-  card.append(btn('Добавить блюдо',()=>{planSelected=selected;planMealPending=meal;show('catalog')},'secondary'));main.append(card)
+  const card=el('section','','plan-meal'),head=el('div','','plan-meal-head');
+  const art=['catalog-breakfast','catalog-soups','catalog-main_dishes','home-timer','home-timer','home-timer'][meal];
+  const image=el('img');image.src='./art/'+art+(art.startsWith('catalog-')?'.webp':'.png');image.alt='';
+  head.append(image,el('h3',name));card.append(head);
+  for(const {x,i} of rows){
+   const r=findRecipeById(x.id),row=el('div','','plan-entry');
+   if(r)row.append(cover(r,'plan-photo'));else row.append(el('div','','placeholder plan-photo'));
+   row.append(el('strong',x.title),el('span','Порции: '+(x.portions||1),'muted'),actions(
+    btn('Открыть',()=>{if(r)openRecipe(r);else toast('Рецепт недоступен')},'small'),
+    btn('Изменить',()=>editPlan(null,i),'small'),btn('Удалить',()=>removePlan(i,x),'small')));card.append(row)
+  }
+  for(const {x,r} of familyRows){const row=familyPlanRow(x,r);row.prepend(cover(r,'plan-photo'));card.append(row)}
+  card.append(btn('⊕  Добавить блюдо',()=>{planSelected=selected;planMealPending=meal;show('catalog')},'plan-add'));main.append(card)
  }
  const old=entries.map((x,i)=>({x,i})).filter(({x})=>x.date===selected&&x.meal==null);
  if(old.length){const card=panel(heading('Без приёма пищи','h3'));for(const {x,i} of old)card.append(el('p',x.title),btn('Изменить',()=>editPlan(null,i),'secondary'),btn('Удалить',()=>removePlan(i,x),'secondary'));main.append(card)}
@@ -2676,13 +2683,21 @@ function hasRecipeShopping(r){if(r.familyRef)return familyData().shopping.some(x
 function shopping(){
  main.replaceChildren(heading('Покупки'));const p=read('shopping',[]),i=el('input');i.placeholder='Добавить продукт';
  main.append(add(el('div','','toolbar'),i,btn('Добавить',async()=>{if(i.value.trim()){const next=[...p,{title:i.value.trim(),checked:false}];if(await save('shopping',next))shopping()}},'primary')));
- const list=panel();if(!p.length)list.append(el('p','Список пока пуст. Добавьте продукты из рецепта.'));
- for(const group of ChefBook.shoppingGroups(p)){
-  const ch=el('input');ch.type='checkbox';ch.checked=group.checked;ch.indeterminate=group.partial;ch.setAttribute('aria-label',group.title);
-  ch.onchange=async()=>{const next=p.map((v,n)=>group.indices.includes(n)?{...v,checked:ch.checked}:v);if(await save('shopping',next))shopping();else{ch.checked=group.checked;ch.indeterminate=group.partial}};
-  list.append(add(el('div','','line'),ch,el('span',group.title),btn('×',async()=>{if(await save('shopping',p.filter((_,n)=>!group.indices.includes(n))))shopping()},'small')))
+ const groups=ChefBook.shoppingGroups(p);
+ if(!p.length)main.append(panel(el('p','Список пока пуст. Добавьте продукты из рецепта.')));
+ else{
+  const section=el('section','','shopping-section'),head=el('div','','shopping-section-head'),art=el('img');
+  art.src='./art/home-next.png';art.alt='';head.append(el('span','Продукты ('+groups.length+')'),art);section.append(head);
+  for(const group of groups){
+   const ch=el('input');ch.type='checkbox';ch.checked=group.checked;ch.indeterminate=group.partial;ch.setAttribute('aria-label',group.title);
+   ch.onchange=async()=>{const next=p.map((v,n)=>group.indices.includes(n)?{...v,checked:ch.checked}:v);if(await save('shopping',next))shopping();else{ch.checked=group.checked;ch.indeterminate=group.partial}};
+   const row=el('div','','shopping-row'),label=el('label',group.name,'shopping-name');label.append(ch);label.prepend(ch);
+   row.append(label);if(group.amount){const q=group.title.slice(group.title.lastIndexOf(' — ')+3);row.append(el('span',q,'shopping-amount'))}
+   const remove=btn('×',async()=>{if(await save('shopping',p.filter((_,n)=>!group.indices.includes(n))))shopping()},'shopping-remove');remove.setAttribute('aria-label','Удалить '+group.title);row.append(remove);section.append(row)
+  }
+  main.append(section)
  }
- main.append(list);const familyBox=familyShoppingPanel();if(familyBox)main.append(familyBox);
+ const familyBox=familyShoppingPanel();if(familyBox)main.append(familyBox);
  if(p.length)main.append(actions(btn('Удалить купленное',async()=>{if(await save('shopping',p.filter(v=>!v.checked)))shopping()},'secondary'),
   btn('Очистить список',()=>dialog('Очистить покупки?',el('p','Все продукты будут удалены из списка.'),btn('Очистить',async()=>{if(await save('shopping',[])){await familyWrite(d=>{d.shopping=[]});closeDialog();shopping()}},'primary'),btn('Отмена',closeDialog,'secondary')),'secondary')))
 }
