@@ -1534,11 +1534,11 @@
     },
     {
       "id": "control-recipe-014",
-      "description": "The unpublished control recipe 014 references five icons absent from the canonical registry",
+      "description": "The published control recipe 014 resolves all five optional-group icons in the canonical registry",
       "expected": {
-        "server": false,
-        "android": false,
-        "pwa": false
+        "server": true,
+        "android": true,
+        "pwa": true
       },
       "recipe": {
         "id": 14,
