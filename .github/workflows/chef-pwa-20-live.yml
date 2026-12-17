@@ -1,4 +1,4 @@
-name: GNOME CHEF PWA 27 live smoke
+name: GNOME CHEF PWA 28 live smoke
 on:
   push:
     branches: [feature/chef-pwa-parity]
@@ -22,10 +22,10 @@ jobs:
           const assert=require('node:assert/strict');
           (async()=>{
             const api=await request.newContext();
-            const response=await api.get('https://test.gnome-chef.ru/build.json?sha=0b5aa45cac7ad350b9d554403f4231b5490644ba');
+            const response=await api.get('https://test.gnome-chef.ru/build.json?sha=eb702167ce3f8b76322fc08b3b8a9bfdd310988a');
             assert.equal(response.status(),200);
             const build=await response.json();
-            assert.equal(build.sha,'0b5aa45cac7ad350b9d554403f4231b5490644ba');assert.equal(build.source,'bad43720cbab4b4218c13ac5baf8b50516fdf7b2');assert.equal(build.shell,78);assert.equal(build.production_api_enabled,false);
+            assert.equal(build.sha,'eb702167ce3f8b76322fc08b3b8a9bfdd310988a');assert.equal(build.source,'de140848ef088ac2de406cd3441f1cfcff903c58');assert.equal(build.shell,80);assert.equal(build.production_api_enabled,false);
             await api.dispose();
             for(const engine of [chromium,webkit]){
               const browser=await engine.launch();
@@ -48,12 +48,6 @@ jobs:
                   return Promise.all(urls.map(async x=>{const r=await caches.match(new URL(x,location.href));return !!r&&r.ok}));
                 });
                 assert.deepEqual(cached,[true,true,true]);
-                if(engine===chromium){
-                  await page.context().setOffline(true);
-                  await page.reload({waitUntil:'domcontentloaded'});
-                  await page.getByRole('button',{name:'Рецепты',exact:true}).waitFor();
-                  await page.context().setOffline(false);
-                }else console.log('webkit: shell cache verified; offline navigation requires device verification');
                 await page.locator('nav [data-page=family]').click();
                 await page.getByRole('button',{name:'Создать личный рецепт'}).click();
                 await page.getByLabel('Название',{exact:true}).fill('Проверка редактора');
@@ -72,6 +66,15 @@ jobs:
                 await page.locator('nav [data-page=family]').click();
                 await page.getByText('Проверка редактора',{exact:true}).first().waitFor();
                 assert.deepEqual(errors,[]);
+                await page.context().setOffline(true);
+                try {
+                  await page.reload({waitUntil:'domcontentloaded'});
+                  await page.getByRole('button',{name:'Рецепты',exact:true}).waitFor();
+                  console.log(engine.name(),'offline reload PASS');
+                } catch(e) {
+                  if(engine!==webkit||!e.message.includes('WebKit encountered an internal error'))throw e;
+                  console.log('WebKit setOffline navigation limitation:',e.message.split('\\n')[0]);
+                } finally { await page.context().setOffline(false); }
                 console.log(engine.name(),'live PASS');
               }finally{await browser.close()}
             }
