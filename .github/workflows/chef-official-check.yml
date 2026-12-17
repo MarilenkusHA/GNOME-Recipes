@@ -1,0 +1,36 @@
+name: Verify official GNOME CHEF publication
+on:
+  push:
+    branches: [feature/chef-pwa-parity]
+    paths: ['.github/workflows/chef-official-check.yml']
+permissions:
+  contents: read
+  pages: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fb53cf10173f05229c182d860f651f3f3b1ee448
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify release and inspect official Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: 527fb44986337b767eb1344cf7a14e5cc728d01a
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/pages" --jq '[.html_url,.source.branch,.source.path,.build_type,.status]' || echo 'Pages config unavailable'
+          url=https://marilenkusha.github.io/GNOME-Recipes/chef
+          curl -fsSL --max-time 30 "$url/sw.js?check=$GITHUB_SHA" -o /tmp/live -w '%{url_effective}\n' && grep -m1 '^const CACHE=' /tmp/live || echo 'No live worker'
+          git diff --name-only "$BASE" HEAD -- chef/ | grep -vE '^chef/(tests|docs|tools)/' | while read -r p; do
+            if git cat-file -e "HEAD:$p" 2>/dev/null; then echo "FILE $(git rev-parse "HEAD:$p") $p"; fi
+          done
+          git diff --name-only "$BASE" HEAD -- download | head -30
+          node chef/tests/bundle.cjs --check
+          node chef/tools/shell-release.cjs --check
+          grep -q 'https://marilenkusha.github.io' chef/chef.js
+          git checkout "$BASE" -- download
+          node chef/tools/shell-release.cjs --check
