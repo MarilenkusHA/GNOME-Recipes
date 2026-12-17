@@ -63,6 +63,82 @@ class IngredientChoicesContractTests(unittest.TestCase):
                 validate_ingredient_choices(recipe, root=ROOT)
         validate_catalog(catalog, root=ROOT)
 
+    def test_published_recipe_014_preserves_editor_choices_routes_and_markdown(self):
+        catalog = json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
+        recipe = next(item for item in catalog if item["id"] == 14)
+        validate_ingredient_choices(recipe, root=ROOT)
+
+        groups = {group["id"]: group for group in recipe["ingredientChoices"]["groups"]}
+        expected = {
+            "optional_pepper": (
+                "opt_pepper", "pepper", "bell_pepper", "Красный сладкий перец", "150 г"
+            ),
+            "optional_vinegar": (
+                "opt_vinegar", "vinegar", "vinegar", "Уксус 9%", "15 мл"
+            ),
+            "optional_sugar": (
+                "opt_sugar", "sugar", "sugar", "Сахар", "1–2 ч. л."
+            ),
+        }
+        for group_id, fields in expected.items():
+            group = groups[group_id]
+            self.assertEqual(group["mode"], "optional")
+            self.assertIsNone(group["default"])
+            self.assertEqual(len(group["options"]), 1)
+            option = group["options"][0]
+            self.assertEqual(
+                (
+                    option["id"],
+                    option["productId"],
+                    option["iconKey"],
+                    option["name"],
+                    option["quantity"],
+                ),
+                fields,
+            )
+
+        for row in recipe["ingredients"]:
+            self.assertNotIn("по желанию", row["name"].casefold())
+        for group in recipe["ingredientChoices"]["groups"]:
+            for option in group["options"]:
+                self.assertNotIn("по желанию", option["name"].casefold())
+
+        notes = {note["title"]: note["text"] for note in recipe["notes"]}
+        self.assertIn("По желанию", notes)
+        for product in ("Сладкий перец", "уксус", "сахар", "пампушки"):
+            self.assertIn(product.casefold(), notes["По желанию"].casefold())
+
+        table = {}
+        for line in recipe["markdown"].splitlines():
+            if not line.startswith("|"):
+                continue
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            if (
+                len(cells) == 2
+                and cells[0] != "Ингредиент"
+                and not set(cells[0]) <= set("-: ")
+            ):
+                table.setdefault(cells[0], set()).add(cells[1])
+        for row in recipe["ingredients"]:
+            self.assertIn(row["quantity"], table.get(row["name"], set()))
+        for group in recipe["ingredientChoices"]["groups"]:
+            for option in group["options"]:
+                self.assertIn(option["quantity"], table.get(option["name"], set()))
+        for name in table:
+            self.assertNotIn("по желанию", name.casefold())
+
+        alternatives = [group for group in recipe["stepGroups"] if group["alternative"]]
+        self.assertEqual([group["title"] for group in alternatives], ["Духовка", "Аэрогриль"])
+        self.assertEqual(
+            [[step["id"] for step in group["steps"]] for group in alternatives],
+            [
+                ["14-2-1", "14-2-2", "14-2-3", "14-2-4"],
+                ["14-3-1", "14-3-2", "14-3-3", "14-3-4"],
+            ],
+        )
+        self.assertIn("## Духовка", recipe["markdown"])
+        self.assertIn("## Аэрогриль", recipe["markdown"])
+
     def test_canonical_validator_is_wired_to_shared_rule(self):
         catalog = json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
         recipe = copy.deepcopy(catalog[0])
@@ -113,7 +189,7 @@ class IngredientChoicesContractTests(unittest.TestCase):
         for case in self.cases:
             if case["expected"]["server"]:
                 continue
-            if case["id"] in {"invalid-unknown-icon", "control-recipe-014"}:
+            if case["id"] == "invalid-unknown-icon":
                 validate_ingredient_choices(case["recipe"], root=ROOT, require_icons=False)
                 with self.assertRaisesRegex(ChoiceValidationError, "unknown or missing iconKey"):
                     validate_ingredient_choices(case["recipe"], root=ROOT)
