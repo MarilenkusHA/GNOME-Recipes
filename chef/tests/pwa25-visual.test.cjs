@@ -3,6 +3,8 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'../..'),engine=process.env.CHEF_BROWSER||'chromium';
+const before=process.env.CHEF_CAPTURE_PHASE==='before',baseline=process.env.CHEF_BASELINE_DIR;
+if(before&&!baseline)throw Error('Missing isolated baseline directory');
 const sizes=[[375,667],[390,844],[430,932],[820,1180],[1024,1366]];
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.ttf':'font/ttf','.mp3':'audio/mpeg','.webmanifest':'application/manifest+json'};
 test('PWA-25 Android dimensions and screen captures '+engine,{timeout:240000},async t=>{
@@ -10,14 +12,15 @@ test('PWA-25 Android dimensions and screen captures '+engine,{timeout:240000},as
   const u=new URL(req.url,'http://127.0.0.1'),prefix='/GNOME-Recipes/';
   if(!u.pathname.startsWith(prefix))return res.writeHead(404).end();
   let rel=u.pathname.slice(prefix.length);if(rel==='chef/')rel='chef/index.html';if(!rel)rel='index.html';
-  const file=path.resolve(root,rel);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return res.writeHead(404).end();
+  const base=before&&rel.startsWith('chef/')?baseline:root;
+  const file=path.resolve(base,rel);if(!file.startsWith(base+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return res.writeHead(404).end();
   res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-cache','Content-Security-Policy':"connect-src 'self'"}).end(fs.readFileSync(file));
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>{server.closeAllConnections();server.close(r)}));
  const driver=engine==='webkit'?webkit:chromium;
  const browser=await driver.launch(process.env.CHEF_CHROMIUM_PATH&&engine==='chromium'?{executablePath:process.env.CHEF_CHROMIUM_PATH}:{});
  t.after(()=>browser.close());
- const out=path.join(root,'.chef-visual','pwa25',engine);fs.mkdirSync(out,{recursive:true});
+ const out=path.join(root,'.chef-visual','pwa25',engine,before?'before':'after');fs.mkdirSync(out,{recursive:true});
  const metrics=[];
  for(const [width,height] of sizes){
   const ctx=await browser.newContext({viewport:{width,height},serviceWorkers:'block'}),p=await ctx.newPage(),errors=[];
@@ -38,8 +41,8 @@ test('PWA-25 Android dimensions and screen captures '+engine,{timeout:240000},as
      nav:box(document.querySelector('nav')),navItem:box(document.querySelector('nav button')),
      featured:box(document.querySelector('.home-featured')),card:box(document.querySelector('.catalog-card')),
      cardTitle:box(document.querySelector('.catalog-card h3')),hero:box(document.querySelector('.recipe-hero')),
-     planHead:box(document.querySelector('.plan-meal-head')),planCard:box(document.querySelector('.plan-entry')),
-     shopHead:box(document.querySelector('.shopping-section-head')),shopRow:box(document.querySelector('.shopping-row'))};
+     planHead:box(document.querySelector('.plan-meal-head')||document.querySelector('.plan-week-switch')),planCard:box(document.querySelector('.plan-entry')),
+     shopHead:box(document.querySelector('.shopping-section-head')||document.querySelector('main .panel')),shopRow:box(document.querySelector('.shopping-row')||document.querySelector('main .line'))};
    });
    assert.ok(m.scrollWidth<=width,name+' horizontal overflow at '+width);
    assert.equal(m.nav.columns.split(' ').length,5);
@@ -53,8 +56,8 @@ test('PWA-25 Android dimensions and screen captures '+engine,{timeout:240000},as
   assert.ok(cards.length>=2);for(const c of cards)if(c.y===cards[0].y)assert.equal(c.h,cards[0].h);
   await p.evaluate(()=>openRecipe(recipes[0]));await p.locator('.recipe-hero').waitFor();await capture('recipe');
   await p.evaluate(()=>show('favorites'));await p.locator('main[data-catalog] .catalog-card').first().waitFor();await capture('favorites');
-  await p.evaluate(()=>show('plan'));await p.locator('.plan-meal-head').first().waitFor();await capture('plan');
-  await p.evaluate(()=>show('shopping'));await p.locator('.shopping-section').waitFor();await capture('shopping');
+  await p.evaluate(()=>show('plan'));await p.locator(before?'.plan-week-switch':'.plan-meal-head').first().waitFor();await capture('plan');
+  await p.evaluate(()=>show('shopping'));await p.locator(before?'main .panel':'.shopping-section').first().waitFor();await capture('shopping');
   await ctx.close();
  }
  fs.writeFileSync(path.join(out,'measurements.json'),JSON.stringify(metrics,null,2));

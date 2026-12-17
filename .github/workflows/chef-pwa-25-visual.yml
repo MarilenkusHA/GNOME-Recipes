@@ -32,6 +32,16 @@ jobs:
         run: |
           npm install --prefix chef/tests --no-save --no-package-lock --ignore-scripts playwright@1.65.2
           chef/tests/node_modules/.bin/playwright install --with-deps ${{ matrix.browser }}
+      - name: Extract original PWA for comparison
+        run: |
+          mkdir -p "$RUNNER_TEMP/pwa25-before"
+          git archive c2e4e1e56a52ab1bbbea81f27852b2cd039a80cd chef | tar -x -C "$RUNNER_TEMP/pwa25-before"
+      - name: Capture original screens
+        env:
+          CHEF_BROWSER: ${{ matrix.browser }}
+          CHEF_CAPTURE_PHASE: before
+          CHEF_BASELINE_DIR: ${{ runner.temp }}/pwa25-before
+        run: node --test chef/tests/pwa25-visual.test.cjs
       - name: Capture and verify seven screens at five sizes
         env:
           CHEF_BROWSER: ${{ matrix.browser }}
@@ -41,5 +51,6 @@ jobs:
         with:
           name: PWA-25-visual-${{ matrix.browser }}
           path: .chef-visual/pwa25/${{ matrix.browser }}/
+          include-hidden-files: true
           if-no-files-found: warn
           retention-days: 30
