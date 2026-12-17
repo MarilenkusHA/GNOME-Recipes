@@ -54,7 +54,7 @@ jobs:
                   await page.getByRole('button',{name:'Рецепты',exact:true}).waitFor();
                   await page.context().setOffline(false);
                 }else console.log('webkit: shell cache verified; offline navigation requires device verification');
-                await page.getByRole('button',{name:'Профиль',exact:true}).click();
+                await page.locator('nav [data-page=family]').click();
                 await page.getByRole('button',{name:'Создать личный рецепт'}).click();
                 await page.getByLabel('Название',{exact:true}).fill('Проверка редактора');
                 const image=await page.request.get('https://test.gnome-chef.ru/GNOME-Recipes/chef/art/header-home.webp');
@@ -69,7 +69,7 @@ jobs:
                 await page.getByRole('button',{name:'Сохранить',exact:true}).click();
                 await page.getByText('Проверка редактора',{exact:true}).first().waitFor();
                 await page.reload({waitUntil:'domcontentloaded'});
-                await page.getByRole('button',{name:'Профиль',exact:true}).click();
+                await page.locator('nav [data-page=family]').click();
                 await page.getByText('Проверка редактора',{exact:true}).first().waitFor();
                 assert.deepEqual(errors,[]);
                 console.log(engine.name(),'live PASS');
