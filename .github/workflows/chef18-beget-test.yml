@@ -1,4 +1,4 @@
-name: GNOME CHEF PWA 62 Beget TEST
+name: GNOME CHEF PWA 20 Beget preview
 on:
   push:
     branches: [feature/chef-pwa-parity]
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5372bf29c1663ee45dc234526029b603c593d13f
+          ref: df36eb0d3b8783fce8129070fc22b6c8bc9cf61e
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -24,14 +24,17 @@ jobs:
       - run: |
           git fetch origin fe0617fd72b0d2b48938f4ca559be167650c16f1
           git archive FETCH_HEAD chef-preview | tar -x
+          export BOOK_SHA=5166d391fae9f5ea99146f37a02d211196c6868b
+          git fetch origin "$BOOK_SHA"
+          git archive "$BOOK_SHA" data.json recipes index.html | tar -x
           python3 -m pip install Pillow==11.3.0
           set -euo pipefail
           export BRANCH=feature/chef-pwa-parity
-          export SOURCE=5372bf29c1663ee45dc234526029b603c593d13f
+          export SOURCE=df36eb0d3b8783fce8129070fc22b6c8bc9cf61e
           node chef/tests/bundle.cjs --check
           node chef/tools/shell-release.cjs --check
           sed -i '/,production=base.origin===.*supabase.co/s/,production=.*/,production=false;/' chef/chef.js
-          node -e 'require("./chef/tools/test-shell.cjs").build(".chef-preview-dist/GNOME-Recipes")'
+          node -e 'require("./chef/tools/test-shell.cjs").build(".chef-preview-dist/GNOME-Recipes",{publicBook:true})'
           python3 - <<'PY'
           from pathlib import Path
           src=Path("chef-preview/build.py").read_text()
@@ -39,11 +42,14 @@ jobs:
           public=OUT/"GNOME-Recipes"
           app=public/"chef"
           exec(src[src.index("# Public recipe sources"):src.index("# Preserve original artwork")])
+          (public/"recipes").mkdir(parents=True,exist_ok=True)
+          import shutil
+          shutil.copyfile(Path.cwd()/"recipes/sync-manifest.json",public/"recipes/sync-manifest.json")
           assert "function localFamilyConfig(){return null;" in (app/"chef.js").read_text()
           assert not re.search('supabase[.]co|sb_publishable_|sb_secret_', (app/"chef.js").read_text())
-          (OUT/"index.html").write_text('<meta charset="utf-8"><a href="./GNOME-Recipes/chef/">GNOME CHEF TEST 62</a>')
+          (OUT/"index.html").write_text('<meta charset="utf-8"><a href="./GNOME-Recipes/chef/">Кулинарная книга Гнома</a>')
           (OUT/"robots.txt").write_text("User-agent: *\\nDisallow: /\\n".replace(chr(92)+"n",chr(10)))
-          (OUT/"build.json").write_text(json.dumps(dict(test=True,branch=branch,sha=os.environ.get("GITHUB_SHA",sha),source=os.environ["SOURCE"],shell=62,production_api_enabled=False,images=count,public_recipe_count=len(catalog))))
+          (OUT/"build.json").write_text(json.dumps(dict(test=True,branch=branch,sha=os.environ.get("GITHUB_SHA",sha),source=os.environ["SOURCE"],book=os.environ["BOOK_SHA"],shell=63,production_api_enabled=False,images=count,public_recipe_count=len(catalog))))
           PY
           node --check .chef-preview-dist/GNOME-Recipes/chef/chef.js
           python3 chef-preview/package-beget.py
@@ -91,5 +97,10 @@ jobs:
           curl -fsS --retry 4 --retry-delay 3 "$base/build.json?sha=$GITHUB_SHA" -o /tmp/chef-build.json
           python3 -c 'import json,os; x=json.load(open("/tmp/chef-build.json")); assert x["test"] is True and x["production_api_enabled"] is False and x["sha"] == os.environ["GITHUB_SHA"]; print("Verified HTTPS TEST:", x["sha"])'
           curl -fsS "$base/GNOME-Recipes/chef/" -o /tmp/chef-index.html
-          grep -Fq 'GNOME CHEF TEST' /tmp/chef-index.html
+          grep -Fq 'Кулинарная книга Гнома' /tmp/chef-index.html
+          grep -Fq 'chef-public-book' /tmp/chef-index.html
+          if grep -Fq 'test-marker' /tmp/chef-index.html; then exit 1; fi
+          curl -fsS "$base/GNOME-Recipes/recipes/sync-manifest.json" -o /tmp/chef-manifest.json
+          curl -fsS "$base/GNOME-Recipes/data.json" -o /tmp/chef-data.json
+          python3 -c 'import json,hashlib; d=open("/tmp/chef-data.json","rb").read(); m=json.load(open("/tmp/chef-manifest.json"))["files"]["data.json"]; assert m["size"]==len(d) and m["sha"]==hashlib.sha1(b"blob "+str(len(d)).encode()+bytes([0])+d).hexdigest()'
           curl -fsS "$base/GNOME-Recipes/chef/art/header-home.webp" -o /tmp/chef-ribbon.png
