@@ -1,8 +1,8 @@
 'use strict';
 // A version identifies the complete shell. Never reuse this cache name for changed shell bytes.
 const ROOT=new URL('./',self.location.href);
-const CACHE='gnome-chef-pwa-shell-v78', PUBLIC='gnome-chef-pwa-public-v78';
-const OLD=['gnome-chef-pwa-shell-v77','gnome-chef-pwa-public-v77','gnome-chef-pwa-shell-v76','gnome-chef-pwa-public-v76','gnome-chef-pwa-shell-v75','gnome-chef-pwa-public-v75','gnome-chef-pwa-shell-v74','gnome-chef-pwa-public-v74','gnome-chef-pwa-shell-v73','gnome-chef-pwa-public-v73','gnome-chef-pwa-shell-v72','gnome-chef-pwa-public-v72','gnome-chef-pwa-shell-v71','gnome-chef-pwa-public-v71','gnome-chef-pwa-shell-v70','gnome-chef-pwa-public-v70','gnome-chef-pwa-shell-v69','gnome-chef-pwa-public-v69','gnome-chef-pwa-shell-v68','gnome-chef-pwa-public-v68','gnome-chef-pwa-shell-v67','gnome-chef-pwa-public-v67','gnome-chef-pwa-shell-v66','gnome-chef-pwa-public-v66','gnome-chef-pwa-shell-v65','gnome-chef-pwa-public-v65','gnome-chef-pwa-shell-v64','gnome-chef-pwa-public-v64','gnome-chef-pwa-shell-v63','gnome-chef-pwa-public-v63','gnome-chef-pwa-shell-v62','gnome-chef-pwa-public-v62','gnome-chef-pwa-shell-v61','gnome-chef-pwa-public-v61','gnome-chef-pwa-shell-v60','gnome-chef-pwa-public-v60','gnome-chef-pwa-shell-v59','gnome-chef-pwa-public-v59','gnome-chef-pwa-shell-v58','gnome-chef-pwa-public-v58','gnome-chef-pwa-shell-v57','gnome-chef-pwa-public-v57','gnome-chef-pwa-shell-v56','gnome-chef-pwa-public-v56','gnome-chef-pwa-shell-v54','gnome-chef-pwa-public-v54','gnome-chef-pwa-shell-v48','gnome-chef-pwa-public-v48','gnome-chef-pwa-shell-v46','gnome-chef-pwa-public-v46','gnome-chef-pwa-shell-v44','gnome-chef-pwa-public-v44','gnome-chef-pwa-shell-v42','gnome-chef-pwa-public-v42','gnome-chef-pwa-shell-v40','gnome-chef-pwa-public-v40','gnome-chef-pwa-shell-v38','gnome-chef-pwa-public-v38','gnome-chef-pwa-shell-v36','gnome-chef-pwa-public-v36','gnome-chef-pwa-shell-v34','gnome-chef-pwa-public-v34','gnome-chef-pwa-shell-v32','gnome-chef-pwa-public-v32','gnome-chef-pwa-shell-v30','gnome-chef-pwa-public-v30','gnome-chef-pwa-shell-v28','gnome-chef-pwa-public-v28','gnome-chef-pwa-shell-v27','gnome-chef-pwa-public-v27','gnome-chef-pwa-shell-v26','gnome-chef-pwa-public-v26','gnome-chef-pwa-shell-v25','gnome-chef-pwa-public-v25','gnome-chef-pwa-shell-v24','gnome-chef-pwa-public-v24','gnome-chef-pwa-shell-v23','gnome-chef-pwa-public-v23','gnome-chef-pwa-shell-v21','gnome-chef-pwa-public-v21','gnome-chef-pwa-shell-v22','gnome-chef-pwa-public-v22','gnome-chef-pwa-shell-v20','gnome-chef-pwa-public-v20','gnome-chef-pwa-shell-v19','gnome-chef-pwa-public-v19','gnome-chef-pwa-shell-v18','gnome-chef-pwa-public-v18','gnome-chef-pwa-shell-v17','gnome-chef-pwa-public-v17','gnome-chef-pwa-shell-v16','gnome-chef-pwa-public-v16','gnome-chef-pwa-shell-v15','gnome-chef-pwa-public-v15','gnome-chef-pwa-shell-v14','gnome-chef-pwa-public-v14','gnome-chef-pwa-shell-v13','gnome-chef-pwa-public-v13','gnome-chef-pwa-shell-v12','gnome-chef-pwa-public-v12','gnome-chef-pwa-shell-v11','gnome-chef-pwa-public-v11','gnome-chef-pwa-shell-v10','gnome-chef-pwa-public-v10','gnome-chef-pwa-shell-v9','gnome-chef-pwa-public-v9','gnome-chef-pwa-shell-v8','gnome-chef-pwa-public-v8','gnome-chef-pwa-v3','gnome-chef-pwa-shell-v4','gnome-chef-pwa-public-v4','gnome-chef-pwa-shell-v5','gnome-chef-pwa-public-v5','gnome-chef-pwa-shell-v6','gnome-chef-pwa-public-v6','gnome-chef-pwa-shell-v7','gnome-chef-pwa-public-v7'];
+const CACHE='gnome-chef-pwa-shell-v79', PUBLIC='gnome-chef-pwa-public-v79';
+const OLD=['gnome-chef-pwa-shell-v78','gnome-chef-pwa-public-v78','gnome-chef-pwa-shell-v77','gnome-chef-pwa-public-v77','gnome-chef-pwa-shell-v76','gnome-chef-pwa-public-v76','gnome-chef-pwa-shell-v75','gnome-chef-pwa-public-v75','gnome-chef-pwa-shell-v74','gnome-chef-pwa-public-v74','gnome-chef-pwa-shell-v73','gnome-chef-pwa-public-v73','gnome-chef-pwa-shell-v72','gnome-chef-pwa-public-v72','gnome-chef-pwa-shell-v71','gnome-chef-pwa-public-v71','gnome-chef-pwa-shell-v70','gnome-chef-pwa-public-v70','gnome-chef-pwa-shell-v69','gnome-chef-pwa-public-v69','gnome-chef-pwa-shell-v68','gnome-chef-pwa-public-v68','gnome-chef-pwa-shell-v67','gnome-chef-pwa-public-v67','gnome-chef-pwa-shell-v66','gnome-chef-pwa-public-v66','gnome-chef-pwa-shell-v65','gnome-chef-pwa-public-v65','gnome-chef-pwa-shell-v64','gnome-chef-pwa-public-v64','gnome-chef-pwa-shell-v63','gnome-chef-pwa-public-v63','gnome-chef-pwa-shell-v62','gnome-chef-pwa-public-v62','gnome-chef-pwa-shell-v61','gnome-chef-pwa-public-v61','gnome-chef-pwa-shell-v60','gnome-chef-pwa-public-v60','gnome-chef-pwa-shell-v59','gnome-chef-pwa-public-v59','gnome-chef-pwa-shell-v58','gnome-chef-pwa-public-v58','gnome-chef-pwa-shell-v57','gnome-chef-pwa-public-v57','gnome-chef-pwa-shell-v56','gnome-chef-pwa-public-v56','gnome-chef-pwa-shell-v54','gnome-chef-pwa-public-v54','gnome-chef-pwa-shell-v48','gnome-chef-pwa-public-v48','gnome-chef-pwa-shell-v46','gnome-chef-pwa-public-v46','gnome-chef-pwa-shell-v44','gnome-chef-pwa-public-v44','gnome-chef-pwa-shell-v42','gnome-chef-pwa-public-v42','gnome-chef-pwa-shell-v40','gnome-chef-pwa-public-v40','gnome-chef-pwa-shell-v38','gnome-chef-pwa-public-v38','gnome-chef-pwa-shell-v36','gnome-chef-pwa-public-v36','gnome-chef-pwa-shell-v34','gnome-chef-pwa-public-v34','gnome-chef-pwa-shell-v32','gnome-chef-pwa-public-v32','gnome-chef-pwa-shell-v30','gnome-chef-pwa-public-v30','gnome-chef-pwa-shell-v28','gnome-chef-pwa-public-v28','gnome-chef-pwa-shell-v27','gnome-chef-pwa-public-v27','gnome-chef-pwa-shell-v26','gnome-chef-pwa-public-v26','gnome-chef-pwa-shell-v25','gnome-chef-pwa-public-v25','gnome-chef-pwa-shell-v24','gnome-chef-pwa-public-v24','gnome-chef-pwa-shell-v23','gnome-chef-pwa-public-v23','gnome-chef-pwa-shell-v21','gnome-chef-pwa-public-v21','gnome-chef-pwa-shell-v22','gnome-chef-pwa-public-v22','gnome-chef-pwa-shell-v20','gnome-chef-pwa-public-v20','gnome-chef-pwa-shell-v19','gnome-chef-pwa-public-v19','gnome-chef-pwa-shell-v18','gnome-chef-pwa-public-v18','gnome-chef-pwa-shell-v17','gnome-chef-pwa-public-v17','gnome-chef-pwa-shell-v16','gnome-chef-pwa-public-v16','gnome-chef-pwa-shell-v15','gnome-chef-pwa-public-v15','gnome-chef-pwa-shell-v14','gnome-chef-pwa-public-v14','gnome-chef-pwa-shell-v13','gnome-chef-pwa-public-v13','gnome-chef-pwa-shell-v12','gnome-chef-pwa-public-v12','gnome-chef-pwa-shell-v11','gnome-chef-pwa-public-v11','gnome-chef-pwa-shell-v10','gnome-chef-pwa-public-v10','gnome-chef-pwa-shell-v9','gnome-chef-pwa-public-v9','gnome-chef-pwa-shell-v8','gnome-chef-pwa-public-v8','gnome-chef-pwa-v3','gnome-chef-pwa-shell-v4','gnome-chef-pwa-public-v4','gnome-chef-pwa-shell-v5','gnome-chef-pwa-public-v5','gnome-chef-pwa-shell-v6','gnome-chef-pwa-public-v6','gnome-chef-pwa-shell-v7','gnome-chef-pwa-public-v7'];
 const CORE=['./art/workspace-parity.css','./art/visual-parity.css','../download/chef.webp','../download/family-cooking.webp','./family-dinner.webp','./art/quick-bell.mp3','./art/quick-ingredients.css','./art/quick-basket.webp','./art/cooking-reading.css','./art/cook-lcd-short-active.png','./art/cook-lcd-short-expired.png','./art/cook-lcd-long-active.png','./art/cook-lcd-long-expired.png','./art/cook-timer-button.webp','./art/cook-character-tip.webp','./art/cook-character-waiting.webp','./art/cook-character-warning.png','./art/cook-character-success.webp','./art/method-dialog.css','./art/method-knead_manual.webp','./art/method-knead_mixer.webp','./art/method-breadmaker.webp','./art/method-air_fryer.webp','./art/method-oven.webp','./art/method-frying_pan.webp','./art/method-multicooker.webp','./art/method-steamer.webp','./art/method-pot.webp','./art/method-grill.webp','./art/method-microwave.webp','./art/method-no_heat.webp','./art/recipe-page.css','./art/recipe-product-ingredients-water.webp','./art/recipe-product-ingredients-milk.webp','./art/recipe-product-ingredients-butter.webp','./art/recipe-product-ingredients-salt.webp','./art/recipe-product-ingredients-sugar.webp','./art/recipe-product-ingredients-flour.webp','./art/recipe-product-ingredients-yeast.webp','./art/recipe-product-ingredients-vegetable_oil.webp','./art/recipe-product-ingredients-chicken.webp','./art/recipe-product-ingredients-prunes.webp','./art/recipe-product-ingredients-cheese.webp','./art/recipe-product-ingredients-sour_cream.webp','./art/recipe-product-ingredients-garlic.webp','./art/recipe-product-ingredients-mustard.webp','./art/recipe-product-ingredients-spices.webp','./art/recipe-product-ingredients-walnuts.webp','./art/recipe-product-ingredients-eggs.webp','./art/recipe-product-ingredients-pork.webp','./art/recipe-product-ingredients-soy_sauce.webp','./art/recipe-product-ingredients-honey.webp','./art/recipe-product-ingredients-dry_pasta.webp','./art/recipe-product-ingredients-shrimp.webp','./art/recipe-product-ingredients-cream.webp','./art/recipe-product-ingredients-teriyaki.webp','./art/recipe-product-ingredients-rice.webp','./art/recipe-product-product_icons-mayonnaise.webp','./art/recipe-product-product_icons-roe.webp','./art/recipe-product-product_icons-crab_sticks.webp','./art/recipe-product-ingredients-fish.webp','./art/recipe-product-product_icons-nori.webp','./art/recipe-product-product_icons-kefir.webp','./art/recipe-product-ingredients-onion.webp','./art/recipe-product-ingredients-potato.webp','./art/recipe-product-ingredients-tomato.webp','./art/recipe-product-ingredients-carrot.webp','./art/recipe-product-ingredients-greens.webp','./art/recipe-product-ingredients-mushrooms.webp','./art/recipe-product-ingredients-beef.webp','./art/recipe-product-ingredients-lemon.webp','./art/recipe-product-ingredients-tomato_paste.webp','./art/catalog.css','./art/catalog-breakfast.webp','./art/catalog-drinks.webp','./art/catalog-baking.webp','./art/catalog-main_dishes.webp','./art/catalog-soups.webp','./art/catalog-salads.webp','./art/catalog-meat.webp','./art/catalog-seafood.webp','./art/catalog-pasta.webp','./art/catalog-desserts.webp','./art/catalog-air_fryer.webp','./art/catalog-bread_maker.webp','./art/catalog-steamer.webp','./art/catalog-mixer.webp','./art/catalog-oven.webp','./art/catalog-frying_pan.webp','./art/card-frames.css','./art/card-frame-v1.png','./art/card-frame-v11.png','./art/card-frame-featured.png','./art/cook-quiet-gnome.png','./art/home-timer-small.png','./art/home-timer-olive-left.png','./art/home-timer-olive-right.png','./art/home-family-olive.png','./art/home-soups.png','./art/home-main-dishes.png','./art/home-salads.png','./art/home-baking.png','./art/home-desserts.png','./art/home-cookbook.png','./art/home-timer.png','./art/home-pantry.png','./art/home-calculator.png','./art/home-next.png','./art/home-featured-olive.png','./art/home-timer-main.png','./art/home-family.png','./art/home-footer.png','./art/header-home.webp','./art/header-profile.webp','./art/paper-mirror.png','./art/olive-left.png','./art/olive-right.png','./art/nav-home.png','./art/nav-recipes.png','./art/nav-cook.png','./art/nav-plan.png','./art/nav-profile.png','./art/nav-shopping.png','./art/bell.png','./art/settings.png','./art/footer-divider.png','./art/chef_hat.png','./art/MarckScript-Regular.ttf','./','./index.html','./chef.css','./family-v2.css','./chef.js','./manifest.webmanifest'];
 /* BEGIN CORE DIGESTS */
 const CORE_SHA256={
@@ -136,9 +136,9 @@ const CORE_SHA256={
   "./art/MarckScript-Regular.ttf": "504de8cc6f919163bc9afb67b9bc208d258230c5e8d00cb82ec52474f9fafc3b",
   "./": "ca08d86d634f4906cf60e18859908cea18381d7044aa41e54dd22d5d4b2471f5",
   "./index.html": "ca08d86d634f4906cf60e18859908cea18381d7044aa41e54dd22d5d4b2471f5",
-  "./chef.css": "b8cc8871ddca602e59c6a5a01cc1085ced3c9d4198636aa28f981e12223e4b6c",
+  "./chef.css": "a6e2623299306dfc8e04460902da555d40109a99646c024a8faabb3a55f3f2d1",
   "./family-v2.css": "64246c0d119ecf84c07ce9df5b1670830f704d2bd998f4d8a52ea155c69879d1",
-  "./chef.js": "2e5add68fa2108e67cccac28805d5e07454aad189451b0dcaaed170874d08746",
+  "./chef.js": "a196f392cf03095ffd7d8022bcc3eb0d11911b517dd45e1caa165fde58a5735b",
   "./manifest.webmanifest": "dd3f9a7cbfdebc86247aab6fabb960db86b0410fd64b3513f129312def09ca36"
 };
 /* END CORE DIGESTS */
@@ -169,12 +169,71 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
 })()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   if(!rootOK)return;
-  // Only explicitly known obsolete GNOME CHEF caches. Never remove unrelated caches or a waiting version.
-  for(const name of OLD)await caches.delete(name);
+  // Preserve already downloaded public photos across shell upgrades. Never migrate account URLs.
+  for(const name of OLD){
+    if(name.includes('-public-')){
+      try{
+        const names=await caches.keys();if(!names.includes(name))continue;
+        const old=await caches.open(name),dest=await caches.open(PUBLIC);
+        for(const request of await old.keys()){
+          const u=new URL(request.url);
+          if(request.method!=='GET'||request.headers.has('Authorization')||request.headers.has('apikey')||u.search||u.hash||
+            !(u.origin===ROOT.origin&&publicAsset(u)||remoteBookAsset(u))||await dest.match(request))continue;
+          const response=await old.match(request),cc=response?.headers.get('Cache-Control')||'';
+          if(response?.ok&&['basic','cors'].includes(response.type)&&!/\b(private|no-store)\b/i.test(cc))await dest.put(request,response);
+        }
+      }catch{continue} // Keep the old public cache if storage is full or migration fails.
+    }
+    await caches.delete(name);
+  }
   // No clients.claim: do not switch a running page to another version.
 })()));
 self.addEventListener('message',e=>{
   if(e.data?.type==='CHEF_SHELL_VERSION'&&e.ports?.[0])e.ports[0].postMessage({chefShell:1});
+});
+// Explicit public-book downloads. Never accept arbitrary URLs, credentials or account images.
+function validDownload(a){
+ return a&&typeof a.path==='string'&&/^recipes\/(photos|ingredients|images|product-icons)\/[A-Za-z0-9_./-]+\.(webp|png|jpe?g)$/i.test(a.path)&&
+  a.path.split('/').every(x=>x&&x!=='.'&&x!=='..')&&/^[a-f0-9]{40}$/.test(a.sha)&&
+  Number.isSafeInteger(a.size)&&a.size>0&&a.size<=32*1024*1024;
+}
+async function matchesBlob(res,a){
+ if(!res||!res.ok)return false;
+ const bytes=await res.clone().arrayBuffer();if(bytes.byteLength!==a.size)return false;
+ const prefix=new TextEncoder().encode('blob '+bytes.byteLength+'\0'),all=new Uint8Array(prefix.length+bytes.byteLength);
+ all.set(prefix);all.set(new Uint8Array(bytes),prefix.length);
+ const hash=await crypto.subtle.digest('SHA-1',all);
+ return [...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('')===a.sha;
+}
+self.addEventListener('message',e=>{
+ if(e.data?.type!=='CHEF_PREPARE_PUBLIC_BOOK'||!e.ports?.[0])return;
+ const port=e.ports[0],{assets,remote}=e.data;
+ e.waitUntil((async()=>{
+  if(!rootOK||typeof remote!=='boolean'||!Array.isArray(assets)||assets.length>5000||!assets.every(validDownload)||
+    new Set(assets.map(a=>a.path)).size!==assets.length||assets.reduce((n,a)=>n+a.size,0)>512*1024*1024){
+    port.postMessage({error:true});return;
+  }
+  const cache=await caches.open(PUBLIC);let index=0,done=0,failed=0;
+  const base=remote?'https://raw.githubusercontent.com/MarilenkusHA/GNOME-Recipes/main/':new URL('../',ROOT).href;
+  async function run(){
+   while(index<assets.length){
+    const a=assets[index++],url=new URL(a.path,base).href;
+    try{
+     const old=await cache.match(url);
+     if(!await matchesBlob(old,a)){
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+      try{
+       const res=await fetch(url,{credentials:'omit',mode:remote?'cors':'same-origin',redirect:'error',cache:'no-cache',signal:controller.signal});
+       if(!res.ok||!['basic','cors'].includes(res.type)||/\b(private|no-store)\b/i.test(res.headers.get('Cache-Control')||'')||!await matchesBlob(res,a))throw Error('Invalid public image');
+       await cache.put(url,res);
+      }finally{clearTimeout(timer)}
+     }
+    }catch{failed++}
+    done++;port.postMessage({done,failed,total:assets.length});
+   }
+  }
+  await Promise.all([run(),run()]);port.postMessage({finished:true,done,failed,total:assets.length});
+ })().catch(()=>{try{port.postMessage({error:true})}catch{}}));
 });
 self.addEventListener('notificationclick',e=>{
   if(!e.notification.tag?.startsWith('chef-timer-'))return;
@@ -203,6 +262,7 @@ self.addEventListener('fetch',e=>{
   if(r.destination==='image'&&remoteBookAsset(u)){
     e.respondWith((async()=>{
       const c=await caches.open(PUBLIC);
+      if(self.navigator?.onLine===false){const saved=await c.match(r);if(saved)return saved}
       try{const res=await fetch(r,{credentials:'omit',mode:'cors',redirect:'error',cache:'no-cache'});
         if(!res.ok||res.type!=='cors')throw Error('Image unavailable');
         await c.put(r,res.clone());return res;
@@ -222,10 +282,14 @@ self.addEventListener('fetch',e=>{
   }
   if(r.destination!=='image'||!publicAsset(u))return;
   e.respondWith((async()=>{
-    const c=await caches.open(PUBLIC);const old=await c.match(r);if(old)return old;
-    const res=await fetch(r,{credentials:'omit',redirect:'error'});
-    const cc=res.headers.get('Cache-Control')||'';
-    if(res.ok&&res.type==='basic'&&!res.redirected&&!/\b(private|no-store)\b/i.test(cc))try{await c.put(r,res.clone())}catch{}
-    return res;
+    const c=await caches.open(PUBLIC),old=await c.match(r);
+    // Revalidate public images so replacing a published image reaches existing installations.
+    if(old&&self.navigator?.onLine===false)return old;
+    try{
+      const res=await fetch(r,{credentials:'omit',redirect:'error',cache:'no-cache'});
+      const cc=res.headers.get('Cache-Control')||'';
+      if(res.ok&&res.type==='basic'&&!res.redirected&&!/\b(private|no-store)\b/i.test(cc))try{await c.put(r,res.clone())}catch{}
+      return res.ok?res:old||res;
+    }catch{return old||Response.error()}
   })());
 });

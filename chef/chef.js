@@ -229,6 +229,14 @@
   try{return await Promise.race([(async()=>{const r=await fetcher(url,{...options,signal:controller.signal});return consume(r)})(),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('book request timeout'))},timeout)})])}
   finally{clearTimeout(timer)}
  }
+ // Public, hash-verified cookbook assets only. Account photos never enter this list.
+ function offlineAssetEntries(files){
+  if(!obj(files))return [];
+  return Object.entries(files).filter(([p,v])=>/^recipes\/(photos|ingredients|images|product-icons)\/[A-Za-z0-9_./-]+\.(webp|png|jpe?g)$/i.test(p)&&
+   p.split('/').every(x=>x&&x!=='.'&&x!=='..')&&obj(v)&&/^[a-f0-9]{40}$/.test(v.sha)&&
+   Number.isSafeInteger(v.size)&&v.size>0&&v.size<=32*1024*1024)
+   .map(([path,v])=>({path,sha:v.sha,size:v.size}));
+ }
  async function fetchBook(fetcher,base,{timeout=20000,bookRoot=null}={}){
   // Only the public cookbook may be fetched remotely. Account data never uses this path.
   const allowed='https://raw.githubusercontent.com/MarilenkusHA/GNOME-Recipes/main/';
@@ -237,18 +245,18 @@
   const options={cache:'no-store',credentials:'omit',redirect:'error'};
   const bytes=await bounded(fetcher,publicUrl('data.json'),options,timeout,async r=>{check(r.ok,'catalog HTTP '+r.status);const n=await r.arrayBuffer();check(n.byteLength>0&&n.byteLength<=16*1024*1024,'catalog size');return n});
   const rows=validate(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)),base);
-  const hash=await digest('SHA-256',bytes);let manifest=null,source='same-origin',res;const choiceIcons=new Set();
+  const hash=await digest('SHA-256',bytes);let manifest=null,source='same-origin',res,offlineAssets=[];const choiceIcons=new Set();
   try{res=await bounded(fetcher,publicUrl('recipes/sync-manifest.json'),options,timeout,async r=>({ok:r.ok,status:r.status,body:r.ok?await r.text():null}))}catch{}
   if(res?.ok){check(res.body.length<=2*1024*1024,'manifest size');const m=JSON.parse(res.body);check(obj(m)&&m.schema===1&&/^[a-f0-9]{40}$/.test(m.ref)&&obj(m.files)&&obj(m.files['data.json']),'manifest schema');
    const d=m.files['data.json'];check(d.size===bytes.byteLength&&d.sha===await blobSHA(bytes),'manifest/data mismatch');
    for(const row of rows)for(const g of choiceGroups(row))for(const o of g.options){check(obj(m.iconRules)&&own(m.iconRules,o.iconKey)&&obj(m.files['recipes/product-icons/'+o.iconKey+'.webp']),'unverified choice icon');choiceIcons.add(o.iconKey)}
    for(const row of rows)for(const i of (row.ingredients??[]).flatMap(x=>[x,...(x.choiceOptions??[])]))if(own(i,'image'))check(obj(m.files[i.image])&&/^[a-f0-9]{40}$/.test(m.files[i.image].sha)&&Number.isSafeInteger(m.files[i.image].size)&&m.files[i.image].size>0,'unverified ingredient image');
-    manifest={ref:m.ref,blob:d.sha};source='manifest-verified'
+    offlineAssets=offlineAssetEntries(m.files);manifest={ref:m.ref,blob:d.sha};source='manifest-verified'
   }else if(res&&![404,403,401,503,502,504].includes(res.status))fail('manifest HTTP '+res.status);
   if(!manifest)check(rows.every(r=>!own(r,'ingredientChoices')&&!(r.ingredients??[]).some(i=>own(i,'image')||(i.choiceOptions??[]).some(o=>own(o,'image')))),'choice or ingredient image registry unavailable');
-  return {rows,hash,source,manifest,...(choiceIcons.size?{choiceIcons:[...choiceIcons]}:{})}
+  return {rows,hash,source,manifest,offlineAssets,...(choiceIcons.size?{choiceIcons:[...choiceIcons]}:{})}
  }
- root.ChefBook={shoppingGroups,productIconPath,optionalIngredient,optionalName,productImagePath,adviceFor,methodQuantity,methodProjection,timeRange,validate,catalogValid,validateRecipe,unpack,model,ingredients,markdownIngredients,markdownRoute,instruction,groups,quantity,scale,difficulty,assetPath,choiceGroups,choiceSelection,projectIngredients,replaceContribution,methodGroups,methodSelection,methodSteps,pinRecipe,legacyPhotos,digest,blobSHA,fetchBook};
+ root.ChefBook={offlineAssetEntries,shoppingGroups,productIconPath,optionalIngredient,optionalName,productImagePath,adviceFor,methodQuantity,methodProjection,timeRange,validate,catalogValid,validateRecipe,unpack,model,ingredients,markdownIngredients,markdownRoute,instruction,groups,quantity,scale,difficulty,assetPath,choiceGroups,choiceSelection,projectIngredients,replaceContribution,methodGroups,methodSelection,methodSteps,pinRecipe,legacyPhotos,digest,blobSHA,fetchBook};
  if(typeof module!=='undefined')module.exports=root.ChefBook;
 })(globalThis);
 
@@ -1167,7 +1175,29 @@
       try{controller.postMessage({type:'CHEF_SHELL_VERSION'},[channel.port2])}catch{finish(true)}
     });
   }
+  function viewportState({layoutHeight,height,offsetTop=0,scale=1,editing=false}){
+    if(!Number.isFinite(layoutHeight)||!Number.isFinite(height)||height<=0||Math.abs(scale-1)>0.05)return null;
+    return {height:Math.round(height),top:Math.max(0,Math.round(offsetTop)),keyboard:editing&&layoutHeight-height>120};
+  }
+  function watchViewport(){
+    const v=root.visualViewport,doc=root.document;if(!v||!doc)return;
+    const update=()=>{
+      const tag=doc.activeElement?.tagName,editing=['INPUT','TEXTAREA','SELECT'].includes(tag)&&
+        !['checkbox','radio','button','file'].includes(doc.activeElement?.type);
+      const state=viewportState({layoutHeight:root.innerHeight,height:v.height,offsetTop:v.offsetTop,scale:v.scale,editing});
+      const el=doc.documentElement;
+      el.classList.toggle('chef-keyboard-open',!!state?.keyboard);
+      if(state?.keyboard){el.style.setProperty('--chef-visible-height',state.height+'px');el.style.setProperty('--chef-visible-top',state.top+'px')}
+      else{el.style.removeProperty('--chef-visible-height');el.style.removeProperty('--chef-visible-top')}
+    };
+    const schedule=update;
+    v.addEventListener('resize',schedule);v.addEventListener('scroll',schedule);
+    for(const event of ['resize','orientationchange','pageshow'])root.addEventListener(event,schedule);
+    for(const event of ['focusin','focusout'])doc.addEventListener(event,schedule);
+    schedule();
+  }
   function init({safe,notice,installHost}){
+    watchViewport();
     const ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/.test(ua)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
     const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
     if(ios&&!standalone&&installHost){
@@ -1196,7 +1226,7 @@
     root.addEventListener('pageshow',evaluate);
     root.setInterval(evaluate,1000);
   }
-  root.ChefUpdate={canOfferUpdate,inScope,legacyController,init};
+  root.ChefUpdate={canOfferUpdate,inScope,legacyController,viewportState,init};
   if(typeof module!=='undefined')module.exports=root.ChefUpdate;
 })(globalThis);
 
@@ -2850,6 +2880,7 @@ async function loadFamily(){const owner=session?.user?.id,epoch=cookAccountEpoch
 function profileSettings(){
  const content=el('div','','profile-settings-list');
  content.append(notificationSettings(),btn('Обновить книгу',()=>{closeDialog();afterCookDialog(sync)},'secondary'));
+ content.append(btn('Подготовить книгу без интернета',()=>{closeDialog();afterCookDialog(prepareOfflineBook)},'secondary'));
  if(session)content.append(btn('Синхронизация и конфликты',()=>{closeDialog();afterCookDialog(syncPanel)},'secondary'));
  dialog('Настройки приложения',content)
 }
@@ -2914,15 +2945,54 @@ function paintBook(){
   if(page==='recipe'&&activeRecipe)activeRecipe=recipes.find(r=>String(r.id)===String(activeRecipe.id))??activeRecipe;
   redraw();bookPaintPending=false;
 }
+// This cache contains only public legacy cover thumbnails extracted from the published book.
+const LEGACY_PHOTO_CACHE='gnome-chef-legacy-public-photos-v1';
+const legacyPhotoKey=()=>new URL('./__public-legacy-photos-v1',location.href).href;
+function validLegacyPhotos(rows){
+ return Array.isArray(rows)&&rows.length<=1000&&rows.every(([id,p])=>/^[1-9]\d*$/.test(id)&&typeof p==='string'&&p.length<=8*1024*1024&&/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(p));
+}
+async function restoreLegacyPhotos(){
+ try{
+  const c=await caches.open(LEGACY_PHOTO_CACHE),r=await c.match(legacyPhotoKey());
+  if(!r)return;
+  const rows=await r.json();if(!validLegacyPhotos(rows))return;
+  for(const [id,p] of rows)photos.set(id,p);
+ }catch{}
+}
+async function prepareOfflineBook(){
+ if(navigator.onLine===false||!('serviceWorker' in navigator)){toast('Для подготовки книги нужно подключение к интернету.');return}
+ let candidate,reg;
+ try{
+  candidate=await ChefBook.fetchBook(fetch,location.href,{bookRoot:publicBookRoot});
+  if(candidate.hash!==store.book?.version||!candidate.offlineAssets?.length)throw Error('Сначала обновите книгу и повторите подготовку.');
+  reg=await navigator.serviceWorker.getRegistration();
+  if(!reg?.active)throw Error('Офлайн-режим ещё не готов. Откройте приложение повторно.');
+ }catch(e){toast(e.message||'Не удалось подготовить книгу.');return}
+ const assets=candidate.offlineAssets,mb=Math.ceil(assets.reduce((n,a)=>n+a.size,0)/1024/1024);
+ const body=el('div'),status=el('p',`Фотографии займут около ${mb} МБ. Для загрузки нужен интернет.`),start=btn('Загрузить фотографии',()=>{
+  start.disabled=true;const channel=new MessageChannel();let timer;
+  const finish=()=>{clearTimeout(timer);channel.port1.close()};
+  const deadline=()=>{clearTimeout(timer);timer=setTimeout(()=>{finish();status.textContent='Загрузка прервалась. Повторите подготовку.';start.disabled=false},90000)};
+  channel.port1.onmessage=e=>{
+   const m=e.data||{};deadline();
+   if(m.error||m.finished){finish();start.disabled=false;status.textContent=m.error?'Не удалось подготовить книгу.':m.failed?`Не загружено фотографий: ${m.failed}. Повторите подготовку.`:'Книга подготовлена для работы без интернета.';return}
+   status.textContent=`Подготовлено: ${m.done} из ${m.total}.`;
+  };
+  deadline();try{reg.active.postMessage({type:'CHEF_PREPARE_PUBLIC_BOOK',assets,remote:publicBookRoot===approvedBookRoot},[channel.port2])}catch{finish();start.disabled=false;status.textContent='Не удалось начать загрузку.'}
+ },'primary');
+ body.append(status,start);dialog('Книга без интернета',body);
+}
 async function loadPhotos(){
   if(document.visibilityState!=='visible'||navigator.onLine===false||photoLoaded||photoLoading)return;
   photoLoading=true;
   try{
-    const r=await fetch('../index.html',{credentials:'omit'});
+    const legacyIndex=publicBookRoot===approvedBookRoot?new URL('index.html',approvedBookRoot).href:new URL('../index.html',location.href).href;
+    const r=await fetch(legacyIndex,{credentials:'omit',redirect:'error'});
     if(!r.ok)return;
     const next=ChefBook.legacyPhotos(await r.text(),recipes);
     for(const [id,p] of next)photos.set(id,p);
     photoLoaded=photos.size>0;
+    if(next.size){try{const rows=[...photos];if(validLegacyPhotos(rows)){const c=await caches.open(LEGACY_PHOTO_CACHE);await c.put(legacyPhotoKey(),new Response(JSON.stringify(rows),{headers:{'Content-Type':'application/json'}}))}}catch{}}
     if(next.size){bookPaintPending=true;paintBook()}
   }catch{}finally{photoLoading=false}
 }
@@ -2957,7 +3027,7 @@ let scrollTimer;
 async function boot(){
   const oldController=await ChefUpdate.legacyController();
   try{store=ChefStore.createStore(oldController?{idb:null}:{});await store.init()}catch{store=ChefStore.createStore({idb:null,local:null});await store.init()}
-  recipes=read('catalog-cache',[]);bookState='cached';
+  recipes=read('catalog-cache',[]);bookState='cached';await restoreLegacyPhotos();
   cookStore=ChefCooking.createStore(oldController?{idb:null}:{});await cookStore.init();if(oldController)cookStorageWarning='Старая оболочка: готовка доступна только временно до обновления.';applyCookingState();cookSignature=cookStamp();
   router=ChefRouter.createRouter({render:applyRoute,readView:stateView,notice:toast,closeWindows:()=>restoreWindows(0),restoreWindows});
   ready=true;

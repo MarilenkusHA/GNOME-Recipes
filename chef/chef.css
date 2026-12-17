@@ -330,3 +330,8 @@ html.account-frozen body{visibility:hidden!important}
 .personal-preview img{display:block;width:100%;max-height:180px;object-fit:contain}
 .personal-photo .actions,.personal-row .actions{margin:0;gap:5px}
 .personal-photo button,.personal-row button{min-width:0;min-height:44px;padding:6px;overflow-wrap:anywhere}
+
+/* Keep forms in the visual viewport when the iOS keyboard covers the layout viewport. */
+.chef-keyboard-open nav{visibility:hidden;pointer-events:none}
+.chef-keyboard-open #dialog{top:calc(var(--chef-visible-top,0px) + max(8px,env(safe-area-inset-top)))!important;bottom:auto!important;margin-top:0!important;max-height:calc(var(--chef-visible-height,100dvh) - max(16px,env(safe-area-inset-top) + env(safe-area-inset-bottom)))!important}
+.chef-keyboard-open #dialog .method-dialog,.chef-keyboard-open #dialog .quick-ingredients-dialog,.chef-keyboard-open #dialog .catalog-sheet{max-height:calc(var(--chef-visible-height,100dvh) - 24px)}

@@ -1219,6 +1219,7 @@ async function loadFamily(){const owner=session?.user?.id,epoch=cookAccountEpoch
 function profileSettings(){
  const content=el('div','','profile-settings-list');
  content.append(notificationSettings(),btn('Обновить книгу',()=>{closeDialog();afterCookDialog(sync)},'secondary'));
+ content.append(btn('Подготовить книгу без интернета',()=>{closeDialog();afterCookDialog(prepareOfflineBook)},'secondary'));
  if(session)content.append(btn('Синхронизация и конфликты',()=>{closeDialog();afterCookDialog(syncPanel)},'secondary'));
  dialog('Настройки приложения',content)
 }
@@ -1283,15 +1284,54 @@ function paintBook(){
   if(page==='recipe'&&activeRecipe)activeRecipe=recipes.find(r=>String(r.id)===String(activeRecipe.id))??activeRecipe;
   redraw();bookPaintPending=false;
 }
+// This cache contains only public legacy cover thumbnails extracted from the published book.
+const LEGACY_PHOTO_CACHE='gnome-chef-legacy-public-photos-v1';
+const legacyPhotoKey=()=>new URL('./__public-legacy-photos-v1',location.href).href;
+function validLegacyPhotos(rows){
+ return Array.isArray(rows)&&rows.length<=1000&&rows.every(([id,p])=>/^[1-9]\d*$/.test(id)&&typeof p==='string'&&p.length<=8*1024*1024&&/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(p));
+}
+async function restoreLegacyPhotos(){
+ try{
+  const c=await caches.open(LEGACY_PHOTO_CACHE),r=await c.match(legacyPhotoKey());
+  if(!r)return;
+  const rows=await r.json();if(!validLegacyPhotos(rows))return;
+  for(const [id,p] of rows)photos.set(id,p);
+ }catch{}
+}
+async function prepareOfflineBook(){
+ if(navigator.onLine===false||!('serviceWorker' in navigator)){toast('Для подготовки книги нужно подключение к интернету.');return}
+ let candidate,reg;
+ try{
+  candidate=await ChefBook.fetchBook(fetch,location.href,{bookRoot:publicBookRoot});
+  if(candidate.hash!==store.book?.version||!candidate.offlineAssets?.length)throw Error('Сначала обновите книгу и повторите подготовку.');
+  reg=await navigator.serviceWorker.getRegistration();
+  if(!reg?.active)throw Error('Офлайн-режим ещё не готов. Откройте приложение повторно.');
+ }catch(e){toast(e.message||'Не удалось подготовить книгу.');return}
+ const assets=candidate.offlineAssets,mb=Math.ceil(assets.reduce((n,a)=>n+a.size,0)/1024/1024);
+ const body=el('div'),status=el('p',`Фотографии займут около ${mb} МБ. Для загрузки нужен интернет.`),start=btn('Загрузить фотографии',()=>{
+  start.disabled=true;const channel=new MessageChannel();let timer;
+  const finish=()=>{clearTimeout(timer);channel.port1.close()};
+  const deadline=()=>{clearTimeout(timer);timer=setTimeout(()=>{finish();status.textContent='Загрузка прервалась. Повторите подготовку.';start.disabled=false},90000)};
+  channel.port1.onmessage=e=>{
+   const m=e.data||{};deadline();
+   if(m.error||m.finished){finish();start.disabled=false;status.textContent=m.error?'Не удалось подготовить книгу.':m.failed?`Не загружено фотографий: ${m.failed}. Повторите подготовку.`:'Книга подготовлена для работы без интернета.';return}
+   status.textContent=`Подготовлено: ${m.done} из ${m.total}.`;
+  };
+  deadline();try{reg.active.postMessage({type:'CHEF_PREPARE_PUBLIC_BOOK',assets,remote:publicBookRoot===approvedBookRoot},[channel.port2])}catch{finish();start.disabled=false;status.textContent='Не удалось начать загрузку.'}
+ },'primary');
+ body.append(status,start);dialog('Книга без интернета',body);
+}
 async function loadPhotos(){
   if(document.visibilityState!=='visible'||navigator.onLine===false||photoLoaded||photoLoading)return;
   photoLoading=true;
   try{
-    const r=await fetch('../index.html',{credentials:'omit'});
+    const legacyIndex=publicBookRoot===approvedBookRoot?new URL('index.html',approvedBookRoot).href:new URL('../index.html',location.href).href;
+    const r=await fetch(legacyIndex,{credentials:'omit',redirect:'error'});
     if(!r.ok)return;
     const next=ChefBook.legacyPhotos(await r.text(),recipes);
     for(const [id,p] of next)photos.set(id,p);
     photoLoaded=photos.size>0;
+    if(next.size){try{const rows=[...photos];if(validLegacyPhotos(rows)){const c=await caches.open(LEGACY_PHOTO_CACHE);await c.put(legacyPhotoKey(),new Response(JSON.stringify(rows),{headers:{'Content-Type':'application/json'}}))}}catch{}}
     if(next.size){bookPaintPending=true;paintBook()}
   }catch{}finally{photoLoading=false}
 }
@@ -1326,7 +1366,7 @@ let scrollTimer;
 async function boot(){
   const oldController=await ChefUpdate.legacyController();
   try{store=ChefStore.createStore(oldController?{idb:null}:{});await store.init()}catch{store=ChefStore.createStore({idb:null,local:null});await store.init()}
-  recipes=read('catalog-cache',[]);bookState='cached';
+  recipes=read('catalog-cache',[]);bookState='cached';await restoreLegacyPhotos();
   cookStore=ChefCooking.createStore(oldController?{idb:null}:{});await cookStore.init();if(oldController)cookStorageWarning='Старая оболочка: готовка доступна только временно до обновления.';applyCookingState();cookSignature=cookStamp();
   router=ChefRouter.createRouter({render:applyRoute,readView:stateView,notice:toast,closeWindows:()=>restoreWindows(0),restoreWindows});
   ready=true;

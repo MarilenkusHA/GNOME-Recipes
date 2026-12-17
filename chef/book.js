@@ -228,6 +228,14 @@
   try{return await Promise.race([(async()=>{const r=await fetcher(url,{...options,signal:controller.signal});return consume(r)})(),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('book request timeout'))},timeout)})])}
   finally{clearTimeout(timer)}
  }
+ // Public, hash-verified cookbook assets only. Account photos never enter this list.
+ function offlineAssetEntries(files){
+  if(!obj(files))return [];
+  return Object.entries(files).filter(([p,v])=>/^recipes\/(photos|ingredients|images|product-icons)\/[A-Za-z0-9_./-]+\.(webp|png|jpe?g)$/i.test(p)&&
+   p.split('/').every(x=>x&&x!=='.'&&x!=='..')&&obj(v)&&/^[a-f0-9]{40}$/.test(v.sha)&&
+   Number.isSafeInteger(v.size)&&v.size>0&&v.size<=32*1024*1024)
+   .map(([path,v])=>({path,sha:v.sha,size:v.size}));
+ }
  async function fetchBook(fetcher,base,{timeout=20000,bookRoot=null}={}){
   // Only the public cookbook may be fetched remotely. Account data never uses this path.
   const allowed='https://raw.githubusercontent.com/MarilenkusHA/GNOME-Recipes/main/';
@@ -236,17 +244,17 @@
   const options={cache:'no-store',credentials:'omit',redirect:'error'};
   const bytes=await bounded(fetcher,publicUrl('data.json'),options,timeout,async r=>{check(r.ok,'catalog HTTP '+r.status);const n=await r.arrayBuffer();check(n.byteLength>0&&n.byteLength<=16*1024*1024,'catalog size');return n});
   const rows=validate(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)),base);
-  const hash=await digest('SHA-256',bytes);let manifest=null,source='same-origin',res;const choiceIcons=new Set();
+  const hash=await digest('SHA-256',bytes);let manifest=null,source='same-origin',res,offlineAssets=[];const choiceIcons=new Set();
   try{res=await bounded(fetcher,publicUrl('recipes/sync-manifest.json'),options,timeout,async r=>({ok:r.ok,status:r.status,body:r.ok?await r.text():null}))}catch{}
   if(res?.ok){check(res.body.length<=2*1024*1024,'manifest size');const m=JSON.parse(res.body);check(obj(m)&&m.schema===1&&/^[a-f0-9]{40}$/.test(m.ref)&&obj(m.files)&&obj(m.files['data.json']),'manifest schema');
    const d=m.files['data.json'];check(d.size===bytes.byteLength&&d.sha===await blobSHA(bytes),'manifest/data mismatch');
    for(const row of rows)for(const g of choiceGroups(row))for(const o of g.options){check(obj(m.iconRules)&&own(m.iconRules,o.iconKey)&&obj(m.files['recipes/product-icons/'+o.iconKey+'.webp']),'unverified choice icon');choiceIcons.add(o.iconKey)}
    for(const row of rows)for(const i of (row.ingredients??[]).flatMap(x=>[x,...(x.choiceOptions??[])]))if(own(i,'image'))check(obj(m.files[i.image])&&/^[a-f0-9]{40}$/.test(m.files[i.image].sha)&&Number.isSafeInteger(m.files[i.image].size)&&m.files[i.image].size>0,'unverified ingredient image');
-    manifest={ref:m.ref,blob:d.sha};source='manifest-verified'
+    offlineAssets=offlineAssetEntries(m.files);manifest={ref:m.ref,blob:d.sha};source='manifest-verified'
   }else if(res&&![404,403,401,503,502,504].includes(res.status))fail('manifest HTTP '+res.status);
   if(!manifest)check(rows.every(r=>!own(r,'ingredientChoices')&&!(r.ingredients??[]).some(i=>own(i,'image')||(i.choiceOptions??[]).some(o=>own(o,'image')))),'choice or ingredient image registry unavailable');
-  return {rows,hash,source,manifest,...(choiceIcons.size?{choiceIcons:[...choiceIcons]}:{})}
+  return {rows,hash,source,manifest,offlineAssets,...(choiceIcons.size?{choiceIcons:[...choiceIcons]}:{})}
  }
- root.ChefBook={shoppingGroups,productIconPath,optionalIngredient,optionalName,productImagePath,adviceFor,methodQuantity,methodProjection,timeRange,validate,catalogValid,validateRecipe,unpack,model,ingredients,markdownIngredients,markdownRoute,instruction,groups,quantity,scale,difficulty,assetPath,choiceGroups,choiceSelection,projectIngredients,replaceContribution,methodGroups,methodSelection,methodSteps,pinRecipe,legacyPhotos,digest,blobSHA,fetchBook};
+ root.ChefBook={offlineAssetEntries,shoppingGroups,productIconPath,optionalIngredient,optionalName,productImagePath,adviceFor,methodQuantity,methodProjection,timeRange,validate,catalogValid,validateRecipe,unpack,model,ingredients,markdownIngredients,markdownRoute,instruction,groups,quantity,scale,difficulty,assetPath,choiceGroups,choiceSelection,projectIngredients,replaceContribution,methodGroups,methodSelection,methodSteps,pinRecipe,legacyPhotos,digest,blobSHA,fetchBook};
  if(typeof module!=='undefined')module.exports=root.ChefBook;
 })(globalThis);
