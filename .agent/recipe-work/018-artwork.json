@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "recipeId": 18,
+  "count": 0,
+  "targets": [],
+  "recipeFingerprint": "grok-pampushki-v1",
+  "missingProductIcons": [
+    {"name": "flour", "aliases": ["Мука пшеничная", "Мука"], "reason": "no matching product icon in library"},
+    {"name": "yeast", "aliases": ["Сухие дрожжи", "Дрожжи"], "reason": "no matching product icon in library"},
+    {"name": "milk", "aliases": ["Молоко", "Молоко тёплое"], "reason": "no matching product icon in library"},
+    {"name": "egg", "aliases": ["Яйцо"], "reason": "no matching product icon in library"}
+  ],
+  "iconInventory": {
+    "available": ["garlic", "sugar", "salt", "vegetable_oil", "dill", "water", "garlic_buns"],
+    "missing_for_recipe": ["flour", "yeast", "milk", "egg"]
+  },
+  "missingArtwork": [
+    {"path": "recipes/photos/018.webp", "kind": "dish", "ratio": "16:9", "minWidth": 1000, "desc": "Готовые румяные чесночные пампушки на деревянном блюде, рядом тарелка борща, тёплая акварель GNOME CHEF"},
+    {"path": "recipes/ingredients/018.webp", "kind": "still", "ratio": "1:1", "alpha": true, "desc": "Натюрморт: мука, молоко, дрожжи, яйцо, чеснок, укроп, масло — прозрачный фон"},
+    {"path": "recipes/images/018/18-1-1.webp", "kind": "step", "ratio": "2:1", "minSize": "1600x800", "desc": "Активация дрожжей в тёплом молоке, пенка"},
+    {"path": "recipes/images/018/18-2-1.webp", "kind": "step", "ratio": "2:1", "desc": "Мука с солью в миске"},
+    {"path": "recipes/images/018/18-2-2.webp", "kind": "step", "ratio": "2:1", "desc": "Ручной замес мягкого теста"},
+    {"path": "recipes/images/018/18-2-3.webp", "kind": "step", "ratio": "2:1", "desc": "Шар теста в миске"},
+    {"path": "recipes/images/018/18-3-1.webp", "kind": "step", "ratio": "2:1", "desc": "Загрузка в тестомес с нижней лопаткой"},
+    {"path": "recipes/images/018/18-3-2.webp", "kind": "step", "ratio": "2:1", "desc": "Замес в тестомесе"},
+    {"path": "recipes/images/018/18-3-3.webp", "kind": "step", "ratio": "2:1", "desc": "Тесто в чаше тестомеса"},
+    {"path": "recipes/images/018/18-4-1.webp", "kind": "step", "ratio": "2:1", "desc": "Загрузка ингредиентов в хлебопечку"},
+    {"path": "recipes/images/018/18-4-2.webp", "kind": "step", "ratio": "2:1", "desc": "Хлебопечка на программе Тесто"},
+    {"path": "recipes/images/018/18-5-1.webp", "kind": "step", "ratio": "2:1", "desc": "Подошедшее тесто"},
+    {"path": "recipes/images/018/18-6-1.webp", "kind": "step", "ratio": "2:1", "desc": "Разделение теста на 12 частей"},
+    {"path": "recipes/images/018/18-6-2.webp", "kind": "step", "ratio": "2:1", "desc": "Формовка круглых пампушек"},
+    {"path": "recipes/images/018/18-7-1.webp", "kind": "step", "ratio": "2:1", "desc": "Расстойка пампушек на противне"},
+    {"path": "recipes/images/018/18-8-1.webp", "kind": "step", "ratio": "2:1", "desc": "Разогрев духовки"},
+    {"path": "recipes/images/018/18-8-2.webp", "kind": "step", "ratio": "2:1", "desc": "Выпечка в духовке, румяные папочки"},
+    {"path": "recipes/images/018/18-9-1.webp", "kind": "step", "ratio": "2:1", "desc": "Пампушки в корзине аэрогриля"},
+    {"path": "recipes/images/018/18-9-2.webp", "kind": "step", "ratio": "2:1", "desc": "Выпечка в аэрогриле"},
+    {"path": "recipes/images/018/18-10-1.webp", "kind": "step", "ratio": "2:1", "desc": "Приготовление чесночной заправки"},
+    {"path": "recipes/images/018/18-10-2.webp", "kind": "step", "ratio": "2:1", "desc": "Смазывание горячих пампушек заправкой"},
+    {"path": "recipes/images/018/18-10-3.webp", "kind": "step", "ratio": "2:1", "desc": "Подача пампушек к борщу"}
+  ]
+}
