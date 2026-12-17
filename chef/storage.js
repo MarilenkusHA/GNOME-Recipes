@@ -11,7 +11,8 @@
   const recipeId=v=>publicId(v)||(typeof v==='string'&&v.startsWith('family-')&&uuid(v.slice(7)));
   const boolMap=v=>object(v)&&Object.entries(v).every(([k,x])=>k!=='__proto__'&&k!=='constructor'&&k!=='prototype'&&typeof x==='boolean');
   const iconKey=v=>typeof v==='string'&&/^[a-z][a-z0-9_]{0,63}$/.test(v);
-  const iconRulesValid=v=>object(v)&&Object.entries(v).every(([k,aliases])=>iconKey(k)&&Array.isArray(aliases)&&aliases.length>0&&aliases.length<=50&&aliases.every(a=>typeof a==='string'&&a.trim()&&a.length<=200));
+  const iconRulesValid=v=>Book.validIconRules(v);
+  const iconFilesValid=v=>Array.isArray(v)&&v.length<=200&&new Set(v).size===v.length&&v.every(iconKey);
   function legacyCatalogValid(v){
     return Array.isArray(v)&&v.length>0&&new Set(v.map(r=>r?.id)).size===v.length&&v.every(r=>object(r)&&Number.isSafeInteger(r.id)&&r.id>0&&typeof r.title==='string'&&r.title.trim()&&(Array.isArray(r.stepGroups??r.groups)&&(r.stepGroups??r.groups).every(g=>object(g)&&(!own(g,'steps')||Array.isArray(g.steps)&&g.steps.every(object)))||typeof(r.markdown??r.sourceMarkdown)==='string'));
   }
@@ -57,7 +58,7 @@
   function catalogMetaValid(c){
     if(c.issued!=null&&(!Number.isSafeInteger(c.issued)||c.issued<0))return false;
     if(c.accepted==null)return true;
-    return Number.isSafeInteger(c.accepted)&&c.accepted>0&&c.accepted<=c.issued&&/^[a-f0-9]{64}$/.test(c.version)&&Number.isFinite(c.checkedAt)&&c.checkedAt>0&&['same-origin','manifest-verified'].includes(c.source)&&catalogValid(c.data['catalog-cache'])&&choiceEvidence(c.data['catalog-cache'],c.source,c.choiceIcons)&&(c.source==='same-origin'?c.manifest==null:object(c.manifest)&&/^[a-f0-9]{40}$/.test(c.manifest.ref)&&/^[a-f0-9]{40}$/.test(c.manifest.blob))&&(c.iconRules==null||iconRulesValid(c.iconRules))&&(c.iconFiles==null||Array.isArray(c.iconFiles)&&c.iconFiles.length<=200&&c.iconFiles.every(iconKey));
+    return Number.isSafeInteger(c.accepted)&&c.accepted>0&&c.accepted<=c.issued&&/^[a-f0-9]{64}$/.test(c.version)&&Number.isFinite(c.checkedAt)&&c.checkedAt>0&&['same-origin','manifest-verified'].includes(c.source)&&catalogValid(c.data['catalog-cache'])&&choiceEvidence(c.data['catalog-cache'],c.source,c.choiceIcons)&&(c.source==='same-origin'?c.manifest==null&&c.iconRules==null&&c.iconFiles==null:object(c.manifest)&&/^[a-f0-9]{40}$/.test(c.manifest.ref)&&/^[a-f0-9]{40}$/.test(c.manifest.blob))&&(c.iconRules==null||iconRulesValid(c.iconRules))&&(c.iconFiles==null||iconFilesValid(c.iconFiles));
   }
   function snapshotValid(s){
     return object(s)&&s.schema===1&&s.migration?.complete===true&&object(s.legacy)&&object(s.scopes)&&object(s.scopes.guest)&&Number.isSafeInteger(s.catalog?.rev)&&s.catalog.rev>=0&&object(s.catalog?.data)&&catalogMetaValid(s.catalog)&&Object.entries(s.catalog.data).every(([k,v])=>k==='catalog-cache'&&valid(k,v))&&Object.entries(s.scopes).every(([owner,rec])=>(owner==='guest'||owner.startsWith('user:')&&uuid(owner.slice(5)))&&Number.isSafeInteger(rec?.rev)&&rec.rev>=0&&object(rec.data)&&Object.entries(rec.data).every(([k,v])=>k!=='catalog-cache'&&valid(k,v)));
@@ -164,7 +165,7 @@
       })
     }
     function commitBook(ticket,candidate){
-      let items;try{items=copy(candidate);if(!catalogValid(items.rows)||!Array.isArray(items.rows)||!choiceEvidence(items.rows,items.source,items.choiceIcons)||!/^[a-f0-9]{64}$/.test(items.hash)||!['same-origin','manifest-verified'].includes(items.source)||(items.source==='manifest-verified'&&(!object(items.manifest)||!/^[a-f0-9]{40}$/.test(items.manifest.ref)||!/^[a-f0-9]{40}$/.test(items.manifest.blob)))||(items.source==='same-origin'&&items.manifest!=null)||(items.iconRules!=null&&!iconRulesValid(items.iconRules))||(items.iconFiles!=null&&(!Array.isArray(items.iconFiles)||items.iconFiles.length>200||!items.iconFiles.every(iconKey))))return Promise.resolve('invalid')}catch{return Promise.resolve('invalid')}
+      let items;try{items=copy(candidate);if(!catalogValid(items.rows)||!Array.isArray(items.rows)||!choiceEvidence(items.rows,items.source,items.choiceIcons)||!/^[a-f0-9]{64}$/.test(items.hash)||!['same-origin','manifest-verified'].includes(items.source)||(items.source==='manifest-verified'&&(!object(items.manifest)||!/^[a-f0-9]{40}$/.test(items.manifest.ref)||!/^[a-f0-9]{40}$/.test(items.manifest.blob)))||(items.source==='same-origin'&&(items.manifest!=null||items.iconRules!=null||items.iconFiles!=null))||(items.iconRules!=null&&!iconRulesValid(items.iconRules))||(items.iconFiles!=null&&!iconFilesValid(items.iconFiles)))return Promise.resolve('invalid')}catch{return Promise.resolve('invalid')}
       return enqueue(async()=>{
         if(mode!=='ready'||!Number.isSafeInteger(ticket)||ticket<1)return 'failed';
         try{

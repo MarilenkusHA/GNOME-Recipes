@@ -1,0 +1,47 @@
+name: GNOME CHEF recipe assembly (NOT publication)
+on:
+  push:
+    branches: ['recipe/work-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    if: startsWith(github.ref, 'refs/heads/recipe/work-')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -m pip install --disable-pip-version-check Pillow
+      - run: python3 recipes/test_agent_recipe_check.py
+      - run: python3 recipes/test_agent_artwork_queue.py
+      - run: python3 recipes/test_agent_completion.py
+      - name: Inventory prepared files and missing artwork
+        run: |
+          set -euo pipefail
+          base=$(git merge-base HEAD origin/main)
+          python3 recipes/agent_recipe_assembly.py "$base" "$RUNNER_TEMP/assembly.json"
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          from pathlib import Path
+          r=json.loads((Path(os.environ["RUNNER_TEMP"])/"assembly.json").read_text())
+          print("## "+r["status"]+" — not approved for publication")
+          print(f"Artwork: {len(r['present'])}/{len(r['present'])+len(r['missing'])}")
+          for p in r["missing"]: print("- Missing: "+p)
+          c=r["completion"]
+          print("## ART-05 — next action, not publication")
+          print(f"State: {c['state']} | finalAllowed: {c['finalAllowed']}")
+          target=c.get("nextTarget")
+          if target:
+              print("Next target: "+target["path"])
+              print("Full exact brief and target key: assembly-inventory artifact, completion.nextTarget.")
+          elif c.get("reason"):
+              from html import escape
+              print("Reason: <code>"+escape(str(c["reason"]))+"</code>")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assembly-inventory
+          path: ${{ runner.temp }}/assembly.json

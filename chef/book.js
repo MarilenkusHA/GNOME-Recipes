@@ -28,10 +28,32 @@
  function instruction(s){return [s?.text,s?.instruction,s?.details,s?.description,s?.shortText].find(text)||''}
  function productImagePath(id,value){return typeof value==='string'&&Number.isInteger(id)&&id>0&&id<1000&&new RegExp('^recipes/images/'+String(id).padStart(3,'0')+'/ingredient-[a-f0-9]{64}\\.webp$').test(value)?value:null}
  const productNorm=v=>String(v??'').toLocaleLowerCase('ru').replace(/ё/g,'е').trim().replace(/\s+/g,' ');
+ function validIconRules(rules){
+  if(!obj(rules))return false;
+  const aliases=new Map();
+  for(const [key,values] of Object.entries(rules)){
+   if(!/^[a-z][a-z0-9_]{0,63}$/.test(key)||!Array.isArray(values)||!values.length||values.length>50)return false;
+   for(const value of values){
+    if(!text(value)||value.length>200)return false;
+    const normalized=productNorm(value);
+    if(aliases.has(normalized)&&aliases.get(normalized)!==key)return false;
+    aliases.set(normalized,key);
+   }
+  }
+  return true;
+ }
+ function sharedIconPath(name,rules={},key=null){
+  if(!validIconRules(rules))return null;
+  const target=productNorm(name);
+  if(!target)return null;
+  const matches=Object.entries(rules).filter(([,aliases])=>aliases.some(alias=>productNorm(alias)===target)).map(([candidate])=>candidate);
+  if(matches.length!==1||(key&&key!==matches[0]))return null;
+  return 'recipes/product-icons/'+matches[0]+'.webp';
+ }
  function productIcon(name,iconKey,iconRules,iconFiles){
   const files=Array.isArray(iconFiles)?new Set(iconFiles):null,valid=key=>typeof key==='string'&&/^[a-z][a-z0-9_]{0,63}$/.test(key)&&(!files||files.has(key));
   if(valid(iconKey))return 'recipes/product-icons/'+iconKey+'.webp';
-  if(!obj(iconRules))return null;
+  if(!validIconRules(iconRules))return null;
   const target=productNorm(name);if(!target)return null;
   let best=null,bestLength=0;
   for(const [key,aliases] of Object.entries(iconRules)){
@@ -226,16 +248,20 @@
   const hash=await digest('SHA-256',bytes);let manifest=null,source='same-origin',res,iconRules=null,iconFiles=null;const choiceIcons=new Set();
   try{res=await bounded(fetcher,new URL('../recipes/sync-manifest.json',base).href,options,timeout,async r=>({ok:r.ok,status:r.status,body:r.ok?await r.text():null}))}catch{}
   if(res?.ok){check(res.body.length<=2*1024*1024,'manifest size');const m=JSON.parse(res.body);check(obj(m)&&m.schema===1&&/^[a-f0-9]{40}$/.test(m.ref)&&obj(m.files)&&obj(m.files['data.json']),'manifest schema');
+   if(m.iconRules!=null){
+    check(validIconRules(m.iconRules),'invalid icon rules');
+    for(const key of Object.keys(m.iconRules)){const f=m.files['recipes/product-icons/'+key+'.webp'];check(obj(f)&&/^[a-f0-9]{40}$/.test(f.sha)&&Number.isSafeInteger(f.size)&&f.size>0,'unverified shared icon')}
+    iconRules=copy(m.iconRules)
+   }
    const d=m.files['data.json'];check(d.size===bytes.byteLength&&d.sha===await blobSHA(bytes),'manifest/data mismatch');
    for(const row of rows)for(const g of choiceGroups(row))for(const o of g.options){check(obj(m.iconRules)&&own(m.iconRules,o.iconKey)&&obj(m.files['recipes/product-icons/'+o.iconKey+'.webp']),'unverified choice icon');choiceIcons.add(o.iconKey)}
    for(const row of rows)for(const i of (row.ingredients??[]).flatMap(x=>[x,...(x.choiceOptions??[])]))if(own(i,'image'))check(obj(m.files[i.image])&&/^[a-f0-9]{40}$/.test(m.files[i.image].sha)&&Number.isSafeInteger(m.files[i.image].size)&&m.files[i.image].size>0,'unverified ingredient image');
-   if(obj(m.iconRules))iconRules=copy(m.iconRules);
    iconFiles=Object.entries(m.files).filter(([path,meta])=>/^recipes\/product-icons\/[a-z][a-z0-9_]{0,63}\.webp$/.test(path)&&obj(meta)&&/^[a-f0-9]{40}$/.test(meta.sha)&&Number.isSafeInteger(meta.size)&&meta.size>0).map(([path])=>path.slice('recipes/product-icons/'.length,-'.webp'.length));
     manifest={ref:m.ref,blob:d.sha};source='manifest-verified'
   }else if(res&&![404,403,401,503,502,504].includes(res.status))fail('manifest HTTP '+res.status);
   if(!manifest)check(rows.every(r=>!own(r,'ingredientChoices')&&!(r.ingredients??[]).some(i=>own(i,'image')||(i.choiceOptions??[]).some(o=>own(o,'image')))),'choice or ingredient image registry unavailable');
   return {rows,hash,source,manifest,...(choiceIcons.size?{choiceIcons:[...choiceIcons]}:{}),...(iconRules?{iconRules}:{}),...(iconFiles?{iconFiles}:{})}
  }
- root.ChefBook={productImagePath,productIcon,adviceFor,methodQuantity,methodProjection,timeRange,validate,catalogValid,validateRecipe,unpack,model,ingredients,markdownIngredients,markdownRoute,instruction,groups,quantity,scale,difficulty,assetPath,choiceGroups,choiceSelection,projectIngredients,replaceContribution,methodGroups,methodSelection,methodSteps,pinRecipe,legacyPhotos,digest,blobSHA,fetchBook};
+ root.ChefBook={validIconRules,sharedIconPath,productImagePath,productIcon,adviceFor,methodQuantity,methodProjection,timeRange,validate,catalogValid,validateRecipe,unpack,model,ingredients,markdownIngredients,markdownRoute,instruction,groups,quantity,scale,difficulty,assetPath,choiceGroups,choiceSelection,projectIngredients,replaceContribution,methodGroups,methodSelection,methodSteps,pinRecipe,legacyPhotos,digest,blobSHA,fetchBook};
  if(typeof module!=='undefined')module.exports=root.ChefBook;
 })(globalThis);

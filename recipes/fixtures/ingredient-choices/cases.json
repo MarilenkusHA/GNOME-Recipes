@@ -1,0 +1,1737 @@
+{
+  "schema": 1,
+  "contract": "ingredientChoices/v1",
+  "icons": [
+    "mayonnaise",
+    "roe",
+    "crab_sticks",
+    "nori",
+    "kefir"
+  ],
+  "cases": [
+    {
+      "id": "valid-optional",
+      "description": "One optional product with null default",
+      "expected": {
+        "server": true,
+        "android": true,
+        "pwa": true
+      },
+      "recipe": {
+        "id": 903,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу",
+            "group": "Ингредиенты"
+          },
+          {
+            "name": "Перец",
+            "quantity": "по вкусу",
+            "group": "Ингредиенты"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 903,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "valid-one",
+      "description": "One-of group with three explicit options",
+      "expected": {
+        "server": true,
+        "android": true,
+        "pwa": true
+      },
+      "recipe": {
+        "id": 904,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу",
+            "group": "Ингредиенты"
+          },
+          {
+            "name": "Перец",
+            "quantity": "по вкусу",
+            "group": "Ингредиенты"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 904,
+          "groups": [
+            {
+              "id": "filling",
+              "mode": "one",
+              "default": "crab_sticks",
+              "options": [
+                {
+                  "id": "crab_sticks",
+                  "productId": "crab_sticks",
+                  "iconKey": "crab_sticks",
+                  "name": "Крабовые палочки",
+                  "quantity": "100 г",
+                  "group": "Начинка",
+                  "shopping": true
+                },
+                {
+                  "id": "roe",
+                  "productId": "roe",
+                  "iconKey": "roe",
+                  "name": "Икра",
+                  "quantity": "50 г",
+                  "group": "Начинка",
+                  "shopping": true
+                },
+                {
+                  "id": "nori",
+                  "productId": "nori",
+                  "iconKey": "nori",
+                  "name": "Нори",
+                  "quantity": "2 листа",
+                  "group": "Начинка",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "valid-multiple-groups",
+      "description": "Independent optional and one-of groups",
+      "expected": {
+        "server": true,
+        "android": true,
+        "pwa": true
+      },
+      "recipe": {
+        "id": 905,
+        "basePortions": 2,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу",
+            "group": "Ингредиенты"
+          },
+          {
+            "name": "Перец",
+            "quantity": "по вкусу",
+            "group": "Ингредиенты"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 905,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            },
+            {
+              "id": "filling",
+              "mode": "one",
+              "default": "crab_sticks",
+              "options": [
+                {
+                  "id": "crab_sticks",
+                  "productId": "crab_sticks",
+                  "iconKey": "crab_sticks",
+                  "name": "Крабовые палочки",
+                  "quantity": "100 г",
+                  "group": "Начинка",
+                  "shopping": true
+                },
+                {
+                  "id": "roe",
+                  "productId": "roe",
+                  "iconKey": "roe",
+                  "name": "Икра",
+                  "quantity": "50 г",
+                  "group": "Начинка",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "valid-shopping-false",
+      "description": "Valid shopping=false is preserved",
+      "expected": {
+        "server": true,
+        "android": true,
+        "pwa": true
+      },
+      "recipe": {
+        "id": 906,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу",
+            "group": "Ингредиенты"
+          },
+          {
+            "name": "Перец",
+            "quantity": "по вкусу",
+            "group": "Ингредиенты"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 906,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": false
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "without-ingredient-choices",
+      "description": "Legacy recipe without ingredientChoices remains valid even with basePortions=0",
+      "expected": {
+        "server": true,
+        "android": true,
+        "pwa": true
+      },
+      "recipe": {
+        "id": 907,
+        "basePortions": 0,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу",
+            "group": "Ингредиенты"
+          }
+        ]
+      }
+    },
+    {
+      "id": "invalid-null",
+      "description": "Explicit null is not equivalent to an absent field",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 908,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": null
+      }
+    },
+    {
+      "id": "invalid-version",
+      "description": "Only schema version 1 is supported",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 909,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 2,
+          "recipeId": 909,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-recipe-id",
+      "description": "ingredientChoices.recipeId must match recipe.id",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 910,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 911,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-duplicate-group-id",
+      "description": "Group identifiers must be unique within a recipe",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 911,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 911,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            },
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "roe",
+                  "productId": "roe",
+                  "iconKey": "roe",
+                  "name": "Икра",
+                  "quantity": "50 г",
+                  "group": "Начинка",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-duplicate-option-id",
+      "description": "Option identifiers must be globally unique",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 912,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 912,
+          "groups": [
+            {
+              "id": "first",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            },
+            {
+              "id": "second",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "roe",
+                  "iconKey": "roe",
+                  "name": "Икра",
+                  "quantity": "50 г",
+                  "group": "Начинка",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-duplicate-product-id",
+      "description": "Product identifiers must be globally unique",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 913,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 913,
+          "groups": [
+            {
+              "id": "first",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            },
+            {
+              "id": "second",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "roe",
+                  "productId": "mayonnaise",
+                  "iconKey": "roe",
+                  "name": "Икра",
+                  "quantity": "50 г",
+                  "group": "Начинка",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-unknown-default",
+      "description": "The default must reference an option in the same group",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 914,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 914,
+          "groups": [
+            {
+              "id": "filling",
+              "mode": "one",
+              "default": "nori",
+              "options": [
+                {
+                  "id": "crab_sticks",
+                  "productId": "crab_sticks",
+                  "iconKey": "crab_sticks",
+                  "name": "Крабовые палочки",
+                  "quantity": "100 г",
+                  "group": "Начинка",
+                  "shopping": true
+                },
+                {
+                  "id": "roe",
+                  "productId": "roe",
+                  "iconKey": "roe",
+                  "name": "Икра",
+                  "quantity": "50 г",
+                  "group": "Начинка",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-optional-default",
+      "description": "Optional groups require a null default",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 915,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 915,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": "mayonnaise",
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-mode",
+      "description": "Only optional and one modes are supported",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 916,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 916,
+          "groups": [
+            {
+              "id": "filling",
+              "mode": "many",
+              "default": "crab_sticks",
+              "options": [
+                {
+                  "id": "crab_sticks",
+                  "productId": "crab_sticks",
+                  "iconKey": "crab_sticks",
+                  "name": "Крабовые палочки",
+                  "quantity": "100 г",
+                  "group": "Начинка",
+                  "shopping": true
+                },
+                {
+                  "id": "roe",
+                  "productId": "roe",
+                  "iconKey": "roe",
+                  "name": "Икра",
+                  "quantity": "50 г",
+                  "group": "Начинка",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-unknown-icon",
+      "description": "iconKey must exist in the canonical product icon registry",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 917,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 917,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "walnut",
+                  "productId": "walnut",
+                  "iconKey": "walnut",
+                  "name": "Грецкие орехи",
+                  "quantity": "30 г",
+                  "group": "Начинка",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-icon-case",
+      "description": "iconKey must use the lower-case registry format",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 918,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 918,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "Mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-shopping-string",
+      "description": "shopping must be a strict boolean",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 919,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 919,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": "true"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-text-type",
+      "description": "Text fields must be strings",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 920,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 920,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": 123,
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-group-id-format",
+      "description": "Identifiers must start with an ASCII letter or digit",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 921,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 921,
+          "groups": [
+            {
+              "id": "_extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-extra-option-field",
+      "description": "Unagreed fields are rejected",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 922,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 922,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true,
+                  "stepId": "922-1-1"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-base-portions-zero",
+      "description": "Choices require strictly positive basePortions",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": true
+      },
+      "recipe": {
+        "id": 923,
+        "basePortions": 0,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 923,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-base-portions-negative",
+      "description": "Negative basePortions are invalid with choices",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": true
+      },
+      "recipe": {
+        "id": 924,
+        "basePortions": -1,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 924,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-base-portions-string",
+      "description": "basePortions must be numeric",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": true
+      },
+      "recipe": {
+        "id": 925,
+        "basePortions": "4",
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 925,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-base-portions-fractional",
+      "description": "Android requires a whole-number basePortions",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": true
+      },
+      "recipe": {
+        "id": 926,
+        "basePortions": 1.5,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 926,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-collision-base-name",
+      "description": "Option names must not duplicate base ingredient names",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 927,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Майонез",
+            "quantity": "1 ст. л."
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 927,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-collision-base-product",
+      "description": "Option productId must not duplicate a base productId",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 928,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соус",
+            "quantity": "1 ст. л.",
+            "productId": "mayonnaise"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 928,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-collision-base-id",
+      "description": "Option productId must not collide with an Android base row id",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": true
+      },
+      "recipe": {
+        "id": 929,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "id": "mayonnaise",
+            "name": "Соус",
+            "quantity": "1 ст. л."
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 929,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-mixed-methods",
+      "description": "Mixed methods are not compatible until both clients support the combined contract",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": true
+      },
+      "recipe": {
+        "id": 930,
+        "basePortions": 4,
+        "methods": [
+          {
+            "id": "oven",
+            "title": "Духовка"
+          }
+        ],
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 930,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-legacy-optional-base",
+      "description": "Legacy optional rows need explicit migration before choices are added",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": true
+      },
+      "recipe": {
+        "id": 931,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Сметана (по желанию)",
+            "quantity": "1 ст. л."
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 931,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-legacy-alternative-base",
+      "description": "Legacy one-of rows need explicit migration before choices are added",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": true
+      },
+      "recipe": {
+        "id": 932,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Икра или крабовые палочки",
+            "quantity": "100 г (один вариант)"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 932,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-ingredient-details-mismatch",
+      "description": "Existing Android ingredientDetails rows must match base rows",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": true
+      },
+      "recipe": {
+        "id": 933,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          },
+          {
+            "name": "Перец",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientDetails": [
+          {
+            "name": "Соль",
+            "quantity": {
+              "raw": "по вкусу"
+            }
+          },
+          {
+            "name": "Чёрный перец",
+            "quantity": {
+              "raw": "по вкусу"
+            }
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 933,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-missing-structured-ingredients",
+      "description": "Android requires structured ingredients alongside choices",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": true
+      },
+      "recipe": {
+        "id": 934,
+        "basePortions": 4,
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 934,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "mayonnaise",
+                  "productId": "mayonnaise",
+                  "iconKey": "mayonnaise",
+                  "name": "Майонез",
+                  "quantity": "1 ст. л.",
+                  "group": "Соус",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-empty-groups",
+      "description": "At least one choice group is required",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 935,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 935,
+          "groups": []
+        }
+      }
+    },
+    {
+      "id": "invalid-groups-type",
+      "description": "groups must be an array",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 936,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 936,
+          "groups": {}
+        }
+      }
+    },
+    {
+      "id": "invalid-options-type",
+      "description": "options must be an array",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 937,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 937,
+          "groups": [
+            {
+              "id": "extras",
+              "mode": "optional",
+              "default": null,
+              "options": {}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-choices-array",
+      "description": "ingredientChoices must be an object",
+      "expected": {
+        "server": false,
+        "android": false,
+        "pwa": false
+      },
+      "recipe": {
+        "id": 938,
+        "basePortions": 4,
+        "ingredients": [
+          {
+            "name": "Соль",
+            "quantity": "по вкусу"
+          }
+        ],
+        "ingredientChoices": []
+      }
+    },
+    {
+      "id": "control-recipe-014",
+      "description": "The published control recipe 014 resolves all five optional-group icons in the canonical registry",
+      "expected": {
+        "server": true,
+        "android": true,
+        "pwa": true
+      },
+      "recipe": {
+        "id": 14,
+        "basePortions": 8,
+        "ingredients": [
+          {
+            "group": "Для бульона",
+            "name": "Говядина",
+            "quantity": "1 кг"
+          },
+          {
+            "group": "Для бульона",
+            "name": "Вода",
+            "quantity": "3 л"
+          },
+          {
+            "group": "Для бульона",
+            "name": "Репчатый лук",
+            "quantity": "1 шт."
+          },
+          {
+            "group": "Для бульона",
+            "name": "Морковь",
+            "quantity": "1 шт."
+          },
+          {
+            "group": "Для бульона",
+            "name": "Лавровый лист",
+            "quantity": "2 шт."
+          },
+          {
+            "group": "Для бульона",
+            "name": "Чёрный перец горошком",
+            "quantity": "8 шт."
+          },
+          {
+            "group": "Для бульона",
+            "name": "Душистый перец",
+            "quantity": "3 шт."
+          },
+          {
+            "group": "Для овощной заправки",
+            "name": "Свёкла",
+            "quantity": "450 г"
+          },
+          {
+            "group": "Для овощной заправки",
+            "name": "Морковь",
+            "quantity": "150 г"
+          },
+          {
+            "group": "Для овощной заправки",
+            "name": "Репчатый лук",
+            "quantity": "150 г"
+          },
+          {
+            "group": "Для овощной заправки",
+            "name": "Томатная паста 25–30%",
+            "quantity": "80 г"
+          },
+          {
+            "group": "Для овощной заправки",
+            "name": "Растительное масло",
+            "quantity": "40 мл"
+          },
+          {
+            "group": "Для борща",
+            "name": "Картофель",
+            "quantity": "450 г"
+          },
+          {
+            "group": "Для борща",
+            "name": "Белокочанная капуста",
+            "quantity": "400 г"
+          },
+          {
+            "group": "Для борща",
+            "name": "Чеснок",
+            "quantity": "4–5 зубчиков"
+          },
+          {
+            "group": "Для борща",
+            "name": "Укроп",
+            "quantity": "20 г"
+          },
+          {
+            "group": "Для борща",
+            "name": "Петрушка",
+            "quantity": "20 г"
+          },
+          {
+            "group": "Для борща",
+            "name": "Соль",
+            "quantity": "по вкусу"
+          },
+          {
+            "group": "Для борща",
+            "name": "Чёрный молотый перец",
+            "quantity": "по вкусу"
+          },
+          {
+            "group": "Для подачи",
+            "name": "Сметана",
+            "quantity": "200 г"
+          }
+        ],
+        "ingredientChoices": {
+          "version": 1,
+          "recipeId": 14,
+          "groups": [
+            {
+              "id": "optional_pepper",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "opt_pepper",
+                  "productId": "pepper",
+                  "iconKey": "bell_pepper",
+                  "name": "Красный сладкий перец",
+                  "quantity": "150 г",
+                  "group": "Для овощной заправки",
+                  "shopping": true
+                }
+              ]
+            },
+            {
+              "id": "optional_vinegar",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "opt_vinegar",
+                  "productId": "vinegar",
+                  "iconKey": "vinegar",
+                  "name": "Уксус 9%",
+                  "quantity": "15 мл",
+                  "group": "Для овощной заправки",
+                  "shopping": true
+                }
+              ]
+            },
+            {
+              "id": "optional_sugar",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "opt_sugar",
+                  "productId": "sugar",
+                  "iconKey": "sugar",
+                  "name": "Сахар",
+                  "quantity": "1–2 ч. л.",
+                  "group": "Для овощной заправки",
+                  "shopping": true
+                }
+              ]
+            },
+            {
+              "id": "optional_greens",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "opt_greens",
+                  "productId": "greens",
+                  "iconKey": "fresh_greens",
+                  "name": "Свежая зелень",
+                  "quantity": "по вкусу",
+                  "group": "Для подачи",
+                  "shopping": true
+                }
+              ]
+            },
+            {
+              "id": "optional_buns",
+              "mode": "optional",
+              "default": null,
+              "options": [
+                {
+                  "id": "opt_buns",
+                  "productId": "buns",
+                  "iconKey": "garlic_buns",
+                  "name": "Чесночные пампушки",
+                  "quantity": "по желанию",
+                  "group": "Для подачи",
+                  "shopping": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
