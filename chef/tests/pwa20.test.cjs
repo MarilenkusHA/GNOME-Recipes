@@ -51,7 +51,17 @@ test('optional controls use one frame, explicit icons and shopping state', {skip
   }
   await page.setViewportSize({width:390,height:844});await page.evaluate(()=>openRecipe(recipes.find(r=>r.id===14)));
   const panel=page.locator('.recipe-optional-list');assert.equal(await panel.count(),1);
-  assert.equal(await panel.locator('legend').innerText(),'По желанию');assert.equal(await panel.getByRole('checkbox').count(),5);
+  assert.equal(await panel.locator('legend').innerText(),'По желанию');
+  const borsch=JSON.parse(fs.readFileSync(path.join(bookDir,'data.json'),'utf8')).find(r=>r.id===14);
+  const optional=borsch.ingredientChoices.groups.filter(g=>g.mode==='optional').flatMap(g=>g.options);
+  assert.ok(optional.length>0);
+  assert.equal(await panel.getByRole('checkbox').count(),optional.length);
+  assert.deepEqual(await page.evaluate(()=>[
+   methodTitle({id:'kneading',options:[]},{kneadingQuestion:' Чем замесим? '}),
+   methodTitle({id:'baking',options:[]},recipes.find(r=>r.id===14)),
+   methodTitle({id:'cooking',options:[]},{cookingQuestion:'строка\nстрока'}),
+   methodTitle({id:'legacy-route',options:[]},{cookingQuestion:'Куда поставим?'})
+  ]),['Чем замесим?',borsch.cookingQuestion,'Где приготовим?','Куда поставим?']);
   assert.match(await panel.locator('img').first().getAttribute('src'),/recipes\/product-icons\/bell_pepper.webp$/);
   await panel.getByRole('checkbox').first().check();await page.getByRole('button',{name:'Добавить продукты в покупки'}).click();
   await page.getByRole('button',{name:'Обновить продукты в покупках'}).waitFor();

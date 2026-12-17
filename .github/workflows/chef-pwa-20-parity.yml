@@ -2,6 +2,17 @@ name: GNOME CHEF PWA 20 parity
 on:
   push:
     branches: [feature/chef-pwa-18-compat]
+    # Other suites' private tests only. Shared helpers and application changes run all suites.
+    paths-ignore:
+      - 'chef/tests/pwa21*.test.cjs'
+      - 'chef/tests/pwa22*.test.cjs'
+      - 'chef/tests/pwa23*.test.cjs'
+      - 'chef/tests/pwa24*.test.cjs'
+      - 'chef/tests/pwa25*.test.cjs'
+      - 'chef/tests/pwa26*.test.cjs'
+      - 'chef/tests/pwa27*.test.cjs'
+      - 'chef/tests/pwa28*.test.cjs'
+      - 'chef/tests/pwa29*.test.cjs'
 permissions:
   contents: read
 concurrency:
@@ -26,7 +37,7 @@ jobs:
       - name: Load the pinned published book
         run: |
           set -euo pipefail
-          BOOK=5166d391fae9f5ea99146f37a02d211196c6868b
+          BOOK=527fb44986337b767eb1344cf7a14e5cc728d01a
           git fetch origin "$BOOK"
           mkdir -p "$RUNNER_TEMP/chef-book"
           git archive "$BOOK" data.json recipes | tar -x -C "$RUNNER_TEMP/chef-book"

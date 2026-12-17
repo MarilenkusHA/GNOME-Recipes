@@ -2,6 +2,17 @@ name: GNOME CHEF PWA 27 timers and voice
 on:
   push:
     branches: [feature/chef-pwa-18-compat]
+    # Other suites' private tests only. Shared helpers and application changes run all suites.
+    paths-ignore:
+      - 'chef/tests/pwa20*.test.cjs'
+      - 'chef/tests/pwa21*.test.cjs'
+      - 'chef/tests/pwa22*.test.cjs'
+      - 'chef/tests/pwa23*.test.cjs'
+      - 'chef/tests/pwa24*.test.cjs'
+      - 'chef/tests/pwa25*.test.cjs'
+      - 'chef/tests/pwa26*.test.cjs'
+      - 'chef/tests/pwa28*.test.cjs'
+      - 'chef/tests/pwa29*.test.cjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,7 +45,7 @@ jobs:
       - name: Extract published book
         run: |
           mkdir -p "$CHEF_BOOK_DIR"
-          git fetch origin 5166d391fae9f5ea99146f37a02d211196c6868b
+          git fetch origin 527fb44986337b767eb1344cf7a14e5cc728d01a
           git archive FETCH_HEAD data.json recipes | tar -x -C "$CHEF_BOOK_DIR"
       - name: Install browser
         run: |
