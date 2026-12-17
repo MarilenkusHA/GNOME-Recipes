@@ -1,4 +1,4 @@
-name: GNOME CHEF PWA 21 live smoke
+name: GNOME CHEF PWA 22 live smoke
 on:
   push:
     branches: [feature/chef-pwa-parity]
@@ -22,10 +22,10 @@ jobs:
           const assert=require('node:assert/strict');
           (async()=>{
             const api=await request.newContext();
-            const response=await api.get('https://test.gnome-chef.ru/build.json?sha=932e2ee4c5d8296a7531adef508a828270590ff8');
+            const response=await api.get('https://test.gnome-chef.ru/build.json?sha=f6fe3915e3a9ffa296acc6bde13b4b87488b9270');
             assert.equal(response.status(),200);
             const build=await response.json();
-            assert.equal(build.sha,'932e2ee4c5d8296a7531adef508a828270590ff8');assert.equal(build.source,'1cec995854ac7298ce851559c79b26657bc9dfb1');assert.equal(build.shell,65);assert.equal(build.production_api_enabled,false);
+            assert.equal(build.sha,'f6fe3915e3a9ffa296acc6bde13b4b87488b9270');assert.equal(build.source,'b4b6db50098dd6a99e3a02e9dba4875e6afa2d0b');assert.equal(build.shell,67);assert.equal(build.production_api_enabled,false);
             await api.dispose();
             for(const engine of [chromium,webkit]){
               const browser=await engine.launch();
@@ -54,6 +54,23 @@ jobs:
                   await page.getByRole('button',{name:'Рецепты',exact:true}).waitFor();
                   await page.context().setOffline(false);
                 }else console.log('webkit: shell cache verified; offline navigation requires device verification');
+                await page.getByRole('button',{name:'Профиль',exact:true}).click();
+                await page.getByRole('button',{name:'Создать личный рецепт'}).click();
+                await page.getByLabel('Название',{exact:true}).fill('Проверка редактора');
+                const image=await page.request.get('https://test.gnome-chef.ru/GNOME-Recipes/chef/art/header-home.webp');
+                assert.equal(image.status(),200);
+                const chooser=page.waitForEvent('filechooser');
+                await page.getByRole('button',{name:'Из галереи'}).first().click();
+                await (await chooser).setFiles({name:'header.webp',mimeType:'image/webp',buffer:await image.body()});
+                await page.locator('.personal-preview img').waitFor();
+                await page.getByLabel('Продукт 1',{exact:true}).fill('Молоко');
+                await page.getByLabel('Количество и единица 1').fill('200 мл');
+                await page.getByLabel('Описание шага 1').fill('Нагреть');
+                await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+                await page.getByText('Проверка редактора',{exact:true}).first().waitFor();
+                await page.reload({waitUntil:'domcontentloaded'});
+                await page.getByRole('button',{name:'Профиль',exact:true}).click();
+                await page.getByText('Проверка редактора',{exact:true}).first().waitFor();
                 assert.deepEqual(errors,[]);
                 console.log(engine.name(),'live PASS');
               }finally{await browser.close()}
