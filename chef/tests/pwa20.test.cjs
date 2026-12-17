@@ -58,7 +58,8 @@ test(engine+' PWA-20 routes, fourteen recipes, compact optional block, shopping 
   const optionalLegend=p.locator('.recipe-optional-block>legend');
   assert.equal((await optionalLegend.textContent()).trim(),'По желанию');
   assert.ok((await optionalLegend.boundingBox()).height>0,'optional heading must be visible');
-  assert.equal(await p.locator('.recipe-optional-row').count(),5);
+  const optionalCount=await p.evaluate(()=>recipes.find(recipe=>recipe.id===14).ingredientChoices.groups.filter(group=>group.mode==='optional').reduce((total,group)=>total+group.options.length,0));
+  assert.ok(optionalCount>=5);assert.equal(await p.locator('.recipe-optional-row').count(),optionalCount);
   assert.doesNotMatch((await p.locator('.recipe-optional-row').allTextContents()).join(' ').toLowerCase(),/по желанию/);
   const optionalGeometry=await p.locator('.recipe-optional-block').evaluate(block=>{
    const style=getComputedStyle(block),rows=[...block.querySelectorAll('.recipe-optional-row')];
