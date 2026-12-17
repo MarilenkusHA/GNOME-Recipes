@@ -39,7 +39,7 @@ test('responsive routes, plan, personal recipes and cooking in browser',{skip:!p
  page.on('pageerror',e=>errors.push(e.message));const out=path.join(root,'.chef-visual/pwa21',process.env.CHEF_BROWSER);fs.mkdirSync(out,{recursive:true});
  const shot=async n=>{await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.join(out,n+'.png'),fullPage:true})};
  const go=async p=>{await page.evaluate(p=>show(p),p);await page.waitForFunction(p=>page===p,p)};
- const close=async()=>{await page.locator('#dialog-close').click();await page.waitForFunction(()=>!document.querySelector('#dialog').open)};
+ const close=async()=>{await page.locator('#dialog').getByRole('button',{name:'Закрыть',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('#dialog').open)};
  try{
   await page.goto('http://127.0.0.1:'+server.address().port+'/GNOME-Recipes/chef/');
   await page.waitForFunction(()=>typeof ready!=='undefined'&&ready&&!syncing&&bookState==='fresh');
