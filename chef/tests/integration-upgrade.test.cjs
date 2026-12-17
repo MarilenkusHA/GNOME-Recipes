@@ -23,7 +23,7 @@ test(engine+' real same-origin CacheStorage upgrades with recovery and data pres
   const trees=Object.fromEntries(Object.entries(inputs).map(([name,ref])=>[name,path.join(scratch,name)]));
   const b=await driver.launch();t.after(async()=>{await b.close();fs.rmSync(scratch,{recursive:true,force:true})});
   for(const [name,ref] of Object.entries(inputs))checkout(ref,trees[name]);
-  for(const label of Object.keys(inputs))await t.test(label+' → v72',async()=>{
+  for(const label of Object.keys(inputs))await t.test(label+' → v73',async()=>{
     const old=Number(label.split('-v').at(-1)),trace=[],failures=[];
     let active=trees[label],cut=null,broken=0,stale=0,denied=0;
     const server=http.createServer((req,res)=>{
@@ -97,11 +97,11 @@ test(engine+' real same-origin CacheStorage upgrades with recovery and data pres
         trace.push({step:'reproduced v60 collision: identical SW, different JS; old cache kept'});
       }
       active=root;cut='wire';await attempt(first);
-      await first.waitForFunction(async v=>!(await navigator.serviceWorker.getRegistration()).installing&&!(await caches.keys()).includes(v),'gnome-chef-pwa-shell-v72');
+      await first.waitForFunction(async v=>!(await navigator.serviceWorker.getRegistration()).installing&&!(await caches.keys()).includes(v),'gnome-chef-pwa-shell-v73');
       assert.ok(broken>0);assert.deepEqual(await cached(second,old,files,trees[label]),oldDigests);
-      trace.push({step:'connection dropped mid-install, v72 discarded and old tab unchanged',interruptedRequests:broken});
+      trace.push({step:'connection dropped mid-install, v73 discarded and old tab unchanged',interruptedRequests:broken});
       cut='mixed';await attempt(first);
-      await first.waitForFunction(async v=>!(await navigator.serviceWorker.getRegistration()).installing&&!(await caches.keys()).includes(v),'gnome-chef-pwa-shell-v72');
+      await first.waitForFunction(async v=>!(await navigator.serviceWorker.getRegistration()).installing&&!(await caches.keys()).includes(v),'gnome-chef-pwa-shell-v73');
       assert.ok(stale>0);assert.deepEqual(await cached(second,old,files,trees[label]),oldDigests);
       trace.push({step:'same-size mixed asset rejected by SHA-256',requests:stale});
       cut=null;await attempt(first);
@@ -125,12 +125,12 @@ test(engine+' real same-origin CacheStorage upgrades with recovery and data pres
       assert.equal(await reopened.evaluate(()=>cookStore.snapshot().sessions[0]?.recipe.id),2);
       assert.equal(await reopened.evaluate(()=>localStorage.getItem('qa-unrelated')),'keep');
       assert.equal(await reopened.evaluate(async()=>await (await (await caches.open('another-app-cache')).match('/neutral')).text()),'do not delete');
-      assert.equal(await reopened.evaluate(async()=>await (await caches.open('gnome-chef-pwa-shell-v72')).keys().then(r=>r.length)),verified.length);
+      assert.equal(await reopened.evaluate(async()=>await (await caches.open('gnome-chef-pwa-shell-v73')).keys().then(r=>r.length)),verified.length);
       assert.equal(await reopened.evaluate(async()=>{const r=await fetch('./chef.js',{headers:{authorization:'Bearer synthetic'}});const q=await fetch('./chef.js?signature=synthetic');return r.status===403&&q.status===403}),true);
       assert.equal(denied,2);
-      const newDigests=await cached(reopened,72,[...files,'../download/chef.webp','../download/family-cooking.webp'],root);
+      const newDigests=await cached(reopened,73,[...files,'../download/chef.webp','../download/family-cooking.webp'],root);
       await ctx.setOffline(true);
-      assert.deepEqual(await cached(reopened,72,Object.keys(newDigests),root),newDigests);
+      assert.deepEqual(await cached(reopened,73,Object.keys(newDigests),root),newDigests);
       assert.deepEqual(failures,[]);
       trace.push({step:'new worker after last old client closed, all core present, sampled online/offline bytes identical',entries:verified.length,bytes:newDigests,
         storage:['favorites','plan','shopping','selected products','unfinished cook','localStorage','foreign cache'],privateBypasses:denied});

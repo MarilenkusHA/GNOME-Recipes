@@ -57,7 +57,7 @@ test('PWA-25 Android dimensions and screen captures '+engine,{timeout:240000},as
   assert.ok(cards.length>=2);if(!before)for(const c of cards)if(c.y===cards[0].y)assert.equal(c.h,cards[0].h);
   await p.evaluate(()=>openRecipe(recipes[0]));await p.locator('.recipe-hero').waitFor();await capture('recipe');
   await p.evaluate(()=>show('favorites'));await p.locator('main[data-catalog] .catalog-card').first().waitFor();await capture('favorites');
-  await p.evaluate(()=>show('plan'));await p.locator(before?'.plan-week-switch':'.plan-meal-head').first().waitFor();await capture('plan');
+  await p.evaluate(()=>show('plan'));await p.locator(before?'.plan-week-switch':'.plan-meal-head').first().waitFor();if(!before){const h=await p.locator('.plan-entry').first().boundingBox();assert.ok(h.height<=105,'compact Android plan card')}await capture('plan');
   await p.evaluate(()=>show('shopping'));await p.locator(before?'main .panel':'.shopping-section').first().waitFor();await capture('shopping');
   await ctx.close();
  }

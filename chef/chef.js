@@ -2587,10 +2587,17 @@ function familyPlan(r,old=null){
 function familyPlanRows(date,meal){
  return familyData().plan.filter(x=>x.date===date&&x.meal===meal&&familyAllowed(x.ref)).map(x=>({x,r:familyVault.get(FC.key(x.ref))})).filter(v=>v.r)
 }
+function planDishRow(r,title,portions,open,edit,remove){
+ const row=el('div','','plan-entry'),copy=el('div','','plan-entry-copy'),menu=el('details','','plan-entry-menu');
+ const name=btn(title,open,'plan-entry-title');copy.append(name,el('span','Порции: '+portions,'muted'));
+ const toggle=el('summary','•••');toggle.setAttribute('aria-label','Действия с блюдом: '+title);
+ const choices=el('div','','plan-entry-choices');
+ for(const [label,action] of [['Изменить',edit],['Удалить',remove]])choices.append(btn(label,()=>{menu.open=false;action()},'small'));
+ menu.append(toggle,choices);row.append(r?cover(r,'plan-photo'):el('div','','placeholder plan-photo'),copy,menu);return row
+}
 function familyPlanRow(x,r){
- return add(el('div','','plan-entry'),el('strong',r.title),el('span','Порции: '+x.portions,'muted'),actions(
-  btn('Открыть',()=>openFamily(x.ref),'small'),btn('Изменить',()=>familyPlan(r,x),'small'),
-  btn('Удалить',()=>dialog('Удалить блюдо?',el('p',r.title),btn('Удалить',async()=>{if(await familyWrite(d=>{d.plan=d.plan.filter(v=>v.uid!==x.uid)})){closeDialog();afterCookDialog(redraw)}},'primary')),'small')))
+ return planDishRow(r,r.title,x.portions,()=>openFamily(x.ref),()=>familyPlan(r,x),
+  ()=>dialog('Удалить блюдо?',el('p',r.title),btn('Удалить',async()=>{if(await familyWrite(d=>{d.plan=d.plan.filter(v=>v.uid!==x.uid)})){closeDialog();afterCookDialog(redraw)}},'primary')))
 }
 function familyShoppingPanel(){
  const entries=familyData().shopping.filter(x=>familyAllowed(x.ref)&&familyVault.has(FC.key(x.ref)));
@@ -2628,13 +2635,10 @@ function plan(){
   const image=el('img');image.src='./art/'+art+(art.startsWith('catalog-')?'.webp':'.png');image.alt='';
   head.append(image,el('h3',name));card.append(head);
   for(const {x,i} of rows){
-   const r=findRecipeById(x.id),row=el('div','','plan-entry');
-   if(r)row.append(cover(r,'plan-photo'));else row.append(el('div','','placeholder plan-photo'));
-   row.append(el('strong',x.title),el('span','Порции: '+(x.portions||1),'muted'),actions(
-    btn('Открыть',()=>{if(r)openRecipe(r);else toast('Рецепт недоступен')},'small'),
-    btn('Изменить',()=>editPlan(null,i),'small'),btn('Удалить',()=>removePlan(i,x),'small')));card.append(row)
+   const r=findRecipeById(x.id);card.append(planDishRow(r,x.title,x.portions||1,
+    ()=>{if(r)openRecipe(r);else toast('Рецепт недоступен')},()=>editPlan(null,i),()=>removePlan(i,x)))
   }
-  for(const {x,r} of familyRows){const row=familyPlanRow(x,r);row.prepend(cover(r,'plan-photo'));card.append(row)}
+  for(const {x,r} of familyRows)card.append(familyPlanRow(x,r))
   card.append(btn('⊕  Добавить блюдо',()=>{planSelected=selected;planMealPending=meal;show('catalog')},'plan-add'));main.append(card)
  }
  const old=entries.map((x,i)=>({x,i})).filter(({x})=>x.date===selected&&x.meal==null);
@@ -2687,7 +2691,7 @@ function shopping(){
  if(!p.length)main.append(panel(el('p','Список пока пуст. Добавьте продукты из рецепта.')));
  else{
   const section=el('section','','shopping-section'),head=el('div','','shopping-section-head'),art=el('img');
-  art.src='./art/home-next.png';art.alt='';head.append(el('span','Продукты ('+groups.length+')'),art);section.append(head);
+  art.src='./art/quick-basket.webp';art.alt='';head.append(el('span','Продукты ('+groups.length+')'),art);section.append(head);
   for(const group of groups){
    const ch=el('input');ch.type='checkbox';ch.checked=group.checked;ch.indeterminate=group.partial;ch.setAttribute('aria-label',group.title);
    ch.onchange=async()=>{const next=p.map((v,n)=>group.indices.includes(n)?{...v,checked:ch.checked}:v);if(await save('shopping',next))shopping();else{ch.checked=group.checked;ch.indeterminate=group.partial}};
