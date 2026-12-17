@@ -34,7 +34,10 @@ test('PWA-27 timers, sound and Russian speech '+engine,{timeout:180000},async t=
  await p.getByRole('button',{name:'Изменить оставшееся время'}).click();
  await p.getByLabel('Секунды',{exact:true}).fill('30');await p.getByRole('button',{name:'Сохранить',exact:true}).click();
  await p.locator('#dialog').waitFor({state:'hidden'});
- await p.getByRole('button',{name:'Пауза',exact:true}).click();await p.getByRole('button',{name:'Продолжить',exact:true}).click();
+ await p.getByRole('button',{name:'Пауза',exact:true}).click();
+ await p.waitForFunction(()=>cookState.timers[0].status==='paused');
+ await p.getByRole('button',{name:'Продолжить',exact:true}).click();
+ await p.waitForFunction(()=>cookState.timers[0].status==='running');
  await p.evaluate(async()=>{window.__oldNow=Date.now;const end=Math.max(...cookState.timers.map(t=>t.end));Date.now=()=>end+1000;await refreshCooking()});
  await p.waitForFunction(()=>cookState.timers[0].status==='done');
  assert.equal(await p.evaluate(()=>window.__rings),1);
