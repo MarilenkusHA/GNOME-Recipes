@@ -32,7 +32,8 @@ test('PWA-26 cooking and profile visual parity '+engine,{timeout:360000},async t
     const box=e=>{if(!e)return null;const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {width:Math.round(r.width),height:Math.round(r.height),font:s.fontSize,line:s.lineHeight,radius:s.borderRadius,color:s.color,background:s.backgroundColor,columns:s.gridTemplateColumns}};
     return {viewport:[innerWidth,innerHeight],scrollWidth:document.documentElement.scrollWidth,dialog:box(document.querySelector('dialog[open]')),method:box(document.querySelector('.method-option')),photo:box(document.querySelector('.cook-reading-photo')),bar:box(document.querySelector('.cook-reading-bar')),advice:box(document.querySelector('.cook-advice')),footer:box(document.querySelector('.cook-reading-footer')),timer:box(document.querySelector('.timer-page-card,.cook-timer-card')),profile:box(document.querySelector('.profile-intro,.profile-recipes')),editor:box(document.querySelector('.personal-editor')),nav:box(document.querySelector('nav'))};
    });
-   assert.ok(m.scrollWidth<=width,name+' overflow at '+width);assert.deepEqual(errors,[]);
+   assert.ok(m.scrollWidth<=width,name+' overflow at '+width);
+   if(!before){const wrapped=await p.locator('.timer-page-heading .section-heading,.profile-heading .section-heading').evaluateAll(es=>es.some(e=>{const s=getComputedStyle(e);return e.getBoundingClientRect().height>parseFloat(s.lineHeight)*1.5}));assert.equal(wrapped,false,name+' wrapped title')}assert.deepEqual(errors,[]);
    if(!before&&m.dialog)assert.ok(m.dialog.width<=width+1&&m.dialog.height<=height+1,name+' dialog bounds');
    metrics.push({width,height,screen:name,...m});await p.screenshot({path:path.join(dir,name+'.png'),fullPage:!name.includes('dialog')&&!name.includes('modal'),animations:'disabled'});
   }

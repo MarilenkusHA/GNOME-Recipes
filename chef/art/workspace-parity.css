@@ -81,3 +81,8 @@
 .method-dialog{overflow:hidden;isolation:isolate}
 .method-dialog .method-scroll{position:relative;z-index:0}
 .method-dialog .method-confirm{position:relative;z-index:1}
+.timer-page-heading .section-heading,.profile-heading .section-heading,.profile-recipes-head .section-heading{display:block;min-width:0;width:auto;white-space:nowrap;overflow-wrap:normal;hyphens:none;text-align:center}
+.timer-page-heading .section-heading::before,.timer-page-heading .section-heading::after,.profile-heading .section-heading::before,.profile-heading .section-heading::after,.profile-recipes-head .section-heading::before,.profile-recipes-head .section-heading::after{display:none}
+.method-option:has(.method-picture:empty){min-height:46px;padding:7px 25px 7px 7px;justify-content:center}
+.method-picture:empty{display:none}
+.method-option:has(.method-picture:empty) .method-option-label{min-height:0}

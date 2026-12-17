@@ -2744,7 +2744,7 @@ function profileSettings(){
  const content=el('div','','profile-settings-list');
  content.append(notificationSettings(),btn('Обновить книгу',()=>{closeDialog();afterCookDialog(sync)},'secondary'));
  if(session)content.append(btn('Синхронизация и конфликты',()=>{closeDialog();afterCookDialog(syncPanel)},'secondary'));
- content.append(btn('Закрыть',closeDialog,'secondary'));dialog('Настройки приложения',content)
+ dialog('Настройки приложения',content)
 }
 function profileSummary(){
  const intro=el('section','','profile-intro'),avatar=el('span',(session?.user?.user_metadata?.display_name||'Г').trim().slice(0,1).toUpperCase(),'profile-avatar');
