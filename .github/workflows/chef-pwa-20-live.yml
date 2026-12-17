@@ -1,4 +1,4 @@
-name: GNOME CHEF PWA 23 live smoke
+name: GNOME CHEF PWA 24 live smoke
 on:
   push:
     branches: [feature/chef-pwa-parity]
@@ -22,10 +22,10 @@ jobs:
           const assert=require('node:assert/strict');
           (async()=>{
             const api=await request.newContext();
-            const response=await api.get('https://test.gnome-chef.ru/build.json?sha=e39ed274ca0b7b634172ce972504ed6c58a10dbe');
+            const response=await api.get('https://test.gnome-chef.ru/build.json?sha=6a54696d6397b56b78824a94c72374d5999930c1');
             assert.equal(response.status(),200);
             const build=await response.json();
-            assert.equal(build.sha,'e39ed274ca0b7b634172ce972504ed6c58a10dbe');assert.equal(build.source,'d7e2bc7bc5f83ce5714e57df334d23231ed4a3a0');assert.equal(build.shell,70);assert.equal(build.production_api_enabled,false);
+            assert.equal(build.sha,'6a54696d6397b56b78824a94c72374d5999930c1');assert.equal(build.source,'c2e4e1e56a52ab1bbbea81f27852b2cd039a80cd');assert.equal(build.shell,71);assert.equal(build.production_api_enabled,false);
             await api.dispose();
             for(const engine of [chromium,webkit]){
               const browser=await engine.launch();
