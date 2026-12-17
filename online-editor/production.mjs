@@ -8,7 +8,7 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {apply,rows,replaceRecord,existingGroups} from './core.mjs';
 import {androidFields} from './compat.mjs';
-import {isOptionalIngredient,authorReadiness,authorMarkdown,authorIngredientMarkdown,authorChoiceGroups,canEditAuthorIngredients,migrateAuthorChoices,makeAuthor,emptyAuthor,validateAuthor} from './authoring.mjs';
+import {questionFields,isOptionalIngredient,authorReadiness,authorMarkdown,authorIngredientMarkdown,authorChoiceGroups,canEditAuthorIngredients,migrateAuthorChoices,makeAuthor,emptyAuthor,validateAuthor} from './authoring.mjs';
 import {iconFor} from './icons.mjs';
 import {repairArtwork} from './artwork-repair.mjs';
 import {describeAuthorChanges} from './status.mjs';
@@ -205,6 +205,11 @@ export function preparePublication({raw,doc,source,legacyPatch,choiceIcons,asset
  }else{
   recipe={id,...doc.meta,markdown:authorMarkdown(doc),ingredients:authorChoiceGroups(doc).size?choiceRows(doc):cleanRows(doc.ingredients),notes:doc.notes.trim()?[{title:'Заметки',text:doc.notes}]:[],stepGroups:clone(doc.stepGroups)};
   for(const g of recipe.stepGroups)for(const s of g.steps)s.id=id+s.id.slice(String(doc.id).length);
+ }
+ for(const key of questionFields){
+  const value=doc.meta[key]?.trim();
+  if(value)recipe[key]=value;
+  else if(Object.hasOwn(doc.meta,key))delete recipe[key];
  }
  const dish=assign('dish',pathFor(id,'dish'));if(dish)recipe.dishImage=dish;
  if(!existing)requireThat(recipe.dishImage,'Загрузите фотографию блюда');

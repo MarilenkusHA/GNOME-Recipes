@@ -233,3 +233,21 @@ test('numbered Markdown retains the exact bold step title on edit',()=>{
  const edited=apply(source,[{kind:'step',id:s.id,oldText:s.text,text:'Добавьте укроп.'}]);
  assert.equal(edited.markdown,'7. **Подайте борщ.** Добавьте укроп.');
 });
+
+test('per-recipe dialog questions survive publication, can be reset and never change routes',()=>{
+ const doc=makeAuthor(recipe);
+ doc.meta.cookingQuestion='Где запечём овощи?';
+ doc.meta.kneadingQuestion='Как приготовим тесто?';
+ const saved=preparePublication({...opts,doc});
+ const edit=makeAuthor(saved.recipe);
+ assert.equal(edit.meta.cookingQuestion,doc.meta.cookingQuestion);
+ assert.equal(edit.meta.kneadingQuestion,doc.meta.kneadingQuestion);
+ assert.deepEqual(saved.recipe.stepGroups,recipe.stepGroups);
+ assert.equal(saved.recipe.markdown,recipe.markdown);
+ edit.meta.cookingQuestion=' ';
+ const reset=preparePublication({...opts,doc:edit,source:saved.recipe,raw:saved.raw});
+ assert.ok(!Object.hasOwn(reset.recipe,'cookingQuestion'));
+ assert.equal(reset.recipe.kneadingQuestion,doc.meta.kneadingQuestion);
+ edit.meta.cookingQuestion='a'.repeat(101);
+ assert.throws(()=>validateAuthor(edit,makeAuthor(saved.recipe)),/100 символов/);
+});

@@ -2,6 +2,7 @@
 import {rows,existingGroups,bareName,mappedChoiceRows} from './core.mjs';
 export const categories='Блины и оладьи|Чай и напитки|Выпечка|Основные блюда|Супы|Салаты|Мясные блюда|Рыба и морепродукты|Паста и лапша|Десерты|Аэрогриль|Хлебопечка|Пароварка|Тестомес|Духовка|Сковорода'.split('|');
 export const icons='leaf heart bread bolt star pot pastry oven pasta catalog'.split(' ');
+export const questionFields=['cookingQuestion','kneadingQuestion'];
 export const metaFields=['title','category','cookingTime','catalogLabel','catalogIcon','yieldLabel','basePortions','difficulty','recipeTip'];
 const clone=x=>JSON.parse(JSON.stringify(x));
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -58,6 +59,7 @@ export function migrateAuthorChoices(doc,source){
 export function makeAuthor(recipe,legacyGroups=[]){
  const meta=Object.fromEntries(metaFields.map(k=>[k,recipe[k]??(k==='basePortions'?0:'')]));
  if(meta.category==='Домашняя выпечка')meta.category='Выпечка';
+ for(const key of questionFields)if(recipe[key])meta[key]=recipe[key];
  const canonicalGroups=(editableChoiceSource(recipe)||mappedChoiceRows(recipe))?existingGroups(recipe):[];
  const optional=mappedChoiceRows(recipe);
  const ingredients=rows(recipe).map(r=>{
@@ -74,7 +76,8 @@ export function emptyAuthor(id){
 }
 export function validateAuthor(d,original,source){
  check(obj(d)&&Object.keys(d).sort().join()===Object.keys(original).sort().join()&&d.id===original.id&&d.legacyLocked===original.legacyLocked,'Неверный авторский черновик');
- const m=d.meta;check(obj(m)&&Object.keys(m).sort().join()===metaFields.slice().sort().join(),'Неверные поля рецепта');
+ const m=d.meta;check(obj(m)&&Object.keys(m).filter(k=>!questionFields.includes(k)).sort().join()===metaFields.slice().sort().join(),'Неверные поля рецепта');
+ for(const key of questionFields)check(!Object.hasOwn(m,key)||line(m[key],100),'Вопрос для выбора способа должен быть одной строкой до 100 символов');
  check(line(m.title,200)&&(categories.includes(m.category)||m.category==='Домашняя выпечка')&&line(m.cookingTime,80)&&line(m.catalogLabel,22)&&icons.includes(m.catalogIcon)&&line(m.yieldLabel,100)&&integer(m.basePortions,0,60)&&['Легко','Средне','Сложно'].includes(m.difficulty)&&prose(m.recipeTip,2000),'Проверьте основные данные рецепта');
  check(Array.isArray(d.ingredients)&&d.ingredients.length<=150,'Слишком много ингредиентов');
  for(const r of d.ingredients)check(obj(r)&&Object.keys(r).every(k=>['group','name','quantity','image','choiceGroup','optionId','optional'].includes(k))&&(r.choiceGroup===undefined||r.choiceGroup===null||typeof r.choiceGroup==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(r.choiceGroup))&&line(r.name,200)&&line(r.quantity,120)&&line(r.group,120)&&(r.image===undefined||typeof r.image==='string'&&/^(?:library:(?:ingredients|product_icons)\/[a-z0-9_]+|asset:[0-9a-f]{32}|canonical:recipes\/product-icons\/[a-z][a-z0-9_]{0,63}\.webp|canonical:recipes\/images\/[0-9]{3}\/ingredient-[a-f0-9]{64}\.webp)$/.test(r.image)),'Проверьте ингредиент или ссылку на его фотографию');

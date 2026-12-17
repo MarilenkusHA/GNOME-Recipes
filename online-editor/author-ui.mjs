@@ -130,7 +130,14 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,onConfir
   for(const [k,t,o] of [['title','Название рецепта',{max:200}],['category','Категория',{options:categories}],['cookingTime','Время приготовления',{max:80}],['catalogLabel','Подпись каталога',{max:22}],['catalogIcon','Иконка категории',{options:icons}],['yieldLabel','Выход блюда',{max:100}],['basePortions','Базовое количество порций (0 — без пересчёта)',{type:'number'}],['difficulty','Сложность',{options:['Легко','Средне','Сложно']}]]){
    meta.append(field(t,d.meta[k],v=>d.meta[k]=v,o))
   }
-  app.append(meta,imagePicker('dish','Фотография блюда',result.original?.dishImage));
+  const questions=el('section');
+  questions.append(el('h3','Вопросы в окне «Начать готовить»'),el('p','Только для этого рецепта. Вопрос появится, если есть выбор способов. Оставьте поле пустым для стандартного текста.','muted'));
+  for(const [key,label,hint] of [['cookingQuestion','Вопрос о приготовлении','Где приготовим?'],['kneadingQuestion','Вопрос о замесе','Как замесим тесто?']]){
+   const input=field(label,d.meta[key],v=>d.meta[key]=v,{max:100});
+   input.querySelector('input').placeholder=hint;
+   questions.append(input);
+  }
+  app.append(meta,questions,imagePicker('dish','Фотография блюда',result.original?.dishImage));
   const ing=el('section');ing.append(el('h2','Ингредиенты'),el('p','Укажите режим каждого продукта: обязательный, по желанию или на выбор. Альтернативы объединяются в группы; шаги приготовления автоматически не изменяются.','muted'));
   for(const [i,r] of d.ingredients.entries()){
    const box=el('div',undefined,'ingredient author-ingredient');const fields=el('div');let photo=ingredientPhoto(r);

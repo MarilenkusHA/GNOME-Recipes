@@ -221,6 +221,8 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   await b.getByLabel('Название рецепта',{exact:true}).fill('Хлеб — авторский черновик');
   assert.equal(await b.getByLabel('Общий совет Гнома',{exact:true}).inputValue(),JSON.parse(readFileSync(path.join(source,'data.json'),'utf8')).find(r=>r.id===1).recipeTip);
   await b.getByRole('button',{name:'Редактировать общий совет',exact:true}).click();
+  await b.getByLabel('Вопрос о приготовлении',{exact:true}).fill('Где испечём хлеб?');
+  await b.getByLabel('Вопрос о замесе',{exact:true}).fill('Как замесим опару?');
   await b.getByLabel('Общий совет Гнома',{exact:true}).fill('Авторский совет к хлебу');
   await b.getByRole('button',{name:'+ Совет Гнома',exact:true}).first().click();
   await b.getByLabel('Совет Гнома',{exact:true}).first().fill('Совет к шагу');
@@ -229,6 +231,8 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   await b.reload();
   await b.getByLabel('Название рецепта',{exact:true}).waitFor();
   assert.equal(await b.getByLabel('Название рецепта',{exact:true}).inputValue(),'Хлеб — авторский черновик');
+  assert.equal(await b.getByLabel('Вопрос о приготовлении',{exact:true}).inputValue(),'Где испечём хлеб?');
+  assert.equal(await b.getByLabel('Вопрос о замесе',{exact:true}).inputValue(),'Как замесим опару?');
   assert.equal(await b.getByLabel('Общий совет Гнома',{exact:true}).inputValue(),'Авторский совет к хлебу');
   assert.equal(await b.getByLabel('Совет Гнома',{exact:true}).first().inputValue(),'Совет к шагу');
   assert.match(await b.locator('.recipe-status').innerText(),/Ожидает публикации/);
@@ -246,6 +250,8 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   let adviceDoc=(await (await b.request.get(origin+'/api/author/1')).json()).doc;
   assert.equal(adviceDoc.stepGroups[0].steps[1].advice[0].text,'Предупреждение второго шага');
   b.once('dialog',d=>d.dismiss());await b.getByRole('button',{name:'Удалить общий совет',exact:true}).click();
+  assert.equal(await b.getByLabel('Вопрос о приготовлении',{exact:true}).inputValue(),'Где испечём хлеб?');
+  assert.equal(await b.getByLabel('Вопрос о замесе',{exact:true}).inputValue(),'Как замесим опару?');
   assert.equal(await b.getByLabel('Общий совет Гнома',{exact:true}).inputValue(),'Авторский совет к хлебу');
   b.once('dialog',d=>d.accept());await b.getByRole('button',{name:'Удалить общий совет',exact:true}).click();
   b.once('dialog',d=>d.accept());await b.getByRole('button',{name:'Удалить совет',exact:true}).first().click();

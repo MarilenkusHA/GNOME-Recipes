@@ -29,6 +29,7 @@ const projection = doc => ({
     cookingTime:text(doc?.meta?.cookingTime),catalogLabel:text(doc?.meta?.catalogLabel),
     catalogIcon:doc?.meta?.catalogIcon??null,yieldLabel:text(doc?.meta?.yieldLabel),
     basePortions:doc?.meta?.basePortions??null,difficulty:text(doc?.meta?.difficulty),
+    cookingQuestion:text(doc?.meta?.cookingQuestion),kneadingQuestion:text(doc?.meta?.kneadingQuestion),
     recipeTip:text(doc?.meta?.recipeTip)
   },
   ingredients:ordered(doc?.ingredients).map(normalizeIngredient),
