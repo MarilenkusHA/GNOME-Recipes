@@ -21,6 +21,17 @@ const build=(dir,{publicBook=false}={})=>{
   apply('chef.js',js=>exact(js.replace(/^const BASE=.*;$/m,"const BASE='', KEY='';"),'function localFamilyConfig(){','function localFamilyConfig(){return null;'));
   const markup=render(sw,app),namespace=sha("live-test-activation-v1\n"+markup).slice(0,20);
   fs.writeFileSync(path.join(app,'sw.js'),markup.replace(/const CACHE=.*;/,"const CACHE='gnome-chef-test-shell-"+namespace+"', PUBLIC='gnome-chef-test-public-"+namespace+"';").replace(/^const OLD=.*;$/m,'const OLD=[];').replace('// No skipWaiting: active clients keep the old complete shell until they close.','await self.skipWaiting();'));
+  if(publicBook){
+    const worker=path.join(app,'sw.js');
+    const code=fs.readFileSync(worker,'utf8').replace('const r=e.request,u=new URL(r.url);',`const r=e.request,u=new URL(r.url);
+  if(u.origin===ROOT.origin&&/^\\?rev=[a-f0-9]{16}$/.test(u.search)){
+    const clean=new URL(u);clean.search='';clean.hash='';
+    if(shell.has(clean.href)){
+      e.respondWith((async()=>{const c=await caches.open(CACHE);return await c.match(clean.href)||fetch(r)})());return;
+    }
+  }`);
+    fs.writeFileSync(worker,code);
+  }
   return {name:'Кулинарная книга Гнома',namespace,dir};
 };
 module.exports={build};
