@@ -67,7 +67,7 @@ test('responsive routes, plan, personal recipes and cooking in browser',{skip:!p
   await page.getByRole('button',{name:'Завершить готовку'}).waitFor();
   await go('plan');await page.evaluate(()=>addPlan(recipes.find(r=>r.id===14)));
   await page.getByRole('button',{name:'Сохранить',exact:true}).click();await page.waitForFunction(()=>read('plan',[]).length===1);
-  await go('plan');await page.getByRole('button',{name:'Изменить',exact:true}).click();await shot('plan-edit');
+  await go('plan');await page.locator('.plan-entry-menu summary').first().click();await page.getByRole('button',{name:'Изменить',exact:true}).click();await shot('plan-edit');
   await page.getByLabel('Количество порций').fill('4');await page.getByRole('button',{name:'Сохранить',exact:true}).click();
   await page.waitForFunction(()=>read('plan',[])[0].portions===4);
   await go('plan');await page.getByRole('button',{name:'Покупки на неделю'}).click();await shot('plan-shopping');
