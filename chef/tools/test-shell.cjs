@@ -16,8 +16,8 @@ const build=(dir,{publicBook=false}={})=>{
     return exact(html,'<meta name="referrer"','<meta name="chef-public-book" content="https://raw.githubusercontent.com/MarilenkusHA/GNOME-Recipes/main/">\n<meta name="referrer"')
   });
   apply('chef.js',js=>exact(js.replace(/^const BASE=.*;$/m,"const BASE='', KEY='';"),'function localFamilyConfig(){','function localFamilyConfig(){return null;'));
-  const markup=render(sw,app),namespace=sha(markup).slice(0,20);
-  fs.writeFileSync(path.join(app,'sw.js'),markup.replace(/const CACHE=.*;/,"const CACHE='gnome-chef-test-shell-"+namespace+"', PUBLIC='gnome-chef-test-public-"+namespace+"';").replace(/^const OLD=.*;$/m,'const OLD=[];'));
+  const markup=render(sw,app),namespace=sha("live-test-activation-v1\n"+markup).slice(0,20);
+  fs.writeFileSync(path.join(app,'sw.js'),markup.replace(/const CACHE=.*;/,"const CACHE='gnome-chef-test-shell-"+namespace+"', PUBLIC='gnome-chef-test-public-"+namespace+"';").replace(/^const OLD=.*;$/m,'const OLD=[];').replace('// No skipWaiting: active clients keep the old complete shell until they close.','await self.skipWaiting();'));
   return {name:'Кулинарная книга Гнома',namespace,dir};
 };
 module.exports={build};
