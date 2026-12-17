@@ -459,7 +459,12 @@ public final class MainActivity extends Activity {
         pageZoom.setScroll(scroll);
         scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);
-        shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        boolean cooking=screen.equals("cook")||screen.equals("cookTimer");
+        FrameLayout cookingPage=cooking?new FrameLayout(this):null;
+        if(cookingPage!=null){
+            shell.addView(cookingPage,new LinearLayout.LayoutParams(-1,0,1));
+            cookingPage.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
+        }else shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         FrameLayout centered=new FrameLayout(this);
         scroll.addView(centered);
         body=column();
@@ -467,7 +472,6 @@ public final class MainActivity extends Activity {
         int width=getResources().getConfiguration().screenWidthDp;
         int limit=840;
         centered.addView(body,new FrameLayout.LayoutParams(width>limit?dp(limit):-1,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
-        boolean cooking=screen.equals("cook")||screen.equals("cookTimer");
         // Two shared illustrated headers. Page controls never alter their image geometry.
         boolean home=screen.equals("home"),profile=screen.equals("profile");
         if(home||profile){
@@ -514,7 +518,8 @@ public final class MainActivity extends Activity {
         }
         if((cooking||screen.equals("cookComplete"))&&cookingFooter!=null){
             shell.setClipChildren(false);
-            shell.addView(cookingFooter,new LinearLayout.LayoutParams(-1,-2));
+            if(cookingPage!=null)attachStepControls(cookingPage,scroll,cookingFooter);
+            else shell.addView(cookingFooter,new LinearLayout.LayoutParams(-1,-2));
         }
         // One panel, outside the scrolling content, after any cooking controls.
         add(shell,masterNavigation(),0);
@@ -2143,7 +2148,15 @@ public final class MainActivity extends Activity {
     private TextView methodDialogText(String value,int sp,int style,int color){
         TextView t=recipePageText(value,sp,style,color);t.setSingleLine(false);t.setMaxLines(Integer.MAX_VALUE);return t;
     }
-    private String methodGroupTitle(JSONObject group){
+    private String methodGroupTitle(JSONObject recipe,JSONObject group){
+        String fallback=defaultMethodGroupTitle(group);
+        String field="Как замесим тесто?".equals(fallback)?"kneadingQuestion":
+                ("Где приготовим?".equals(fallback)||"legacy-route".equals(group.optString("id")))?"cookingQuestion":null;
+        if(field==null||!(recipe.opt(field) instanceof String))return fallback;
+        String question=recipe.optString(field).trim();
+        return question.isEmpty()||question.length()>100||question.contains("\n")||question.contains("\r")?fallback:question;
+    }
+    private String defaultMethodGroupTitle(JSONObject group){
         String id=group.optString("id");if(id.equals("kneading"))return "Как замесим тесто?";
         if(id.equals("baking")||id.equals("cooking"))return "Где приготовим?";
         JSONArray options=group.optJSONArray("options");boolean knead=options!=null&&options.length()>0,heat=knead;
@@ -2221,7 +2234,7 @@ public final class MainActivity extends Activity {
                 JSONObject group=groups.optJSONObject(i);JSONArray options=group==null?null:group.optJSONArray("options");if(options==null||options.length()<2)continue;
                 String groupId=group.optString("id");
                 LinearLayout captionRow=horizontal();captionRow.setGravity(Gravity.CENTER);
-                TextView heading=recipeHeading(methodGroupTitle(group),largeLayout()?25:21,Typeface.BOLD_ITALIC);
+                TextView heading=recipeHeading(methodGroupTitle(recipe,group),largeLayout()?25:21,Typeface.BOLD_ITALIC);
                 heading.setGravity(Gravity.CENTER);heading.setPadding(dp(4),0,dp(4),0);
                 captionRow.addView(methodLeaves(false,leaf),new LinearLayout.LayoutParams(dp(leaf),dp(leaf*.55f)));
                 heading.setMaxWidth(dp(Math.max(80,width-34-2*leaf)));
@@ -9008,6 +9021,24 @@ public final class MainActivity extends Activity {
         });
         LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,1.65f);slot.leftMargin=dp(7);cookingFooter.addView(next,slot);
         // The footer label and geometry are stable even when a timer expires.
+    }
+    private void attachStepControls(FrameLayout page,ScrollView reader,LinearLayout controls){
+        // Keep navigation outside the reader. Reserve a full button height at
+        // the end so the last line can always scroll clear of both controls.
+        page.addView(controls,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
+        reader.setClipToPadding(false);
+        Runnable opacity=()->{
+            if(reader.getChildCount()==0||reader.getHeight()==0)return;
+            int remaining=reader.getChildAt(0).getHeight()+reader.getPaddingBottom()-reader.getHeight()-reader.getScrollY();
+            float overlap=Math.min(1f,Math.max(0,remaining)/(float)Math.max(1,dp(22)));
+            controls.setAlpha(1f-.58f*overlap);
+        };
+        controls.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            if(reader.getPaddingBottom()!=v.getHeight())reader.setPadding(0,0,0,v.getHeight());
+            opacity.run();
+        });
+        reader.getChildAt(0).addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->opacity.run());
+        reader.setOnScrollChangeListener((v,x,y,oldX,oldY)->opacity.run());
     }
     private View cookStepProgress(int n,int index){
         LinearLayout stack=column();stack.setGravity(Gravity.CENTER_VERTICAL);stack.setPadding(dp(6),0,dp(5),0);

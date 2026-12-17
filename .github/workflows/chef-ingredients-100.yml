@@ -21,8 +21,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "2f0485302fd6b638d80a7830723114499921ac01"
+          test "$(git rev-parse HEAD^)" = "2343cd8194eaf6dcef26d96857e36c41851bbba7"
           python3 chef-android/tests/validate_ingredient_choices.py
+          python3 chef-android/tests/validate_navigation.py
           python3 chef-android/tests/family-onboarding-ui.py
           python3 chef-android/tests/book-sync-settings-contract.py
       - uses: actions/setup-java@v4
