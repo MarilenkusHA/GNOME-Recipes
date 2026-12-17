@@ -63,7 +63,7 @@ test('editor create edit cook and restore with local photos',{skip:!process.env.
   await label('Название','Суп проверки 2');await button('Сохранить').click();
   await page.waitForFunction(()=>read('personal-recipes',[])[0].title==='Суп проверки 2');
   await button('Начать готовить').click();await button('К первому шагу').click();
-  await page.locator('.cook-photo img').waitFor();await button('Запустить · Этап 1').click();
+  await page.locator('.cook-photo > img').waitFor();await button('Запустить · Этап 1').click();
   await page.getByRole('button',{name:'Пауза',exact:true}).waitFor();await shot('cooking');
   await page.reload();await page.waitForFunction(()=>ready&&!syncing);
   assert.equal(await page.evaluate(()=>read('personal-recipes',[])[0].stepGroups[0].steps.filter(s=>s.userPhoto).length),3);
