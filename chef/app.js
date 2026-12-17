@@ -104,6 +104,7 @@ let familyUI=null;
 const familyApi={
  async rpc(name,body={}){const owner=session?.user?.id,epoch=cookAccountEpoch,token=await access();if(!owner||session?.user?.id!==owner||epoch!==cookAccountEpoch)throw Object.assign(Error('Семейный контекст изменился.'),{kind:'stale'});return request('/rest/v1/rpc/'+name,{method:'POST',body,token})},
  async request(path){const owner=session?.user?.id,epoch=cookAccountEpoch,token=await access();if(!owner||session?.user?.id!==owner||epoch!==cookAccountEpoch)throw Object.assign(Error('Семейный контекст изменился.'),{kind:'stale'});return request(path,{token})},
+ async removePrivate(ref){const scope=familyState.scope(ref.family),token=await access();familyState.guard(scope,true);const rows=await request('/rest/v1/chef_shared_recipes?id=eq.'+ref.id+'&family_id=eq.'+ref.family,{method:'DELETE',token,prefer:'return=representation'});familyState.guard(scope,true);if(!Array.isArray(rows)||!rows.some(r=>r.id===ref.id))throw Error('Удаление не подтверждено. Проверьте права доступа.');familyVault.delete(FC.key(ref));await hydrateFamily()},
  async sharePrivate(id,recipe){const scope=familyState.scope(id),token=await access();familyState.guard(scope);await request('/rest/v1/chef_shared_recipes',{method:'POST',token,prefer:'return=minimal',body:{family_id:id,title:recipe.title,recipe}});familyState.guard(scope)}
 };
 const familyState=ChefFamilyV2.state({api:familyApi,storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)},onChange:s=>{
