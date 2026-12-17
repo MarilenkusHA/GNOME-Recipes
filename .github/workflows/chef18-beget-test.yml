@@ -12,7 +12,7 @@ jobs:
   verify:
     if: github.ref == 'refs/heads/feature/chef-pwa-parity'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
         with:
@@ -86,9 +86,9 @@ jobs:
           trap 'rm -rf "$d"' EXIT
           printf '%s\n' "$SSH_KEY" | tr -d '\r' > "$d/key"
           printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > "$d/known_hosts"
-          for attempt in 1 2 3; do
+          for attempt in 1 2; do
             echo "Beget TEST transfer attempt $attempt"
-            if result="$(dd if=.chef-beget-test.zip bs=1M status=progress | timeout --kill-after=10 240 ssh -v -T -i "$d/key" -o IPQoS=none -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$d/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 p90013lu@p90013lu.beget.tech gnome-chef-deploy-test)"; then
+            if result="$(dd if=.chef-beget-test.zip bs=1M status=progress | timeout --kill-after=10 1800 ssh -T -i "$d/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$d/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 p90013lu@p90013lu.beget.tech gnome-chef-deploy-test)"; then
               printf '%s\n' "$result"
               if grep -Fxq 'GNOME CHEF TEST DEPLOY OK' <<< "$result"; then exit 0; fi
             fi
