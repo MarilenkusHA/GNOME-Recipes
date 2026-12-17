@@ -6,8 +6,8 @@ android {
         applicationId 'home.gnome.chef'
         minSdk 24
         targetSdk 35
-        versionCode 99
-        versionName '0.1.97'
+        versionCode 100
+        versionName '0.1.98'
         manifestPlaceholders = [chefLabel: 'Кулинарная книга Гнома']
     }
     signingConfigs {

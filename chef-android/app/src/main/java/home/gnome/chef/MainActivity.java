@@ -1669,6 +1669,7 @@ public final class MainActivity extends Activity {
         LinearLayout row=new IngredientRow();row.setMinimumHeight(dp(largeLayout()?52:33));
         int iconWidth=largeLayout()?68:59;
         String asset=RecipeCatalogNormalize.productArt(image);
+        if(asset==null||!art.exists(asset))asset=RecipeSync.productIcon(name);
         if(asset==null||!art.exists(asset))asset=RecipePageIcons.path(name);
         View picture=asset!=null&&art.exists(asset)?recipeIllustration(asset,iconWidth):new View(this);
         row.addView(picture,new LinearLayout.LayoutParams(dp(iconWidth),dp(largeLayout()?49:32)));
@@ -1799,12 +1800,21 @@ public final class MainActivity extends Activity {
         }
         return true;
     }
+    private boolean hasRecipeShopping(JSONObject recipe){
+        JSONArray list=localArray(recipeShoppingKey(recipe));
+        int id=recipe.optInt("id");
+        for(int i=0;i<list.length();i++)if(IngredientChoices.owns(list.optJSONObject(i),id))return true;
+        return false;
+    }
     private void recipePageShopping(JSONObject recipe){
         if(IngredientChoices.present(recipe)){
             if(CombinedRecipeRules.mixed(recipe)&&MethodDialogRules.shoppingDepends(recipe)&&!cookingRouteLocked(recipe)&&MethodDialogRules.needsChoice(methodModel(recipe))){
                 showMethodDialog(recipe,methodInitial(recipe),true,selection->{rememberMethodChoice(recipe,selection);postCookingAction(recipe,()->combinedShoppingConfirmed(recipe,selection,null,true));return true;});return;
             }
-            if(updateIngredientV1Shopping(recipe))chefAlert().setTitle("Покупки рецепта обновлены").setMessage("Ручные покупки и покупки из плана сохранены.")
+            boolean updating=hasRecipeShopping(recipe);
+            if(!updateIngredientV1Shopping(recipe))return;
+            renderAtSameScroll();
+            chefAlert().setTitle(updating?"Покупки рецепта обновлены":"Продукты добавлены в покупки").setMessage("Ручные покупки и покупки из плана сохранены.")
                 .setPositiveButton("Перейти в покупки",(d,w)->navigate("shopping")).setNegativeButton("Продолжить",null).show();
             return;
         }
@@ -1944,12 +1954,18 @@ public final class MainActivity extends Activity {
     private void ingredientV1Controls(JSONObject recipe){
         final String choiceAccount=ingredientAccount();
         JSONArray groups=IngredientChoices.groups(recipe);
+        LinearLayout optionalPanel=null;
         for(int i=0;i<groups.length();i++){
             JSONObject group=groups.optJSONObject(i);String gid=group.optString("id");
             boolean optional=IngredientChoices.optional(group);String selected=IngredientChoices.selected(group,ingredientV1Selection(recipe,gid));
             JSONArray options=group.optJSONArray("options");
-            LinearLayout panel=column();panel.setPadding(dp(6),dp(4),dp(6),dp(4));panel.setBackground(recipeGlaze(false,12));
-            add(panel,recipePageText(optional?"По желанию":"Выберите один вариант",16,Typeface.BOLD_ITALIC,RECIPE_GREEN),3);
+            LinearLayout panel=optional?optionalPanel:null;
+            if(panel==null){
+                panel=column();panel.setPadding(dp(6),dp(4),dp(6),dp(4));panel.setBackground(recipeGlaze(false,12));
+                add(panel,recipePageText(optional?"По желанию":"Выберите один вариант",16,Typeface.BOLD_ITALIC,RECIPE_GREEN),3);
+                if(optional)optionalPanel=panel;
+                add(body,panel,6);
+            }
             for(int j=0;j<options.length();j++){
                 JSONObject option=options.optJSONObject(j);String oid=option.optString("id"),name=option.optString("name");
                 boolean checked=oid.equals(selected);
@@ -1960,7 +1976,9 @@ public final class MainActivity extends Activity {
                 row.addView(image,new LinearLayout.LayoutParams(dp(54),dp(42)));
                 LinearLayout words=column();
                 add(words,recipePageText(name,16,Typeface.BOLD,RECIPE_INK),0);
-                add(words,recipePageText(IngredientChoices.amount(option,ingredientV1Factor(recipe)),14,Typeface.NORMAL,RECIPE_INK),2);
+                String amount=IngredientChoices.amount(option,ingredientV1Factor(recipe));
+                if(!optional||!"по желанию".equalsIgnoreCase(amount.trim()))
+                    add(words,recipePageText(amount,14,Typeface.NORMAL,RECIPE_INK),2);
                 row.addView(words,new LinearLayout.LayoutParams(0,-2,1));
                 View mark;
                 if(optional){TextView square=homeText(checked?"☑":"☐",25,true);square.setGravity(Gravity.CENTER);square.setTextColor(RECIPE_GREEN);mark=square;}
@@ -1973,16 +1991,16 @@ public final class MainActivity extends Activity {
                     prefs.edit().putString(ingredientV1Key(recipe,gid),optional&&checked?"":oid).apply();renderAtSameScroll();
                 });add(panel,row,3);
             }
-            add(body,panel,6);
         }
     }
     private void combinedShoppingConfirmed(JSONObject recipe,JSONObject methods,Runnable next,boolean notice){
         if(!CombinedRecipeRules.ready(recipe,methods))return;
+        boolean updating=hasRecipeShopping(recipe);
         methodProjection=methods;methodProjectionId=recipe.optInt("id");boolean ok;
         try{ok=updateIngredientV1Shopping(recipe);}finally{methodProjection=null;methodProjectionId=-1;}
         if(!ok)return;
         if(next!=null){handler.post(next);return;}
-        if(notice){if(recipeId==recipe.optInt("id")&&screen.equals("recipe"))renderAtSameScroll();chefAlert().setTitle("Покупки рецепта обновлены").setMessage("Ручные покупки и покупки из плана сохранены.").setPositiveButton("Перейти в покупки",(d,w)->navigate("shopping")).setNegativeButton("Продолжить",null).show();}
+        if(notice){if(recipeId==recipe.optInt("id")&&screen.equals("recipe"))renderAtSameScroll();chefAlert().setTitle(updating?"Покупки рецепта обновлены":"Продукты добавлены в покупки").setMessage("Ручные покупки и покупки из плана сохранены.").setPositiveButton("Перейти в покупки",(d,w)->navigate("shopping")).setNegativeButton("Продолжить",null).show();}
     }
     private boolean updateIngredientV1Shopping(JSONObject recipe){
         if(hasActiveCookingForRecipe(recipe.optInt("id"))&&!ingredientSessionOwned(recipe.optInt("id"))){familyMessage("Владелец приготовления не подтверждён.");return false;}
@@ -2033,7 +2051,7 @@ public final class MainActivity extends Activity {
                 }
             }catch(JSONException invalid){throw new IllegalStateException(invalid);}
             ingredientV1Controls(recipe);
-            add(body,recipePageButton("Обновить продукты в покупках","basket",false,()->recipePageShopping(recipe)),10);return;
+            add(body,recipePageButton(hasRecipeShopping(recipe)?"Обновить продукты в покупках":"Добавить продукты в покупки","basket",false,()->recipePageShopping(recipe)),10);return;
         }
         JSONArray items=recipe.optJSONArray("ingredients");
         if(items==null)return;
