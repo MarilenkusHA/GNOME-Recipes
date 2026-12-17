@@ -24,7 +24,7 @@ const childEnv={PATH:process.env.PATH||'/usr/bin:/bin',HOME:root,LANG:'C.UTF-8',
 const git=(...args)=>execFileSync('git',['-c','core.hooksPath=/dev/null','-C',work,...args],{env:childEnv,encoding:'utf8',maxBuffer:32*1024*1024}).trim();
 const read=(p)=>fs.readFileSync(path.join(work,p),'utf8');
 let liveSnapshot=null,liveAt=0,liveLoading=null;
-const book=()=>{const catalog=liveSnapshot?.catalog??JSON.parse(read('data.json'));for(const recipe of catalog)validateIngredientChoices(recipe);return catalog};
+const book=()=>{const catalog=liveSnapshot?.catalog??JSON.parse(read('data.json'));for(const recipe of catalog)validateIngredientChoices(recipe,liveSnapshot?.iconKeys);return catalog};
 const choicesPath='.red01-test-choices.json';
 const BASE='5ba51a6a2fefc7072ac063ef32a089cb81bc48db';
 const hash=x=>createHash('sha256').update(x).digest('hex');
@@ -76,7 +76,7 @@ const publicationEnabled=!haIngress&&process.env.RED01_TEST_FAULTS==='1';
 const liveMode=haIngress&&process.env.RED01_LIVE_CATALOG==='1';
 const githubToken=liveMode&&process.env.RED01_GITHUB_TOKEN_FILE?fs.readFileSync(process.env.RED01_GITHUB_TOKEN_FILE,'utf8').trim():'';
 const github=makeGitHub({token:githubToken});
-async function refreshLive(force=false){if(!liveMode)return;if(!force&&liveSnapshot&&Date.now()-liveAt<60000)return;if(!liveLoading)liveLoading=github.snapshot().then(s=>{for(const r of s.catalog)validateIngredientChoices(r);liveSnapshot=s;liveAt=Date.now()}).catch(()=>{throw fail(503,'Не удалось получить актуальный каталог GitHub. Черновики сохранены; повторите подключение.')}).finally(()=>liveLoading=null);await liveLoading}
+async function refreshLive(force=false){if(!liveMode)return;if(!force&&liveSnapshot&&Date.now()-liveAt<60000)return;if(!liveLoading)liveLoading=github.snapshot().then(s=>{for(const r of s.catalog)validateIngredientChoices(r,s.iconKeys);liveSnapshot=s;liveAt=Date.now()}).catch(()=>{throw fail(503,'Не удалось получить актуальный каталог GitHub. Черновики сохранены; повторите подключение.')}).finally(()=>liveLoading=null);await liveLoading}
 async function liveImage(asset){if(!liveMode)return null;const sha=liveSnapshot.entries.get(asset);if(!sha)throw fail(404,'Иллюстрация отсутствует');const local=path.join(work,asset);if(fs.existsSync(local)){const b=fs.readFileSync(local);if(gitBlobSha(b)===sha)return b}return github.readAt(liveSnapshot.ref,asset,sha)}
 const requirePublication=()=>{if(!publicationEnabled)throw fail(403,'Публикация выключена в РЕД-01.2D. Сохраняйте только черновик.')};
 if(haIngress&&(!secure||process.env.RED01_TEST_FAULTS==='1'))throw Error('HA Ingress requires HTTPS without fault injection');
@@ -179,7 +179,7 @@ async function publishAgent(branch,sha){
   const contract=decode((await github.readAt(snap.ref,'recipes/editor-contract.json',marker)).toString('utf8'));
   if(contract.version!==2||contract.publicationEnabled!==true)throw fail(409,'Публикация формата выключена');
   const candidate=await buildAgentCandidate(snap,a.base,a.remote,(x,p)=>github.readAt(x.ref,p,x.entries.get(p)));
-  validateIngredientChoices(candidate.recipe);if(candidate.recipe.conditionalInstructions)validateConditional(candidate.recipe);
+  validateIngredientChoices(candidate.recipe,liveSnapshot?.iconKeys);if(candidate.recipe.conditionalInstructions)validateConditional(candidate.recipe);
   await validateProduction(snap,candidate,github,work);
   if(await github.agentRef(branch)!==sha)throw fail(409,'Черновик обновился; откройте его снова');
   const published=await github.publish(snap,candidate);
@@ -275,7 +275,7 @@ function validatePayload(id,p,publish=false){
   let wireBlock=null;
   if(Object.hasOwn(p,'ingredientChoices')){
     const wire={...draft,ingredients:draft.ingredients??[],ingredientChoices:p.ingredientChoices};
-    try{validateIngredientChoices(wire)}catch(e){if(e.code!=='CHOICE_LEGACY_CONFLICT')throw fail(422,e.message);wireBlock=e.message}
+    try{validateIngredientChoices(wire,liveSnapshot?.iconKeys)}catch(e){if(e.code!=='CHOICE_LEGACY_CONFLICT')throw fail(422,e.message);wireBlock=e.message}
     wireBlock??='Не согласована привязка условного шага и старой строки к ID варианта. Только черновик; публикация v1 не поддержана.';
   }
   const hasChoices=Object.hasOwn(p,'ingredientChoices')||Object.hasOwn(draft,'ingredientChoices');
