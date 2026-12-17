@@ -47,7 +47,7 @@ test('responsive routes, plan, personal recipes and cooking in browser',{skip:!p
    for(const [width,height] of [[w,h],[h,w]]){
     await page.setViewportSize({width,height});
     for(const route of ['home','catalog','plan','shopping','timers','cooking','favorites','family']){
-     await go(route);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+' '+width+'x'+height);
+     await go(route);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+' '+width+'x'+height);await page.waitForTimeout(300);
     }
    }
   }
