@@ -43,6 +43,9 @@ main[data-recipe]{display:block;padding-top:3px;color:#523d2e}
 .recipe-note-link{margin:0 auto 7px}
 .recipe-extra{margin:10px 0;color:#6e5d45;font-size:.95rem}
 .recipe-extra>summary{color:#71862f;text-align:center}
+.step-advice{margin:4px 0 8px;padding:5px 8px;border-left:2px solid #aeb94e;background:rgba(255,250,235,.6)}
+.step-advice-item{margin:2px 0;font-size:.95em;line-height:1.25}
+.step-advice-item.is-warning{border-left-color:#b76557;color:#7f3f35}
 .recipe-secondary-actions{margin-top:8px}
 .recipe-calc-preview{max-height:40dvh;overflow:auto}
 .recipe-calc-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:5px 0;border-bottom:1px dotted #b6a485}

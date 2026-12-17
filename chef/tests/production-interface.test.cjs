@@ -66,14 +66,13 @@ test(engine+' editor-produced recipe: custom photo, advice priority, quick viewe
   updated=false;await second.evaluate(()=>sync());await second.waitForFunction(()=>!syncing&&!recipes.some(x=>x.id===9041));
   await p.evaluate(async()=>{window.fetch=window.qaOriginalFetch;window.qaRelease();await window.qaSlow});
   assert.equal(await p.evaluate(()=>recipes.some(x=>x.id===9041)),false);
-  assert.match(await p.evaluate(()=>bookMessage),/более свежий/);
+  assert.match(await p.evaluate(()=>bookMessage),/более свеж/);
   await second.close();
   await p.evaluate(id=>openRecipe(recipes.find(r=>r.id===id)),recipe.id);
   updated=true;await p.evaluate(()=>window.qaBookTick());
   await p.waitForFunction(()=>!syncing&&activeRecipe?.title.endsWith('QA обновлено'));assert.equal(await p.evaluate(()=>page),'recipe');
   await verifyPhoto('.recipe-ingredient-row .recipe-product-icon img');await snap('recipe-phone');
   await p.getByRole('button',{name:'Начать готовить',exact:true}).click();
-  await p.getByRole('button',{name:'К первому шагу',exact:true}).click();
   await p.waitForFunction(id=>page==='cookRun'&&currentRun()?.recipe.id===id,recipe.id);
   const before=checks;updated=false;await p.evaluate(()=>window.qaBookTick());await p.waitForFunction(()=>!syncing&&bookState==='fresh');assert.ok(checks>before);assert.match(await p.evaluate(()=>currentRun().recipe.title),/QA обновлено/);
   assert.match(await p.locator('.cook-advice').allTextContents().then(x=>x.join(' ')),/QA совет шага/);

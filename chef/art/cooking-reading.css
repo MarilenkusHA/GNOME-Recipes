@@ -1,5 +1,5 @@
 /* Android interactive cooking reading screen. Assets are pinned owner originals. */
-main[data-cooking]{display:block;padding-top:3px;padding-bottom:calc(var(--nav-space) + 18px);color:#523d2e}
+main[data-cooking]{display:block;padding-top:3px;padding-bottom:calc(var(--nav-space) + var(--cook-footer-space, 62px) + 14px);color:#523d2e}
 .cook-reading-title{font-size:clamp(1.45rem,5vw,2.4rem);font-weight:bold;text-align:center;line-height:1.13;margin:3px 0 7px;overflow-wrap:anywhere;hyphens:auto}
 .cook-reading-photo{border:1px solid #c7a779;border-radius:16px;isolation:isolate;overflow:hidden;background:#fff2d5}
 .cook-reading-photo>img,.cook-reading-photo>.placeholder{display:block;width:100%;height:auto;max-height:none;aspect-ratio:2/1;object-fit:contain}

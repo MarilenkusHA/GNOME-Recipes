@@ -57,11 +57,13 @@ test(engine+' PWA '+mode+' browser and real loopback PostgREST',{timeout:90000},
   await start(p,a);await start(q,a,true);await start(other,b);
   assert.notEqual(A,B);assert.equal((await get(p,A)).name,title);assert.equal((await get(p,B)).name,title);
   assert.equal((await get(p,A)).role,'owner');assert.equal((await get(p,B)).role,'member');
-  await p.evaluate(()=>ui.picker());assert.equal(await p.locator('.family-v2-choose small').filter({hasText:B.slice(0,6)}).count(),1);
-  await p.locator('.family-v2-choose').filter({hasText:B.slice(0,6)}).click();
+  const rowIds=await p.evaluate(()=>state.snapshot().rows.map(row=>row.id)),indexA=rowIds.indexOf(A),indexB=rowIds.indexOf(B);
+  assert.ok(indexA>=0&&indexB>=0);
+  await p.evaluate(()=>ui.picker());assert.equal(await p.locator('.family-v2-choose small').filter({hasText:'Другая семья'}).count(),2);
+  await p.locator('.family-v2-choose').nth(indexB).click();
   assert.equal(await p.evaluate(()=>state.snapshot().selected.id),B);
   await p.getByRole('button',{name:'Сменить семью',exact:true}).click();
-  await p.locator('.family-v2-choose').filter({hasText:A.slice(0,6)}).click();
+  await p.locator('.family-v2-choose').nth(indexA).click();
   assert.equal(await p.evaluate(()=>state.snapshot().selected.id),A);
   await assert.rejects(rename(p,B,'Не владелец',{}),/владелец/);
   assert.equal((await rename(other,B,'Общее после правки QA',{})).result,'ok');
@@ -102,7 +104,7 @@ test(engine+' PWA '+mode+' browser and real loopback PostgREST',{timeout:90000},
   assert.equal((await get(p,B)).alias,'Новое после вступления QA');
   await p.evaluate(()=>boot(null,null));await p.evaluate(([id,token])=>boot(id,token),[o.id,o.token]);
   assert.equal(await p.evaluate(()=>state.snapshot().rows.length),0);
-  await assert.rejects(rename(p,B,'Недоступно',{alias:true}),/Членство/);
+  await assert.rejects(rename(p,B,'Недоступно',{alias:true}),/Нет доступа/);
   assert.equal(await p.getByText('Новое после вступления QA').count(),0);
   assert.ok(writes.every(x=>x.args.p_family===B));
   const prev=await browser.newPage();await prev.goto(launch+'/legacy');

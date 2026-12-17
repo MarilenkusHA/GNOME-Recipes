@@ -1,0 +1,162 @@
+[
+  {
+    "androidRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/categories/breakfast.webp",
+    "webPath": "chef/art/catalog-breakfast.webp",
+    "sha256": "ef731cd55b9643150d29c769af033e07a6d7e9d64be69fd8281c16aba12f93ba",
+    "size": [
+      627,
+      627
+    ]
+  },
+  {
+    "androidRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/categories/drinks.webp",
+    "webPath": "chef/art/catalog-drinks.webp",
+    "sha256": "f690111fa789a544b69d811552d7f5a536aac0e4f1dee47b0650287559448eb0",
+    "size": [
+      627,
+      627
+    ]
+  },
+  {
+    "androidRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/categories/baking.webp",
+    "webPath": "chef/art/catalog-baking.webp",
+    "sha256": "43df906831bb253e33c77df61228f39c438cf08727f64522f6cc4ef0581d07f8",
+    "size": [
+      627,
+      627
+    ]
+  },
+  {
+    "androidRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/categories/main_dishes.webp",
+    "webPath": "chef/art/catalog-main_dishes.webp",
+    "sha256": "fcd205a8943acfa542bb2cb9f78df9c44d9b32236a335bc1a7dba46a7426effb",
+    "size": [
+      627,
+      627
+    ]
+  },
+  {
+    "androidRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/categories/soups.webp",
+    "webPath": "chef/art/catalog-soups.webp",
+    "sha256": "73e4fb846d1d54930d4c9bf116019aa5092e1d218850cdfb2dcacb5b330ebf21",
+    "size": [
+      627,
+      627
+    ]
+  },
+  {
+    "androidRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/categories/salads.webp",
+    "webPath": "chef/art/catalog-salads.webp",
+    "sha256": "c5bb5909022412d43c366b27179b48e898352d344d1e9fc3c813e3f5c902c625",
+    "size": [
+      627,
+      627
+    ]
+  },
+  {
+    "androidRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/categories/meat.webp",
+    "webPath": "chef/art/catalog-meat.webp",
+    "sha256": "714e5b44c5a35460b5e3908b324edfc461d8e979025d96e4034c3c1171e86b65",
+    "size": [
+      627,
+      627
+    ]
+  },
+  {
+    "androidRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/categories/seafood.webp",
+    "webPath": "chef/art/catalog-seafood.webp",
+    "sha256": "317f0211263be873114f07666a1327cbdb1815b3b6f05838fddfed8a8839e419",
+    "size": [
+      627,
+      627
+    ]
+  },
+  {
+    "androidRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/categories/pasta.webp",
+    "webPath": "chef/art/catalog-pasta.webp",
+    "sha256": "736653378821de6202b82fc5ac35afd0fb90606b0e95268a84169c615652f9d7",
+    "size": [
+      627,
+      627
+    ]
+  },
+  {
+    "androidRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/categories/desserts.webp",
+    "webPath": "chef/art/catalog-desserts.webp",
+    "sha256": "a5f614a84eae26560ebf2c3e610d590c8fd4c83a14faaafdf4ba5f363773bbe7",
+    "size": [
+      627,
+      627
+    ]
+  },
+  {
+    "androidRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/categories/air_fryer.webp",
+    "webPath": "chef/art/catalog-air_fryer.webp",
+    "sha256": "9a6c63c29f18982f54d3c7f4ac28e413187730787f2eccaf2d5147e3c1d5b848",
+    "size": [
+      627,
+      627
+    ]
+  },
+  {
+    "androidRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/categories/bread_maker.webp",
+    "webPath": "chef/art/catalog-bread_maker.webp",
+    "sha256": "b73c6a7eaee3abac04739b7f3ebe79021f52cdd5f4a99dc7456f4028cdf57db3",
+    "size": [
+      627,
+      627
+    ]
+  },
+  {
+    "androidRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/categories/steamer.webp",
+    "webPath": "chef/art/catalog-steamer.webp",
+    "sha256": "874f75d5e2ba27fcfc16a8fb55f4b1176d6773f3e2be2f0eca349e8a77036ed1",
+    "size": [
+      627,
+      627
+    ]
+  },
+  {
+    "androidRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/categories/mixer.webp",
+    "webPath": "chef/art/catalog-mixer.webp",
+    "sha256": "21881ef2fbb99f3dc0696449c27b561280bf4bf640055a385d52d6f7b867a022",
+    "size": [
+      627,
+      627
+    ]
+  },
+  {
+    "androidRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/categories/oven.webp",
+    "webPath": "chef/art/catalog-oven.webp",
+    "sha256": "9778af577e1c7b35c15c57d18a61f61540c806494c80f7168816b6d0ae75f9df",
+    "size": [
+      627,
+      627
+    ]
+  },
+  {
+    "androidRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/chef-art-v1.zip!/art/categories/frying_pan.webp",
+    "webPath": "chef/art/catalog-frying_pan.webp",
+    "sha256": "c393b23283d0ad8a2b88f86e6d9ffc11c00a3dca38185c3b3eca52cab7f9161a",
+    "size": [
+      627,
+      627
+    ]
+  }
+]

@@ -1,30 +1,39 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto'),{execFileSync}=require('node:child_process');
 const {chromium,webkit}=require('playwright');
+const {cacheVersions}=require('../tools/shell-release.cjs');
 const root=path.resolve(__dirname,'../..'),engine=process.env.CHEF_BROWSER||'webkit',driver=engine==='webkit'?webkit:chromium,out=path.join(root,'.chef-visual','04.1',engine);
 fs.mkdirSync(out,{recursive:true});
 const base='82599b67b75182028117d53b27114f5596cc4fc5';
 const files=['chef/index.html','chef/chef.js','chef/chef.css','chef/sw.js','chef/manifest.webmanifest'];
 const before=new Map(files.map(p=>[p,execFileSync('git',['show',base+':'+p],{cwd:root})]));
 const full=JSON.parse(fs.readFileSync(path.join(root,'data.json')));
+const legacy=JSON.parse(execFileSync('git',['show',base+':data.json'],{cwd:root,encoding:'utf8'}));
+const baseManifest=JSON.parse(fs.readFileSync(path.join(root,'recipes/sync-manifest.json'),'utf8'));
+const blobSha=bytes=>crypto.createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
 const clone=x=>JSON.parse(JSON.stringify(x));
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.ttf':'font/ttf','.json':'application/json','.webmanifest':'application/manifest+json'};
 async function listen(initial='after'){
- let mode=initial,rows=full;
+ let mode=initial,rows=initial==='before'?legacy:full;
  const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://localhost'),prefix='/GNOME-Recipes/';
   if(!u.pathname.startsWith(prefix)){res.writeHead(404).end();return}
   let rel=u.pathname.slice(prefix.length);if(rel==='chef/')rel='chef/index.html';
   const headers={'Cache-Control':'no-cache','Content-Security-Policy':"connect-src 'self'"};
-  if(rel==='data.json'){res.writeHead(200,{...headers,'Content-Type':'application/json'}).end(JSON.stringify(rows));return}
-  if(rel==='recipes/sync-manifest.json'){res.writeHead(404,headers).end();return}
+  if(rel==='data.json'){const body=rows===full?fs.readFileSync(path.join(root,'data.json')):Buffer.from(JSON.stringify(rows));res.writeHead(200,{...headers,'Content-Type':'application/json'}).end(body);return}
+  if(rel==='recipes/sync-manifest.json'){
+   if(mode==='before'){res.writeHead(404,headers).end();return}
+   if(rows===full){res.writeHead(200,{...headers,'Content-Type':'application/json'}).end(fs.readFileSync(path.join(root,rel)));return}
+   const body=Buffer.from(JSON.stringify(rows)),manifest={...baseManifest,files:{...baseManifest.files,'data.json':{sha:blobSha(body),size:body.length}}};
+   res.writeHead(200,{...headers,'Content-Type':'application/json'}).end(JSON.stringify(manifest));return
+  }
   if(rel==='outside/'){res.writeHead(200,headers).end('outside scope');return}
   const file=path.resolve(root,rel);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404,headers).end();return}
   const buf=mode==='before'&&before.has(rel)?before.get(rel):fs.readFileSync(file);
   res.writeHead(200,{...headers,'Content-Type':types[path.extname(file)]||'application/octet-stream'}).end(buf);
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
- return {url:'http://127.0.0.1:'+server.address().port+'/GNOME-Recipes/chef/',setMode:v=>mode=v,setRows:v=>rows=v,close:()=>new Promise(r=>server.close(r))};
+ return {url:'http://127.0.0.1:'+server.address().port+'/GNOME-Recipes/chef/',setMode:v=>{mode=v;if(v==='after')rows=full},setRows:v=>rows=v,close:()=>new Promise(r=>server.close(r))};
 }
 const wait=(p,fn)=>p.waitForFunction(fn,{},{timeout:25000});
 const ready=async p=>{await wait(p,()=>typeof store!=='undefined'&&ready&&!syncing&&!photoLoading&&bookState==='fresh');await p.locator('.home-featured').waitFor()};
@@ -100,17 +109,17 @@ test(engine+' 04.1 day, empty/one/changed catalog, long title, missing art, retu
  const d=await p.evaluate(()=>{const old=localDay()-1,ids=recipes.map(r=>String(r.id)),backup=recipes;homeDate=0;homeOrderDay=0;homeOrder=[];localStorage.setItem('gnome-chef-home-order-v1',JSON.stringify({day:old,ids}));recipes=[];redraw();const preserved=homeOrderDay===old&&homeDate!==old;recipes=backup;const expected=dailyOrder(backup,localDay(),{day:old,ids});redraw();return {preserved,expected,actual:homeOrder,distinct:homeOrder[0]!==ids[0]}});
  assert.equal(d.preserved,true);assert.deepEqual(d.actual,d.expected);assert.equal(d.distinct,true);
  const one={...clone(full[0]),id:901,title:'Очень длинное название блюда '.repeat(7),dishImage:'recipes/photos/04-1-missing.webp'};server.setRows([one]);await p.evaluate(()=>sync());await wait(p,()=>recipes.length===1&&!syncing);await p.locator('.home-featured').waitFor();assert.equal(await p.locator('.home-suggestions').count(),0);await p.locator('.home-featured .placeholder').waitFor();await p.setViewportSize({width:375,height:667});await p.evaluate(()=>document.documentElement.style.fontSize='200%');await stable(p);gate(await measure(p),375,667,200);await capture(p,'after-one-long-missing-375-200');
- await p.evaluate(()=>document.documentElement.style.fontSize='100%');server.setRows(full);await p.evaluate(()=>sync());await wait(p,()=>recipes.length===12&&!syncing);const first=await p.locator('.home-featured').getAttribute('data-recipe-id');
- const removed=full.filter(r=>String(r.id)!==first);server.setRows(removed);await p.evaluate(()=>sync());await wait(p,()=>recipes.length===11&&!syncing);assert.notEqual(await p.locator('.home-featured').getAttribute('data-recipe-id'),first);
- server.setRows(full);await p.evaluate(()=>sync());await wait(p,()=>recipes.length===12&&!syncing);
+ await p.evaluate(()=>document.documentElement.style.fontSize='100%');server.setRows(full);await p.evaluate(()=>sync());await wait(p,()=>recipes.length===14&&!syncing);const first=await p.locator('.home-featured').getAttribute('data-recipe-id');
+ const removed=full.filter(r=>String(r.id)!==first);server.setRows(removed);await p.evaluate(()=>sync());await wait(p,()=>recipes.length===13&&!syncing);assert.notEqual(await p.locator('.home-featured').getAttribute('data-recipe-id'),first);
+ server.setRows(full);await p.evaluate(()=>sync());await wait(p,()=>recipes.length===14&&!syncing);
  await p.locator('.home-dots button').last().click();const selected=await p.locator('.home-dots button[aria-pressed=true]').getAttribute('aria-label');const ids=await p.locator('.home-suggestion-open').evaluateAll(xs=>xs.map(x=>x.dataset.recipeId));assert.equal(ids.length,3);assert.equal(new Set(ids).size,3);
  await p.evaluate(()=>window.scrollTo(0,document.querySelector('.home-suggestions').offsetTop-80));await p.locator('.home-suggestion-open').first().scrollIntoViewIfNeeded();const y=await p.evaluate(()=>scrollY);await p.locator('.home-suggestion-open').first().click();await p.getByRole('button',{name:'← К списку'}).click();await wait(p,()=>page==='home');await wait(p,()=>Math.abs(scrollY-router.state.view.scroll)<=3);assert.equal(await p.locator('.home-dots button[aria-pressed=true]').getAttribute('aria-label'),selected);assert.ok(Math.abs(await p.evaluate(()=>scrollY)-y)<=5);
  // Touch gesture dispatched locally: vertical must not change page; horizontal must.
  const gesture=async(dx,dy)=>p.locator('.home-suggestions-row').evaluate((row,{dx,dy})=>{function emit(type,x,y){const e=new Event(type,{bubbles:true});Object.defineProperties(e,{touches:{value:type==='touchstart'?[{clientX:x,clientY:y}]:[]},changedTouches:{value:[{clientX:x,clientY:y}]}});row.dispatchEvent(e)}emit('touchstart',100,100);emit('touchend',100+dx,100+dy)},{dx,dy});
  await gesture(12,100);assert.equal(await p.locator('.home-dots button[aria-pressed=true]').getAttribute('aria-label'),selected);await gesture(-90,8);assert.notEqual(await p.locator('.home-dots button[aria-pressed=true]').getAttribute('aria-label'),selected);
- for(const [name,key] of [['Первые блюда','Супы'],['Основные блюда','Основные блюда'],['Салаты','Салаты'],['Выпечка','Выпечка'],['Десерты','Десерты'],['Все категории','']]){await p.getByRole('button',{name,exact:true}).click();await wait(p,()=>page==='catalog');assert.equal(await p.evaluate(()=>category),key);assert.equal(await p.locator('.catalog-selector').first().innerText(),key==='Выпечка'?'Домашняя выпечка':key||'Все категории');if(!key){await p.locator('.catalog-sheet').waitFor();await p.locator('.catalog-close').click();await p.locator('#dialog').waitFor({state:'hidden'})}await p.goBack();await wait(p,()=>page==='home')}
+ for(const [name,key] of [['Первые блюда','Супы'],['Основные блюда','Основные блюда'],['Салаты','Салаты'],['Выпечка','Выпечка'],['Десерты','Десерты'],['Все категории','']]){await p.getByRole('button',{name,exact:true}).click();await wait(p,()=>page==='catalog');assert.equal(await p.evaluate(()=>category),key);assert.equal(await p.locator('.catalog-selector').first().innerText(),key||'Все категории');if(!key){await p.locator('.catalog-sheet').waitFor();await p.locator('.catalog-close').click();await p.locator('#dialog').waitFor({state:'hidden'})}await p.goBack();await wait(p,()=>page==='home')}
  for(const [sel,dest] of [['#masthead-bell','timers'],['#masthead-settings','family'],['.home-actions button:nth-child(1)','timers'],['.home-actions button:nth-child(2)','shopping']]){await p.locator(sel).click();await wait(p,()=>page!=='home');assert.equal(await p.evaluate(()=>page),dest);await p.goBack();await wait(p,()=>page==='home')}
- assert.equal(await p.locator('.home-actions button:disabled').count(),2);
+ assert.equal(await p.locator('.home-actions button:disabled').count(),0);
  // Existing runtime timer state only; two different dishes and two timers for one dish.
  await p.evaluate(()=>{const a=recipes[0],b=recipes[1],now=Date.now();for(const [id,r] of [['a1',a],['a2',a],['b1',b]])timers.set(id,{rid:String(r.id),end:now+120000,duration:120000,title:id,snapshot:ChefBook.pinRecipe(r)});redraw()});
  assert.equal(await p.locator('.home-ribbon').innerText(),'3 активных таймера');assert.equal(await p.locator('.home-timer-row').count(),2);
@@ -133,13 +142,14 @@ async function pollResult(page,predicate,arg,timeout=30000){
  do{result=await page.evaluate(predicate,arg);if(result)return result;await new Promise(r=>setTimeout(r,150))}while(Date.now()<until);
  throw Error('Timed out waiting for actual worker state: '+JSON.stringify(result));
 }
-test(engine+' 04.1 actual v18 to v44 SW, cold and offline reopen without mixing shell',{timeout:120000},async()=>{
+test(engine+' 04.1 actual v18 to current SW, cold and offline reopen without mixing shell',{timeout:120000},async()=>{
  const server=await listen('before'),b=await driver.launch({headless:true});let ctx;
  try{
  ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'allow'});const p=await ctx.newPage();await p.goto(server.url);await ready(p);await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload();await ready(p);await wait(p,()=>!!navigator.serviceWorker.controller);
  const old=await p.evaluate(()=>caches.keys());assert.ok(old.includes('gnome-chef-pwa-shell-v18'));const id=await p.locator('.home-featured').getAttribute('data-recipe-id');
  const exact=crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'chef/chef.js'))).digest('hex');
- const target={scope:new URL(server.url).pathname,js:new URL('chef.js',server.url).href,cache:'gnome-chef-pwa-shell-v44',old:'gnome-chef-pwa-shell-v18',hash:exact};
+ const version=cacheVersions(fs.readFileSync(path.join(root,'chef/sw.js'),'utf8'));
+ const target={scope:new URL(server.url).pathname,js:new URL('chef.js',server.url).href,cache:'gnome-chef-pwa-shell-v'+version,old:'gnome-chef-pwa-shell-v18',hash:exact};
  server.setMode('after');await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;await r.update()});
  const staged=await pollResult(p,async v=>{const r=await navigator.serviceWorker.getRegistration(v.scope),keys=await caches.keys();if(r?.waiting?.state!=='installed'||!keys.includes(v.cache)||!keys.includes(v.old))return false;const res=await (await caches.open(v.cache)).match(v.js);if(!res)return false;const d=await crypto.subtle.digest('SHA-256',await res.arrayBuffer());return [...new Uint8Array(d)].map(n=>n.toString(16).padStart(2,'0')).join('')},target);
  assert.equal(staged,exact,'waiting worker must have complete new bundle');
@@ -147,7 +157,7 @@ test(engine+' 04.1 actual v18 to v44 SW, cold and offline reopen without mixing 
  const q=await ctx.newPage();await q.goto(new URL('../outside/',server.url).href);
  const installed=await pollResult(q,async v=>{const r=await navigator.serviceWorker.getRegistration(v.scope),keys=await caches.keys();if(r?.active?.state!=='activated'||r.waiting||r.installing||!keys.includes(v.cache)||keys.includes(v.old))return false;const res=await (await caches.open(v.cache)).match(v.js);if(!res)return false;const d=await crypto.subtle.digest('SHA-256',await res.arrayBuffer());return [...new Uint8Array(d)].map(n=>n.toString(16).padStart(2,'0')).join('')},target);
  assert.equal(installed,exact,'activated worker must retain exact bundle');
- await q.goto(server.url);await ready(q);await q.locator('.home-deferred-note').waitFor();await wait(q,()=>!!navigator.serviceWorker.controller);const served=await q.evaluate(async()=>{const r=await fetch('./chef.js',{cache:'no-store'});if(!r.ok)throw Error('shell HTTP '+r.status);const hash=await crypto.subtle.digest('SHA-256',await r.arrayBuffer());return [...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('')});assert.equal(served,exact,'bundle served by active worker');assert.equal(await q.locator('.home-featured').getAttribute('data-recipe-id'),id);
+ await q.goto(server.url);await ready(q);await q.locator('.home-featured').waitFor();await wait(q,()=>!!navigator.serviceWorker.controller);const served=await q.evaluate(async()=>{const r=await fetch('./chef.js',{cache:'no-store'});if(!r.ok)throw Error('shell HTTP '+r.status);const hash=await crypto.subtle.digest('SHA-256',await r.arrayBuffer());return [...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('')});assert.equal(served,exact,'bundle served by active worker');assert.equal(await q.locator('.home-featured').getAttribute('data-recipe-id'),id);
  await wait(q,()=>!syncing&&!photoLoading);await ctx.setOffline(true);await q.reload({waitUntil:'domcontentloaded'});await q.locator('.home-featured').waitFor();assert.equal(await q.locator('.home-featured').getAttribute('data-recipe-id'),id);assert.equal(new URL(q.url()).hash,'#/home');await ctx.setOffline(false);
  }finally{await ctx?.close();await b.close();await server.close()}
 });

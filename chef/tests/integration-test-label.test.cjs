@@ -2,7 +2,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),http=require('node:http');
 const {chromium,webkit}=require('playwright'),{build}=require('../tools/test-shell.cjs');
 const engine=process.env.CHEF_BROWSER||'webkit',driver=engine==='webkit'?webkit:chromium;
-test(engine+' isolated TEST identity, separate shell, installation text and no account access',{timeout:60000},async t=>{
+test(engine+' isolated shell keeps the official identity, separate cache and no account access',{timeout:60000},async t=>{
   const dest=fs.mkdtempSync(path.join(os.tmpdir(),'chef172-test-'));t.after(()=>fs.rmSync(dest,{recursive:true,force:true}));
   const {namespace}=build(dest),requests=[];
   const server=http.createServer((req,res)=>{
@@ -19,15 +19,17 @@ test(engine+' isolated TEST identity, separate shell, installation text and no a
   const p=await ctx.newPage(),out=path.resolve('.chef-visual','test-label',engine);fs.mkdirSync(out,{recursive:true});
   await p.goto('http://127.0.0.1:'+server.address().port+'/GNOME-Recipes/chef/');
   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready);
-  assert.equal(await p.title(),'GNOME CHEF TEST');
-  assert.match(await p.locator('.test-marker').innerText(),/GNOME CHEF TEST.*Рабочие аккаунты отключены/);
-  assert.match(await p.locator('#pwa-install').innerText(),/GNOME CHEF TEST/);
-  assert.equal(await p.locator('meta[name=apple-mobile-web-app-title]').getAttribute('content'),'GNOME CHEF TEST');
-  assert.deepEqual(await p.evaluate(async()=>{const m=await (await fetch('./manifest.webmanifest')).json();return [m.name,m.short_name,m.scope,m.id]}),['GNOME CHEF TEST','CHEF TEST','./','./']);
+  assert.equal(await p.title(),'Кулинарная книга Гнома');
+  assert.equal(await p.locator('.test-marker').count(),0);
+  assert.match(await p.locator('#pwa-install').innerText(),/Кулинарная книга Гнома/);
+  assert.equal(await p.locator('meta[name=apple-mobile-web-app-title]').getAttribute('content'),'Кулинарная книга Гнома');
+  assert.deepEqual(await p.evaluate(async()=>{const m=await (await fetch('./manifest.webmanifest')).json();return [m.name,m.short_name,m.scope,m.id]}),['Кулинарная книга Гнома','Кулинарная книга Гнома','./','./']);
   await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
   assert.deepEqual(await p.evaluate(()=>caches.keys()),['gnome-chef-test-shell-'+namespace]);
   await p.locator('#masthead-settings').click();
   assert.equal(await p.getByRole('button',{name:'Регистрация',exact:true}).count(),0);
+  await p.getByText('Гостевой режим',{exact:true}).waitFor();
+  const visible=await p.locator('body').innerText();assert.doesNotMatch(visible,/\b(?:TEST|DEBUG|DEV|QA|PWA|Android|GitHub|Supabase|API)\b/);
   assert.deepEqual(requests,[]);
   await p.screenshot({path:path.join(out,'isolated-install-test.png'),fullPage:true});
   await ctx.close();

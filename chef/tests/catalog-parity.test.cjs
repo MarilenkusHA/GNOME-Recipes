@@ -12,7 +12,7 @@ test(engine+' Android catalog: grid, sheets, filtering, search, restore, favorit
  const close=async()=>{await p.locator('.catalog-close').click();await p.locator('#dialog').waitFor({state:'hidden'})};
  try{
   await p.goto(url);await ready();await p.locator('nav button[data-page="catalog"]').click();await p.locator('.catalog-card').first().waitFor();
-  assert.equal(await p.locator('.catalog-card').count(),12);
+  assert.equal(await p.locator('.catalog-card').count(),14);
   for(const [w,h,cols] of [[320,844,2],[390,844,2],[820,1180,3],[1180,820,4]]){await p.setViewportSize({width:w,height:h});assert.equal(await p.locator('.catalog-grid').evaluate(x=>getComputedStyle(x).gridTemplateColumns.split(' ').length),cols);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await snap('catalog-'+w+'x'+h)}
   await p.setViewportSize({width:820,height:1180});await p.getByRole('button',{name:'Категория',exact:true}).click();await p.locator('.catalog-sheet').waitFor();assert.equal(await p.locator('.catalog-category-tile').count(),16);assert.equal(await p.locator('.catalog-category-grid').evaluate(x=>getComputedStyle(x).gridTemplateColumns.split(' ').length),3);await snap('categories-820x1180');
   await p.locator('.catalog-sheet-body').evaluate(x=>x.scrollTop=x.scrollHeight);await snap('categories-scroll-820x1180');

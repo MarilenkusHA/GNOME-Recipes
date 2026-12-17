@@ -1,0 +1,130 @@
+[
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/photo_timers/timer_short_active.webp",
+    "sourceSha256": "157e77c267880ee3d0f05bdb6b09ab12d367d05f68e683cb40ebde85a53595e6",
+    "webPath": "chef/art/cook-lcd-short-active.png",
+    "sha256": "a2e30db5eaa999ebc1b9682e2cebd0a9d52341accad13b3d92e05cfcd098be20",
+    "size": [
+      350,
+      148
+    ],
+    "crop": [
+      45,
+      42,
+      395,
+      190
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/photo_timers/timer_short_expired.webp",
+    "sourceSha256": "bf0d83d3666d88a60481c2af677a81e637286ab9f3c86ca80f6d39a51d557bd6",
+    "webPath": "chef/art/cook-lcd-short-expired.png",
+    "sha256": "6eb6023342ea5cd6c8ea11d4064b4ecc6271fb9dc398ebf6ddfdccf28c6ee0f6",
+    "size": [
+      350,
+      148
+    ],
+    "crop": [
+      45,
+      42,
+      395,
+      190
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/photo_timers/timer_long_active.webp",
+    "sourceSha256": "1c795a0b186ec9974b095724e93fd7641afc078c815c077406defc51013af2d3",
+    "webPath": "chef/art/cook-lcd-long-active.png",
+    "sha256": "2adbd8e1880f7602b84652d980eac32b1b62f62afcce7a46693fce7e4fd490f1",
+    "size": [
+      652,
+      149
+    ],
+    "crop": [
+      50,
+      43,
+      702,
+      192
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/photo_timers/timer_long_expired.webp",
+    "sourceSha256": "b1c0953ee13c4955b7c97fa426da4405bdf80f44b71f0f6162ec7cfade749913",
+    "webPath": "chef/art/cook-lcd-long-expired.png",
+    "sha256": "5650d99adc7def7ddbad5e5a80805cd0b31698cca5560c080ef74dc9528f2a0a",
+    "size": [
+      652,
+      149
+    ],
+    "crop": [
+      50,
+      43,
+      702,
+      192
+    ]
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/photo_timers/timer_button.webp",
+    "sourceSha256": "84d0b37aeb73cec2786ea09f1555558e511d9dcf404a4534a03a0b188834f889",
+    "webPath": "chef/art/cook-timer-button.webp",
+    "sha256": "84d0b37aeb73cec2786ea09f1555558e511d9dcf404a4534a03a0b188834f889",
+    "size": [
+      190,
+      181
+    ],
+    "crop": null
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/cooking_characters/tip.webp",
+    "sourceSha256": "6b2a335c6893adc1b1f1ee8b3c6cb616f0d3e2f41234490a18e7ed460d4cf0b4",
+    "webPath": "chef/art/cook-character-tip.webp",
+    "sha256": "6b2a335c6893adc1b1f1ee8b3c6cb616f0d3e2f41234490a18e7ed460d4cf0b4",
+    "size": [
+      1024,
+      1536
+    ],
+    "crop": null
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/cooking_characters/waiting.webp",
+    "sourceSha256": "c60ba99a4a9b2992fd7c655c27861b07cebd49fd00cbb1e8265313636c9854e0",
+    "webPath": "chef/art/cook-character-waiting.webp",
+    "sha256": "c60ba99a4a9b2992fd7c655c27861b07cebd49fd00cbb1e8265313636c9854e0",
+    "size": [
+      1024,
+      1536
+    ],
+    "crop": null
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/cooking_characters/warning.png",
+    "sourceSha256": "4cd3bc5fc34a7c40dd8987dd2b4b050f96119acdf4e0338e7920aca80e183b6a",
+    "webPath": "chef/art/cook-character-warning.png",
+    "sha256": "4cd3bc5fc34a7c40dd8987dd2b4b050f96119acdf4e0338e7920aca80e183b6a",
+    "size": [
+      1024,
+      1536
+    ],
+    "crop": null
+  },
+  {
+    "sourceRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/app/src/main/assets/art/cooking_characters/success.webp",
+    "sourceSha256": "a2080e99be44afec9b28c5c1871726a2a7a513dff4b6b157d97ec9a828a5e1ca",
+    "webPath": "chef/art/cook-character-success.webp",
+    "sha256": "a2080e99be44afec9b28c5c1871726a2a7a513dff4b6b157d97ec9a828a5e1ca",
+    "size": [
+      1024,
+      1536
+    ],
+    "crop": null
+  }
+]

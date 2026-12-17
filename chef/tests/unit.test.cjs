@@ -26,10 +26,11 @@ test('invalid and duplicate catalog does not become a working snapshot',()=>{
 });
 test('available routes and fallback, no private text or IDs in route',()=>{
  assert.deepEqual(router.parseHash('').route,{page:'home'});
- for(const page of ['catalog','favorites','plan','shopping','family','home','timers'])assert.deepEqual(router.parseHash('#/'+page).route,{page});
+ for(const page of ['catalog','favorites','plan','shopping','family','home','timers','pantry','calculator'])assert.deepEqual(router.parseHash('#/'+page).route,{page});
  assert.deepEqual(router.parseHash('#/recipe/12').route,{page:'recipe',id:'12'});
- for(const page of ['recipeSteps','calculator','cook','cookTimer','cookComplete'])assert.deepEqual(router.parseHash('#/'+page+'/12').route,{page:'recipe',id:'12'});
- for(const page of ['categories','pantry'])assert.equal(router.parseHash('#/'+page).route.page,'catalog');
+ assert.deepEqual(router.parseHash('#/calculator/12').route,{page:'calculator',id:'12'});
+ for(const page of ['recipeSteps','cook','cookTimer','cookComplete'])assert.deepEqual(router.parseHash('#/'+page+'/12').route,{page:'recipe',id:'12'});
+ assert.equal(router.parseHash('#/categories').route.page,'catalog');
  for(const page of ['memberCatalog','profile'])assert.equal(router.parseHash('#/'+page).route.page,'family');
  assert.equal(router.parseHash('#/recipe/family-private').route.page,'catalog');
  assert.equal(router.parseHash('#/recipe/12/secret').route.page,'catalog');
@@ -69,9 +70,15 @@ test('03 strict network gate reproduces three holes; legacy preserved and Markdo
 test('03 actual web/Android source parity and missing values',()=>{
  const android=JSON.parse(require('node:child_process').execFileSync('git',['show',sources.androidRef+':chef-android/app/src/main/assets/recipes.json'],{cwd:path.join(__dirname,'../..')}));
  assert.equal(book.catalogValid(real),true);assert.equal(book.catalogValid(android),true);
- assert.deepEqual(real.map(x=>x.id),sources.web.map(x=>x.id));assert.deepEqual(android.recipes.map(x=>x.id),sources.android.map(x=>x.id));
- for(const x of android.recipes){const w=real.find(y=>y.id===x.id);assert.deepEqual(book.groups(x).map(g=>[g.title,g.alternative,g.steps.map(s=>[s.id,s.image,s.timers])]),book.groups(w).map(g=>[g.title,g.alternative,g.steps.map(s=>[s.id,s.image,s.timers])]));assert.equal(w.basePortions,x.basePortions)}
- assert.equal(real.length,12);assert.equal(android.recipes.length,11);assert.equal(book.model(real[0]).basePortions,null);assert.equal(book.difficulty('неизвестно'),null);
+ assert.deepEqual(real.filter(x=>sources.web.some(s=>s.id===x.id)).map(x=>x.id),sources.web.map(x=>x.id));
+ assert.deepEqual(real.map(x=>x.id),Array.from({length:14},(_,i)=>i+1));assert.deepEqual(android.recipes.map(x=>x.id),sources.android.map(x=>x.id));
+ for(const x of android.recipes){
+  const w=real.find(y=>y.id===x.id);
+  assert.deepEqual(book.groups(x).map(g=>[g.title,g.alternative,g.steps.map(s=>[s.id,s.image])]),book.groups(w).map(g=>[g.title,g.alternative,g.steps.map(s=>[s.id,s.image])]));
+  assert.equal(w.basePortions,x.basePortions);
+  for(const step of book.groups(w).flatMap(g=>g.steps))for(const timer of step.timers||[])assert.ok(Number.isFinite(timer.minSeconds)&&timer.maxSeconds>=timer.minSeconds&&timer.minSeconds>0);
+ }
+ assert.equal(real.length,14);assert.equal(android.recipes.length,11);assert.equal(book.model(real[0]).basePortions,null);assert.equal(book.difficulty('неизвестно'),null);
  assert.equal(book.ingredients(real[5]).length,11);assert.equal(book.ingredients(real[9]).length,8);
  assert.equal(book.ingredients(real[10]).filter(x=>x.name.includes('Крабовые')).length,1);assert.equal(book.ingredients(real[10]).some(x=>x.name==='Красная рыба'),false);
  const before=JSON.stringify(real);real.forEach(book.model);assert.equal(JSON.stringify(real),before)

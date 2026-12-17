@@ -2,13 +2,13 @@
 (function(root){
  'use strict';
  const F=root.ChefFamilyV2;
- function create({state,api,notify=()=>{},redraw=()=>{},openPublic=()=>false,isPublicOpen=()=>false}){
+ function create({state,api,notify=()=>{},errorText=error=>error?.message||'Не удалось выполнить действие. Попробуйте ещё раз.',redraw=()=>{},openPublic=()=>false,isPublicOpen=()=>false}){
   let active=null,editing=null,serial=0,receiptAccount=null;const sendReceipts=new Map();
   const n=(tag,text='',cls='')=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
-  const b=(text,action,cls='')=>{const e=n('button',text,cls);e.type='button';e.addEventListener('click',async()=>{if(e.disabled||!e.isConnected||e.closest('[inert]'))return;e.disabled=true;try{await action()}catch(error){if(error.kind!=='stale')notify(error.message||'Ошибка семейного сервера.')}finally{e.disabled=false}});return e};
+  const b=(text,action,cls='')=>{const e=n('button',text,cls);e.type='button';e.addEventListener('click',async()=>{if(e.disabled||!e.isConnected||e.closest('[inert]'))return;e.disabled=true;try{await action()}catch(error){if(error.kind!=='stale')notify(errorText(error))}finally{e.disabled=false}});return e};
   const p=text=>n('p',text);
   const title=row=>F.display(row);
-  const count=row=>row.member_count===null?'Число участников недоступно':row.member_count+' участн.';
+  const count=row=>row.member_count===null?'Участники семьи':row.member_count+' участн.';
   function summary(row){const div=n('div','','family-v2-copy');div.append(n('strong',title(row)));if(row.alias&&row.alias!==row.name)div.append(n('small','Общее: '+row.name));div.append(n('small',(row.role==='owner'?'Владелец':'Участник')+' · '+count(row)));return div}
   function label(text,value='',type='text'){const l=n('label',text),i=n(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type;i.value=value;i.autocomplete='off';l.append(i);return [l,i]}
   function close({force=false}={}){
@@ -28,7 +28,7 @@
   const rights=s=>s.rows.map(r=>r.id+':'+r.role).sort().join('|');
   function current(){return state.snapshot()}
   function available(){return current().status==='ready'}
-  function statusText(s){return {loading:'Проверяем членства…',checking:'Перепроверяем членства…',network:'Нет связи с семейным сервером.',session:'Войдите снова.',denied:'Нет доступа к семейным данным.',protocol:'Не удалось подтвердить членства.',server:'Семейный сервер недоступен.'}[s.status]||'Семейный раздел пока недоступен.'}
+  function statusText(s){return {loading:'Загружаем данные семьи…',checking:'Проверяем доступ…',network:'Нет связи. Проверьте интернет и попробуйте ещё раз.',session:'Нужно войти снова.',denied:'Нет доступа к данным семьи.',protocol:'Не удалось подтвердить данные семьи. Попробуйте ещё раз.',server:'Не удалось загрузить данные семьи. Попробуйте ещё раз.'}[s.status]||'Семейный раздел пока недоступен.'}
   function profile(host){
    const s=current(),section=n('section','','panel family-v2-card');
    const head=n('div','','family-v2-row');head.append(n('h3',s.rows.length>1?'Мои семьи':s.rows.length===1?'Моя семья':'Семья'));
@@ -38,6 +38,15 @@
    else if(!s.rows.length){const actions=n('div','','family-v2-actions');if(s.canCreate)actions.append(b('Создать семью',createFamily,'primary'));actions.append(b('Присоединиться к семье',joinCode));section.append(actions)}
    else section.append(p('Выберите семью'),b('Мои семьи',()=>picker(),'primary'));
    host.append(section);
+   if(s.pending.length){
+    const invites=n('section','','panel family-v2-card family-v2-invites');invites.append(n('h3',s.pending.length===1?'Приглашение в семью':'Приглашения в семьи'));
+    for(const invite of s.pending){const row=n('div','','family-v2-row'),open=b(invite.name,()=>openInvite(invite),'family-v2-choose');row.append(open);invites.append(row)}
+    host.append(invites);
+   }
+  }
+  async function openInvite(invite){
+   const preview=await state.preview(invite.token);
+   modal('Приглашение в семью',(body,foot)=>{body.append(p('Вас приглашают в семью «'+preview.name+'».'));foot.append(b('Вступить',async()=>{await state.join(preview);close({force:true});redraw()},'primary'))});
   }
   function addFamily(){
    const s=current();if(!available()){notify(statusText(s));return}
@@ -53,7 +62,7 @@
     for(const row of s.rows){
      const line=n('div','','family-v2-row'+(row.id===s.selected?.id?' is-selected':''));
      const choose=b('',async()=>{state.select(row.id);close({force:true});redraw();if(after)await after(row.id)},'family-v2-choose');
-     choose.append(summary(row));if(s.rows.some(r=>r.id!==row.id&&title(r)===title(row)))choose.append(n('small',(row.owner_name&&!row.owner_name.includes('@')?row.owner_name:'Владелец')+' · '+row.id.slice(0,6)));
+     choose.append(summary(row));if(s.rows.some(r=>r.id!==row.id&&title(r)===title(row)))choose.append(n('small',row.owner_name&&!row.owner_name.includes('@')?row.owner_name:'Другая семья'));
      if(row.id===s.selected?.id){choose.setAttribute('aria-current','true');choose.append(n('span','✓','family-v2-check'))}
      line.append(choose,b('Управление',()=>manage(row.id),'secondary'));body.append(line);
     }
@@ -124,7 +133,7 @@
    const row=s.rows.find(r=>r.id===v.privateId);if(!row){box.hidden=true;return}
    const select=n('select');select.setAttribute('aria-label','Сменить семью');select.disabled=!!v.notebook.loading;
    for(const family of s.rows){const option=n('option',title(family));option.value=family.id;select.append(option)}
-   select.value=row.id;select.onchange=async()=>{if(!valid(v)||v.notebook.loading)return;const next=select.value;select.value=v.privateId;if(next!==v.privateId)try{await loadNotebook(v,next,null,true)}catch(e){if(e.kind!=='stale')notify(e.message||'Ошибка семейного сервера.')}};box.append(select)
+   select.value=row.id;select.onchange=async()=>{if(!valid(v)||v.notebook.loading)return;const next=select.value;select.value=v.privateId;if(next!==v.privateId)try{await loadNotebook(v,next,null,true)}catch(e){if(e.kind!=='stale')notify(errorText(e))}};box.append(select)
   }
   async function loadNotebook(v,id,where=null,switchFamily=false){
    if(!valid(v))return;
@@ -136,7 +145,7 @@
     if(result?.total>0&&!result.item&&loc.id)result=await state.scoped(id,'chef_notebook_page',{p_index:0,p_id:null,p_kind:null},{selected:!temporary&&!switchFamily});
     if(!valid(v)||v.notebook.ticket!==ticket)return;
     state.guard(scope,true);
-    if(!result||!Number.isInteger(result.total)||result.total<0||!Number.isInteger(result.index)||result.index<0||result.total>0&&!result.item)throw Error('Страница не подтверждена сервером.');
+    if(!result||!Number.isInteger(result.total)||result.total<0||!Number.isInteger(result.index)||result.index<0||result.total>0&&!result.item)throw Error('Не удалось загрузить записки. Попробуйте ещё раз.');
     const row=state.item(id);
     if(switchFamily){v.privateId=id;v.rights=rights(current());state.select(id)}
     const item=result.item;v.body.replaceChildren();
@@ -178,16 +187,16 @@
   }
   function share(source){
    if(!['public','recipe','note'].includes(source?.kind))throw Error('Тип доставки недоступен.');
-   const s=current();if(s.status!=='ready')throw Error('Сначала подтвердите членства.');
+   const s=current();if(s.status!=='ready')throw Error('Сначала обновите данные семьи.');
    const fixed=source.family||null;let family=fixed||s.selected?.id||null,recipient=null,choice=0,people=[],sending=false;
    const v=modal('Отправить участнику семьи',(body,foot)=>{
     const familySelect=n('select'),personSelect=n('select'),familyLabel=n('label','Семья'),personLabel=n('label','Получатель');familyLabel.append(familySelect);personLabel.append(personSelect);body.append(familyLabel,personLabel);
     function option(select,text,value){const opt=n('option',text);opt.value=value;select.append(opt)}
     option(familySelect,'Выберите семью','');for(const r of s.rows.filter(r=>!fixed||r.id===fixed))option(familySelect,title(r)+(r.alias&&r.alias!==r.name?' · '+r.name:''),r.id);familySelect.value=family||'';familySelect.disabled=!!fixed;
     async function load(){const ticket=++choice;recipient=null;people=[];personSelect.replaceChildren();option(personSelect,'Выберите получателя','');if(!family)return;const id=family,rows=await peopleData(id);if(ticket!==choice||!valid(v))return;people=rows;for(const person of rows)option(personSelect,person.name||'Участник',person.id)}
-    familySelect.onchange=()=>{family=familySelect.value||null;load().catch(e=>notify(e.message))};personSelect.onchange=()=>{recipient=personSelect.value||null};
+    familySelect.onchange=()=>{family=familySelect.value||null;load().catch(e=>notify(errorText(e)))};personSelect.onchange=()=>{recipient=personSelect.value||null};
     foot.append(b('Отправить',async()=>{if(sending||!family||!recipient||!people.some(r=>r.id===recipient))throw Error('Выберите семью и получателя.');const id=family,to=recipient,r=state.item(id);const target=people.find(p=>p.id===to);const operation={id,to,kind:source.kind,object:String(source.id)};const key=JSON.stringify({account:s.account,...operation});if(!sendReceipts.has(key))sendReceipts.set(key,crypto.randomUUID());const receipt=sendReceipts.get(key);sending=true;familySelect.disabled=true;personSelect.disabled=true;try{if(!window.confirm('Семья: '+r.name+'\nПолучатель: '+target.name))return;const result=await state.scoped(id,'chef_send',{p_to:to,p_kind:operation.kind,p_id:operation.object,p_request:receipt});if(result==='sent'){sendReceipts.delete(key);if(valid(v)){notify('Отправлено');close({force:true})}}else if(result==='busy')notify('У получателя уже есть непрочитанная доставка.');else throw Error('Отправка не подтверждена.')}finally{sending=false;familySelect.disabled=!!fixed;personSelect.disabled=false}},'primary'));
-    queueMicrotask(()=>load().catch(e=>notify(e.message)));
+    queueMicrotask(()=>load().catch(e=>notify(errorText(e))));
    },{privateId:fixed});
   }
   async function inbox(delivery=null){

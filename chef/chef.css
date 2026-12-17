@@ -387,3 +387,27 @@ main[data-home] .home-timer-line{font-size:clamp(.76rem,3vw,1.1rem)}
  main[data-home] .home-timer-art{max-height:100px}
  main[data-home] .home-ribbon{width:92%}
 }
+
+/* Profile, settings and shopping parity controls. */
+.profile-shortcuts h3,.profile-settings summary,.profile-account summary,.shopping-group h3{margin:4px 0;font-style:italic;color:#596b2f}
+.profile-shortcut-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px}
+.profile-shortcut-grid button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.profile-settings>summary,.profile-account>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:clamp(1rem,2.8vw,1.25rem);font-weight:bold}
+.profile-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:7px 2px;border-bottom:1px dotted #c8b695}
+.profile-setting:last-of-type{border-bottom:0}
+.profile-setting-copy{display:grid;gap:2px;min-width:0}
+.profile-setting-copy strong{font-size:clamp(.94rem,2.5vw,1.12rem);color:#4b3a29}
+.profile-setting-copy small{font-size:.78rem;color:#776650;line-height:1.2}
+.profile-setting>input[type=checkbox]{flex:0 0 auto;width:20px;height:20px;accent-color:#768936}
+.profile-setting>select{min-width:116px;max-width:48%;min-height:40px;border:1px solid #bca272;border-radius:10px;background:#fff9e8;color:#59472e;font:inherit}
+.profile-version{margin:8px 0 0;text-align:center;font-size:.8rem;font-style:italic;color:#85745e}
+.shopping-recipes-manager{width:100%;min-height:44px;border:1px solid #d1b688;border-radius:12px;background:linear-gradient(#fffdf5,#f7ecd7);color:#765044;font:inherit;font-weight:bold}
+.shopping-recipes{display:grid;gap:6px;max-height:58dvh;overflow:auto;padding:2px}
+.shopping-group h3{font-size:clamp(.98rem,2.7vw,1.22rem);padding:0 2px 4px;border-bottom:1px solid #d4c19c}
+.shopping-line{align-items:center;gap:7px;min-height:48px}
+.shopping-copy{display:grid;gap:1px;min-width:0;flex:1}
+.shopping-copy strong{overflow-wrap:anywhere}
+.shopping-copy small{color:#786955;font-size:.78rem;line-height:1.15}
+.shopping-toggle{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 2px;font-weight:bold;color:#596b2f}
+.shopping-toggle input{width:20px;height:20px;accent-color:#768936}
+.plan-day h3{margin:2px 0 6px;font-style:italic;color:#596b2f}

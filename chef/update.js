@@ -38,7 +38,7 @@
         if(worker)worker.addEventListener('statechange',()=>{waiting=!!reg.waiting&&!!navigator.serviceWorker.controller;evaluate()});
       }
       reg.addEventListener('updatefound',watch);watch();
-    }).catch(()=>notice('Офлайн-режим пока недоступен.'));
+    }).catch(()=>notice('Не удалось сохранить книгу для работы без интернета. Попробуйте ещё раз.'));
     // No skipWaiting, claim, reload, or forced update. A new worker activates after all old clients close.
     document.addEventListener('visibilitychange',()=>{evaluate();if(document.visibilityState==='visible')registration?.update().catch(()=>{})});
     root.addEventListener('online',()=>{if(document.visibilityState==='visible')registration?.update().catch(()=>{})});

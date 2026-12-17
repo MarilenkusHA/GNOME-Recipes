@@ -1,0 +1,89 @@
+[
+  {
+    "name": "v1",
+    "androidRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.0.zip!/res/drawable-xxxhdpi/chef087_card.9.png",
+    "sourceSha256": "deb3a71e7cafea736ce4d45d53bec407b880b14613b2e4329473a5ea1c29ec39",
+    "sourceSize": [
+      514,
+      201
+    ],
+    "webPath": "chef/art/card-frame-v1.png",
+    "webSha256": "0757e1fffe2fcac330df8a646fc228bcf7a084c53fcce17dec8f9f5b225ecd27",
+    "webSize": [
+      512,
+      199
+    ],
+    "slices": [
+      90,
+      248,
+      92,
+      247
+    ],
+    "cssWidths": [
+      22.5,
+      62.0,
+      23.0,
+      61.75
+    ],
+    "density": "xxxhdpi / 4"
+  },
+  {
+    "name": "v11",
+    "androidRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.1.zip!/res/drawable-xxxhdpi/chef087_card_v11.9.png",
+    "sourceSha256": "b2732b3754b5bf377499cd82e8f9e04acc0eabb311360bb3d43a4d6fdb6235e7",
+    "sourceSize": [
+      386,
+      258
+    ],
+    "webPath": "chef/art/card-frame-v11.png",
+    "webSha256": "98ecaacd4ef5866dfd426da0b9c24431ff45f7aac88ab3205b9d9eb2dc245db5",
+    "webSize": [
+      384,
+      256
+    ],
+    "slices": [
+      64,
+      64,
+      64,
+      64
+    ],
+    "cssWidths": [
+      16.0,
+      16.0,
+      16.0,
+      16.0
+    ],
+    "density": "xxxhdpi / 4"
+  },
+  {
+    "name": "featured",
+    "androidRef": "cdbed538cb66f019d5c33182f9bc21dbad555e7e",
+    "source": "chef-android/GNOME-CHEF-MASTER-UI-PACK-V1.1.zip!/res/drawable-xxxhdpi/chef087_featured_v11.9.png",
+    "sourceSha256": "a17af68f4bc1448ad6b8b9a677783539763b2732044361ee62f8c66a03cf3739",
+    "sourceSize": [
+      520,
+      348
+    ],
+    "webPath": "chef/art/card-frame-featured.png",
+    "webSha256": "c1f78ff834d0a070926059d7e63cb9dad7dc9e1e7394b991c72d8762bfa49f03",
+    "webSize": [
+      518,
+      346
+    ],
+    "slices": [
+      87,
+      86,
+      87,
+      86
+    ],
+    "cssWidths": [
+      21.75,
+      21.5,
+      21.75,
+      21.5
+    ],
+    "density": "xxxhdpi / 4"
+  }
+]

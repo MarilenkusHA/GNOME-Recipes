@@ -62,10 +62,14 @@
   }
   return best?'recipes/product-icons/'+best+'.webp':null;
  }
- function adviceFor(recipe,step,methods={}){
-  const read=(src,key)=>{const out=[],matches=o=>!Array.isArray(o.conditions)||!o.conditions.length||o.conditions.some(c=>Object.entries(c).every(([k,vs])=>Array.isArray(vs)&&vs.includes(methods[k])));if(!src)return out;if(own(src,'advice')){for(const a of Array.isArray(src.advice)?src.advice:[src.advice])if(a&&!a.disabled&&matches(a)&&['tip','warning','waiting'].includes(a.type)&&text(a.text)&&!out.some(t=>t.type===a.type&&t.text===a.text.trim()))out.push({...a,text:a.text.trim()})}else{const v=src[key]||(src===recipe?src.tip:null);if(text(v))out.push({type:'tip',text:v.trim()})}return out};
+ function adviceFor(recipe,step,methods={},choices={}){
+  let selected={...methods};
+  try{if(own(recipe,'ingredientChoices'))selected={...choiceSelection(recipe,choices),...methods}}catch{}
+  const read=(src,key)=>{const out=[],matches=o=>!Array.isArray(o.conditions)||!o.conditions.length||o.conditions.some(c=>Object.entries(c).every(([k,vs])=>own(selected,k)&&Array.isArray(vs)&&vs.includes(selected[k])));if(!src)return out;if(own(src,'advice')){for(const a of Array.isArray(src.advice)?src.advice:[src.advice])if(a&&!a.disabled&&matches(a)&&['tip','warning','waiting'].includes(a.type)&&text(a.text)&&!out.some(t=>t.type===a.type&&t.text===a.text.trim()))out.push({...a,text:a.text.trim()})}else{const v=src[key]||(src===recipe?src.tip:null);if(text(v))out.push({type:'tip',text:v.trim()})}return out};
   const tips=read(step,'tip'),individual=tips.some(a=>a.type==='tip');
   for(const a of read(recipe,'recipeTip'))if((!individual||a.type!=='tip')&&!tips.some(t=>t.type===a.type&&t.text===a.text))tips.push(a);
+  const conditional=conditionalBranch(recipe,step?.id,choices),conditionalTipText=conditional&&text(conditional.tip)?conditional.tip.trim():'';
+  if(conditionalTipText&&!tips.some(t=>t.type==='tip'&&t.text===conditionalTipText))tips.push({type:'tip',text:conditionalTipText});
   return tips.sort((a,b)=>['warning','tip','waiting'].indexOf(a.type)-['warning','tip','waiting'].indexOf(b.type))
  }
  function assetPath(value,base){
@@ -109,6 +113,19 @@
   for(const g of gs){const v=own(saved,g.id)?saved[g.id]:g.default;check((g.mode==='optional'&&v===null)||g.options.some(o=>o.id===v),'invalid choice value');out[g.id]=v}
   check(Object.keys(saved).every(k=>gs.some(g=>g.id===k)),'unknown choice group');return out
  }
+ function conditionalBranch(r,stepId,choices={}){
+  if(!own(r,'conditionalInstructions'))return null;
+  const ext=r.conditionalInstructions;if(!obj(ext)||!Array.isArray(ext.steps))return null;
+  const rule=ext.steps.find(item=>obj(item)&&item.stepId===stepId);if(!rule||!Array.isArray(rule.groups)||!Array.isArray(rule.branches))return null;
+  const selection=choiceSelection(r,choices);
+  return rule.branches.find(branch=>obj(branch)&&obj(branch.when)&&rule.groups.every(groupId=>Object.is(selection[groupId],branch.when[groupId])))||null;
+ }
+ function conditionalOverview(r,step,choices={}){const branch=conditionalBranch(r,step?.id,choices);return branch&&text(branch.overview)?branch.overview:step?.title||''}
+ function conditionalInstruction(r,step,choices={}){
+  const base=instruction(step),branch=conditionalBranch(r,step?.id,choices);
+  return branch&&text(branch.text)?[base,branch.text.trim()].filter(Boolean).join('\n\n'):base;
+ }
+ function conditionalTip(r,step,choices={}){const branch=conditionalBranch(r,step?.id,choices);return branch&&text(branch.tip)?branch.tip.trim():''}
  function projectIngredients(r,saved={},portions=null,registry=null){
   const base=Number.isFinite(r.basePortions)&&r.basePortions>0?r.basePortions:null;
   const factor=base&&Number.isFinite(portions)&&portions>0?portions/base:1;
@@ -189,6 +206,27 @@
   }
   for(const m of r.methods??[])check(Array.isArray(m.routeStepIds)&&m.routeStepIds.length&&new Set(m.routeStepIds).size===m.routeStepIds.length&&m.routeStepIds.every(id=>stepIds.has(id)),'method step reference');
   for(const g of all)for(const s of g.steps??[])if(s.timing?.mode==='included')check(stepIds.has(s.timing.includedIn),'included step reference');
+  if(own(r,'conditionalInstructions')){
+   check(own(r,'ingredientChoices'),'conditional instructions require ingredientChoices');
+   const ext=r.conditionalInstructions,allowed=['version','recipeId','safeBase','steps'];
+   check(obj(ext)&&Object.keys(ext).every(k=>allowed.includes(k))&&Object.keys(ext).length===allowed.length&&ext.version===1&&ext.recipeId===r.id&&ext.safeBase===true&&Array.isArray(ext.steps)&&ext.steps.length>=1&&ext.steps.length<=stepIds.size,'unsupported conditional instructions');
+   const choices=new Map(choiceGroups(r).map(g=>[g.id,g])),seenRules=new Set();
+   for(const rule of ext.steps){
+    check(obj(rule)&&['stepId','groups','branches'].every(k=>own(rule,k))&&Object.keys(rule).length===3&&stepIds.has(rule.stepId)&&!seenRules.has(rule.stepId)&&Array.isArray(rule.groups)&&rule.groups.length>=1&&rule.groups.length<=4&&Array.isArray(rule.branches),'conditional rule');
+    seenRules.add(rule.stepId);
+    const refs=rule.groups;check(new Set(refs).size===refs.length,'duplicate conditional group');
+    let combinations=1;
+    for(const id of refs){const group=choices.get(id);check(group,'unknown conditional group');combinations*=group.mode==='optional'?2:group.options.length;check(combinations<=400,'conditional combination limit')}
+    check(rule.branches.length===combinations,'conditional branch count');
+    const seen=new Set();
+    for(const branch of rule.branches){
+     check(obj(branch)&&['when','overview','text','tip'].every(k=>own(branch,k))&&Object.keys(branch).length===4&&obj(branch.when)&&Object.keys(branch.when).length===refs.length&&text(branch.overview)&&Array.from(branch.overview).length<=200&&text(branch.text)&&Array.from(branch.text).length<=4000&&(branch.tip===null||text(branch.tip)&&Array.from(branch.tip).length<=2000),'conditional branch');
+     const key=[];
+     for(const id of refs){const value=branch.when[id],group=choices.get(id);check(Object.hasOwn(branch.when,id)&&(value===null||typeof value==='string'&&group.options.some(o=>o.id===value))&&(group.mode==='optional'||value!==null),'conditional option');key.push(value)}
+     const signature=JSON.stringify(key);check(!seen.has(signature),'duplicate conditional branch');seen.add(signature);
+    }
+   }
+  }
   if(r.overview!=null){check(Array.isArray(r.overview),'overview');for(const o of r.overview)check(obj(o)&&Array.isArray(o.stepIds)&&o.stepIds.every(id=>stepIds.has(id)),'overview reference')}
   for(const k of ['dishImage','ingredientImage'])if(r[k]!=null&&r[k]!=='')check(validAsset(r[k],base),k);
   validateArtworkException(r);
@@ -262,6 +300,6 @@
   if(!manifest)check(rows.every(r=>!own(r,'ingredientChoices')&&!(r.ingredients??[]).some(i=>own(i,'image')||(i.choiceOptions??[]).some(o=>own(o,'image')))),'choice or ingredient image registry unavailable');
   return {rows,hash,source,manifest,...(choiceIcons.size?{choiceIcons:[...choiceIcons]}:{}),...(iconRules?{iconRules}:{}),...(iconFiles?{iconFiles}:{})}
  }
- root.ChefBook={validIconRules,sharedIconPath,productImagePath,productIcon,adviceFor,methodQuantity,methodProjection,timeRange,validate,catalogValid,validateRecipe,unpack,model,ingredients,markdownIngredients,markdownRoute,instruction,groups,quantity,scale,difficulty,assetPath,choiceGroups,choiceSelection,projectIngredients,replaceContribution,methodGroups,methodSelection,methodSteps,pinRecipe,legacyPhotos,digest,blobSHA,fetchBook};
+ root.ChefBook={validIconRules,sharedIconPath,productImagePath,productIcon,conditionalBranch,conditionalOverview,conditionalInstruction,conditionalTip,adviceFor,methodQuantity,methodProjection,timeRange,validate,catalogValid,validateRecipe,unpack,model,ingredients,markdownIngredients,markdownRoute,instruction,groups,quantity,scale,difficulty,assetPath,choiceGroups,choiceSelection,projectIngredients,replaceContribution,methodGroups,methodSelection,methodSteps,pinRecipe,legacyPhotos,digest,blobSHA,fetchBook};
  if(typeof module!=='undefined')module.exports=root.ChefBook;
 })(globalThis);

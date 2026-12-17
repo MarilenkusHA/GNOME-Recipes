@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const http=require('node:http'),os=require('node:os'),{spawnSync}=require('node:child_process');
-const {chromium,webkit}=require('playwright'),{core,canonical,sha,root}=require('../tools/shell-release.cjs');
+const {chromium,webkit}=require('playwright'),{core,canonical,sha,cacheVersions,root}=require('../tools/shell-release.cjs');
 const inputs=require('./integration-sources.json'),engine=process.env.CHEF_BROWSER||'webkit',driver=engine==='webkit'?webkit:chromium;
 const prefix='/GNOME-Recipes/',segment=prefix+'chef/',out=path.join(root,'.chef-visual','upgrade',engine);
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.ttf':'font/ttf','.mp3':'audio/mpeg'};
@@ -9,11 +9,12 @@ const asFile=(d,rel)=>path.join(d,rel==='chef/'?'chef/index.html':rel);
 const keys=v=>['gnome-chef-pwa-shell-v'+v,'gnome-chef-pwa-public-v'+v];
 const files=['./','./index.html','./chef.js','./chef.css','./family-v2.css','./art/header-home.webp','./art/quick-basket.webp','./manifest.webmanifest'];
 const verified=core(fs.readFileSync(path.join(root,'chef/sw.js'),'utf8'));
+const target=cacheVersions(fs.readFileSync(path.join(root,'chef/sw.js'),'utf8'));
 function checkout(ref,dest){
   // Git archive yields the pinned old tree, including original service worker.
   fs.mkdirSync(dest,{recursive:true});
   const archive=path.join(path.dirname(dest),ref+'.tar'),fd=fs.openSync(archive,'w');
-  try{const p=spawnSync('git',['archive',ref,'chef','download'],{cwd:root,stdio:['ignore',fd,'inherit']});assert.equal(p.status,0,ref)}
+  try{const p=spawnSync('git',['-c','core.autocrlf=false','archive',ref,'chef','download'],{cwd:root,stdio:['ignore',fd,'inherit']});assert.equal(p.status,0,ref)}
   finally{fs.closeSync(fd)}
   assert.equal(spawnSync('tar',['-xf',archive,'-C',dest]).status,0);
   fs.rmSync(archive);
@@ -23,7 +24,7 @@ test(engine+' four real same-origin CacheStorage upgrades with recovery and data
   const trees=Object.fromEntries(Object.entries(inputs).map(([name,ref])=>[name,path.join(scratch,name)]));
   const b=await driver.launch();t.after(async()=>{await b.close();fs.rmSync(scratch,{recursive:true,force:true})});
   for(const [name,ref] of Object.entries(inputs))checkout(ref,trees[name]);
-  for(const label of Object.keys(inputs))await t.test(label+' → v62',async()=>{
+  for(const label of Object.keys(inputs))await t.test(label+' → v'+target,async()=>{
     const old=Number(label.split('-v').at(-1)),trace=[],failures=[];
     let active=trees[label],cut=null,broken=0,stale=0,denied=0;
     const server=http.createServer((req,res)=>{
@@ -97,11 +98,11 @@ test(engine+' four real same-origin CacheStorage upgrades with recovery and data
         trace.push({step:'reproduced v60 collision: identical SW, different JS; old cache kept'});
       }
       active=root;cut='wire';await attempt(first);
-      await first.waitForFunction(async v=>!(await navigator.serviceWorker.getRegistration()).installing&&!(await caches.keys()).includes(v),'gnome-chef-pwa-shell-v62');
+      await first.waitForFunction(async v=>!(await navigator.serviceWorker.getRegistration()).installing&&!(await caches.keys()).includes(v),'gnome-chef-pwa-shell-v'+target);
       assert.ok(broken>0);assert.deepEqual(await cached(second,old,files,trees[label]),oldDigests);
-      trace.push({step:'connection dropped mid-install, v62 discarded and old tab unchanged',interruptedRequests:broken});
+      trace.push({step:'connection dropped mid-install, v'+target+' discarded and old tab unchanged',interruptedRequests:broken});
       cut='mixed';await attempt(first);
-      await first.waitForFunction(async v=>!(await navigator.serviceWorker.getRegistration()).installing&&!(await caches.keys()).includes(v),'gnome-chef-pwa-shell-v62');
+      await first.waitForFunction(async v=>!(await navigator.serviceWorker.getRegistration()).installing&&!(await caches.keys()).includes(v),'gnome-chef-pwa-shell-v'+target);
       assert.ok(stale>0);assert.deepEqual(await cached(second,old,files,trees[label]),oldDigests);
       trace.push({step:'same-size mixed asset rejected by SHA-256',requests:stale});
       cut=null;await attempt(first);
@@ -125,12 +126,12 @@ test(engine+' four real same-origin CacheStorage upgrades with recovery and data
       assert.equal(await reopened.evaluate(()=>cookStore.snapshot().sessions[0]?.recipe.id),2);
       assert.equal(await reopened.evaluate(()=>localStorage.getItem('qa-unrelated')),'keep');
       assert.equal(await reopened.evaluate(async()=>await (await (await caches.open('another-app-cache')).match('/neutral')).text()),'do not delete');
-      assert.equal(await reopened.evaluate(async()=>await (await caches.open('gnome-chef-pwa-shell-v62')).keys().then(r=>r.length)),verified.length);
+      assert.equal(await reopened.evaluate(async v=>await (await caches.open('gnome-chef-pwa-shell-v'+v)).keys().then(r=>r.length),target),verified.length);
       assert.equal(await reopened.evaluate(async()=>{const r=await fetch('./chef.js',{headers:{authorization:'Bearer synthetic'}});const q=await fetch('./chef.js?signature=synthetic');return r.status===403&&q.status===403}),true);
       assert.equal(denied,2);
-      const newDigests=await cached(reopened,62,[...files,'../download/chef.webp','../download/family-cooking.webp'],root);
+      const newDigests=await cached(reopened,target,[...files,'../download/chef.webp','../download/family-cooking.webp'],root);
       await ctx.setOffline(true);
-      assert.deepEqual(await cached(reopened,62,Object.keys(newDigests),root),newDigests);
+      assert.deepEqual(await cached(reopened,target,Object.keys(newDigests),root),newDigests);
       assert.deepEqual(failures,[]);
       trace.push({step:'new worker after last old client closed, all core present, sampled online/offline bytes identical',entries:verified.length,bytes:newDigests,
         storage:['favorites','plan','shopping','selected products','unfinished cook','localStorage','foreign cache'],privateBypasses:denied});

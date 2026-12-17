@@ -52,13 +52,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test --test-reporter=tap chef/tests/{unit,family-v2,production-compat,quick-ingredients-unit,cooking-unit,art04}.test.cjs | tee .chef-visual/reports/unit.tap
+          node --test --test-reporter=tap chef/tests/{unit,family-v2,production-compat,quick-ingredients-unit,cooking-unit,art04,art07-icons,choice-compat,pwa20-unit}.test.cjs | tee .chef-visual/reports/unit.tap
       - name: Both engines, family and cookbook, actual worker upgrades
         shell: bash
         run: |
           set -euo pipefail
           for engine in chromium webkit; do
-            CHEF_BROWSER="$engine" node --test --test-reporter=tap chef/tests/{production-family,production-interface,art04-browser,quick-ingredients,integration-upgrade,integration-test-label}.test.cjs | tee ".chef-visual/reports/$engine.tap"
+            CHEF_BROWSER="$engine" node --test --test-concurrency=1 --test-reporter=tap chef/tests/{production-family,production-interface,art04-browser,quick-ingredients,integration-upgrade,integration-test-label,pwa20,method-parity,recipe-parity}.test.cjs | tee ".chef-visual/reports/$engine.tap"
           done
       - name: Real PostgreSQL and PostgREST compatibility (both browsers and both schemas)
         shell: bash
@@ -74,7 +74,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git diff --exit-code 274c4f32daf881a739e78c307007b26d77d65674 HEAD -- data.json recipes download online-editor chef/art chef/manifest.webmanifest
+          PWA20_BASE=b2e1492b0cb293f34ca49cc11ccad97efd21058d
+          git diff --exit-code "$PWA20_BASE" HEAD -- data.json recipes download online-editor gnome_chef_editor chef-android app chef/manifest.webmanifest
+          IMMUTABLE_ART="$(git diff --name-only 274c4f32daf881a739e78c307007b26d77d65674 HEAD -- chef/art | grep -E '\.(png|webp|jpe?g|ttf|otf)$' | grep -Ev '^chef/art/home-android-(ribbon|time-plate)\.png$' || true)"
+          test -z "$IMMUTABLE_ART"
           for file in .chef-visual/reports/{unit,chromium,webkit,matrix-chromium-baseline,matrix-chromium-fixed,matrix-webkit-baseline,matrix-webkit-fixed}.tap; do
             grep -x '# fail 0' "$file"
             grep -x '# skipped 0' "$file"
@@ -92,6 +95,10 @@ jobs:
               done
             done
             test -s ".chef-visual/test-label/$engine/isolated-install-test.png"
+            test -s ".chef-visual/pwa20/$engine/home-390x844.png"
+            test -s ".chef-visual/pwa20/$engine/recipe-014-390x844.png"
+            test -s ".chef-visual/pwa20/$engine/cooking-390x420.png"
+            test -s ".chef-visual/pwa20/$engine/profile-390x844.png"
           done
       - uses: actions/upload-artifact@v4
         if: always()

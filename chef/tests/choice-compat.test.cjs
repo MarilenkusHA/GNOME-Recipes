@@ -36,7 +36,7 @@ test('04.0 malformed choice rejects fetchBook before storage; valid icon evidenc
  const base='https://chef.invalid/GNOME-Recipes/chef/';
  async function candidate(row,manifest=true){
    const bytes=new TextEncoder().encode(JSON.stringify([row]));
-   const m={schema:1,ref:'a'.repeat(40),files:{'data.json':{size:bytes.length,sha:await book.blobSHA(bytes)},'recipes/product-icons/walnut.webp':{}},iconRules:{walnut:{}}};
+   const m={schema:1,ref:'a'.repeat(40),files:{'data.json':{size:bytes.length,sha:await book.blobSHA(bytes)},'recipes/product-icons/walnut.webp':{sha:'a'.repeat(40),size:1}},iconRules:{walnut:['Грецкие орехи']}};
    return book.fetchBook(async url=>url.endsWith('data.json')?new Response(bytes):manifest?new Response(JSON.stringify(m)):new Response('',{status:404}),base);
  }
  const good=await candidate(r);assert.deepEqual(good.choiceIcons,['walnut']);

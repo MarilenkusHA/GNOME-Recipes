@@ -1,5 +1,5 @@
 'use strict';
-const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto'),{chromium,webkit}=require('playwright');
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto'),{chromium,webkit}=require('playwright'),{cacheVersions}=require('../tools/shell-release.cjs');
 const root=path.resolve(__dirname,'../..'),engine=process.env.CHEF_BROWSER||'webkit',driver=engine==='webkit'?webkit:chromium,out=path.join(root,'.chef-visual','card-frames',engine),meta=JSON.parse(fs.readFileSync(path.join(root,'docs/pwa/CARD-FRAMES-ANDROID.json')));
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.ttf':'font/ttf'};
 test(engine+' Android nine-patch frames, original bytes, geometry and offline cache',{timeout:150000},async()=>{
@@ -20,7 +20,8 @@ test(engine+' Android nine-patch frames, original bytes, geometry and offline ca
   await p.evaluate(()=>{timers.clear();session=null;family=null;homeInbox=null;redraw()});
   await p.locator('nav button[data-page="catalog"]').click();await p.locator('.card').first().waitFor();assert.equal(await p.locator('.card').first().evaluate(x=>getComputedStyle(x).borderImageSource),'none');
   await p.locator('nav button[data-page="timers"]').click();await p.locator('.cook-quiet').waitFor();await style('.cook-quiet','v11');await p.locator('.cook-quiet').screenshot({path:path.join(out,'quiet-kitchen.png')});await p.locator('nav button[data-page="home"]').click();await ready();await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload();await ready();await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
-  const names=await p.evaluate(async()=>{const c=await caches.open('gnome-chef-pwa-shell-v44');return (await c.keys()).map(x=>x.url)});for(const item of meta)assert.ok(names.includes(origin+'/GNOME-Recipes/'+item.webPath));assert.ok(names.includes(url+'art/card-frames.css'));
+  const version=cacheVersions(fs.readFileSync(path.join(root,'chef/sw.js'),'utf8'));
+  const names=await p.evaluate(async version=>{const c=await caches.open('gnome-chef-pwa-shell-v'+version);return (await c.keys()).map(x=>x.url)},version);for(const item of meta)assert.ok(names.includes(origin+'/GNOME-Recipes/'+item.webPath));assert.ok(names.includes(url+'art/card-frames.css'));
   await ctx.setOffline(true);await p.reload({waitUntil:'domcontentloaded'});await p.locator('.home-featured').waitFor();await style('.home-featured','featured');await style('.home-tile','v11');await ctx.setOffline(false);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }finally{fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({records,errors,external},null,2));await ctx.close();await b.close();await new Promise(r=>server.close(r))}
 });
