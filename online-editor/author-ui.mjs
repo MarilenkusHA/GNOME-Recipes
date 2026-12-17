@@ -108,7 +108,7 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,onConfir
   const current=productRef(r);
   if(current){const img=el('img');img.className='author-product-image';img.alt='Фото ингредиента: '+r.name;img.src=productUrl(current);img.onerror=()=>{img.replaceWith(el('p','Не удалось загрузить фото','muted'))};box.append(img)}
   else box.append(el('p','Фотография отсутствует','muted'));
-  if(r.optionId)return box;
+
   const choose=el('details');choose.append(el('summary',current?'Выбрать другое фото':'Выбрать из существующих'));
   const filter=el('input');filter.placeholder='Поиск изображения';filter.setAttribute('aria-label','Поиск фотографии продукта');const list=el('div',undefined,'author-product-library');
   function populate(){const term=normalizeName(filter.value);const found=productImages.filter(p=>!term||p.names.some(n=>normalizeName(n).includes(term)));list.replaceChildren();if(!found.length)list.append(el('p','Нет подходящих фотографий','muted'));for(const p of found){const choice=btn(p.names[0],()=>{r.image=p.ref;mark();render()});choice.setAttribute('aria-label','Выбрать фото: '+p.names[0]);const img=el('img');img.src=productUrl(p.ref);img.alt='';img.loading='lazy';choice.prepend(img);list.append(choice)}}
@@ -143,7 +143,7 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,onConfir
    const box=el('div',undefined,'ingredient author-ingredient');const fields=el('div');let photo=ingredientPhoto(r);
    const steps=linkedSteps(result.original,r),locked=ingredientsLocked||steps.length>0;
    if(steps.length)fields.append(el('p','Продукт определяет инструкцию шага «'+steps.join('», «')+'». Перед удалением измените условие шага.','warning'));
-   if(r.optionId)fields.append(el('p','Название и фото взяты из справочника вариантов. Чтобы заменить продукт, переведите его в обязательные.','muted'));
+   if(r.optionId)fields.append(el('p','Фото можно менять в этом режиме. Чтобы заменить продукт, переведите его в обязательные.','muted'));
    const mode=field('Режим продукта',r.choiceGroup?'На выбор':isOptionalIngredient(r)?'По желанию':'Обязательный',v=>{
     if(v==='На выбор'){setOptionalIngredient(r,false);r.choiceGroup??='choice-'+crypto.randomUUID()}
     else {if(r.choiceGroup&&r.optionId)r.optionId=null;r.choiceGroup=null;setOptionalIngredient(r,v==='По желанию',!!result.original?.ingredientChoices)}

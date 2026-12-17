@@ -85,13 +85,13 @@ export function validateAuthor(d,original,source){
  const ids=new Set();
  for(const row of d.ingredients)if(row.optionId!==undefined&&row.optionId!==null){
   const before=original.ingredients.find(r=>r.optionId===row.optionId);
-  check(before&&!ids.has(row.optionId)&&row.name===before.name&&row.image===before.image,'Вариант связан со справочником. Сначала переведите продукт в обязательные.');
+  check(before&&!ids.has(row.optionId)&&row.name===before.name,'Вариант связан со справочником. Сначала переведите продукт в обязательные.');
   ids.add(row.optionId);
  }
  for(const row of original.ingredients){
   const steps=linkedSteps(source,row);
   if(steps.length){
-   const members=list=>list.filter(r=>r.optionId===row.optionId||(row.choiceGroup&&r.choiceGroup===row.choiceGroup));
+   const members=list=>list.filter(r=>r.optionId===row.optionId||(row.choiceGroup&&r.choiceGroup===row.choiceGroup)).map(({image,...rest})=>rest);
    check(same(members(d.ingredients),members(original.ingredients)),'Сначала измените условие шага «'+steps.join('», «')+'»');
   }
  }
@@ -166,6 +166,8 @@ export function authorMarkdown(d){
 const photoKey=name=>name.toLowerCase().replace(/ё/g,'е').trim().replace(/\s+/g,' ').replace(/ *\(по желанию\)$/,'');
 export function bookProductRef(row,products,choices){
  if(row.image)return row.image;
+ const bound=choices?.groups?.flatMap(g=>g.options).find(o=>row.optionId&&o.id===row.optionId);
+ if(bound)return products.find(p=>p.ref==='canonical:recipes/product-icons/'+bound.iconKey+'.webp')?.ref;
  const name=photoKey(row.name);
  if(!name)return;
  const first=name.split(' или ')[0];

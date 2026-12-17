@@ -1,4 +1,4 @@
-import {bookIcons,validateIngredientChoices} from './choice-validator.mjs';
+import {photoAlias,bookIcons,validateIngredientChoices} from './choice-validator.mjs';
 // Production review bridge: no direct main write, no credentials sent to the browser.
 import {createHash} from 'node:crypto';
 import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync,existsSync} from 'node:fs';
@@ -98,7 +98,7 @@ function choiceRows(doc,prior=[]){
 }
 // Keep structured options out of the base list, including when a user
 // switches a regular row to optional or turns it into an alternative.
-function writeChoiceRows(recipe,doc,icons){
+function writeChoiceRows(recipe,doc,icons,attach){
  const prior=recipe.ingredientChoices.groups,groups=new Map(),base=[];
  const norm=s=>s.trim().toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ');
  for(const row of doc.ingredients){
@@ -107,15 +107,14 @@ function writeChoiceRows(recipe,doc,icons){
   const matches=o=>row.optionId?o.id===row.optionId:o.name===row.name&&o.group===row.group;
   const previous=prior.find(g=>g.options.some(matches));
   let option=previous?.options.find(matches);
-  if(option&&row.image)requireThat(row.image==='canonical:recipes/product-icons/'+option.iconKey+'.webp','Для варианта «'+row.name+'» нужна фотография из справочника книги.');
   if(!option){
    const name=row.name.replace(/\s*\(по желанию\)$/iu,'').trim();
    const keys=[...(icons??[])].filter(([,names])=>[...names].some(n=>norm(n)===norm(name)));
-   requireThat(keys.length===1,'Для «'+name+'» нужна однозначная иконка из справочника книги.');
-   const iconKey=keys[0][0],key=createHash('sha256').update(norm(name)).digest('hex').slice(0,20);
-   requireThat(!row.image||row.image==='canonical:recipes/product-icons/'+iconKey+'.webp','Для варианта «'+name+'» нужна фотография из справочника книги.');
+   requireThat(row.image||keys.length===1,'Для «'+name+'» нужна однозначная иконка из справочника книги.');
+   const iconKey=keys[0]?.[0],key=createHash('sha256').update(norm(name)).digest('hex').slice(0,20);
    option={id:'opt_'+key,productId:'product_'+key,iconKey,name,shopping:true};
   }
+  option=attach(row,option);
   const id=row.choiceGroup||(previous?.mode==='optional'?previous.id:'extra_'+option.id.slice(-40));
   if(!groups.has(id))groups.set(id,{id,mode:row.choiceGroup?'one':'optional',default:null,options:[]});
   groups.get(id).options.push({...option,quantity:row.quantity,group:row.group});
@@ -154,6 +153,16 @@ export function preparePublication({raw,doc,source,legacyPatch,choiceIcons,asset
  const missing=authorReadiness(doc);requireThat(!missing.length,'Заполните: '+missing.join(', '));
  requireThat(/[\d].*(мин|ч)/.test(doc.meta.cookingTime),'Время приготовления должно содержать число и мин или ч');
  const id=existing?doc.id:Math.max(0,...catalog.map(r=>r.id))+1;requireThat(id>0&&id<=999,'Закончились ID, поддерживаемые текущими клиентами');
+ const textFiles=new Map(),icons=new Map(choiceIcons);
+ const attach=(row,option)=>{
+  if(!row.image||row.image==='canonical:recipes/product-icons/'+option.iconKey+'.webp')return option;
+  const bytes=productFor(row.image);requireThat(bytes,'Недоступна фотография: '+row.name);
+  const buffer=Buffer.from(bytes),alias=photoAlias(id,option.name);
+  const iconKey='photo_'+createHash('sha256').update(alias).update('\0').update(buffer).digest('hex').slice(0,48);
+  assets.set('recipes/product-icons/'+iconKey+'.webp',buffer);
+  icons.set(iconKey,new Set([alias]));
+  return {...option,iconKey};
+ };
  const assets=new Map();const getUpload=key=>{const b=doc.artwork[key]&&assetFor(doc.artwork[key]);requireThat(!doc.artwork[key]||b,'Загруженное изображение недоступно: '+key);return b};
  const assign=(key,dest)=>{const b=getUpload(key);if(b)assets.set(dest,Buffer.from(b));return b?dest:null};
  let recipe;
@@ -176,8 +185,16 @@ export function preparePublication({raw,doc,source,legacyPatch,choiceIcons,asset
   if(stepShape){const oldSteps=original.stepGroups.flatMap(g=>g.steps),newSteps=doc.stepGroups.flatMap(g=>g.steps);for(const [i,s] of newSteps.entries())if(s.text!==oldSteps[i].text)patches.push({kind:'step',id:s.id,oldText:oldSteps[i].text,text:s.text})}
   const rowOrderChanged=rowShape&&rowChanged&&doc.ingredients.some((r,i)=>oldDoc.ingredients.some((o,j)=>j!==i&&o.name===r.name&&o.group===r.group&&oldDoc.ingredients[i].name!==r.name));
   let rebuild=!rowShape||!stepShape||rowOrderChanged||choiceChanged;
-  if(original.ingredientChoices&&canEditAuthorIngredients(oldDoc,original)&&!equal(oldDoc.ingredients,doc.ingredients)){
-   writeChoiceRows(recipe,doc,choiceIcons);
+  const withoutPhotos=rows=>rows.map(({image,...rest})=>rest);
+  if(original.ingredientChoices&&equal(withoutPhotos(oldDoc.ingredients),withoutPhotos(doc.ingredients))&&!equal(oldDoc.ingredients,doc.ingredients)){
+   for(const g of recipe.ingredientChoices.groups)g.options=g.options.map(o=>{
+    const row=doc.ingredients.find(r=>r.optionId===o.id);
+    return row?attach(row,o):o;
+   });
+   validateIngredientChoices(recipe,icons);
+  }
+  else if(original.ingredientChoices&&canEditAuthorIngredients(oldDoc,original)&&!equal(oldDoc.ingredients,doc.ingredients)){
+   writeChoiceRows(recipe,doc,icons,attach);
    recipe.markdown=replaceIngredientSection(recipe,doc);
    rebuild=false;patches.length=0;
   }
@@ -235,7 +252,12 @@ export function preparePublication({raw,doc,source,legacyPatch,choiceIcons,asset
  const output=existing?replaceRecord(raw,id,recipe):raw.slice(0,raw.lastIndexOf(']')).trimEnd()+(catalog.length?',':'')+'\n  '+JSON.stringify(recipe,null,2).split('\n').join('\n  ')+'\n]\n';
  const after=JSON.parse(output);requireThat(after.filter(r=>r.id===id).length===1&&catalog.every(r=>r.id===id||equal(after.find(a=>a.id===r.id),r)),'Посторонние рецепты изменены');
  requireThat(output!==raw||assets.size,'Нет изменений для публикации');
- return {id,recipe,raw:output,assets,quotaRepairs};
+ if(icons.size>choiceIcons?.size){
+  const index=choiceIcons.indexRaw?JSON.parse(choiceIcons.indexRaw):Object.fromEntries([...choiceIcons].map(([k,v])=>[k,[...v]]));
+  for(const [k,v] of icons)if(!choiceIcons.has(k))index[k]=[...v];
+  textFiles.set('recipes/product-icons/index.json',JSON.stringify(index,null,2)+'\n');
+ }
+ return {id,recipe,raw:output,assets,textFiles,quotaRepairs};
 }
 export function composeProductCollage(parts){
  const dir=mkdtempSync(path.join(tmpdir(),'red01-collage-'));
@@ -291,6 +313,7 @@ export function makeGitHub({token='',fetcher=fetch}={}){
   const previous=await request('/pulls?state=open&head=MarilenkusHA%3A'+encodeURIComponent(branch)+'&base=main');
   requireThat(await head()===snap.ref,'Основная книга изменилась во время проверки; повторите с новой версией');
   const entries=[{path:'data.json',mode:'100644',type:'blob',content:candidate.raw}];
+  for(const [path,content] of candidate.textFiles??[]){requireThat(path==='recipes/product-icons/index.json'&&typeof content==='string','Недопустимый текстовый файл');entries.push({path,mode:'100644',type:'blob',content})}
   for(const [p,bytes] of candidate.assets){requireThat(allowedAsset(p),'Недопустимый путь записи');const blob=await request('/git/blobs','POST',{content:bytes.toString('base64'),encoding:'base64'});requireThat(blob.sha===gitBlobSha(bytes),'GitHub вернул другой blob');entries.push({path:p,mode:'100644',type:'blob',sha:blob.sha})}
   const tree=await request('/git/trees','POST',{base_tree:snap.tree,tree:entries});requireThat(shaOk(tree.sha),'Неверное дерево публикации');
   if(previous.length){const p=previous[0],c=await request('/git/commits/'+p.head.sha);requireThat(c.tree.sha===tree.sha&&c.parents.length===1&&c.parents[0].sha===snap.ref,'Предыдущий Pull Request имеет другую базу или содержимое; необходима сверка');return {number:p.number,url:p.html_url,sha:p.head.sha}}

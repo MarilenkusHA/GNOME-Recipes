@@ -11,6 +11,8 @@ export const validChoiceId=s=>typeof s==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,
 const validIcon=s=>typeof s==='string'&&/^[a-z][a-z0-9_]{0,63}$/.test(s)&&! /[^a-z0-9_]/.test(s);
 const validText=s=>typeof s==='string'&&s.trim().length>0&&[...s].length<=200;
 const bare=s=>typeof s==='string'?s.trim().toLowerCase().replace(/ё/g,'е').replace(/\s*\([^)]*\)\s*$/u,'').replace(/\s+/g,' ').trim():'';
+// Scope aliases so a recipe-specific picture never wins global product matching.
+export const photoAlias=(id,name)=>[...('Рецепт №'+id+' · '+name)].slice(0,200).join('');
 export function validateIngredientChoices(recipe,registry=testRegistry){
  check(object(recipe),'Некорректный рецепт');
  if(!own(recipe,'ingredientChoices'))return [];
@@ -30,7 +32,7 @@ export function validateIngredientChoices(recipe,registry=testRegistry){
    check(validChoiceId(o.id)&&validChoiceId(o.productId)&&!os.has(o.id)&&!ps.has(o.productId),'Неверный или повторный ID варианта/продукта');
    os.add(o.id);ps.add(o.productId);
    if(registry instanceof Map){
-    check(validIcon(o.iconKey)&&validText(o.name)&&[...(registry.get(o.iconKey)??[])].some(n=>normalizeAlias(n)===normalizeAlias(o.name)),
+    check(validIcon(o.iconKey)&&validText(o.name)&&[...(registry.get(o.iconKey)??[])].some(n=>normalizeAlias(n)===normalizeAlias(o.name)||(o.iconKey.startsWith('photo_')&&n===photoAlias(recipe.id,o.name))),
      'Не найдена иконка для «'+String(o.name)+'» ('+String(o.iconKey)+'). Проверьте файл и название в справочнике книги.');
    }else check(validIcon(o.iconKey)&&registry.some(p=>p.id===o.productId&&p.iconKey===o.iconKey),'Неизвестный productId/iconKey');
    check([o.name,o.quantity,o.group].every(validText)&&typeof o.shopping==='boolean','Неверные текстовые поля или shopping');
@@ -61,6 +63,6 @@ export async function bookIcons(snapshot,github,candidate){
   const path='recipes/product-icons/'+key+'.webp';
   if(snapshot.entries.has(path)||candidate?.assets?.has(path))keys.set(key,new Set(names));
  }
- return {raw,keys};
+ keys.indexRaw=raw;return {raw,keys};
 }
 const normalizeAlias=name=>name.trim().toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ');

@@ -180,6 +180,16 @@ test('structured choices stay separate during ingredient edits and linked rules 
  const source={...androidFields(recipe),basePortions:4,ingredients:['Вода','Лук','Морковь'].map(name=>({name,quantity:'1 шт.',group})),
   markdown:'# '+recipe.title+'\n\n## Для бульона\n\n| Ингредиент | Количество |\n| --- | --- |\n| Вода | 1 шт. |\n| Лук | 1 шт. |\n| Морковь | 1 шт. |\n| Перец (по желанию) | 1 шт. |\n\n## Шаги\n\n1. Текст шага',
   ingredientChoices:{version:1,recipeId:recipe.id,groups:[{id:'optional_pepper',mode:'optional',default:null,options:[option]}]}};
+ const photo=makeAuthor(source);
+ photo.ingredients.at(-1).image='library:ingredients/flour';
+ const registry=new Map([['bell_pepper',new Set(['Перец'])]]);
+ const candidate=preparePublication({...opts,source,doc:photo,raw:JSON.stringify([source]),choiceIcons:registry,productFor:()=>Buffer.from('fixture')});
+ const changed=candidate.recipe.ingredientChoices.groups[0].options[0];
+ assert.deepEqual(changed,{...option,iconKey:changed.iconKey});
+ assert.ok(candidate.assets.has('recipes/product-icons/'+changed.iconKey+'.webp'));
+ assert.ok(JSON.parse(candidate.textFiles.get('recipes/product-icons/index.json'))[changed.iconKey]);
+ assert.equal(registry.size,1);
+ assert.ok(candidate.recipe.markdown.startsWith(source.markdown));
  // An advice-only edit must leave the entire legacy ingredient section intact.
  for(const general of [true,false]){
   const advice=makeAuthor(source);
