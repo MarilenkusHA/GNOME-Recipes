@@ -170,9 +170,11 @@ export function preparePublication({raw,doc,source,legacyPatch,choiceIcons,asset
   // Patch existing mirrors when possible; if structure changes, regenerate
   // the canonical Markdown from the editor document while retaining notes.
   const patches=[];
-  if(rowShape)for(const [i,r] of doc.ingredients.entries()){const old=oldRows[i];if(r.name!==old.name||r.quantity!==old.quantity)patches.push({kind:'row',index:old.index,oldName:old.name,oldQuantity:old.quantity,name:r.name,quantity:r.quantity})}
+  // Compare editor values with editor values. A legacy Markdown suffix
+  // hidden by makeAuthor is not a request to rename an ingredient.
+  if(rowShape&&rowChanged)for(const [i,r] of doc.ingredients.entries()){const old=oldRows[i],before=oldDoc.ingredients[i];if(r.name!==before.name||r.quantity!==before.quantity)patches.push({kind:'row',index:old.index,oldName:old.name,oldQuantity:old.quantity,name:r.name,quantity:r.quantity})}
   if(stepShape){const oldSteps=original.stepGroups.flatMap(g=>g.steps),newSteps=doc.stepGroups.flatMap(g=>g.steps);for(const [i,s] of newSteps.entries())if(s.text!==oldSteps[i].text)patches.push({kind:'step',id:s.id,oldText:oldSteps[i].text,text:s.text})}
-  const rowOrderChanged=rowShape&&doc.ingredients.some((r,i)=>oldRows.some((o,j)=>j!==i&&o.name===r.name&&o.group===r.group&&oldRows[i].name!==r.name));
+  const rowOrderChanged=rowShape&&rowChanged&&doc.ingredients.some((r,i)=>oldDoc.ingredients.some((o,j)=>j!==i&&o.name===r.name&&o.group===r.group&&oldDoc.ingredients[i].name!==r.name));
   let rebuild=!rowShape||!stepShape||rowOrderChanged||choiceChanged;
   if(original.ingredientChoices&&canEditAuthorIngredients(oldDoc,original)&&!equal(oldDoc.ingredients,doc.ingredients)){
    writeChoiceRows(recipe,doc,choiceIcons);

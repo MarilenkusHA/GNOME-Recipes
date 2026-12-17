@@ -112,11 +112,25 @@ const now=()=>new Date().toISOString();
 const draft=id=>{const d=q('SELECT * FROM drafts WHERE id=?',id);return d?{...d,payload:decode(d.payload)}:null};
 function authorRecord(id){
  const a=q('SELECT * FROM author_drafts WHERE id=?',id);
- if(a){const source=decode(a.source);return {...a,source,doc:migrateAuthorChoices(decode(a.doc),source)}};
+ if(a){
+  const source=decode(a.source);
+  // A pre-upgrade draft could have updated only the Markdown quantities.
+  // Repair in memory only when the exact original revision and patch agree.
+  if(a.legacy_revision&&source?.ingredientChoices&&editorBook().some(r=>r.id===id)){
+   const old=draft(id),c=current(id);
+   if(old?.revision===a.legacy_revision&&c.base===a.source_base&&old.base===c.base&&
+      isDeepStrictEqual(source.ingredientChoices,c.recipe.ingredientChoices)&&
+      (!old.payload.ingredientChoices||isDeepStrictEqual(old.payload.ingredientChoices,c.recipe.ingredientChoices))){
+    const replay=draftRecipe(c.recipe,old.payload.patch);
+    if(isDeepStrictEqual({...replay,ingredientChoices:source.ingredientChoices},source))source.ingredientChoices=replay.ingredientChoices;
+   }
+  }
+  return {...a,source,doc:migrateAuthorChoices(decode(a.doc),source)};
+ }
  const c=current(id),d=draft(id);
  if(d&&d.base!==c.base)throw fail(409,'Сначала разрешите конфликт прежнего черновика');
  const recipe=d?validatePayload(id,d.payload).recipe:c.recipe;
- const full={...recipe,...(d?.payload.ingredientChoices?{ingredientChoices:d.payload.ingredientChoices}:{}),...(d?.payload.conditionalInstructions?{conditionalInstructions:d.payload.conditionalInstructions}:{})};
+ const full={...recipe,...(d?.payload.ingredientChoices&&!isDeepStrictEqual(d.payload.ingredientChoices,c.recipe.ingredientChoices)?{ingredientChoices:d.payload.ingredientChoices}:{}),...(d?.payload.conditionalInstructions?{conditionalInstructions:d.payload.conditionalInstructions}:{})};
  return {id,revision:0,source_base:c.base,legacy_revision:d?.revision??0,source:full,doc:makeAuthor(full,d?.payload.groups??c.groups),updated:null};
 }
 const bundledProducts=new Map();

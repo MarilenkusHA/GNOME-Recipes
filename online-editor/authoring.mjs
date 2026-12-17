@@ -1,5 +1,5 @@
 // Private authoring workspace. Never a publication or canonical-client contract.
-import {rows,existingGroups} from './core.mjs';
+import {rows,existingGroups,bareName,mappedChoiceRows} from './core.mjs';
 export const categories='Блины и оладьи|Чай и напитки|Выпечка|Основные блюда|Супы|Салаты|Мясные блюда|Рыба и морепродукты|Паста и лапша|Десерты|Аэрогриль|Хлебопечка|Пароварка|Тестомес|Духовка|Сковорода'.split('|');
 export const icons='leaf heart bread bolt star pot pastry oven pasta catalog'.split(' ');
 export const metaFields=['title','category','cookingTime','catalogLabel','catalogIcon','yieldLabel','basePortions','difficulty','recipeTip'];
@@ -12,18 +12,6 @@ const prose=(v,max=4000)=>typeof v==='string'&&v.length<=max&&!/[\x00-\x08\x0b\x
 const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 export function editableChoiceSource(recipe){
  return !recipe.ingredientChoices&&!recipe.conditionalInstructions&&!recipe.methodGroups&&!recipe.methods&&!recipe.ingredientDetails&&!recipe.artworkException&&!recipe.stepGroups?.some(g=>g.steps?.some(s=>s.ingredientIds?.length||s.productIds?.length));
-}
-const bareName=name=>name.replace(/\s*\(по желанию\)$/iu,'').trim();
-export function mappedChoiceRows(source){
- const groups=source?.ingredientChoices?.groups;
- if(!groups?.length)return null;
- const list=rows(source),map=new Map();
- for(const g of groups)for(const o of g.options){
-  const matches=list.filter(r=>bareName(r.name)===o.name&&r.group===o.group&&r.quantity===o.quantity);
-  if(matches.length!==1||map.has(matches[0].index))return null;
-  map.set(matches[0].index,{optionId:o.id,...(g.mode==='one'?{choiceGroup:g.id}:{})});
- }
- return map;
 }
 export function canEditAuthorIngredients(original,source){
  if(!original.legacyLocked||(!source?.ingredientChoices&&original.ingredients.some(r=>typeof r.choiceGroup==='string')))return true;

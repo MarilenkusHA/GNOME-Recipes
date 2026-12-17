@@ -4,11 +4,52 @@ function rows(r){let group="",table=false;return r.markdown.split("\n").flatMap(
 
 function search(book,q){const t=normalize(q);return book.flatMap(r=>{const hits=rows(r).filter(x=>normalize(x.name).includes(t));return !t||normalize(r.title).includes(t)||String(r.id)===t||String(r.id).padStart(3,"0")===t||hits.length?[{id:r.id,title:r.title,category:r.category,dishImage:r.dishImage??null,hits}]:[]})}
 
-function stepList(r){return (r.stepGroups??[]).flatMap(g=>g.steps.map(s=>({id:s.id,text:s.text,title:s.title,group:g.title,mirrors:r.markdown.split("\n").flatMap((l,i)=>l.replace(/^\d+\.\s+/,"")===s.text&&/^\d+\.\s+/.test(l)?[i]:[])})))}
+export const bareName=name=>name.replace(/\s*\(по желанию\)$/iu,'').trim();
+export function mappedChoiceRows(source){
+ const groups=source?.ingredientChoices?.groups;
+ if(!groups?.length)return null;
+ const list=rows(source),map=new Map();
+ for(const g of groups)for(const o of g.options){
+  const matches=list.filter(r=>bareName(r.name)===o.name&&r.group===o.group&&r.quantity===o.quantity);
+  if(matches.length!==1||map.has(matches[0].index))return null;
+  map.set(matches[0].index,{optionId:o.id,...(g.mode==='one'?{choiceGroup:g.id}:{})});
+ }
+ return map;
+}
+
+function stepList(r){
+ const lines=r.markdown.split("\n");
+ return (r.stepGroups??[]).flatMap(g=>g.steps.map(s=>({
+  id:s.id,text:s.text,title:s.title,group:g.title,
+  mirrors:lines.flatMap((line,i)=>{
+   if(!/^\d+\.\s+/.test(line))return [];
+   const body=line.replace(/^\d+\.\s+/,"");
+   return body===s.text||(s.title&&body==='**'+s.title+'.** '+s.text)?[i]:[];
+  })
+ })));
+}
+
+function syncRow(source,result,row,name,quantity,draftOnly,options){
+ // Resolve against the immutable source, never against earlier edits.
+ const indices=source.ingredients.flatMap((x,i)=>x.name===row.name&&x.quantity===row.quantity&&x.group===row.group?[i]:[]);
+ const ref=options?.get(row.index);
+ if(ref&&!indices.length){
+  const option=result.ingredientChoices.groups.flatMap(g=>g.options).find(o=>o.id===ref.optionId);
+  if(bareName(name)!==option.name){
+   if(!draftOnly)throw Error('Для замены варианта «'+option.name+'» используйте полный редактор');
+   return;
+  }
+  option.quantity=quantity;
+  return;
+ }
+ if(indices.length===1&&!ref){
+  Object.assign(result.ingredients[indices[0]],{name,quantity});
+ }else if(!draftOnly)throw Error('Не удалось однозначно определить продукт «'+row.name+'» в группе «'+row.group+'»');
+}
 
 function safeText(s,max=500){if(typeof s!=="string"||!s.trim()||s.length>max||/[\r\n|<>\\\x00-\x1f]/.test(s))throw Error("Недопустимый текст поля");return s.trim()}
 
-function apply(r,patch,{draftOnly=false}={}){if(!Array.isArray(patch)||patch.length>100)throw Error("Неверный список изменений");const result=JSON.parse(JSON.stringify(r)),lines=result.markdown.split("\n"),used=new Set();for(const p of patch){if(!p||typeof p!=="object")throw Error("Неверная правка");if(p.kind==="row"){const row=rows(r).find(x=>x.index===p.index);if(!row||row.name!==p.oldName||row.quantity!==p.oldQuantity||used.has("r"+p.index))throw Error("Конфликт строки");used.add("r"+p.index);const name=safeText(p.name),quantity=safeText(p.quantity);if(Array.isArray(r.ingredients)){const matches=result.ingredients.filter(x=>x.name===row.name&&x.quantity===row.quantity&&x.group===row.group);if(matches.length!==1){if(!draftOnly)throw Error("Несовпадение структурированного списка и Markdown")}else{matches[0].name=name;matches[0].quantity=quantity}}lines[p.index]=row.type==="bullet"?"- "+name+" — "+quantity:lines[p.index].replace(/^(\|\s*)([^|]+?)(\s*\|\s*)([^|]+?)(\s*\|\s*)$/,(_,a,b,c,d,e)=>a+name+c+quantity+e)}else if(p.kind==="step"){const s=stepList(r).find(x=>x.id===p.id);if(!s||s.text!==p.oldText||used.has("s"+p.id))throw Error("Конфликт шага");used.add("s"+p.id);const v=safeText(p.text,3000);const other=stepList(r).filter(x=>x.id!==s.id&&x.text===s.text);const selected=p.mirrorIndices??(s.mirrors.length===1&&other.length===0?s.mirrors:[]);if(!Array.isArray(selected)||selected.some(i=>!s.mirrors.includes(i))||new Set(selected).size!==selected.length||selected.length>1)throw Error("Неверная копия шага");if(!draftOnly&&(s.mirrors.length!==1||selected.length!==1||other.length))throw Error("Неоднозначная синхронная копия шага — только черновик");for(const g of result.stepGroups)for(const step of g.steps)if(step.id===p.id)step.text=v;for(const i of selected){if(used.has("m"+i))throw Error("Одна копия выбрана для двух шагов");used.add("m"+i);lines[i]=lines[i].replace(/^(\d+\.\s+).+$/,(_,prefix)=>prefix+v)}}else throw Error("Неизвестный тип правки")}result.markdown=lines.join("\n");return result}
+function apply(r,patch,{draftOnly=false}={}){if(!Array.isArray(patch)||patch.length>100)throw Error("Неверный список изменений");const result=JSON.parse(JSON.stringify(r)),lines=result.markdown.split("\n"),used=new Set(),options=mappedChoiceRows(r);for(const p of patch){if(!p||typeof p!=="object")throw Error("Неверная правка");if(p.kind==="row"){const row=rows(r).find(x=>x.index===p.index);if(!row||row.name!==p.oldName||row.quantity!==p.oldQuantity||used.has("r"+p.index))throw Error("Конфликт строки");used.add("r"+p.index);const name=safeText(p.name),quantity=safeText(p.quantity);if(Array.isArray(r.ingredients))syncRow(r,result,row,name,quantity,draftOnly,options);lines[p.index]=row.type==="bullet"?"- "+name+" — "+quantity:lines[p.index].replace(/^(\|\s*)([^|]+?)(\s*\|\s*)([^|]+?)(\s*\|\s*)$/,(_,a,b,c,d,e)=>a+name+c+quantity+e)}else if(p.kind==="step"){const s=stepList(r).find(x=>x.id===p.id);if(!s||s.text!==p.oldText||used.has("s"+p.id))throw Error("Конфликт шага");used.add("s"+p.id);const v=safeText(p.text,3000);const other=stepList(r).filter(x=>x.id!==s.id&&x.text===s.text);const selected=p.mirrorIndices??(s.mirrors.length===1&&other.length===0?s.mirrors:[]);if(!Array.isArray(selected)||selected.some(i=>!s.mirrors.includes(i))||new Set(selected).size!==selected.length||selected.length>1)throw Error("Неверная копия шага");if(!draftOnly&&(s.mirrors.length!==1||selected.length!==1||other.length))throw Error("Неоднозначная синхронная копия шага — только черновик");for(const g of result.stepGroups)for(const step of g.steps)if(step.id===p.id)step.text=v;for(const i of selected){if(used.has("m"+i))throw Error("Одна копия выбрана для двух шагов");used.add("m"+i);lines[i]=lines[i].slice(0,-s.text.length)+v}}else throw Error("Неизвестный тип правки")}result.markdown=lines.join("\n");return result}
 
 function preview(r,groups=[],selected={},portions=r.basePortions){
   const list=rows(r),excluded=new Set(),added=[];

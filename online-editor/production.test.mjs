@@ -180,6 +180,22 @@ test('structured choices stay separate during ingredient edits and linked rules 
  const source={...androidFields(recipe),basePortions:4,ingredients:['Вода','Лук','Морковь'].map(name=>({name,quantity:'1 шт.',group})),
   markdown:'# '+recipe.title+'\n\n## Для бульона\n\n| Ингредиент | Количество |\n| --- | --- |\n| Вода | 1 шт. |\n| Лук | 1 шт. |\n| Морковь | 1 шт. |\n| Перец (по желанию) | 1 шт. |\n\n## Шаги\n\n1. Текст шага',
   ingredientChoices:{version:1,recipeId:recipe.id,groups:[{id:'optional_pepper',mode:'optional',default:null,options:[option]}]}};
+ // An advice-only edit must leave the entire legacy ingredient section intact.
+ for(const general of [true,false]){
+  const advice=makeAuthor(source);
+  if(general)advice.meta.recipeTip='Общий совет для проверки';
+  else advice.stepGroups[0].steps[0].advice=[{type:'tip',text:'Совет к шагу'}];
+  const saved=preparePublication({...opts,source,doc:advice,raw:JSON.stringify([source])}).recipe;
+  assert.deepEqual(saved.ingredients,source.ingredients);
+  assert.deepEqual(saved.ingredientChoices,source.ingredientChoices);
+  assert.equal(saved.recipeTip,advice.meta.recipeTip);
+  assert.deepEqual(saved.stepGroups,advice.stepGroups);
+  assert.ok(saved.markdown.startsWith(source.markdown));
+ }
+ const pepper=rows(source).at(-1);
+ const replay=apply(source,[{kind:'row',index:pepper.index,oldName:pepper.name,oldQuantity:pepper.quantity,name:'Перец',quantity:'2 шт.'}]);
+ assert.equal(replay.ingredientChoices.groups[0].options[0].quantity,'2 шт.');
+ assert.deepEqual(replay.ingredients,source.ingredients);
  const doc=makeAuthor(source),choiceIcons=new Map([['bell_pepper',['Перец']],['onion',['Лук']],['water',['Вода']]]);
  assert.ok(canEditAuthorIngredients(doc,source));
  doc.ingredients.splice(2,1);
@@ -209,4 +225,11 @@ test('structured choices stay separate during ingredient edits and linked rules 
  assert.throws(()=>validateAuthor(doc,makeAuthor(source),source),/условие шага/);
  delete source.conditionalInstructions;
  assert.equal(publish().ingredientChoices.groups.length,1);
+});
+
+test('numbered Markdown retains the exact bold step title on edit',()=>{
+ const s={id:'1-1',title:'Подайте борщ',text:'Добавьте зелень.'};
+ const source={stepGroups:[{steps:[s]}],markdown:'7. **Подайте борщ.** Добавьте зелень.'};
+ const edited=apply(source,[{kind:'step',id:s.id,oldText:s.text,text:'Добавьте укроп.'}]);
+ assert.equal(edited.markdown,'7. **Подайте борщ.** Добавьте укроп.');
 });
