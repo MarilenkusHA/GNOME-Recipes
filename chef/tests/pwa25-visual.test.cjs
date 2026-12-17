@@ -32,6 +32,7 @@ test('PWA-25 Android dimensions and screen captures '+engine,{timeout:240000},as
     plan:[{uid:'visual-plan',date:dateText(),meal:0,id:String(recipes[0].id),title:recipes[0].title,portions:4}],
     shopping:[{title:'Молоко — 200 мл',checked:false},{title:'Мука — 450 г',checked:true}]});
   });
+  await p.waitForFunction(()=>!document.querySelector('#status').textContent);
   const dir=path.join(out,width+'x'+height);fs.mkdirSync(dir,{recursive:true});
   async function capture(name){
    await p.evaluate(async()=>{for(const img of document.images)img.loading='eager';await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})))});
@@ -45,7 +46,7 @@ test('PWA-25 Android dimensions and screen captures '+engine,{timeout:240000},as
      shopHead:box(document.querySelector('.shopping-section-head')||document.querySelector('main .panel')),shopRow:box(document.querySelector('.shopping-row')||document.querySelector('main .line'))};
    });
    assert.ok(m.scrollWidth<=width,name+' horizontal overflow at '+width);
-   assert.equal(m.nav.columns.split(' ').length,5);
+   if(!before)assert.equal(m.nav.columns.split(' ').length,5);
    assert.deepEqual(errors,[]);metrics.push({width,height,screen:name,...m});
    if(name==='navigation')await p.locator('nav').screenshot({path:path.join(dir,name+'.png')});
    else await p.screenshot({path:path.join(dir,name+'.png'),fullPage:true,animations:'disabled'});
@@ -53,7 +54,7 @@ test('PWA-25 Android dimensions and screen captures '+engine,{timeout:240000},as
   await capture('home');await capture('navigation');
   await p.evaluate(()=>show('catalog'));await p.locator('.catalog-card').first().waitFor();await capture('catalog');
   const cards=await p.locator('.catalog-card').evaluateAll(es=>es.slice(0,4).map(e=>({y:e.getBoundingClientRect().y,h:e.getBoundingClientRect().height})));
-  assert.ok(cards.length>=2);for(const c of cards)if(c.y===cards[0].y)assert.equal(c.h,cards[0].h);
+  assert.ok(cards.length>=2);if(!before)for(const c of cards)if(c.y===cards[0].y)assert.equal(c.h,cards[0].h);
   await p.evaluate(()=>openRecipe(recipes[0]));await p.locator('.recipe-hero').waitFor();await capture('recipe');
   await p.evaluate(()=>show('favorites'));await p.locator('main[data-catalog] .catalog-card').first().waitFor();await capture('favorites');
   await p.evaluate(()=>show('plan'));await p.locator(before?'.plan-week-switch':'.plan-meal-head').first().waitFor();await capture('plan');
