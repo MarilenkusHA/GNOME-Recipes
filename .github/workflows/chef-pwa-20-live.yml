@@ -25,7 +25,7 @@ jobs:
             const response=await api.get('https://test.gnome-chef.ru/build.json?sha=0b5aa45cac7ad350b9d554403f4231b5490644ba');
             assert.equal(response.status(),200);
             const build=await response.json();
-            assert.equal(build.sha,'0b5aa45cac7ad350b9d554403f4231b5490644ba');assert.equal(build.source,'undefined');assert.equal(build.shell,78);assert.equal(build.production_api_enabled,false);
+            assert.equal(build.sha,'0b5aa45cac7ad350b9d554403f4231b5490644ba');assert.equal(build.source,'bad43720cbab4b4218c13ac5baf8b50516fdf7b2');assert.equal(build.shell,78);assert.equal(build.production_api_enabled,false);
             await api.dispose();
             for(const engine of [chromium,webkit]){
               const browser=await engine.launch();
