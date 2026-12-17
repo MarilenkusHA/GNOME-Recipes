@@ -1,4 +1,4 @@
-name: GNOME CHEF PWA 20 Beget preview
+name: GNOME CHEF PWA 21 Beget preview
 on:
   push:
     branches: [feature/chef-pwa-parity]
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 84d07077ade3d8d33fa47d1924a3dca6515e9a97
+          ref: 1cec995854ac7298ce851559c79b26657bc9dfb1
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -24,13 +24,13 @@ jobs:
       - run: |
           git fetch origin fe0617fd72b0d2b48938f4ca559be167650c16f1
           git archive FETCH_HEAD chef-preview | tar -x
-          export BOOK_SHA=5166d391fae9f5ea99146f37a02d211196c6868b
+          export BOOK_SHA=527fb44986337b767eb1344cf7a14e5cc728d01a
           git fetch origin "$BOOK_SHA"
           git archive "$BOOK_SHA" data.json recipes index.html | tar -x
           python3 -m pip install Pillow==11.3.0
           set -euo pipefail
           export BRANCH=feature/chef-pwa-parity
-          export SOURCE=84d07077ade3d8d33fa47d1924a3dca6515e9a97
+          export SOURCE=1cec995854ac7298ce851559c79b26657bc9dfb1
           node chef/tests/bundle.cjs --check
           node chef/tools/shell-release.cjs --check
           sed -i '/,production=base.origin===.*supabase.co/s/,production=.*/,production=false;/' chef/chef.js
@@ -49,7 +49,7 @@ jobs:
           assert not re.search('supabase[.]co|sb_publishable_|sb_secret_', (app/"chef.js").read_text())
           (OUT/"index.html").write_text('<meta charset="utf-8"><a href="./GNOME-Recipes/chef/">Кулинарная книга Гнома</a>')
           (OUT/"robots.txt").write_text("User-agent: *\\nDisallow: /\\n".replace(chr(92)+"n",chr(10)))
-          (OUT/"build.json").write_text(json.dumps(dict(test=True,branch=branch,sha=os.environ.get("GITHUB_SHA",sha),source=os.environ["SOURCE"],book=os.environ["BOOK_SHA"],shell=64,production_api_enabled=False,images=count,public_recipe_count=len(catalog))))
+          (OUT/"build.json").write_text(json.dumps(dict(test=True,branch=branch,sha=os.environ.get("GITHUB_SHA",sha),source=os.environ["SOURCE"],book=os.environ["BOOK_SHA"],shell=65,production_api_enabled=False,images=count,public_recipe_count=len(catalog))))
           PY
           node --check .chef-preview-dist/GNOME-Recipes/chef/chef.js
           python3 chef-preview/package-beget.py
@@ -95,7 +95,7 @@ jobs:
           set -euo pipefail
           base=https://test.gnome-chef.ru
           curl -fsS --retry 4 --retry-delay 3 "$base/build.json?sha=$GITHUB_SHA" -o /tmp/chef-build.json
-          python3 -c 'import json,os; x=json.load(open("/tmp/chef-build.json")); assert x["test"] is True and x["production_api_enabled"] is False and x["sha"] == os.environ["GITHUB_SHA"]; print("Verified HTTPS TEST:", x["sha"])'
+          python3 -c 'import json,os; x=json.load(open("/tmp/chef-build.json")); assert x["test"] is True and x["production_api_enabled"] is False and x["sha"] == os.environ["GITHUB_SHA"]; assert x["source"] == "1cec995854ac7298ce851559c79b26657bc9dfb1" and x["book"] == "527fb44986337b767eb1344cf7a14e5cc728d01a" and x["shell"] == 65; print("Verified HTTPS TEST:", x["sha"], "shell", x["shell"])'
           curl -fsS "$base/GNOME-Recipes/chef/" -o /tmp/chef-index.html
           grep -Fq 'Кулинарная книга Гнома' /tmp/chef-index.html
           grep -Fq 'chef-public-book' /tmp/chef-index.html
