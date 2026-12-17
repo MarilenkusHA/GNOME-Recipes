@@ -19,7 +19,7 @@ export function validateIngredientChoices(recipe,registry=testRegistry){
  check(Number.isSafeInteger(recipe.id)&&recipe.id>0&&c.version===1&&c.recipeId===recipe.id,'Неверная версия или recipeId');
  check(Number.isSafeInteger(recipe.basePortions)&&recipe.basePortions>0,'Неверные базовые порции');
  check(Array.isArray(c.groups)&&c.groups.length>=1&&c.groups.length<=40,'Требуется 1–40 групп');
- check(Array.isArray(registry),'Нет проверенного справочника');
+ check(Array.isArray(registry)||registry instanceof Set,'Нет проверенного справочника');
  const gs=new Set(),os=new Set(),ps=new Set();
  for(const g of c.groups){
   check(exact(g,['id','mode','default','options'])&&validChoiceId(g.id)&&!gs.has(g.id),'Неверный или повторный ID группы');gs.add(g.id);
@@ -29,7 +29,7 @@ export function validateIngredientChoices(recipe,registry=testRegistry){
    check(exact(o,['id','productId','iconKey','name','quantity','group','shopping']),'Неутверждённое или отсутствующее поле варианта');
    check(validChoiceId(o.id)&&validChoiceId(o.productId)&&!os.has(o.id)&&!ps.has(o.productId),'Неверный или повторный ID варианта/продукта');
    os.add(o.id);ps.add(o.productId);
-   check(validIcon(o.iconKey)&&registry.some(p=>p.id===o.productId&&p.iconKey===o.iconKey),'Неизвестный productId/iconKey');
+   check(validIcon(o.iconKey)&&(registry instanceof Set?registry.has(o.iconKey):registry.some(p=>p.id===o.productId&&p.iconKey===o.iconKey)),'Неизвестный productId/iconKey');
    check([o.name,o.quantity,o.group].every(validText)&&typeof o.shopping==='boolean','Неверные текстовые поля или shopping');
   }
   check(g.mode==='optional'||g.options.some(o=>o.id===g.default),'default не входит в варианты группы');
