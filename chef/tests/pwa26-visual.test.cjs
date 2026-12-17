@@ -39,7 +39,7 @@ test('PWA-26 cooking and profile visual parity '+engine,{timeout:360000},async t
   async function close(){await p.locator('#dialog-close').click();await p.locator('#dialog').waitFor({state:'hidden'})}
   await p.evaluate(()=>openRecipe(recipes.find(r=>r.id===14)));
   await p.getByRole('button',{name:'Начать готовить'}).click();await p.locator('.method-dialog').waitFor();await shot('method-dialog');
-  await p.getByRole('button',{name:'К первому шагу'}).click();await p.locator('.cook-reading-photo').waitFor();await shot('cooking');
+  const confirm=p.getByRole('button',{name:'К первому шагу'});if(before)await confirm.press('Enter');else await confirm.click();await p.locator('.cook-reading-photo').waitFor();await shot('cooking');
   await p.getByRole('button',{name:'Ингредиенты',exact:true}).click();await p.locator('.quick-ingredients-dialog').waitFor();await shot('ingredients-modal');
   await p.getByRole('button',{name:'Закрыть ингредиенты'}).click();await p.locator('#dialog').waitFor({state:'hidden'});
   if(!before){assert.ok(await p.getByRole('button',{name:'К рецепту',exact:true}).isVisible());await p.getByRole('button',{name:'К рецепту',exact:true}).click();await p.locator('.recipe-hero').waitFor()}
