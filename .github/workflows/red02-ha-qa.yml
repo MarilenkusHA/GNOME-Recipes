@@ -21,9 +21,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a52e5350669fceb9b3cec83a604b184f92244c93
+          ref: 05bb8f4aa63009d1c7343349382fed3f75bbc027
           fetch-depth: 0
           persist-credentials: false
+      - name: Require current editor source and prior released history
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE: b4358ef62503a51cf556613e62568a43cf0eb834
+        run: |
+          set -euo pipefail
+          previous=$(sed -n 's/^ARG SOURCE_COMMIT=//p' gnome_chef_editor/Dockerfile)
+          [[ "$previous" =~ ^[0-9a-f]{40}$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/feature/chef-editor-red-02-status" --jq .object.sha)" = "$CANDIDATE"
+          git merge-base --is-ancestor "$previous" "$CANDIDATE"
       - name: Build exact HAOS amd64 source
         run: |
           set -euo pipefail
@@ -54,7 +64,7 @@ jobs:
         run: |
           set -euo pipefail
           if ! grep -Fxq 'version: "1.0.18"' gnome_chef_editor/config.yaml; then exit 0; fi
-          gh api repos/MarilenkusHA/GNOME-Recipes/actions/runs/50040957869 | jq -e '.head_sha == "b4358ef62503a51cf556613e62568a43cf0eb834" and .conclusion == "success"'
+          gh api repos/MarilenkusHA/GNOME-Recipes/actions/runs/50040957869 | jq -e '.head_sha == "b4358ef62503a51cf556613e62568a43cf0eb834" and .head_branch == "feature/chef-editor-red-02-status" and .conclusion == "success"'
           gh api repos/MarilenkusHA/GNOME-Recipes/actions/runs/49712268636 | jq -e '.head_sha == "7cb592835c7cc4e795bd672579f93704dede0b5c" and .conclusion == "success"'
           gh api repos/MarilenkusHA/GNOME-Recipes/actions/runs/49712877596 | jq -e '.head_sha == "5372bf29c1663ee45dc234526029b603c593d13f" and .conclusion == "success"'
       - name: Publish and verify anonymous pull before activation
@@ -104,7 +114,7 @@ jobs:
           IMAGE_DIGEST: ${{ needs.ha-app.outputs.digest }}
         run: |
           set -euo pipefail
-          test "$(git ls-remote origin refs/heads/feature/chef-online-editor | cut -f1)" = "a52e5350669fceb9b3cec83a604b184f92244c93"
+          test "$(git ls-remote origin refs/heads/feature/chef-online-editor | cut -f1)" = "05bb8f4aa63009d1c7343349382fed3f75bbc027"
           [[ "$IMAGE_DIGEST" =~ ^ghcr\.io/marilenkusha/gnome-chef-editor-test@sha256:[0-9a-f]{64}$ ]]
           grep -Fx 'version: "1.0.18"' gnome_chef_editor/config.yaml
           sed -i 's/^version: "1.0.18"$/version: "1.0.19"/;s/^name: "GNOME CHEF EDITOR — тест"$/name: "GNOME CHEF EDITOR"/;s/^description: .*/description: "Редактор рецептов GNOME CHEF с черновиками и публикацией одной кнопкой."/' gnome_chef_editor/config.yaml
