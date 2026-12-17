@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ab7e17c011cdee7c7e2bf06687e7effb5ddf3ab1
+          ref: 4044d50180e4df58a6c6df9258876b7e4c2228ad
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -30,7 +30,7 @@ jobs:
           python3 -m pip install Pillow==11.3.0
           set -euo pipefail
           export BRANCH=feature/chef-pwa-parity
-          export SOURCE=ab7e17c011cdee7c7e2bf06687e7effb5ddf3ab1
+          export SOURCE=4044d50180e4df58a6c6df9258876b7e4c2228ad
           node chef/tests/bundle.cjs --check
           node chef/tools/shell-release.cjs --check
           sed -i '/,production=base.origin===.*supabase.co/s/,production=.*/,production=false;/' chef/chef.js
@@ -49,7 +49,7 @@ jobs:
           assert not re.search('supabase[.]co|sb_publishable_|sb_secret_', (app/"chef.js").read_text())
           (OUT/"index.html").write_text('<meta charset="utf-8"><a href="./GNOME-Recipes/chef/">Кулинарная книга Гнома</a>')
           (OUT/"robots.txt").write_text("User-agent: *\\nDisallow: /\\n".replace(chr(92)+"n",chr(10)))
-          (OUT/"build.json").write_text(json.dumps(dict(test=True,branch=branch,sha=os.environ.get("GITHUB_SHA",sha),source=os.environ["SOURCE"],book=os.environ["BOOK_SHA"],shell=63,production_api_enabled=False,images=count,public_recipe_count=len(catalog))))
+          (OUT/"build.json").write_text(json.dumps(dict(test=True,branch=branch,sha=os.environ.get("GITHUB_SHA",sha),source=os.environ["SOURCE"],book=os.environ["BOOK_SHA"],shell=64,production_api_enabled=False,images=count,public_recipe_count=len(catalog))))
           PY
           node --check .chef-preview-dist/GNOME-Recipes/chef/chef.js
           python3 chef-preview/package-beget.py
