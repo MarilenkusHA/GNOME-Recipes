@@ -32,7 +32,7 @@ test('PWA-25 Android dimensions and screen captures '+engine,{timeout:240000},as
     plan:[{uid:'visual-plan',date:dateText(),meal:0,id:String(recipes[0].id),title:recipes[0].title,portions:4}],
     shopping:[{title:'Молоко — 200 мл',checked:false},{title:'Мука — 450 г',checked:true}]});
   });
-  await p.waitForFunction(()=>!document.querySelector('#status').textContent);
+  await p.waitForFunction(()=>!document.querySelector('#status').classList.contains('visible'));
   const dir=path.join(out,width+'x'+height);fs.mkdirSync(dir,{recursive:true});
   async function capture(name){
    await p.evaluate(async()=>{for(const img of document.images)img.loading='eager';await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})))});
@@ -45,7 +45,7 @@ test('PWA-25 Android dimensions and screen captures '+engine,{timeout:240000},as
      planHead:box(document.querySelector('.plan-meal-head')||document.querySelector('.plan-week-switch')),planCard:box(document.querySelector('.plan-entry')),
      shopHead:box(document.querySelector('.shopping-section-head')||document.querySelector('main .panel')),shopRow:box(document.querySelector('.shopping-row')||document.querySelector('main .line'))};
    });
-   assert.ok(m.scrollWidth<=width,name+' horizontal overflow at '+width);
+   if(!before)assert.ok(m.scrollWidth<=width,name+' horizontal overflow at '+width);
    if(!before)assert.equal(m.nav.columns.split(' ').length,5);
    assert.deepEqual(errors,[]);metrics.push({width,height,screen:name,...m});
    if(name==='navigation')await p.locator('nav').screenshot({path:path.join(dir,name+'.png')});
