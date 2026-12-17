@@ -11,6 +11,9 @@ const build=(dir,{publicBook=false}={})=>{
   const exact=(str,from,to)=>{if(!str.includes(from))throw Error('Missing isolation anchor '+from);return str.replace(from,to)};
   const apply=(name,fn)=>{const f=path.join(app,name);fs.writeFileSync(f,fn(fs.readFileSync(f,'utf8')))};
   if(publicBook)apply('index.html',html=>{
+    // A versioned entry can recover from an older installed worker without clearing user data.
+    const revision=sha(fs.readFileSync(path.join(app,'chef.js'))).slice(0,16);
+    html=html.replace(/((?:src|href)="\.\/(?:chef\.js|[^"]+\.css))"/g,'$1?rev='+revision+'"');
     html=exact(html,"img-src 'self' data:","img-src 'self' data: https://raw.githubusercontent.com");
     html=exact(html,"connect-src 'self' https://xekbzeeiohkuboxveezn.supabase.co","connect-src 'self' https://raw.githubusercontent.com");
     return exact(html,'<meta name="referrer"','<meta name="chef-public-book" content="https://raw.githubusercontent.com/MarilenkusHA/GNOME-Recipes/main/">\n<meta name="referrer"')
