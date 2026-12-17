@@ -1,0 +1,56 @@
+name: GNOME CHEF PWA 26 visual parity
+on:
+  push:
+    branches: [feature/chef-pwa-18-compat]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check boundaries and generated shell
+        run: |
+          set -euo pipefail
+          git diff --exit-code 20d1ca840a6bb1ef86694888288be7e3ef7fbe37 HEAD -- chef-android online-editor data.json recipes supabase
+          node chef/tests/bundle.cjs --check
+          node chef/tools/shell-release.cjs --check 20d1ca840a6bb1ef86694888288be7e3ef7fbe37
+          git diff --check 20d1ca840a6bb1ef86694888288be7e3ef7fbe37 HEAD
+      - name: Install browser
+        run: |
+          npm install --prefix chef/tests --no-save --no-package-lock --ignore-scripts playwright@1.65.2
+          chef/tests/node_modules/.bin/playwright install --with-deps ${{ matrix.browser }}
+      - name: Extract original PWA for comparison
+        run: |
+          mkdir -p "$RUNNER_TEMP/pwa26-before"
+          git archive 20d1ca840a6bb1ef86694888288be7e3ef7fbe37 chef | tar -x -C "$RUNNER_TEMP/pwa26-before"
+      - name: Capture original screens
+        env:
+          CHEF_BROWSER: ${{ matrix.browser }}
+          CHEF_CAPTURE_PHASE: before
+          CHEF_BASELINE_DIR: ${{ runner.temp }}/pwa26-before
+        run: node --test chef/tests/pwa26-visual.test.cjs
+      - name: Capture and verify cooking and profile screens at five sizes
+        env:
+          CHEF_BROWSER: ${{ matrix.browser }}
+        run: node --test chef/tests/pwa26-visual.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PWA-26-visual-${{ matrix.browser }}
+          path: .chef-visual/pwa26/${{ matrix.browser }}/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
