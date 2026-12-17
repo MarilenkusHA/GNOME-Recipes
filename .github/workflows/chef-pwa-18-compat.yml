@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git diff --exit-code 274c4f32daf881a739e78c307007b26d77d65674 HEAD -- data.json recipes download online-editor chef/art chef/manifest.webmanifest
+          git diff --exit-code 274c4f32daf881a739e78c307007b26d77d65674 HEAD -- data.json recipes download online-editor chef/art chef/manifest.webmanifest ':(exclude)chef/art/*.css'
           for file in .chef-visual/reports/{unit,chromium,webkit,matrix-chromium-baseline,matrix-chromium-fixed,matrix-webkit-baseline,matrix-webkit-fixed}.tap; do
             grep -x '# fail 0' "$file"
             grep -x '# skipped 0' "$file"

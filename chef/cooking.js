@@ -73,7 +73,7 @@
     const parts=name.split(/\s+или\s+/iu).map(x=>x.trim()).filter(Boolean);
     if(parts.length>=2&&new Set(parts.map(x=>x.toLocaleLowerCase('ru'))).size===parts.length)return [{id:'legacy-'+i,title:'Выберите продукт',index:i,mode:'one',options:parts.map((n,j)=>({id:String(j),name:n[0].toLocaleUpperCase('ru')+n.slice(1)}))}]
    }
-   if(/\(по желанию\)\s*$/iu.test(name)||/^\s*по желанию\s*$/iu.test(q))return [{id:'legacy-'+i,title:'Дополнительный продукт',index:i,mode:'optional',options:[{id:'include',name:name.replace(/\s*\(по желанию\)\s*$/iu,'')}]}];
+   if(B.optionalIngredient(p))return [{id:'legacy-'+i,title:'Дополнительный продукт',index:i,mode:'optional',options:[{id:'include',name:B.optionalName(name)}]}];
    return []
   })
  }

@@ -50,3 +50,14 @@ main[data-recipe]{display:block;padding-top:3px;color:#523d2e}
 #dialog textarea{width:100%;font:inherit;padding:9px;border:1px solid #c4ae7c;border-radius:9px;background:#fffdf4;color:#523d2e;resize:vertical}
 @media(max-width:350px){.recipe-ingredient-head{flex-wrap:wrap}.recipe-ingredient-head .recipe-link{margin-left:auto;border:0}.recipe-fact{flex-basis:30%;padding:2px 3px;font-size:.8rem}.recipe-fact>.catalog-icon,.recipe-fact>.recipe-line-icon,.recipe-fact .difficulty svg{width:16px;height:16px}.recipe-ingredient-row{gap:3px}.recipe-amount{max-width:48%}}
 @media(min-width:650px){.recipe-ingredient-row{min-height:53px}.recipe-hero .detail-cover{border-radius:18px}.recipe-ingredient-title{gap:8px}}
+
+/* Optional products share one frame, as on Android. */
+.recipe-optional-list{min-inline-size:0;margin:6px 0;padding:5px 8px 7px;border:1px solid #c4ae7c;border-radius:12px;background:linear-gradient(180deg,#fffaf0,#f6ebce);box-shadow:inset 0 0 0 1px #fffdf0}
+.recipe-optional-list legend{padding:0 4px;color:#68812b;font-size:1.05rem;font-weight:bold;font-style:italic}
+.recipe-optional-row{display:flex;align-items:center;gap:6px;min-height:33px;cursor:pointer}
+.recipe-optional-row>input{appearance:auto;accent-color:#68812b;width:19px;height:19px;flex:0 0 19px;margin:0}
+.recipe-optional-row .recipe-ingredient-row{flex:1;min-width:0;min-height:33px;gap:5px;font-size:1rem}
+.recipe-optional-row .recipe-product-icon{flex:0 0 20px;width:20px;height:20px}
+.recipe-optional-row .recipe-product-name{flex:1;font-weight:600}
+.recipe-optional-row .recipe-amount{max-width:48%}
+@media(min-width:650px){.recipe-optional-row{min-height:38px}.recipe-optional-row .recipe-product-icon{flex-basis:22px;width:22px;height:22px}}

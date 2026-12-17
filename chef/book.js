@@ -26,6 +26,9 @@
  function ingredients(r){if(Array.isArray(r.ingredients))return r.ingredients.filter(obj).map(i=>({...i,name:i.name??i.product??i.title??'',quantity:i.quantity??i.amount??''})).filter(i=>text(i.name));return markdownIngredients(md(r))}
  function markdownRoute(r){let inside=false;for(const line of String(md(r)).split(/\r?\n/)){const h=line.match(/^#{1,6}\s+(.+)/);if(h){inside=/^(приготовлен|подготов|замес|формов|расстой|выпеч|в духовке|в аэрогриле|завершен|шаг)/iu.test(h[1]);continue}if(inside&&line.trim()&&!/^[|#]|^[-: ]+$/.test(line.trim()))return true}return false}
  function instruction(s){return [s?.text,s?.instruction,s?.details,s?.description,s?.shortText].find(text)||''}
+ function productIconPath(key){return typeof key==='string'&&/^[a-z][a-z0-9_]{0,63}$/.test(key)&&!/[\r\n]/.test(key)?'recipes/product-icons/'+key+'.webp':null}
+ function optionalIngredient(row){return !!row&&(row.optional===true||/\(по\s+желанию\)/iu.test(String(row.name||''))||String(row.quantity||'').trim().toLowerCase()==='по желанию')}
+ function optionalName(name){return String(name||'').replace(/\s*\(по\s+желанию\)/giu,'').trim()}
  function productImagePath(id,value){return typeof value==='string'&&Number.isInteger(id)&&id>0&&id<1000&&new RegExp('^recipes/images/'+String(id).padStart(3,'0')+'/ingredient-[a-f0-9]{64}\\.webp$').test(value)?value:null}
  function adviceFor(recipe,step,methods={}){
   const read=(src,key)=>{const out=[],matches=o=>!Array.isArray(o.conditions)||!o.conditions.length||o.conditions.some(c=>Object.entries(c).every(([k,vs])=>Array.isArray(vs)&&vs.includes(methods[k])));if(!src)return out;if(own(src,'advice')){for(const a of Array.isArray(src.advice)?src.advice:[src.advice])if(a&&!a.disabled&&matches(a)&&['tip','warning','waiting'].includes(a.type)&&text(a.text)&&!out.some(t=>t.type===a.type&&t.text===a.text.trim()))out.push({...a,text:a.text.trim()})}else{const v=src[key]||(src===recipe?src.tip:null);if(text(v))out.push({type:'tip',text:v.trim()})}return out};
@@ -82,6 +85,20 @@
   return rows
  }
  // Source-tagged rows are a pure projection for later shopping UI. Existing manual/legacy rows are not guessed.
+ function shoppingGroups(items){
+  const groups=[],byKey=new Map();
+  items.forEach((item,index)=>{
+   const title=String(item.title||''),split=title.lastIndexOf(' — '),name=split<0?title:title.slice(0,split),amount=split<0?null:quantity(title.slice(split+3));
+   // Only combine quantities whose units and qualifiers can be compared safely.
+   const key=amount?JSON.stringify([name.trim().toLocaleLowerCase('ru').replaceAll('ё','е'),amount.unit,amount.suffix]):null;
+   let g=key?byKey.get(key):null;
+   if(!g){g={indices:[],name,amount:amount?{...amount}:null,title};groups.push(g);if(key)byKey.set(key,g)}
+   else{g.amount.low+=amount.low;g.amount.high+=amount.high}
+   g.indices.push(index);
+  });
+  return groups.map(g=>({...g,title:g.indices.length>1&&g.amount?g.name+' — '+fmt(g.amount.low)+(g.amount.high!==g.amount.low?'–'+fmt(g.amount.high):'')+' '+g.amount.unit+g.amount.suffix:g.title,
+   checked:g.indices.every(i=>items[i].checked),partial:g.indices.some(i=>items[i].checked)&&!g.indices.every(i=>items[i].checked)}))
+ }
  function replaceContribution(existing,r,saved={},portions=null,registry=null){
   const rid=String(r.id),prior=existing.filter(x=>x.recipeContribution===rid),rows=projectIngredients(r,saved,portions,registry).filter(x=>x.shopping!==false);
   return [...copy(existing.filter(x=>x.recipeContribution!==rid)),...rows.map((x,i)=>{const title=[x.name,x.quantity].filter(Boolean).join(' — '),key=x.choiceGroupId?'choice:'+x.choiceGroupId+':'+x.id:x.id?'ingredient:'+x.id:'legacy:'+i;return {title,checked:!key.startsWith('legacy:')&&prior.some(p=>p.contributionKey===key&&p.title===title&&p.checked),recipeContribution:rid,contributionKey:key}})]
@@ -206,12 +223,16 @@
   try{return await Promise.race([(async()=>{const r=await fetcher(url,{...options,signal:controller.signal});return consume(r)})(),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('book request timeout'))},timeout)})])}
   finally{clearTimeout(timer)}
  }
- async function fetchBook(fetcher,base,{timeout=20000}={}){
+ async function fetchBook(fetcher,base,{timeout=20000,bookRoot=null}={}){
+  // Only the public cookbook may be fetched remotely. Account data never uses this path.
+  const allowed='https://raw.githubusercontent.com/MarilenkusHA/GNOME-Recipes/main/';
+  check(bookRoot===null||bookRoot===allowed,'unapproved book source');
+  const publicUrl=relative=>bookRoot?new URL(relative,bookRoot).href:new URL('../'+relative,base).href;
   const options={cache:'no-store',credentials:'omit',redirect:'error'};
-  const bytes=await bounded(fetcher,new URL('../data.json',base).href,options,timeout,async r=>{check(r.ok,'catalog HTTP '+r.status);const n=await r.arrayBuffer();check(n.byteLength>0&&n.byteLength<=16*1024*1024,'catalog size');return n});
+  const bytes=await bounded(fetcher,publicUrl('data.json'),options,timeout,async r=>{check(r.ok,'catalog HTTP '+r.status);const n=await r.arrayBuffer();check(n.byteLength>0&&n.byteLength<=16*1024*1024,'catalog size');return n});
   const rows=validate(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)),base);
   const hash=await digest('SHA-256',bytes);let manifest=null,source='same-origin',res;const choiceIcons=new Set();
-  try{res=await bounded(fetcher,new URL('../recipes/sync-manifest.json',base).href,options,timeout,async r=>({ok:r.ok,status:r.status,body:r.ok?await r.text():null}))}catch{}
+  try{res=await bounded(fetcher,publicUrl('recipes/sync-manifest.json'),options,timeout,async r=>({ok:r.ok,status:r.status,body:r.ok?await r.text():null}))}catch{}
   if(res?.ok){check(res.body.length<=2*1024*1024,'manifest size');const m=JSON.parse(res.body);check(obj(m)&&m.schema===1&&/^[a-f0-9]{40}$/.test(m.ref)&&obj(m.files)&&obj(m.files['data.json']),'manifest schema');
    const d=m.files['data.json'];check(d.size===bytes.byteLength&&d.sha===await blobSHA(bytes),'manifest/data mismatch');
    for(const row of rows)for(const g of choiceGroups(row))for(const o of g.options){check(obj(m.iconRules)&&own(m.iconRules,o.iconKey)&&obj(m.files['recipes/product-icons/'+o.iconKey+'.webp']),'unverified choice icon');choiceIcons.add(o.iconKey)}
@@ -221,6 +242,6 @@
   if(!manifest)check(rows.every(r=>!own(r,'ingredientChoices')&&!(r.ingredients??[]).some(i=>own(i,'image')||(i.choiceOptions??[]).some(o=>own(o,'image')))),'choice or ingredient image registry unavailable');
   return {rows,hash,source,manifest,...(choiceIcons.size?{choiceIcons:[...choiceIcons]}:{})}
  }
- root.ChefBook={productImagePath,adviceFor,methodQuantity,methodProjection,timeRange,validate,catalogValid,validateRecipe,unpack,model,ingredients,markdownIngredients,markdownRoute,instruction,groups,quantity,scale,difficulty,assetPath,choiceGroups,choiceSelection,projectIngredients,replaceContribution,methodGroups,methodSelection,methodSteps,pinRecipe,legacyPhotos,digest,blobSHA,fetchBook};
+ root.ChefBook={shoppingGroups,productIconPath,optionalIngredient,optionalName,productImagePath,adviceFor,methodQuantity,methodProjection,timeRange,validate,catalogValid,validateRecipe,unpack,model,ingredients,markdownIngredients,markdownRoute,instruction,groups,quantity,scale,difficulty,assetPath,choiceGroups,choiceSelection,projectIngredients,replaceContribution,methodGroups,methodSelection,methodSteps,pinRecipe,legacyPhotos,digest,blobSHA,fetchBook};
  if(typeof module!=='undefined')module.exports=root.ChefBook;
 })(globalThis);
