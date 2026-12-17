@@ -356,6 +356,9 @@ test('HTTPS desktop/mobile, private unsupported draft, ordinary edit, conflict, 
   assert.equal(await p2.getByLabel('Название рецепта',{exact:true}).inputValue(),'CI новый рецепт');
   assert.equal(await p2.getByLabel('Название продукта',{exact:true}).first().inputValue(),'Мука');
   assert.match(await p2.locator('.author-product-image').first().getAttribute('src'),/asset%3A/);
+  const picker=p2.locator(".author-ingredient").first();await picker.locator("summary").click();
+  await picker.getByLabel("Источник фотографий").selectOption("custom");
+  await picker.locator('.author-product-library img[src*="asset%3A"]').first().waitFor();
   assert.equal(git('rev-parse','HEAD'),immutable);await after.close();
   // Wrong credentials must not be confused with an expired authenticated session.
   const authQA=await browser.newContext({ignoreHTTPSErrors:true}),loginPage=await authQA.newPage();
