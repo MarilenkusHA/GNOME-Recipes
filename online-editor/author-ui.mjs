@@ -7,7 +7,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,onConfirmed=()=>{},error}){
  let d=clone(result.doc),savedDoc=clone(result.doc),revision=result.revision,dirty=false,saving=false,uploading=0,productImages=result.productImages??[],review=result.review??null;
  const ingredientsLocked=!canEditAuthorIngredients(result.doc,result.original);
- let disposed=false,checking=false,lastError='',formHeading=null;
+ let disposed=false,checking=false,manualCheck=false,checkedAt='',lastError='',formHeading=null;
  const baselineDoc=()=>result.publishedBaseline??(result.existing&&result.original?makeAuthor(result.original,existingGroups(result.original)):emptyAuthor(d.id));
  const withAssets=doc=>({...doc,publishedAssets:{dishImage:result.original?.dishImage,ingredientImage:result.original?.ingredientImage}});
  const localComparison=()=>describeAuthorChanges(result.publishedBaseline??withAssets(baselineDoc()),withAssets(d));
@@ -198,7 +198,7 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,onConfir
     submit.dataset.submit='';release.append(submit);
     if(result.publicationConfigured===false)release.append(el('p','В HA не настроен доступ редактора к GitHub.','warning'));
    }
-   release.append(btn('Проверить статус публикации',()=>checkStatus(true)));app.append(release);
+   release.append(btn('Проверить статус публикации',()=>checkStatus(true)));const feedback=el('p');feedback.id='publication-feedback';feedback.setAttribute('role','status');release.append(feedback);app.append(release);
   }
   if(review||result.retryPending)for(const e of app.querySelectorAll('input,textarea,select,button')){
    if(e.tagName==='BUTTON'&&(e.hasAttribute('data-submit')||['← К книге','Выйти без сохранения','Проверить статус публикации','Вернуть черновик после закрытия PR','Проверить заполнение и показать рецепт'].includes(e.textContent)))continue;
@@ -213,20 +213,38 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,onConfir
   if(fresh.confirmedId&&!dirty){lastError='';onConfirmed(fresh.confirmedId)}
   syncDirty();
  }
+ function showCheck(message){
+  const feedback=app.querySelector('#publication-feedback');
+  if(feedback)feedback.textContent=message;
+  note(message);
+ }
  async function checkStatus(announce=false){
-  if(checking||disposed||saving||uploading)return;
+  if(disposed)return;
+  if(saving||uploading){if(announce)showCheck('Сохранение ещё идёт. Повторите проверку после завершения.');return}
+  if(announce){manualCheck=true;showCheck('Проверяю Pull Request и основную книгу…')}
+  if(checking)return;
   checking=true;
   try{
    const fresh=await api('author/'+d.id);
-   if(disposed||saving||uploading)return;
+   if(disposed)return;
+   if(saving||uploading){if(manualCheck)showCheck('Началось сохранение. Повторите проверку после завершения.');manualCheck=false;return}
+   checkedAt=new Date().toLocaleTimeString('ru-RU');
    if(dirty&&(fresh.revision!==revision||fresh.sourceBase!==result.sourceBase||fresh.review)){
     result.status={state:'conflict',label:'Конфликт версий',explanation:'На сервере уже другая версия. Ввод в этой вкладке не потерян.',changes:localComparison().changes};result.canSubmit=false;refreshStatus();return;
    }
-   accept(fresh);if(announce||fresh.confirmedId)note(fresh.status?.explanation||'Статус обновлён');
-  }catch{
+   if(review&&fresh.review&&!fresh.confirmedId&&fresh.revision===revision&&JSON.stringify(review)===JSON.stringify(fresh.review)){
+    Object.assign(result,fresh);refreshStatus();
+   }else accept(fresh);
+   if(fresh.confirmedId&&!dirty)manualCheck=true;
+  }catch(e){
    if(disposed)return;
-   result.status={state:'unknown',label:'Статус неизвестен',explanation:'Сервер или основная книга недоступны. Ввод сохранён в этой вкладке, публикация не подтверждена.',changes:localComparison().changes};result.canSubmit=false;refreshStatus();
-  }finally{checking=false}
+   checkedAt='';
+   result.status={state:'unknown',label:'Статус неизвестен',explanation:e?.status===401?'Сессия истекла. Войдите в редактор в другой вкладке и повторите проверку.':'Сервер или основная книга недоступны. Ввод сохранён в этой вкладке, публикация не подтверждена.',changes:localComparison().changes};result.canSubmit=false;refreshStatus();
+  }finally{
+   checking=false;
+   if(!disposed&&manualCheck){refreshStatus();note(app.querySelector('#publication-feedback')?.textContent||result.status?.explanation||'Проверка завершена')}
+   manualCheck=false;
+  }
  }
  async function submitRecipe(){
   if(busy()||review||!result.canSubmit||missing().length||!localComparison().changed)return;
@@ -250,7 +268,10 @@ export function showAuthor(app,result,{api,note,onDirty,onBack,onLegacy,onConfir
   if(disposed)return;
   if(formHeading)formHeading.textContent=d.meta.title||'Новый рецепт';
   const panel=app.querySelector('.recipe-status');if(!panel)return;
-  const view=statusView(),remaining=missing();panel.replaceChildren();panel.dataset.state=view.state??'unknown';
+  const view=statusView(),remaining=missing();const feedback=app.querySelector('#publication-feedback');
+  if(feedback)feedback.textContent=checking&&manualCheck?'Проверяю Pull Request и основную книгу…':
+   (checkedAt?'Проверено в '+checkedAt+'. ':'')+(view.state==='review'?'PR №'+review?.number+' открыт. После успешных проверок его нужно объединить с main в GitHub. Редактор проверит результат автоматически.':[view.label,view.explanation].filter(Boolean).join('. '));
+  panel.replaceChildren();panel.dataset.state=view.state??'unknown';
   panel.append(el('strong',view.label||'Статус неизвестен'),el('p',view.explanation||'Статус сервера пока не получен.'));
   if(result.existing&&view.state!=='published'&&view.state!=='conflict')panel.append(el('p','Прежняя версия остаётся в книге.','muted'));
   if(view.changes?.length){const list=el('ul');for(const item of view.changes)list.append(el('li',item));panel.append(list)}
