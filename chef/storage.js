@@ -10,6 +10,8 @@
   const publicId=v=>typeof v==='string'&&/^[1-9]\d*$/.test(v)&&Number.isSafeInteger(Number(v));
   const recipeId=v=>publicId(v)||(typeof v==='string'&&v.startsWith('family-')&&uuid(v.slice(7)));
   const boolMap=v=>object(v)&&Object.entries(v).every(([k,x])=>k!=='__proto__'&&k!=='constructor'&&k!=='prototype'&&typeof x==='boolean');
+  const iconKey=v=>typeof v==='string'&&/^[a-z][a-z0-9_]{0,63}$/.test(v);
+  const iconRulesValid=v=>object(v)&&Object.entries(v).every(([k,aliases])=>iconKey(k)&&Array.isArray(aliases)&&aliases.length>0&&aliases.length<=50&&aliases.every(a=>typeof a==='string'&&a.trim()&&a.length<=200));
   function legacyCatalogValid(v){
     return Array.isArray(v)&&v.length>0&&new Set(v.map(r=>r?.id)).size===v.length&&v.every(r=>object(r)&&Number.isSafeInteger(r.id)&&r.id>0&&typeof r.title==='string'&&r.title.trim()&&(Array.isArray(r.stepGroups??r.groups)&&(r.stepGroups??r.groups).every(g=>object(g)&&(!own(g,'steps')||Array.isArray(g.steps)&&g.steps.every(object)))||typeof(r.markdown??r.sourceMarkdown)==='string'));
   }
@@ -21,8 +23,10 @@
     if(k==='favorites')return Array.isArray(v)&&v.every(recipeId);
     if(k==='plan')return Array.isArray(v)&&v.every(x=>object(x)&&recipeId(x.id)&&typeof x.title==='string'&&typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date));
     if(k==='shopping')return Array.isArray(v)&&v.every(x=>object(x)&&typeof x.title==='string'&&typeof x.checked==='boolean');
+    if(k==='pantry')return Array.isArray(v)&&v.length<=500&&v.every(x=>object(x)&&typeof x.name==='string'&&x.name.trim()&&x.name.length<=200&&typeof x.quantity==='string'&&x.quantity.length<=100);
+    if(k==='settings')return object(v)&&Object.keys(v).every(key=>['showBought','notifications','fontScale','theme'].includes(key))&&(v.showBought==null||typeof v.showBought==='boolean')&&(v.notifications==null||typeof v.notifications==='boolean')&&(v.fontScale==null||Number.isFinite(v.fontScale)&&v.fontScale>=80&&v.fontScale<=150)&&(v.theme==null||['light','dark','system'].includes(v.theme));
     if(k.startsWith('recipe-products:'))return publicId(k.slice(16))&&object(v)&&Object.keys(v).every(k=>['legacy','wire'].includes(k))&&['legacy','wire'].every(k=>object(v[k])&&Object.keys(v[k]).length<=150&&Object.entries(v[k]).every(([id,x])=>/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(id)&&!['constructor','prototype'].includes(id)&&(x===null||typeof x==='string'&&x.length<=200))); 
-    if(k.startsWith('recipe-note:'))return publicId(k.slice(12))&&typeof v==='string'&&v.length<=10000;
+    if(k.startsWith('recipe-note:'))return recipeId(k.slice(12))&&typeof v==='string'&&v.length<=10000;
     if(k.startsWith('ingredients:'))return recipeId(k.slice(12))&&boolMap(v)&&Object.keys(v).every(i=>/^\d+$/.test(i));
     if(k.startsWith('steps:'))return recipeId(k.slice(6))&&boolMap(v);
     return false;
@@ -53,7 +57,7 @@
   function catalogMetaValid(c){
     if(c.issued!=null&&(!Number.isSafeInteger(c.issued)||c.issued<0))return false;
     if(c.accepted==null)return true;
-    return Number.isSafeInteger(c.accepted)&&c.accepted>0&&c.accepted<=c.issued&&/^[a-f0-9]{64}$/.test(c.version)&&Number.isFinite(c.checkedAt)&&c.checkedAt>0&&['same-origin','manifest-verified'].includes(c.source)&&catalogValid(c.data['catalog-cache'])&&choiceEvidence(c.data['catalog-cache'],c.source,c.choiceIcons)&&(c.source==='same-origin'?c.manifest==null:object(c.manifest)&&/^[a-f0-9]{40}$/.test(c.manifest.ref)&&/^[a-f0-9]{40}$/.test(c.manifest.blob));
+    return Number.isSafeInteger(c.accepted)&&c.accepted>0&&c.accepted<=c.issued&&/^[a-f0-9]{64}$/.test(c.version)&&Number.isFinite(c.checkedAt)&&c.checkedAt>0&&['same-origin','manifest-verified'].includes(c.source)&&catalogValid(c.data['catalog-cache'])&&choiceEvidence(c.data['catalog-cache'],c.source,c.choiceIcons)&&(c.source==='same-origin'?c.manifest==null:object(c.manifest)&&/^[a-f0-9]{40}$/.test(c.manifest.ref)&&/^[a-f0-9]{40}$/.test(c.manifest.blob))&&(c.iconRules==null||iconRulesValid(c.iconRules))&&(c.iconFiles==null||Array.isArray(c.iconFiles)&&c.iconFiles.length<=200&&c.iconFiles.every(iconKey));
   }
   function snapshotValid(s){
     return object(s)&&s.schema===1&&s.migration?.complete===true&&object(s.legacy)&&object(s.scopes)&&object(s.scopes.guest)&&Number.isSafeInteger(s.catalog?.rev)&&s.catalog.rev>=0&&object(s.catalog?.data)&&catalogMetaValid(s.catalog)&&Object.entries(s.catalog.data).every(([k,v])=>k==='catalog-cache'&&valid(k,v))&&Object.entries(s.scopes).every(([owner,rec])=>(owner==='guest'||owner.startsWith('user:')&&uuid(owner.slice(5)))&&Number.isSafeInteger(rec?.rev)&&rec.rev>=0&&object(rec.data)&&Object.entries(rec.data).every(([k,v])=>k!=='catalog-cache'&&valid(k,v)));
@@ -160,7 +164,7 @@
       })
     }
     function commitBook(ticket,candidate){
-      let items;try{items=copy(candidate);if(!catalogValid(items.rows)||!Array.isArray(items.rows)||!choiceEvidence(items.rows,items.source,items.choiceIcons)||!/^[a-f0-9]{64}$/.test(items.hash)||!['same-origin','manifest-verified'].includes(items.source)||(items.source==='manifest-verified'&&(!object(items.manifest)||!/^[a-f0-9]{40}$/.test(items.manifest.ref)||!/^[a-f0-9]{40}$/.test(items.manifest.blob)))||(items.source==='same-origin'&&items.manifest!=null))return Promise.resolve('invalid')}catch{return Promise.resolve('invalid')}
+      let items;try{items=copy(candidate);if(!catalogValid(items.rows)||!Array.isArray(items.rows)||!choiceEvidence(items.rows,items.source,items.choiceIcons)||!/^[a-f0-9]{64}$/.test(items.hash)||!['same-origin','manifest-verified'].includes(items.source)||(items.source==='manifest-verified'&&(!object(items.manifest)||!/^[a-f0-9]{40}$/.test(items.manifest.ref)||!/^[a-f0-9]{40}$/.test(items.manifest.blob)))||(items.source==='same-origin'&&items.manifest!=null)||(items.iconRules!=null&&!iconRulesValid(items.iconRules))||(items.iconFiles!=null&&(!Array.isArray(items.iconFiles)||items.iconFiles.length>200||!items.iconFiles.every(iconKey))))return Promise.resolve('invalid')}catch{return Promise.resolve('invalid')}
       return enqueue(async()=>{
         if(mode!=='ready'||!Number.isSafeInteger(ticket)||ticket<1)return 'failed';
         try{
@@ -169,7 +173,7 @@
             const cur=old.catalog;
             if(ticket>(cur.issued||0)||ticket<=(cur.accepted||0)){done({status:'stale',catalog:cur});return}
             const changed=cur.version!==items.hash||JSON.stringify(cur.data['catalog-cache'])!==JSON.stringify(items.rows);
-            const target={...cur,rev:cur.rev+(changed?1:0),accepted:ticket,version:items.hash,source:items.source,manifest:items.manifest??null,choiceIcons:items.choiceIcons??null,checkedAt:Date.now(),data:{'catalog-cache':items.rows}};
+            const target={...cur,rev:cur.rev+(changed?1:0),accepted:ticket,version:items.hash,source:items.source,manifest:items.manifest??null,choiceIcons:items.choiceIcons??null,iconRules:items.iconRules??null,iconFiles:items.iconFiles??null,checkedAt:Date.now(),data:{'catalog-cache':items.rows}};
             old.catalog=target;os.put(old,KEY);fault('book-before-commit');done({status:changed?'updated':'unchanged',catalog:target});
           });
           state={...state,catalog:next.catalog};return next.status
@@ -196,7 +200,7 @@
         owner=nextOwner;return true;
       });
     }
-    return {init,get,write,beginBook,commitBook,refresh,switchOwner,whenIdle:()=>queue,get book(){const c=state?.catalog;return c?{version:c.version??null,source:c.source??'legacy',checkedAt:c.checkedAt??null,manifestRef:c.manifest?.ref??null,accepted:c.accepted??0}:null},get mode(){return mode},get owner(){return owner},get problem(){return problem},get report(){return copy(state?.migration)},close(){db?.close();db=null;mode='readonly'}};
+    return {init,get,write,beginBook,commitBook,refresh,switchOwner,whenIdle:()=>queue,get book(){const c=state?.catalog;return c?{version:c.version??null,source:c.source??'legacy',checkedAt:c.checkedAt??null,manifestRef:c.manifest?.ref??null,accepted:c.accepted??0,iconRules:c.iconRules??null,iconFiles:c.iconFiles??null}:null},get mode(){return mode},get owner(){return owner},get problem(){return problem},get report(){return copy(state?.migration)},close(){db?.close();db=null;mode='readonly'}};
   }
   root.ChefStore={createStore,prepare,scanLegacy,valid,catalogValid,legacyCatalogValid,snapshotValid,publicId,uuid};
   if(typeof module!=='undefined')module.exports=root.ChefStore;

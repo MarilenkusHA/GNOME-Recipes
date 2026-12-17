@@ -309,3 +309,81 @@ html.account-frozen body{visibility:hidden!important}
 .recipe-product-choice{min-width:0;margin:6px 0;padding:6px 8px;border:1px solid #af9f40;border-radius:10px}.recipe-product-choice legend{color:#626d36;font-weight:700;padding:0 6px}.recipe-product-choice-row{display:flex;align-items:center;gap:6px;min-height:44px}.recipe-product-choice-row>input{flex:0 0 auto;accent-color:#68763c;width:19px;height:19px;margin:0}.recipe-product-choice-row>.recipe-ingredient-row{flex:1;min-width:0}
 
 .family-v2-notebook-selector{width:100%;min-width:0}.family-v2-notebook-selector[hidden]{display:none}.family-v2-notebook-selector select{width:100%;max-width:100%;min-height:44px;background:#fff9e8;border:1px solid #bca272;border-radius:12px;padding:8px;color:#59472e;font:inherit}
+
+/* Home Android V1.2: resume and active timer cards, never the cooking chooser. */
+main[data-home] .home-resume-compact{padding:7px 8px 8px;margin:6px 0}
+main[data-home] .home-resume-compact .home-resume-head{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:3px;align-items:center;margin-bottom:3px}
+main[data-home] .home-resume-compact h3{display:flex;align-items:center;gap:4px;margin:0;font-size:clamp(.94rem,4.2vw,1.35rem);line-height:1.04;font-weight:bold;overflow-wrap:normal}
+.home-resume-pot{width:20px;flex:0 0 20px;color:#75834e;display:inline-flex}
+.home-resume-pot svg{width:100%;height:auto;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+main[data-home] .home-resume-compact .home-recipe-link{position:relative;min-height:44px;padding:4px 8px;border:0;background:none;box-shadow:none;font:500 clamp(.69rem,2.7vw,.95rem)/1.1 system-ui;isolation:isolate;white-space:nowrap}
+.home-recipe-link::before{content:"";position:absolute;inset:8px 0;border:1px solid #c9ab79;border-radius:20px;background:var(--ceramic);box-shadow:inset 0 0 0 2px #fff3d4,0 1px 3px #89603844;z-index:-1}
+main[data-home] .home-resume-compact .home-resume-cancel{width:44px;min-height:44px;padding:0;border-radius:15px;color:#916654;font-size:1.35rem}
+main[data-home] .home-resume-compact .home-resume-row{display:grid;grid-template-columns:minmax(0,28fr) minmax(0,64fr) 44px;gap:6px;align-items:center;cursor:pointer}
+main[data-home] .home-resume-compact .home-picture{min-height:0;aspect-ratio:1.94;border-radius:9px}
+main[data-home] .home-resume-compact .home-resume-copy{min-width:0}
+main[data-home] .home-resume-compact .home-resume-copy strong{font-size:clamp(.95rem,4vw,1.4rem);line-height:1.12;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+main[data-home] .home-resume-compact .home-resume-stage{font:400 clamp(.68rem,2.75vw,.94rem)/1.25 system-ui;color:#756854;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:3px 0}
+main[data-home] .home-resume-compact .home-resume-duration{font:400 clamp(.67rem,2.55vw,.9rem)/1.2 system-ui;color:#81705b;margin:2px 0}
+main[data-home] .home-resume-compact .home-resume-play{position:relative;display:grid;place-items:center;isolation:isolate;width:44px;height:44px;padding:0;background:none;box-shadow:none;border:0;color:#fffdf0;font:700 1rem/1 system-ui;grid-column:auto}
+.home-resume-play::before{content:"";position:absolute;inset:4px;border:1px solid #7d8d39;border-radius:50%;background:linear-gradient(#b8c866,#95a742 45%,#758c32);box-shadow:inset 0 0 0 1px #e7e6ac,0 2px 3px #52682655;z-index:-1}
+main[data-home] .home-all-cooking{display:block;width:100%;min-height:44px;margin:0;padding:4px 0;background:none;border:0;box-shadow:none;text-decoration:underline;font-style:italic;color:#74864b;font-size:clamp(.95rem,3.8vw,1.25rem)}
+main[data-home] .home-timers{grid-template-columns:minmax(0,30fr) minmax(0,70fr);gap:4px;padding:6px 8px;align-items:stretch}
+main[data-home] .home-timer-art{height:100%;min-height:0;max-height:150px;align-self:center;object-fit:contain}
+main[data-home] .home-timer-heading{display:grid;grid-template-columns:minmax(0,21fr) minmax(0,58fr) minmax(0,21fr)!important;align-items:center;gap:1px;margin:0;font-size:clamp(.95rem,4.4vw,1.6rem)!important;font-style:italic;line-height:1.1}
+.home-timer-heading>img{width:100%;height:clamp(23px,8vw,44px);object-fit:contain}
+.home-timer-title{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;white-space:nowrap}
+.home-timer-title img{width:clamp(14px,4.2vw,23px);height:auto;object-fit:contain;flex:none}
+main[data-home] .home-ribbon{position:relative;isolation:isolate;width:76%;min-width:0;max-width:100%;margin:1px auto 5px;padding:4px 6px 5px;border:0;background:none;color:#71512c;font-size:clamp(.69rem,2.65vw,1.05rem);font-style:italic;font-weight:bold;line-height:1.15;overflow-wrap:normal}
+.home-ribbon::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#c9943b,#f4d38b 8%,#fff0c4 17%,#fff4d1 50%,#f4d38b 91%,#bf8633);clip-path:polygon(0 10%,6% 3%,12% 9%,88% 9%,94% 3%,100% 10%,97% 50%,100% 90%,94% 97%,88% 90%,12% 90%,6% 97%,0 90%,3% 50%);filter:drop-shadow(0 1px 1px #ac7438);z-index:-1}
+main[data-home] .home-timer-row{grid-template-columns:minmax(0,15.5fr) minmax(0,84.5fr);gap:5px;min-height:44px;padding:3px 0;align-items:center}
+main[data-home] .home-timer-row .home-picture{aspect-ratio:1;min-height:0;border-radius:6px}
+main[data-home] .home-timer-row>div:last-child{display:grid;gap:3px}
+main[data-home] .home-timer-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px;align-items:center;font-size:clamp(.72rem,2.75vw,1.05rem);line-height:1.15}
+main[data-home] .home-timer-line>strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;hyphens:none;overflow-wrap:anywhere}
+main[data-home] .home-clock-face{min-height:20px;gap:2px;padding:1px 3px;border-radius:5px;border-color:#d6bd8b;box-shadow:0 1px 2px #80633533;white-space:nowrap}
+main[data-home] .home-clock-face img{width:clamp(10px,3vw,16px);height:auto}
+main[data-home] .home-clock-face .home-clock{font-size:clamp(.73rem,3vw,1.1rem);font-weight:bold;line-height:1.1;font-variant-numeric:tabular-nums}
+main[data-home] .home-timer-row progress{display:block;margin:0;height:7px}
+main[data-home] .home-durable-timer+.home-durable-timer,main[data-home] .home-timer-row+.home-timer-row{border-top:1px solid #c7aa72;padding-top:3px}
+@container(max-width:18rem){
+ main[data-home] .home-resume-compact .home-resume-head{grid-template-columns:minmax(0,1fr) 44px}
+ main[data-home] .home-resume-compact h3{grid-column:1/-1}
+ main[data-home] .home-resume-compact .home-resume-row{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+ main[data-home] .home-resume-compact .home-resume-play{grid-column:1/-1;justify-self:end}
+ main[data-home] .home-timers{grid-template-columns:minmax(0,1fr)}
+ main[data-home] .home-timer-art{max-height:100px}
+ main[data-home] .home-timer-title{white-space:normal}
+ main[data-home] .home-ribbon{width:92%}
+ main[data-home] .home-timer-line{grid-template-columns:minmax(0,1fr)}
+ main[data-home] .home-clock-face{justify-self:start}
+}
+
+/* Match Android home geometry; frame pixels come from its original NinePatch. */
+main[data-home] .home-resume-compact .home-resume-head{grid-template-columns:minmax(0,1fr) minmax(0,auto) 44px;gap:4px;margin-bottom:4px}
+main[data-home] .home-resume-compact h3{font-size:clamp(1rem,4.35vw,1.35rem);line-height:1.04}
+.home-resume-heading-text{display:block;min-width:0;max-width:13ch}
+main[data-home] .home-resume-compact .home-recipe-link{padding:3px 8px;font-size:clamp(.65rem,2.7vw,.95rem);min-width:44px}
+main[data-home] .home-resume-compact .home-recipe-link::before{inset:5px 0;background:none;border:0;border-image:var(--android-frame-v11);box-shadow:none;border-radius:0}
+main[data-home] .home-resume-compact .home-resume-cancel{position:relative;isolation:isolate;background:none;border:0;box-shadow:none;border-radius:0;font:700 1.25rem/1 system-ui}
+main[data-home] .home-resume-compact .home-resume-cancel::before{content:"";position:absolute;inset:2px;background:none;border:0;border-image:var(--android-frame-v11);z-index:-1}
+main[data-home] .home-resume-compact .home-resume-row{grid-template-columns:minmax(0,29fr) minmax(0,61fr) 44px;gap:7px}
+main[data-home] .home-resume-compact .home-resume-copy strong{font-size:clamp(.98rem,4.15vw,1.4rem)}
+.home-resume-play svg{width:20px;height:20px;fill:currentColor}
+.home-resume-play::before{background:radial-gradient(ellipse at 32% 19%,#ffffbc50,transparent 65%),linear-gradient(180deg,#bbbf59,#8d9e29 25%,#627711 82%,#435509);border-color:#879121}
+main[data-home] .home-timer-art{height:auto;max-height:none;align-self:center;width:100%}
+main[data-home] .home-timer-content{display:flex;flex-direction:column;justify-content:space-between;gap:2px}
+main[data-home] .home-timer-heading{margin:0;font-size:clamp(1rem,4.65vw,1.6rem)!important}
+main[data-home] .home-ribbon{width:76%;min-height:clamp(25px,9vw,42px);display:grid;place-items:center;margin:0 auto 2px;padding:4px 8px;font-weight:400;font-size:clamp(.74rem,3vw,1.12rem)}
+main[data-home] .home-ribbon::before{clip-path:none;filter:none;background:none;border:0;border-image:var(--android-home-ribbon)}
+main[data-home] .home-clock-face{background:none;border:0;box-shadow:none;border-image:var(--android-home-time-plate);padding:3px 5px}
+main[data-home] .home-clock-face .home-clock{font-weight:400;font-size:clamp(.84rem,3.55vw,1.2rem)}
+main[data-home] .home-timer-row{padding:3px 0 2px}
+main[data-home] .home-timer-line{font-size:clamp(.76rem,3vw,1.1rem)}
+@container(max-width:18rem){
+ main[data-home] .home-resume-compact .home-resume-head{grid-template-columns:minmax(0,1fr) 44px}
+ .home-resume-heading-text{max-width:none}
+ main[data-home] .home-resume-compact .home-resume-row{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+ main[data-home] .home-timer-art{max-height:100px}
+ main[data-home] .home-ribbon{width:92%}
+}

@@ -38,6 +38,7 @@ main[data-cooking]{display:block;padding-top:3px;padding-bottom:calc(var(--nav-s
 .cook-reading-settings{font-size:.86rem;color:#756448;margin:4px 0}
 .cook-reading-settings summary{justify-content:center;min-height:44px}
 .cook-reading-footer{position:sticky;bottom:var(--nav-space);z-index:1;display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.65fr);gap:7px;padding:5px 0;background:#fff6e8ed;align-items:stretch}
+.cook-reading-footer{transition:opacity .12s linear;background:#fff6e8e8;backdrop-filter:blur(6px)}
 .cook-reading-footer button{display:flex;justify-content:space-between;align-items:center;gap:4px;min-height:44px;padding:5px 7px;font-size:clamp(1rem,3vw,1.35rem);line-height:1.1;min-width:44px}
 .cook-reading-footer .cook-back-step{color:#71862f;background:linear-gradient(#fffdf0,#f6ebce);border-radius:12px}
 .cook-reading-footer .cook-next-step{border-radius:22px;background:linear-gradient(#aebf4a,#718a23 70%,#536c13);color:#fffdf3}
@@ -54,3 +55,8 @@ main[data-cooking]{display:block;padding-top:3px;padding-bottom:calc(var(--nav-s
 .cook-reading-photo:has(>img) .cook-reading-bar:has(.cook-photo-timer:only-child){margin-top:-22px}
 .cook-reading-bar .cook-voice{align-self:stretch}
 @media(max-width:350px){.cook-reading-photo:has(>img) .cook-reading-bar:has(.cook-segments),.cook-reading-photo:has(>img) .cook-reading-bar:has(.cook-photo-timer:only-child){margin-top:-16px}}
+
+/* Text-only cancellation immediately above the step controls. */
+.cook-reading-cancel{display:block;width:100%;min-height:44px;margin:6px 0;padding:5px 4px;background:none;border:0;border-radius:0;box-shadow:none;color:#71862f;font:inherit;font-weight:bold;font-style:italic;text-decoration:underline;text-align:center;line-height:1.2}
+.cook-reading-cancel:active{background:none;color:#526c20}
+.cook-reading-repeat{font-size:.9em}

@@ -1,8 +1,8 @@
 'use strict';
 (function(root){
-  const pages=new Set(['catalog','favorites','plan','shopping','family','home','timers','cooking']);
+  const pages=new Set(['catalog','favorites','plan','shopping','family','home','timers','cooking','pantry','calculator']);
   const recipe=/^[1-9]\d*$/;
-  function routeHash(r){return r.page==='recipe'?'#/recipe/'+r.id:r.page==='cookRun'?'#/cookRun/'+r.id:'#/'+r.page}
+  function routeHash(r){return r.page==='recipe'?'#/recipe/'+r.id:r.page==='cookRun'?'#/cookRun/'+r.id:r.page==='calculator'&&r.id!=null?'#/calculator/'+r.id:'#/'+r.page}
   function parseHash(hash){
     const h=String(hash||'').replace(/^#\/?/,'');
     if(!h)return {route:{page:'home'}};
@@ -11,9 +11,10 @@
     if(page==='cookRun'&&!extra.length&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id||''))return {route:{page:'cookRun',id}};
     const validId=recipe.test(id||'')&&Number.isSafeInteger(Number(id))&&!extra.length;
     if(page==='recipe'&&validId)return {route:{page:'recipe',id}};
-    if(['recipeSteps','calculator','cook','cookTimer','cookComplete'].includes(page)&&validId)return {route:{page:'recipe',id},notice:'Этот режим будет доступен на следующем этапе.'};
+    if(page==='calculator'&&validId)return {route:{page:'calculator',id}};
+    if(['recipeSteps','cook','cookTimer','cookComplete'].includes(page)&&validId)return {route:{page:'recipe',id}};
     const fallback=['profile','memberCatalog'].includes(page)?'family':'catalog';
-    return {route:{page:fallback},notice:'Этот раздел пока недоступен. Открыта доступная страница.'};
+    return {route:{page:fallback}};
   }
   function createRouter({win=root,render,readView=()=>({}),notice=()=>{},closeWindows=()=>{},restoreWindows=()=>{}}){
     const hist=win.history;
