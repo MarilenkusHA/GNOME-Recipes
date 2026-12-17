@@ -1741,8 +1741,10 @@ public final class MainActivity extends Activity {
     }
     private LinearLayout optionalIngredientList(){
         LinearLayout list=column();
-        add(list,recipePageText("По желанию",17,Typeface.BOLD_ITALIC,RECIPE_GREEN),5);
-        add(body,list,0);
+        list.setPadding(dp(6),dp(4),dp(6),dp(4));
+        list.setBackground(recipeGlaze(false,12));
+        add(list,recipePageText("По желанию",17,Typeface.BOLD_ITALIC,RECIPE_GREEN),3);
+        add(body,list,6);
         return list;
     }
     private void optionalIngredientRow(LinearLayout list,String name,String amount,String image,String icon,boolean checked,Runnable toggle){
