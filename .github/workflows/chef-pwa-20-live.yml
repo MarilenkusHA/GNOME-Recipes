@@ -22,10 +22,10 @@ jobs:
           const assert=require('node:assert/strict');
           (async()=>{
             const api=await request.newContext();
-            const response=await api.get('https://test.gnome-chef.ru/build.json?sha=bca8119bdbe3952065d765be297f5a728f0abd7d');
+            const response=await api.get('https://test.gnome-chef.ru/build.json?sha=2b12260d3e6ff0e9f1dca7ae7114a55ba2ba66b5');
             assert.equal(response.status(),200);
             const build=await response.json();
-            assert.equal(build.sha,'bca8119bdbe3952065d765be297f5a728f0abd7d');assert.equal(build.source,'16325f7ac9f090c35081d9bc2d4af5d209f45987');assert.equal(build.shell,73);assert.equal(build.production_api_enabled,false);
+            assert.equal(build.sha,'2b12260d3e6ff0e9f1dca7ae7114a55ba2ba66b5');assert.equal(build.source,'20d1ca840a6bb1ef86694888288be7e3ef7fbe37');assert.equal(build.shell,74);assert.equal(build.production_api_enabled,false);
             await api.dispose();
             for(const engine of [chromium,webkit]){
               const browser=await engine.launch();
