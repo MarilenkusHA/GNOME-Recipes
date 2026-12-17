@@ -118,6 +118,10 @@ test('image-only publication is never marked merged until exact PR and asset byt
  assert.equal(reviewMatches(r,snap,{merged:false,sha:commit}),false);
  assert.equal(reviewMatches(r,snap,{merged:true,sha:'c'.repeat(40)}),false);
  assert.equal(reviewMatches(r,{...snap,entries:new Map([[asset,'c'.repeat(40)]])},{merged:true,sha:commit}),false);
+ const advanced={merged:true,sha:'c'.repeat(40),verifiedAncestor:commit};
+ assert.equal(reviewMatches(r,snap,advanced),true);
+ assert.equal(reviewMatches(r,{...snap,catalog:[]},advanced),false);
+ assert.equal(reviewMatches(r,{...snap,entries:new Map()},advanced),false);
  assert.equal(reviewMatches(r,snap,{merged:true,sha:commit}),true);
  assert.equal(reviewMatches({...r,asset_proof:null},snap,{merged:true,sha:commit}),false)
 });

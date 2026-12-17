@@ -56,6 +56,11 @@ globalThis.fetch=async (url,options)=>{
   if(!/^refs\/heads\/editor-review\//.test(b.ref))throw Error('Prohibited ref write in fixture');
   git(['update-ref',b.ref,b.sha,'0'.repeat(40)]);return response({object:{sha:b.sha}});
  }
+ if(endpoint.startsWith('/compare/')){
+  const [before,after]=endpoint.slice(9).split('...');
+  const sha=str('merge-base',before,after);
+  return response({status:sha===before?'ahead':'diverged',merge_base_commit:{sha}});
+ }
  if(endpoint==='/pulls'&&method==='GET'){
   const branch=u.searchParams.get('head')?.split(':').at(-1);
   return response(state.pulls.filter(p=>p.branch===branch&&(u.searchParams.get('state')==='all'||p.state==='open')));

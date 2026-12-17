@@ -29,7 +29,7 @@ export function hasPublicationChanges(snap,candidate){
  return false;
 }
 export function reviewMatches(review,snapshot,status){
- if(!review||!snapshot||!status?.merged||status.sha!==review.sha||!review.asset_proof)return false;
+ if(!review||!snapshot||!status?.merged||!shaOk(review.sha)||(status.sha!==review.sha&&status.verifiedAncestor!==review.sha)||!review.asset_proof)return false;
  const record=snapshot.catalog.find(r=>r.id===review.real_id);if(!record||recordHash(record)!==review.record_hash)return false;
  const proof=JSON.parse(review.asset_proof);return Object.entries(proof).every(([p,sha])=>allowedAsset(p)&&shaOk(sha)&&snapshot.entries.get(p)===sha)
 }
@@ -337,7 +337,16 @@ export function makeGitHub({token='',fetcher=fetch}={}){
   for(const [name] of base.entries)requireThat(sent.entries.has(name),'В PR удалены посторонние файлы');
   return {number:p.number,url:p.html_url,sha:p.head.sha};
  }
- async function pull(number){requireThat(Number.isInteger(number)&&number>0,'Неверный номер Pull Request');const p=await request('/pulls/'+number);return {state:p.state,merged:p.merged===true,sha:p.head.sha}}
+ async function pull(number,submitted){requireThat(Number.isInteger(number)&&number>0,'Неверный номер Pull Request');const p=await request('/pulls/'+number);
+  const status={state:p.state,merged:p.merged===true,sha:p.head.sha};
+  // CI fixes can advance the PR after submission. Require the exact submitted
+  // ancestor as well as the separate live record and asset checks.
+  if(status.merged&&shaOk(submitted)&&shaOk(status.sha)&&status.sha!==submitted){
+   const diff=await request('/compare/'+submitted+'...'+status.sha+'?per_page=1');
+   if(diff.status==='ahead'&&diff.merge_base_commit?.sha===submitted)status.verifiedAncestor=submitted;
+  }
+  return status
+ }
  async function publish(snap,candidate){
   requireThat(token,'Публикация не настроена');
   requireThat(await head()===snap.ref,'Основная книга обновилась; повторите публикацию');

@@ -62,7 +62,9 @@ test('RED-02: isolated Git and SQLite author lifecycle, retry, confirmation and 
   await stop();await start(); // Recover the operation from SQLite, not process memory.
   assert.equal((await call('author/4')).status.state,'review');
   assert.equal((await call('author/4/submit',payload(saved))).review.number,1);assert.equal(remote().commits,1);
-  const [pr]=remote().pulls;pr.state='closed';pr.merged=true;modify({pulls:[pr]});
+  const [pr]=remote().pulls;
+  pr.head.sha=git('commit-tree',git('rev-parse',pr.head.sha+'^{tree}'),'-p',pr.head.sha,'-m','Follow-up CI fix');
+  pr.state='closed';pr.merged=true;modify({pulls:[pr]});
   assert.equal((await call('author/4')).status.state,'merge-pending');
   git('update-ref','refs/heads/main',pr.head.sha,head);
   const confirmed=await call('author/4');assert.equal(confirmed.status.state,'published');assert.equal(confirmed.revision,0);assert.equal(row(confirmed.doc).quantity,'41 г');
