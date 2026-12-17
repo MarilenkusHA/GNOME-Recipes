@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: df36eb0d3b8783fce8129070fc22b6c8bc9cf61e
+          ref: ab7e17c011cdee7c7e2bf06687e7effb5ddf3ab1
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -30,7 +30,7 @@ jobs:
           python3 -m pip install Pillow==11.3.0
           set -euo pipefail
           export BRANCH=feature/chef-pwa-parity
-          export SOURCE=df36eb0d3b8783fce8129070fc22b6c8bc9cf61e
+          export SOURCE=ab7e17c011cdee7c7e2bf06687e7effb5ddf3ab1
           node chef/tests/bundle.cjs --check
           node chef/tools/shell-release.cjs --check
           sed -i '/,production=base.origin===.*supabase.co/s/,production=.*/,production=false;/' chef/chef.js
