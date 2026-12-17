@@ -1,0 +1,45 @@
+name: GNOME CHEF PWA 22 personal editor
+on:
+  push:
+    branches: [feature/chef-pwa-18-compat]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check boundaries and generated files
+        run: |
+          set -euo pipefail
+          git diff --exit-code 1cec995854ac7298ce851559c79b26657bc9dfb1 HEAD -- chef-android online-editor data.json recipes
+          node chef/tests/bundle.cjs --check
+          node chef/tools/shell-release.cjs --check 1cec995854ac7298ce851559c79b26657bc9dfb1
+          git diff --check
+      - name: Install browser
+        run: |
+          npm install --prefix chef/tests --no-save --no-package-lock --ignore-scripts playwright@1.65.2
+          chef/tests/node_modules/.bin/playwright install --with-deps ${{ matrix.browser }}
+      - name: Verify editor lifecycle with existing project artwork
+        env:
+          CHEF_BROWSER: ${{ matrix.browser }}
+        run: node --test --test-reporter=tap chef/tests/pwa22.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chef-pwa22-editor-${{ matrix.browser }}
+          path: .chef-visual/pwa22/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

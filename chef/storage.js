@@ -15,11 +15,12 @@
   }
   const Book=typeof module!=='undefined'?require('./book.js'):root.ChefBook;
   const catalogValid=Book.catalogValid;
+  const Personal=typeof module!=='undefined'?require('./personal-recipe.js'):root.ChefPersonal;
   function choiceEvidence(rows,source,icons){const used=rows.flatMap(r=>Book.choiceGroups(r).flatMap(g=>g.options.map(o=>o.iconKey)));return !used.length||source==='manifest-verified'&&Array.isArray(icons)&&used.every(i=>icons.includes(i))}
   function valid(k,v){
     if(k==='catalog-cache')return legacyCatalogValid(v);
     if(k==='favorites')return Array.isArray(v)&&v.every(recipeId);
-    if(k==='personal-recipes')return Array.isArray(v)&&v.length<=200&&new Set(v.map(r=>r?.id)).size===v.length&&v.every(r=>{try{return object(r)&&r.personal===true&&Number.isSafeInteger(r.id)&&r.id>=1000000000&&r.id<2000000000&&Book.validateRecipe(r)}catch{return false}});
+    if(k==='personal-recipes')return Array.isArray(v)&&v.length<=200&&new Set(v.map(r=>r?.id)).size===v.length&&v.every(r=>{try{return object(r)&&r.personal===true&&Number.isSafeInteger(r.id)&&r.id>=1000000000&&r.id<2000000000&&Book.validateRecipe(r)&&Personal.valid(r)}catch{return false}});
     if(k==='plan')return Array.isArray(v)&&v.every(x=>object(x)&&recipeId(x.id)&&typeof x.title==='string'&&typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date));
     if(k==='shopping')return Array.isArray(v)&&v.every(x=>object(x)&&typeof x.title==='string'&&typeof x.checked==='boolean');
     if(k.startsWith('recipe-products:'))return publicId(k.slice(16))&&object(v)&&Object.keys(v).every(k=>['legacy','wire'].includes(k))&&['legacy','wire'].every(k=>object(v[k])&&Object.keys(v[k]).length<=150&&Object.entries(v[k]).every(([id,x])=>/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(id)&&!['constructor','prototype'].includes(id)&&(x===null||typeof x==='string'&&x.length<=200))); 

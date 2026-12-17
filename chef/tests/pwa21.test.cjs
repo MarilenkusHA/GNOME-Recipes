@@ -55,8 +55,8 @@ test('responsive routes, plan, personal recipes and cooking in browser',{skip:!p
   for(const route of ['home','catalog','plan','shopping','timers','cooking','favorites','family']){await go(route);await shot(route)}
   await page.getByRole('button',{name:'Создать личный рецепт'}).click();await shot('personal-editor');
   await page.getByLabel('Название',{exact:true}).fill('Проверочный рецепт');
-  await page.getByLabel('Ингредиенты, по одному в строке').fill('Молоко — 200 мл');
-  await page.getByLabel('Шаги приготовления, по одному в строке').fill('Смешать\nНагреть');
+  await page.getByLabel('Продукт 1',{exact:true}).fill('Молоко');await page.getByLabel('Количество и единица 1').fill('200 мл');
+  await page.getByLabel('Описание шага 1').fill('Смешать');await page.getByRole('button',{name:'Добавить шаг'}).click();await page.getByLabel('Описание шага 2').fill('Нагреть');
   await page.getByRole('button',{name:'Сохранить',exact:true}).click();
   await page.waitForFunction(()=>read('personal-recipes',[]).length===1);
   await page.getByRole('button',{name:'Открыть',exact:true}).click();
