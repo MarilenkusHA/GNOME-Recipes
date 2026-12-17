@@ -12,7 +12,7 @@ test('PWA-26 cooking and profile visual parity '+engine,{timeout:360000},async t
   const u=new URL(req.url,'http://127.0.0.1'),prefix='/GNOME-Recipes/';
   if(!u.pathname.startsWith(prefix))return res.writeHead(404).end();
   let rel=u.pathname.slice(prefix.length);if(rel==='chef/')rel='chef/index.html';if(!rel)rel='index.html';
-  const base=before&&rel.startsWith('chef/')?baseline:root,file=path.resolve(base,rel);
+  const book=process.env.CHEF_BOOK_DIR,base=book&&(rel==='data.json'||rel.startsWith('recipes/'))?book:before&&rel.startsWith('chef/')?baseline:root,file=path.resolve(base,rel);
   if(!file.startsWith(base+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return res.writeHead(404).end();
   res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-cache','Content-Security-Policy':"connect-src 'self'"}).end(fs.readFileSync(file));
  });
@@ -52,7 +52,7 @@ test('PWA-26 cooking and profile visual parity '+engine,{timeout:360000},async t
   }
   await p.evaluate(()=>show('family'));await p.getByRole('button',{name:'Создать личный рецепт'}).waitFor();await shot('profile');
   await p.getByRole('button',{name:'Создать личный рецепт'}).click();await p.locator('.personal-editor').waitFor();await shot('editor-dialog');await close();
-  if(!before){await p.getByRole('button',{name:'Удалить',exact:true}).count();await p.evaluate(()=>dialog('Подтверждение',el('p','Продолжить действие?'),btn('Подтвердить',closeDialog,'primary'),btn('Отмена',closeDialog,'secondary')));await shot('confirmation-dialog');await close()}
+  if(!before){await p.getByRole('button',{name:'Настройки',exact:true}).click();await p.locator('.profile-settings-list').waitFor();await shot('settings-dialog');await close();await p.getByRole('button',{name:'Подтвердить',exact:true}).count();await p.evaluate(()=>dialog('Подтверждение',el('p','Продолжить действие?'),btn('Подтвердить',closeDialog,'primary'),btn('Отмена',closeDialog,'secondary')));await shot('confirmation-dialog');await close()}
   await ctx.close();
  }
  fs.writeFileSync(path.join(out,'measurements.json'),JSON.stringify(metrics,null,2));

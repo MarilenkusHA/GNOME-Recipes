@@ -7,6 +7,8 @@ permissions:
   contents: read
 jobs:
   visual:
+    env:
+      CHEF_BOOK_DIR: /tmp/chef-pwa26-book
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -32,6 +34,11 @@ jobs:
         run: |
           npm install --prefix chef/tests --no-save --no-package-lock --ignore-scripts playwright@1.65.2
           chef/tests/node_modules/.bin/playwright install --with-deps ${{ matrix.browser }}
+      - name: Extract the published book
+        run: |
+          mkdir -p "$CHEF_BOOK_DIR"
+          git fetch origin 5166d391fae9f5ea99146f37a02d211196c6868b
+          git archive FETCH_HEAD data.json recipes | tar -x -C "$CHEF_BOOK_DIR"
       - name: Extract original PWA for comparison
         run: |
           mkdir -p "$RUNNER_TEMP/pwa26-before"
