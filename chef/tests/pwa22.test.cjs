@@ -60,6 +60,12 @@ test('editor create edit cook and restore with local photos',{skip:!process.env.
   await button('Сохранить').click();await page.waitForFunction(()=>read('personal-recipes',[]).length===1);
   await button('Открыть').click();await page.getByText('Суп проверки',{exact:true}).first().waitFor();await shot('recipe');
   await button('Изменить рецепт').click();assert.equal(await page.locator('.personal-preview img').count(),4);
+  const cover=page.locator('.personal-photo').filter({has:page.getByText('Главная фотография',{exact:true})});
+  await cover.getByRole('button',{name:'Удалить фото'}).click();await photo('Главная фотография');
+  await page.locator('.personal-step').first().getByRole('button',{name:'Ниже'}).click();
+  await page.locator('.personal-step').nth(1).getByRole('button',{name:'Выше'}).click();
+  await button('Добавить ингредиент').click();await button('Удалить ингредиент 6').click();
+  await button('Добавить шаг').click();await page.locator('.personal-step').last().getByRole('button',{name:'Удалить шаг'}).click();
   await label('Название','Суп проверки 2');await button('Сохранить').click();
   await page.waitForFunction(()=>read('personal-recipes',[])[0].title==='Суп проверки 2');
   await button('Начать готовить').click();await button('К первому шагу').click();
@@ -72,6 +78,15 @@ test('editor create edit cook and restore with local photos',{skip:!process.env.
   await page.waitForFunction(()=>read('shopping',[]).length===5);
   await page.getByRole('button',{name:'В избранное'}).click();await page.waitForFunction(()=>read('favorites',[]).length===1);
   await button('В план').click();await button('Сохранить').click();await page.waitForFunction(()=>read('plan',[]).length===1);
+  await page.evaluate(()=>openRecipe(personalRecipes()[0]));await button('Продолжить готовить').click();
+  await button('Остановить таймер Этап 1').click();await button('Следующий шаг').click();
+  await button('Запустить · Этап 2').click();await button('Остановить таймер Этап 2').click();
+  await button('Следующий шаг').click();await button('Завершить готовку').click();
+  await page.locator('#dialog').getByRole('button',{name:'Завершить',exact:true}).click();
+  await page.waitForFunction(()=>cookState.sessions.length===0);
+  await page.evaluate(()=>show('family'));await button('Удалить').click();
+  await page.locator('#dialog').getByRole('button',{name:'Удалить',exact:true}).click();
+  await page.waitForFunction(()=>read('personal-recipes',[]).length===0);
   assert.deepEqual(errors,[]);
  }finally{await ctx.close();await browser.close();await new Promise(r=>server.close(r))}
 });
