@@ -62,7 +62,7 @@ test('responsive routes, plan, personal recipes and cooking in browser',{skip:!p
   await page.getByRole('button',{name:'Открыть',exact:true}).click();
   await page.getByRole('button',{name:'Начать готовить'}).click();await shot('method-dialog');
   await page.getByRole('button',{name:'К первому шагу'}).click();
-  await page.getByRole('button',{name:'Ингредиенты',exact:true}).click();await shot('quick-ingredients');await close();
+  await page.getByRole('button',{name:'Ингредиенты',exact:true}).click();await shot('quick-ingredients');await page.getByRole('button',{name:'Закрыть ингредиенты'}).click();await page.waitForFunction(()=>!document.querySelector('#dialog').open);
   await page.getByRole('button',{name:'Следующий шаг'}).click();
   await page.getByRole('button',{name:'Завершить готовку'}).waitFor();
   await go('plan');await page.evaluate(()=>addPlan(recipes.find(r=>r.id===14)));

@@ -153,5 +153,5 @@ test('cache release gate rejects regenerated but already assigned version',()=>{
  assert.equal(sw,render(sw,dir));
  assert.throws(()=>audit(sw.replace(/shell-v\d+', PUBLIC='gnome-chef-pwa-public-v\d+/,"shell-v60', PUBLIC='gnome-chef-pwa-public-v60'"),[refs['family-v60']]),/already assigned different bytes/);
  assert.throws(()=>audit(sw.replace(/shell-v\d+', PUBLIC='gnome-chef-pwa-public-v\d+/,"shell-v61', PUBLIC='gnome-chef-pwa-public-v61'"),[refs['integration-v61']]),/already assigned different bytes/);
- assert.equal(audit(sw,Object.values(refs)).length,4);
+ assert.equal(audit(sw,Object.values(refs)).length,5);
 });
