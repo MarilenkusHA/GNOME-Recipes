@@ -83,7 +83,8 @@ test('editor create edit cook and restore with local photos',{skip:!process.env.
   await button('Запустить · Этап 2').click();await button('Остановить таймер Этап 2').click();
   await button('Следующий шаг').click();await button('Завершить готовку').click();
   await page.locator('#dialog').getByRole('button',{name:'Завершить',exact:true}).click();
-  await page.waitForFunction(()=>cookState.sessions.length===0);
+  await page.waitForFunction(()=>page==='cookingDone'&&cookState.sessions.length===0);
+  assert.ok(await page.getByRole('heading',{name:'Готово!',exact:true}).isVisible());
   await page.evaluate(()=>show('family'));await button('Удалить').click();
   await page.locator('#dialog').getByRole('button',{name:'Удалить',exact:true}).click();
   await page.waitForFunction(()=>read('personal-recipes',[]).length===0);

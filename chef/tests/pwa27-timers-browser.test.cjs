@@ -29,8 +29,8 @@ test('PWA-27 timers, sound and Russian speech '+engine,{timeout:180000},async t=
  await p.evaluate(()=>show('timers'));
  await p.getByRole('button',{name:'Новый таймер'}).click();
  await p.getByLabel('Минуты',{exact:true}).fill('0');await p.getByLabel('Секунды',{exact:true}).fill('10');
- await p.getByLabel('Название таймера').fill('Чай');await p.getByRole('button',{name:'Запустить',exact:true}).click();
- await p.locator('#dialog').waitFor({state:'hidden'});await p.getByRole('button',{name:'Настроить таймер Чай'}).click();
+ assert.equal(await p.getByLabel('Название таймера').count(),0);await p.getByRole('button',{name:'Запустить',exact:true}).click();
+ await p.locator('#dialog').waitFor({state:'hidden'});await p.getByRole('button',{name:'Настроить таймер Кухонный таймер'}).click();
  await p.getByRole('button',{name:'Изменить оставшееся время'}).click();
  await p.getByLabel('Секунды',{exact:true}).fill('30');await p.getByRole('button',{name:'Сохранить',exact:true}).click();
  await p.locator('#dialog').waitFor({state:'hidden'});
@@ -45,7 +45,7 @@ test('PWA-27 timers, sound and Russian speech '+engine,{timeout:180000},async t=
  await p.getByRole('button',{name:'Отключить сигнал'}).click();
  await p.getByRole('button',{name:'Повторить',exact:true}).click();
  await p.waitForFunction(()=>cookState.timers[0].status==='running');
- await p.getByRole('button',{name:'Настроить таймер Чай'}).click();await p.getByRole('button',{name:'Сбросить',exact:true}).click();
+ await p.getByRole('button',{name:'Настроить таймер Кухонный таймер'}).click();await p.getByRole('button',{name:'Сбросить',exact:true}).click();
  await p.getByRole('button',{name:'Сбросить',exact:true}).click();await p.locator('#dialog').waitFor({state:'hidden'});
  await p.waitForFunction(()=>cookState.timers[0].status==='paused');
  assert.equal(await p.evaluate(()=>cookState.timers[0].remaining),10000);

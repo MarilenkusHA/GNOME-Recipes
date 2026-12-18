@@ -1,6 +1,6 @@
 'use strict';
 (function(root){
-  const pages=new Set(['catalog','favorites','plan','shopping','family','home','timers','cooking']);
+  const pages=new Set(['catalog','favorites','plan','shopping','family','home','timers','cooking','cookingDone']);
   const recipe=/^[1-9]\d*$/;
   function routeHash(r){return r.page==='recipe'?'#/recipe/'+r.id:r.page==='cookRun'?'#/cookRun/'+r.id:'#/'+r.page}
   function parseHash(hash){
@@ -33,6 +33,12 @@
       if(route.page==='catalog'&&current.route.page==='catalog')next.view=current.view;
       if(initialView)next.view={...next.view,...initialView};
       hist.pushState(next,'',routeHash(route));apply(next);if(parsed.notice)notice(parsed.notice);return true;
+    }
+    function replaceRoute(route){
+      if(!current||popping||current.modal)return false;
+      const parsed=parseHash(routeHash(route));if(parsed.notice)return false;
+      const next=entry(parsed.route,current.depth,current.source);
+      replace(next);apply(next);return true;
     }
     function openTransient(){
       if(!current||popping||current.modal||current.transient)return false;
@@ -87,7 +93,7 @@
       if(validState(s)&&(routeHash(s.route)!==routeHash(current.route)||s.depth!==current.depth||s.modal!==current.modal))pop({state:s});
     }
     function clearView(){if(current){replace({...current,view:{query:'',category:'',scroll:0}})}}
-    return {start,go,back,openModal,openTransient,record,resume,clearView,get state(){return current},get pending(){return popping}};
+    return {start,go,replaceRoute,back,openModal,openTransient,record,resume,clearView,get state(){return current},get pending(){return popping}};
   }
   root.ChefRouter={parseHash,routeHash,createRouter};
   if(typeof module!=='undefined')module.exports=root.ChefRouter;

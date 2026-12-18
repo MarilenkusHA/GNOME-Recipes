@@ -22,6 +22,7 @@ test('PWA-26 cooking and profile visual parity '+engine,{timeout:360000},async t
  for(const [width,height] of sizes){
   const ctx=await browser.newContext({viewport:{width,height},serviceWorkers:'block'}),p=await ctx.newPage(),errors=[];
   p.on('pageerror',e=>errors.push(e.message));
+  p.setDefaultTimeout(15000);
   await p.goto('http://127.0.0.1:'+server.address().port+'/GNOME-Recipes/chef/');
   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&!syncing&&bookState==='fresh'&&photoLoaded);
   await p.waitForFunction(()=>!document.querySelector('#status').classList.contains('visible'));
@@ -38,18 +39,57 @@ test('PWA-26 cooking and profile visual parity '+engine,{timeout:360000},async t
    metrics.push({width,height,screen:name,...m});await p.screenshot({path:path.join(dir,name+'.png'),fullPage:!name.includes('dialog')&&!name.includes('modal'),animations:'disabled'});
   }
   async function close(){await p.locator('#dialog-close').click();await p.locator('#dialog').waitFor({state:'hidden'})}
+  async function aboveNav(selector){
+   await p.waitForFunction(()=>Number.parseFloat(document.documentElement.style.getPropertyValue("--nav-space"))===Math.ceil(document.querySelector("nav").getBoundingClientRect().height));
+   await p.evaluate(async()=>{await document.fonts.ready;scrollTo(0,document.documentElement.scrollHeight);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
+   const g=await p.locator(selector).evaluate(x=>{const b=x.getBoundingClientRect(),nav=document.querySelector('nav').getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return {scrollY,sh:document.documentElement.scrollHeight,main:document.querySelector('main').getBoundingClientRect().bottom,padding:getComputedStyle(document.querySelector('main')).paddingBottom,space:getComputedStyle(document.documentElement).getPropertyValue('--nav-space'),top:b.top,bottom:b.bottom,navTop:nav.top,hit:x===hit||x.contains(hit)}});
+   assert.ok(g.top>=0&&g.bottom<g.navTop&&g.hit,JSON.stringify({width,height,selector,...g}))
+  }
+  if(!before){
+   assert.deepEqual(await p.locator('.home-actions button>span').allTextContents(),['Таймеры','Список покупок','Продукты дома','Калькулятор']);
+   // Model a taller iPhone safe inset while retaining the actual fixed navigation.
+   await p.locator('nav').evaluate(n=>n.style.paddingBottom='38px');
+   await aboveNav('.home-footer');
+   const y=await p.evaluate(()=>scrollY);await p.evaluate(()=>redraw());assert.ok(Math.abs(y-await p.evaluate(()=>scrollY))<=1);
+   await p.locator('nav').evaluate(n=>n.style.removeProperty('padding-bottom'));
+   if(width===390){
+    await p.getByRole('button',{name:'Калькулятор',exact:true}).click();await p.getByRole('searchbox',{name:'Найти рецепт для пересчёта'}).fill('маньтоу');
+    await p.locator('.calculator-choices button').first().click();await p.getByRole('spinbutton',{name:'Количество порций'}).fill('6');
+    assert.match(await p.locator('.recipe-calc-preview').innerText(),/250 г/);
+    await p.getByRole('button',{name:'Применить',exact:true}).click();await p.locator('#dialog').waitFor({state:'hidden'})
+   }
+  }
   await p.evaluate(()=>openRecipe(recipes.find(r=>r.id===14)));
-  await p.getByRole('button',{name:'Начать готовить'}).click();await p.locator('.method-dialog').waitFor();await shot('method-dialog');
+  await p.getByRole('button',{name:'Начать готовить'}).click();await p.locator('.method-dialog').waitFor();if(!before)assert.equal(await p.getByText('Дополнительные параметры',{exact:true}).count(),0);await shot('method-dialog');
   const confirm=p.getByRole('button',{name:'К первому шагу'});if(before)await confirm.press('Enter');else await confirm.click();await p.locator('.cook-reading-photo').waitFor();await shot('cooking');
+  if(!before){
+   assert.equal(await p.getByText('Продукты и настройки',{exact:true}).count(),0);
+   await p.locator('nav').evaluate(n=>n.style.paddingBottom='38px');await aboveNav('.cook-reading-footer');await aboveNav('.cook-cancel');
+   await p.locator('nav').evaluate(n=>n.style.removeProperty('padding-bottom'))
+  }
   await p.getByRole('button',{name:'Ингредиенты',exact:true}).click();await p.locator('.quick-ingredients-dialog').waitFor();await shot('ingredients-modal');
   await p.getByRole('button',{name:'Закрыть ингредиенты'}).click();await p.locator('#dialog').waitFor({state:'hidden'});
   if(!before){assert.ok(await p.getByRole('button',{name:'К рецепту',exact:true}).isVisible());await p.getByRole('button',{name:'К рецепту',exact:true}).click();await p.locator('.recipe-hero').waitFor()}
   await p.evaluate(()=>show('timers'));await shot('timers-empty');
-  await p.getByRole('button',{name:'Новый таймер'}).click();await shot('timer-dialog');await p.getByRole('button',{name:'Запустить',exact:true}).click();await p.locator('#dialog').waitFor({state:'hidden'});
+  await p.getByRole('button',{name:'Новый таймер'}).click();if(!before){assert.equal(await p.getByLabel('Название таймера').count(),0);assert.equal(await p.evaluate(()=>document.activeElement?.className),'manual-timer-title')}await shot('timer-dialog');await p.getByRole('button',{name:'Запустить',exact:true}).click();await p.locator('#dialog').waitFor({state:'hidden'});
   await p.getByRole('button',{name:'Пауза'}).first().waitFor();await shot('timers-active');
   if(!before){
    await p.getByRole('button',{name:/Будильник На выбранное время/}).click();await p.getByLabel('Время будильника').waitFor();await shot('alarm-dialog');
    await p.getByRole('button',{name:'Установить будильник'}).click();await p.locator('#dialog').waitFor({state:'hidden'});assert.equal(await p.locator('.timer-page-card').count(),2);await shot('timers-multiple');
+  }
+  if(!before&&width===390){
+   const open=()=>p.getByRole('button',{name:'К первому шагу',exact:true}).click();
+   await p.evaluate(()=>openRecipe(recipes.find(r=>r.id===1)));await p.getByRole('button',{name:'Начать готовить',exact:true}).click();await open();
+   for(let i=1;i<5;i++){await p.getByRole('button',{name:'Следующий шаг',exact:true}).click();await p.waitForFunction(i=>ChefCooking.steps(currentRun().recipe,currentRun().settings.methods,currentRun().settings.legacyRoute)[i]?.id===currentRun().stepId,i)}
+   const own=await p.evaluate(async()=>{const s=currentRun();await launchCookTimer(s,'qa-final',{label:'Таймер хлеба',minSeconds:120});return s.run});
+   const others=await p.evaluate(own=>({runs:cookState.sessions.filter(s=>s.run!==own).map(s=>s.run),timers:cookState.timers.filter(t=>t.session!==own).map(t=>t.run)}),own);
+   await p.getByRole('button',{name:'Завершить готовку'}).click();await p.locator('#dialog').getByRole('button',{name:'Завершить',exact:true}).click();
+   await p.getByRole('heading',{name:'Готово!',exact:true}).waitFor();await shot('finished');
+   assert.deepEqual(await p.evaluate(()=>({runs:cookState.sessions.map(s=>s.run),timers:cookState.timers.map(t=>t.run)})),others);
+   await p.getByRole('button',{name:'Вернуться к рецепту'}).click();
+   await p.getByRole('button',{name:'Начать готовить',exact:true}).click();await open();
+   await p.getByRole('button',{name:'Отменить приготовление',exact:true}).click();await p.locator('#dialog').getByRole('button',{name:'Отменить приготовление',exact:true}).click();
+   await p.waitForFunction(()=>page==='recipe'&&activeRecipe?.id===1);assert.equal(await p.locator('.cook-completion').count(),0)
   }
   await p.evaluate(()=>show('family'));await p.getByRole('button',{name:'Создать личный рецепт'}).waitFor();await shot('profile');
   await p.getByRole('button',{name:'Создать личный рецепт'}).click();await p.locator('.personal-editor').waitFor();await shot('editor-dialog');await close();

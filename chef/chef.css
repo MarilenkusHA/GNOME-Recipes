@@ -6,7 +6,7 @@
 /* Stage 02 — Android №90: paperBackground, recipeGlaze, recipePageMasthead,
    masterNavigation, ChefRelief. Full screen layout remains in later stages. */
 @font-face{font-family:MarckScript;src:url("./art/MarckScript-Regular.ttf") format("truetype");font-display:swap}
-:root{--ink:#4b2b18;--olive:#61791f;--rose:#834b35;--muted:#73583c;--line:#c7b477;--paper:#fff8ee;--cream:#fff5df;--gold:#cea34e;--nav-space:84px;--nav-face:linear-gradient(180deg,#bbbf59 0%,#8d9e29 25%,#627711 82%,#435509);--ceramic:radial-gradient(ellipse at 32% 19%,#ffffffb5,transparent 65%),linear-gradient(180deg,#fffff5 0%,#fff5dc 25%,#ffedc6 82%,#f2d394 100%);--glaze:linear-gradient(180deg,#fff9e6,#ffedbd,#ffe6ae);--green-glaze:linear-gradient(180deg,#a4ac3a,#858f20,#637711);font-family:Georgia,"Times New Roman",serif;background:#faf1e5;color:var(--ink);scroll-padding-bottom:calc(var(--nav-space) + 10px + env(safe-area-inset-bottom))}
+:root{--ink:#4b2b18;--olive:#61791f;--rose:#834b35;--muted:#73583c;--line:#c7b477;--paper:#fff8ee;--cream:#fff5df;--gold:#cea34e;--nav-space:84px;--bottom-clearance:calc(max(var(--nav-space),58px + env(safe-area-inset-bottom)) + var(--nav-viewport-gap,0px) + 22px);--nav-face:linear-gradient(180deg,#bbbf59 0%,#8d9e29 25%,#627711 82%,#435509);--ceramic:radial-gradient(ellipse at 32% 19%,#ffffffb5,transparent 65%),linear-gradient(180deg,#fffff5 0%,#fff5dc 25%,#ffedc6 82%,#f2d394 100%);--glaze:linear-gradient(180deg,#fff9e6,#ffedbd,#ffe6ae);--green-glaze:linear-gradient(180deg,#a4ac3a,#858f20,#637711);font-family:Georgia,"Times New Roman",serif;background:#faf1e5;color:var(--ink);scroll-padding-bottom:calc(var(--nav-space) + 10px + env(safe-area-inset-bottom))}
 html{min-width:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{min-width:0;min-height:100vh;min-height:100dvh;background:#faf1e5 url("./art/paper-mirror.png") repeat;overflow-wrap:break-word}
 [hidden]{display:none!important}
@@ -32,7 +32,7 @@ button:active{transform:none;box-shadow:inset 0 2px 4px #81562250}
 .heart{position:absolute;right:3px;top:3px;color:var(--ink);z-index:1}
 .heart[aria-pressed=true] svg{fill:#9d4c32;stroke:#9d4c32}
 .timer-dot{position:absolute;right:6px;top:6px;width:10px;height:10px;background:#df402e;border:1px solid white;border-radius:50%}
-main{width:100%;max-width:840px;margin:auto;padding:8px max(9px,env(safe-area-inset-right)) calc(var(--nav-space) + 16px + env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));min-height:55dvh;background:linear-gradient(90deg,#ffcf6a40,#fff3c652,#ffcf6a40)}
+main{width:100%;max-width:840px;margin:auto;padding:8px max(9px,env(safe-area-inset-right)) var(--bottom-clearance) max(9px,env(safe-area-inset-left));min-height:55dvh;background:linear-gradient(90deg,#ffcf6a40,#fff3c652,#ffcf6a40)}
 h1,h2,h3{color:var(--ink);line-height:1.18}
 h2{font-size:1.5rem;margin:10px 0 12px;font-style:italic;text-align:center;overflow-wrap:anywhere}
 h3{font-size:1.125rem;line-height:1.25}
@@ -194,7 +194,7 @@ main[data-home] .section-heading::before,main[data-home] .section-heading::after
 .masthead-back{z-index:3}
 .masthead-tools button:focus-visible,.masthead-back:focus-visible{outline:2px solid #536a17;outline-offset:1px}
 @media(max-width:300px){.masthead-tools{position:relative;justify-content:flex-end;top:auto;right:auto}.masthead{aspect-ratio:auto}}
-main[data-home]{gap:7px;overflow-anchor:none;padding-bottom:calc(var(--nav-space) + 16px)}
+main[data-home]{gap:7px;overflow-anchor:none;padding-bottom:var(--bottom-clearance)}
 main[data-home] .section-heading{grid-template-columns:minmax(16px,33px) minmax(0,auto) minmax(16px,33px);gap:clamp(2px,1vw,7px);line-height:1.2}
 main[data-home] .section-heading::before,main[data-home] .section-heading::after{height:23px;background-size:contain;background-position:center}
 .home-featured{position:relative;align-items:stretch;cursor:pointer}
@@ -232,7 +232,7 @@ main[data-home] .section-heading::before,main[data-home] .section-heading::after
 .home-family>div{min-width:0;overflow-wrap:anywhere}
 .home-book-status{min-width:0;flex-wrap:wrap}
 .home-book-status button{flex:none;max-width:100%}
-.home-footer.divider-art{width:100%;height:auto;max-height:none;aspect-ratio:1989/180;margin:4px auto 0}
+.home-footer.divider-art{width:100%;height:auto;max-height:none;aspect-ratio:1989/180;flex:none;margin:4px auto 0}
 .home-tile,.home-suggestion-open,.home-timer-row,.home-next,.home-family,.home-dot{outline-offset:2px}
 @media(min-width:650px){.home-featured>.home-picture{min-height:175px}.home-family-side img{max-height:54px}.home-timer-heading{font-size:1.5rem!important}}
 @media(max-width:350px){.home-actions{grid-template-columns:repeat(4,minmax(0,1fr))}.home-actions .home-tile{padding:5px 1px}.home-day-badge img:last-child{width:20px}.home-timer-heading{grid-template-columns:16px minmax(0,auto) 16px!important}}
@@ -294,7 +294,7 @@ main[data-home]{container-type:inline-size}
 .cook-clock{font-size:clamp(1.6rem,6vw,2.4rem);font-variant-numeric:tabular-nums;color:#4b2b18}
 .cook-step-actions{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
 .cook-step-actions button{flex:1 1 10rem;min-width:44px;min-height:44px;max-width:100%;overflow-wrap:anywhere}
-main[data-cooking]{padding-bottom:calc(var(--nav-space) + 18px);overflow-wrap:anywhere}
+main[data-cooking]{padding-bottom:var(--bottom-clearance);overflow-wrap:anywhere}
 .cook-products summary{min-height:44px;display:flex;align-items:center;font-weight:bold;cursor:pointer}
 .cook-products .ingredient{min-height:44px}
 @media(min-width:650px){.cook-photo>img,.cook-photo>.placeholder{max-height:360px}.cook-timer-card{grid-template-columns:minmax(0,120px) minmax(0,1fr) auto}}
@@ -335,3 +335,5 @@ html.account-frozen body{visibility:hidden!important}
 .chef-keyboard-open nav{visibility:hidden;pointer-events:none}
 .chef-keyboard-open #dialog{top:calc(var(--chef-visible-top,0px) + max(8px,env(safe-area-inset-top)))!important;bottom:auto!important;margin-top:0!important;max-height:calc(var(--chef-visible-height,100dvh) - max(16px,env(safe-area-inset-top) + env(safe-area-inset-bottom)))!important}
 .chef-keyboard-open #dialog .method-dialog,.chef-keyboard-open #dialog .quick-ingredients-dialog,.chef-keyboard-open #dialog .catalog-sheet{max-height:calc(var(--chef-visible-height,100dvh) - 24px)}
+
+.calculator-choices{display:grid;gap:6px;max-height:40dvh;overflow:auto;padding:6px 2px}

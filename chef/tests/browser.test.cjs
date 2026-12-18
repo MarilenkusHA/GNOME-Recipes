@@ -50,8 +50,8 @@ test(engine+' stage01 at real prefix', {timeout:180000}, async()=>{
  await p.goBack();await wait(p,()=>!document.querySelector('dialog').open);
  assert.equal(new URL(p.url()).hash,'#/recipe/12');
  console.log('online reload after SW installation');await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload({waitUntil:'domcontentloaded'});await p.locator('main h2').waitFor();assert.match(await p.locator('main h2').innerText(),/батон/i);
- await p.getByRole('button',{name:'← К списку'}).click();await wait(p,()=>location.hash==='#/catalog');
- const search=p.getByRole('searchbox');await search.fill('батон');await p.getByRole('button',{name:'Открыть рецепт'}).first().click();await p.getByRole('button',{name:'← К списку'}).click();
+ await p.locator('#masthead-back').click();await wait(p,()=>location.hash==='#/catalog');
+ const search=p.getByRole('searchbox');await search.fill('батон');await p.getByRole('button',{name:'Открыть рецепт'}).first().click();await p.locator('#masthead-back').click();
  await wait(p,()=>location.hash==='#/catalog');assert.equal(await search.inputValue(),'батон');
  const length=await p.evaluate(()=>history.length);await p.evaluate(()=>{show('catalog');show('catalog')});assert.equal(await p.evaluate(()=>history.length),length);
  // Transaction tests run with real IndexedDB, separate DB names; no production state.
@@ -207,7 +207,7 @@ test(engine+' stage04 home default, explicit catalog, stable day, categories and
  try{b=await (engine==='webkit'?webkit:chromium).launch({headless:true});ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'allow'});const p=await ctx.newPage();await p.goto(origin);await wait(p,()=>bookState==='fresh'&&!syncing&&recipes.length===12);
  assert.equal(new URL(p.url()).hash,'#/home');assert.equal(await p.locator('.home-categories button').count(),6);
  const featured=await p.locator('.home-featured').getAttribute('data-recipe-id');await p.evaluate(()=>redraw());assert.equal(await p.locator('.home-featured').getAttribute('data-recipe-id'),featured);
- await p.locator('.home-dots button').last().click();const last=await p.locator('.home-dots button[aria-pressed=true]').getAttribute('aria-label');await p.locator('.home-suggestion-open').first().click();await p.getByRole('button',{name:'← К списку'}).click();await wait(p,()=>page==='home');assert.equal(await p.locator('.home-dots button[aria-pressed=true]').getAttribute('aria-label'),last);
+ await p.locator('.home-dots button').last().click();const last=await p.locator('.home-dots button[aria-pressed=true]').getAttribute('aria-label');await p.locator('.home-suggestion-open').first().click();await p.locator('#masthead-back').click();await wait(p,()=>page==='home');assert.equal(await p.locator('.home-dots button[aria-pressed=true]').getAttribute('aria-label'),last);
  await p.getByRole('button',{name:'Первые блюда',exact:true}).click();await wait(p,()=>page==='catalog');assert.equal(await p.locator('.catalog-selector').first().innerText(),'Супы');assert.equal(await p.evaluate(()=>category),'Супы');await p.goBack();await wait(p,()=>page==='home');
  const q=await ctx.newPage();await q.goto(origin+'#/catalog');await q.getByRole('searchbox').waitFor();assert.equal(new URL(q.url()).hash,'#/catalog');await q.close();
  assert.deepEqual(await p.evaluate(()=>[1,2,5,11,21].map(timerCount)),['1 активный таймер','2 активных таймера','5 активных таймеров','11 активных таймеров','21 активный таймер']);
