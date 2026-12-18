@@ -261,7 +261,7 @@ function show(p){if(ready&&!busy){familyUI.suspend();router.go({page:p})}}
 function openRecipe(r){
   if(!ready)return;
   if(r.familyRef){if(familyAllowed(r.familyRef)&&familyVault.has(FC.key(r.familyRef))&&router.openTransient()){privateRecipe=r;privateReturn=window.scrollY;detail(r);window.scrollTo(0,0)}return}
-  if(ChefStore.publicId(String(r.id))){privateRecipe=null;pendingRecipe=r;const moved=router.go({page:'recipe',id:String(r.id)});if(!moved)pendingRecipe=null;else catalogCountOpen(r)}
+  if(ChefStore.publicId(String(r.id))){privateRecipe=null;pendingRecipe=r;const moved=router.go({page:'recipe',id:String(r.id)});if(!moved)pendingRecipe=null;else{catalogCountOpen(r);recordProfileView(r)}}
   else if(session&&String(r.id).startsWith('family-')&&router.openTransient()){privateRecipe=r;privateReturn=window.scrollY;detail(r);window.scrollTo(0,0)}
 }
 function backRecipe(){
@@ -272,8 +272,8 @@ function applyRoute(route,view,source){
   privateRecipe=null;activeRecipe=null;page=route.page;query=view?.query||'';category=view?.category||'';if(page==='catalog'||page==='favorites')catalogFilters=catalogOptions(view?.catalogOptions);if(page==='home')homePage=view?.homePage||0;
   if(page!=='recipe')recipePortionPreview=null;const selected=page==='cookRun'||page==='cooking'||page==='cookingDone'?'timers':page==='recipe'||page==='favorites'?'catalog':page==='shopping'?(source==='plan'?'plan':source==='catalog'||source==='favorites'||source==='recipe'?'catalog':source==='family'?'family':source==='timers'?'timers':'home'):page;
   document.querySelectorAll('nav button').forEach(b=>b.dataset.page===selected?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  $('#masthead-art').src='./art/header-home.webp';
-  $('#masthead-art').alt='Кулинарная книга Гнома';$('#masthead-brand').removeAttribute('hidden');
+  $('#masthead-art').src=page==='family'?'./art/header-profile.webp':'./art/header-home.webp';
+  $('#masthead-art').alt='Кулинарная книга Гнома';$('#masthead-brand').toggleAttribute('hidden',page==='family');
   $('#masthead-back').hidden=page==='home';$('#masthead-settings').hidden=page!=='home';updateLiveNav();
   render();
   const y=view?.scroll||0;if(window.scrollY!==y)window.scrollTo(0,y);
@@ -973,12 +973,6 @@ function personalRecipeEditor(existing=null){
  },'primary');
  form.append(actions(saveButton));dialog(existing?'Изменить личный рецепт':'Личный рецепт',form)
 }
-function personalRecipeList(){
- const list=personalRecipes(),box=el('section','','profile-recipes'),head=el('div','','profile-recipes-head');
- head.append(stageArt('home-cookbook'),heading('Мои рецепты','h3'));box.append(head,el('p',list.length?'Рецептов: '+list.length:'Сохраняйте свои фирменные блюда.','muted'));
- for(const r of list)box.append(add(el('div','','plan-entry'),el('strong',r.title),actions(btn('Открыть',()=>openRecipe(r),'small'),btn('Изменить',()=>personalRecipeEditor(r),'small'),btn('Удалить',()=>deletePersonalRecipe(r),'small'))));
- box.append(btn('Создать личный рецепт',()=>personalRecipeEditor(),'primary'));return box
-}
 function deletePersonalRecipe(r){
  const owner=store.owner;if(cookState.sessions.some(s=>s.recipe.id===r.id)){toast('Сначала завершите сохранённое приготовление.');return}
  dialog('Удалить личный рецепт?',el('p',r.title),btn('Удалить',async()=>{
@@ -1024,7 +1018,7 @@ function recipePreviewSteps(r){try{const session=cookState.sessions.find(s=>s.re
 function recipeStepCount(n){const k=n%10,h=n%100;return n+' '+(h>=11&&h<=14?'шагов':k===1?'шаг':k>=2&&k<=4?'шага':'шагов')}
 function recipeAction(label,icon,fn,primary=false){const b=btn('',fn,'recipe-action'+(primary?' recipe-start primary':''));b.append(icon==='hat'?stageArt('chef_hat'):recipeLineIcon(icon),el('span',label));return b}
 function detail(r){
- activeRecipe=r;main.dataset.recipe='true';let usable=true;try{ChefBook.validateRecipe(r)}catch{usable=false}
+ delete main.dataset.profile;activeRecipe=r;main.dataset.recipe='true';let usable=true;try{ChefBook.validateRecipe(r)}catch{usable=false}
  const valid=usable||!ChefStore.publicId(String(r.id)),publicId=ChefStore.publicId(String(r.id)),hasSteps=groupList(r).some(g=>g.steps?.length);
  main.replaceChildren();
  const hero=el('div','','recipe-hero'),controls=el('div','','recipe-hero-controls'),heart=btn('',()=>{const y=window.scrollY;return favorite(r).then(()=>window.scrollTo(0,y))},'round-control recipe-round');heart.append(glyph('heart'));heart.setAttribute('aria-pressed',String(isFavorite(r)));heart.setAttribute('aria-label',isFavorite(r)?'Убрать из избранного':'В избранное');
@@ -1251,6 +1245,119 @@ async function cloud(fn){if(busy)return;busy=true;try{await fn()}catch(e){toast(
 function field(form,label,type='text'){const i=el('input');i.type=type;i.autocomplete=type==='password'?'current-password':type==='email'?'email':'off';add(form,add(el('label',label),i));return i}
 async function loadInbox(){const owner=session?.user?.id,ticket=familyState.snapshot().selectionEpoch,epoch=cookAccountEpoch;if(!owner||familyState.snapshot().status!=='ready')return;try{const item=await familyUI.inbox();if(session?.user?.id!==owner||epoch!==cookAccountEpoch||ticket!==familyState.snapshot().selectionEpoch||familyState.snapshot().status!=='ready')return;homeInbox=item?{owner,title:item.title||'Входящее',text:[item.name,item.family_name].filter(Boolean).join(' · '),delivery:item.delivery}:null;if(page==='home')redraw()}catch(e){if(session?.user?.id===owner&&epoch===cookAccountEpoch&&ticket===familyState.snapshot().selectionEpoch){homeInbox=null;if(page==='home')redraw()}}}
 async function loadFamily(){const owner=session?.user?.id,epoch=cookAccountEpoch;if(!owner)return;try{if(familyState.snapshot().account!==owner)familyState.bind(owner);await familyState.refresh({quiet:familyState.snapshot().status==='ready'});await hydrateFamily();await loadInbox()}catch(e){if(e.kind==='stale'||session?.user?.id!==owner||epoch!==cookAccountEpoch)return;if(e.kind==='session'){await dropSession();return}if(page==='family')familyPage();throw e}}
+function profileImage(name,cls=''){
+ const img=el('img','',cls);img.src='./profile-'+name+'.webp';img.alt='';return img
+}
+function profileKey(){
+ const owner=session?'user:'+String(session.user.id).toLowerCase():'guest';
+ return !accountSwitching&&store?.owner===owner?'gnome-chef-profile-v1:'+owner:null
+}
+function profileLocal(){
+ const key=profileKey();
+ try{if(key){const v=JSON.parse(localStorage.getItem(key));if(v&&typeof v==='object')return v}}catch{}
+ return {}
+}
+function profileSave(key,value){
+ if(!key||key!==profileKey())return false;
+ try{localStorage.setItem(key,JSON.stringify({...profileLocal(),...value}));return true}
+ catch{toast('Не удалось сохранить профиль на этом устройстве.');return false}
+}
+function recordProfileView(r){
+ if(r.familyRef||!ChefStore.publicId(String(r.id)))return;
+ const key=profileKey();if(!key)return;
+ const id=String(r.id),stored=profileLocal().views;
+ const views=Array.isArray(stored)?stored.filter(x=>ChefStore.publicId(x)&&x!==id):[];
+ // History is device-local and never stores titles or private family IDs.
+ try{localStorage.setItem(key,JSON.stringify({...profileLocal(),views:[id,...views].slice(0,40)}))}catch{}
+}
+function profileName(){
+ const local=profileLocal().name,remote=session?.user?.user_metadata?.display_name;
+ return (typeof local==='string'&&local.trim().slice(0,60))||(typeof remote==='string'&&remote.trim().slice(0,60))||'Ваш профиль'
+}
+function profileAction(label,icon,run,cls=''){
+ const b=btn('',run,'profile-action '+cls);b.append(profileImage(icon),el('span',label));return b
+}
+function profileEdit(){
+ const key=profileKey();if(!key)return;
+ const local=profileLocal(),form=el('div','','profile-edit'),name=field(form,'Имя');
+ name.value=profileName()==='Ваш профиль'?'':profileName();name.maxLength=60;
+ let photo=ChefPersonal.photo(local.photo)?local.photo:'',requestId=0,pending=false;
+ const portrait=el('div','','profile-photo-preview'),file=el('input');file.type='file';file.accept='image/*';file.hidden=true;
+ const choose=btn('Выбрать фото',()=>file.click(),'secondary'),remove=btn('Убрать фото',()=>{++requestId;pending=false;photo='';paint()},'secondary');
+ async function change(){
+  const source=file.files[0];file.value='';if(!source)return;
+  const token=++requestId;pending=true;paint();
+  try{const img=await ChefPersonal.optimize(source);if(token===requestId&&form.isConnected&&key===profileKey())photo=img}
+  catch(e){if(token===requestId&&form.isConnected&&key===profileKey())toast(e.message)}
+  finally{if(token===requestId){pending=false;if(form.isConnected)paint()}}
+ }
+ file.addEventListener('change',change);
+ const submit=btn('Сохранить',()=>{if(!pending&&profileSave(key,{name:name.value.trim(),photo})){closeDialog();afterCookDialog(()=>{if(page==='family')familyPage()})}},'primary');
+ function paint(){portrait.replaceChildren();if(photo){const img=el('img');img.src=photo;img.alt='Предпросмотр аватара';portrait.append(img)}remove.hidden=!photo;submit.disabled=pending}
+ form.append(portrait,file,actions(choose,remove),el('p','Имя и фото в этом профиле видны только на этом устройстве.','muted'),submit);
+ paint();dialog('Изменить профиль',form)
+}
+function profileSummary(){
+ const avatar=btn('',profileEdit,'profile-avatar');avatar.setAttribute('aria-label','Выбрать аватар');
+ const name=profileName(),photo=profileLocal().photo;
+ if(ChefPersonal.photo(photo)){const img=el('img','','profile-portrait');img.src=photo;img.alt='';avatar.append(img)}
+ else avatar.append(el('span',name==='Ваш профиль'?'?':Array.from(name)[0].toLocaleUpperCase('ru'),'profile-portrait'));
+ avatar.append(profileImage('avatar-frame','profile-portrait-frame'));
+ const copy=add(el('div','','profile-identity-copy'),profileImage('hat','profile-hat'),el('h2',name),el('p','Готовим вместе.\nС любовью к семье.'));
+ return add(el('section','','profile-intro profile-parchment'),profileImage('identity-olive','profile-identity-olive'),avatar,copy,profileAction('Изменить','pencil',profileEdit))
+}
+function profileNotebook(){
+ const selected=selectedFamily();
+ if(selected){familyUI.notebook(selected).catch(e=>{if(e.kind!=='stale')toast(e.message)});return}
+ profileNotes()
+}
+function profileNotes(){
+ const notes=recipes.filter(r=>String(read('recipe-note:'+r.id,'')).trim());
+ const rows=el('div','','profile-modal-list');for(const r of notes)rows.append(btn(r.title,()=>recipeNoteDialog(r),'secondary'));
+ if(!notes.length)rows.append(el('p','Здесь будут заметки, добавленные к рецептам.','muted'));
+ dialog('Мои заметки',rows)
+}
+function profileHistory(){
+ const rows=el('div','','profile-modal-list'),views=profileLocal().views;
+ for(const id of Array.isArray(views)?views.slice(0,40):[]){
+  if(!ChefStore.publicId(id))continue;
+  const r=recipes.find(r=>String(r.id)===id)||personalRecipes().find(r=>String(r.id)===id);
+  if(r)rows.append(btn(r.title,()=>{closeDialog();afterCookDialog(()=>openRecipe(r))},'secondary'))
+ }
+ if(!rows.childElementCount)rows.append(el('p','Здесь появятся рецепты, открытые на этом устройстве.','muted'));
+ dialog('История просмотров',rows)
+}
+function profileRecipesCard(){
+ const box=el('section','','profile-recipes profile-parchment'),head=add(el('div','','profile-ribbon'),profileImage('olive-left'),el('h3','Мои рецепты'),profileImage('olive-right'));
+ const tiles=el('div','','profile-recipe-tiles');
+ const notes=profileAction('Мои записки','my-notes',profileNotebook);
+ const personal=profileAction('Личные рецепты','personal-recipes',profilePersonalList);
+ const count=el('small',String(personalRecipes().length),'profile-count');count.setAttribute('aria-hidden','true');personal.append(count);
+ const workshop=profileAction('На проверке у Гнома','gnome-review',()=>dialog('На проверке у Гнома',el('p','Мастерская пока доступна только в приложении Android. Здесь можно создать личный рецепт.')));
+ const unavailable=el('small','—','profile-count');unavailable.setAttribute('aria-hidden','true');workshop.append(unavailable);
+ const create=profileAction('Добавить рецепт','pencil',()=>personalRecipeEditor(),'profile-add-recipe');create.setAttribute('aria-label','Создать личный рецепт');
+ tiles.append(notes,personal,workshop,create);
+ return add(box,head,add(el('div','','profile-recipe-body'),profileImage('notebook','profile-notebook'),tiles))
+}
+function profilePersonalList(){
+ const rows=el('div','','profile-modal-list'),list=personalRecipes();
+ if(!list.length)rows.append(el('p','У вас пока нет личных рецептов.','muted'));
+ for(const r of list){
+  const next=fn=>()=>{closeDialog();afterCookDialog(fn)};
+  rows.append(add(el('div','','profile-personal-row'),el('strong',r.title),actions(btn('Открыть',next(()=>openRecipe(r)),'small'),btn('Изменить',next(()=>personalRecipeEditor(r)),'small'),btn('Удалить',next(()=>deletePersonalRecipe(r)),'small'))))
+ }
+ dialog('Личные рецепты',rows)
+}
+function profileShortcuts(){
+ const links=el('div','','profile-quick');
+ links.append(profileAction('Избранные рецепты','favorites',()=>show('favorites')),profileAction('Мои заметки','notes',profileNotes),profileAction('История просмотров','view-history',profileHistory),profileAction('Мои покупки','shopping',()=>show('shopping')));return links
+}
+function profileFooter(){
+ return add(el('div','','profile-footer'),profileImage('footer-left','profile-footer-olive'),
+   profileAction('Настройки приложения','settings',profileSettings),
+   profileAction('О приложении','about',()=>dialog('О приложении',el('p','Кулинарная книга Гнома'),el('p','Веб-версия для телефона и планшета. Готовим вместе. С любовью к семье.'))),
+   profileImage('footer-right','profile-footer-olive'))
+}
 function profileSettings(){
  const content=el('div','','profile-settings-list');
  content.append(notificationSettings(),btn('Обновить книгу',()=>{closeDialog();afterCookDialog(sync)},'secondary'));
@@ -1258,27 +1365,14 @@ function profileSettings(){
  if(session)content.append(btn('Синхронизация и конфликты',()=>{closeDialog();afterCookDialog(syncPanel)},'secondary'));
  dialog('Настройки приложения',content)
 }
-function profileSummary(){
- const intro=el('section','','profile-intro'),avatar=el('span',(session?.user?.user_metadata?.display_name||'Г').trim().slice(0,1).toUpperCase(),'profile-avatar');
- avatar.setAttribute('aria-hidden','true');
- const copy=add(el('div'),el('h3',session?.user?.user_metadata?.display_name||'Мой профиль'),el('p',session?'Семейная кулинарная книга':'Гостевой режим','muted'));
- const banner=el('img','','profile-banner');banner.src='./art/header-profile.webp';banner.alt='';
- intro.append(avatar,copy);
- const stats=el('div','','profile-stats');
- for(const [label,count,route] of [['Избранное',favorites().length,'favorites'],['Таймеры',activeTimerList().length,'timers'],['Покупки',read('shopping',[]).length,'shopping']]){
-  const b=btn('',()=>show(route),'secondary');b.append(el('strong',String(count)),el('span',label));stats.append(b)
- }
- const settings=btn('Настройки',profileSettings,'secondary profile-settings-button');
- return add(el('section','','profile-summary'),banner,intro,stats,settings)
-}
 function familyPage(){
  if(page!=='family')return;
- const title=add(el('div','','profile-heading'),stageArt('home-family-olive'),heading('Профиль','h2'));
- main.replaceChildren(title,profileSummary(),personalRecipeList());
- if(!localFamilyConfig()){main.append(panel(el('p','Семейный вход недоступен в этой тестовой версии. Личные рецепты остаются на устройстве.')));return}
+ main.dataset.profile='';
+ const familyBlock=el('section','','profile-family-region');
+ main.replaceChildren(el('h1','Профиль','profile-accessible-title'),profileSummary(),familyBlock,profileRecipesCard(),profileShortcuts(),profileFooter());
+ if(!localFamilyConfig()){familyBlock.append(el('p','В этой тестовой версии вход недоступен. Личные рецепты остаются на устройстве.','muted'));return}
  if(!session){
-  const banner=el('section','','invite-banner'),art=el('img');art.src='../download/family-cooking.webp';art.alt='Семья гномов готовит вместе';art.onerror=()=>art.remove();banner.append(art,el('h3','Семейная кулинарная книга'),el('p','Готовим вместе. С любовью к семье.'));main.append(banner);
-  if(!familyAuthMode){main.append(panel(btn('Вход',()=>{familyAuthMode='login';familyPage()},'primary'),btn('Регистрация',()=>{familyAuthMode='signup';familyPage()},'secondary')));return}
+  if(!familyAuthMode){familyBlock.append(add(el('div','','profile-auth'),profileAction('Вход','account',()=>{familyAuthMode='login';familyPage()}),profileAction('Регистрация','pencil',()=>{familyAuthMode='signup';familyPage()})));return}
   const signup=familyAuthMode==='signup',form=el('div','','form'),name=signup?field(form,'Ваше имя'):null,mail=field(form,'Электронная почта','email'),pass=field(form,'Пароль','password');if(name)name.autocomplete='name';pass.autocomplete=signup?'new-password':'current-password';
   form.append(btn(signup?'Зарегистрироваться':'Войти',()=>cloud(async()=>{
    if(!mail.value.trim()||!pass.value||signup&&(!name.value.trim()||pass.value.length<8))throw Error(signup?'Введите имя, почту и пароль не короче 8 символов':'Введите почту и пароль');
@@ -1290,9 +1384,9 @@ function familyPage(){
   }),'primary'));
   if(signup)form.append(btn('Ввести код из письма',()=>{if(!mail.value.trim()){toast('Введите почту');return}showConfirm(mail.value.trim())},'secondary'));
   else form.append(btn('Восстановить пароль',()=>passwordRecovery(mail.value.trim()),'secondary'));
-  form.append(btn('Назад',()=>{familyAuthMode='';familyPage()},'secondary'));main.append(panel(form));return
+  form.append(btn('Назад',()=>{familyAuthMode='';familyPage()},'secondary'));familyBlock.append(panel(form));return
  }
- familyAuthMode='';familyUI.profile(main);
+ familyAuthMode='';familyUI.profile(familyBlock);
  main.append(panel(heading('Личные данные','h3'),el('p',personalStatus),btn('Синхронизация и конфликты',syncPanel,'secondary'),btn('Перенести данные гостя',importGuestData,'secondary')));
  const account=el('details','','panel');account.append(el('summary','Настройки аккаунта'),btn('Выйти',()=>cloud(async()=>{try{await request('/auth/v1/logout?scope=local',{method:'POST',token:await access()})}finally{await dropSession();familyPage()}}),'secondary'));main.append(account);
 }
@@ -1302,7 +1396,7 @@ function passwordRecovery(initial=''){
 }
 async function rpc(name,body){return request('/rest/v1/rpc/'+name,{method:'POST',body,token:await access()})}
 function shareRecipe(r){if(!session||!ChefStore.publicId(String(r.id)))return;familyUI.share({kind:'public',id:String(r.id)})}
-function render(){if(cookSpeaking&&(page!=='cookRun'||currentRun()?.run!==cookSpeaking.run||currentRun()?.stepId!==cookSpeaking.step))stopCookVoice();delete main.dataset.home;delete main.dataset.cooking;delete main.dataset.catalog;delete main.dataset.recipe;if(page==='cookRun'){cookScreen();return}if(page==='cooking'){cookingChooser();return}if(page==='cookingDone'){cookingDone();return}if(privateRecipe){detail(privateRecipe);return}if(page==='recipe'){const rid=router?.state?.route.id,pinned=pendingRecipe&&String(pendingRecipe.id)===rid?pendingRecipe:null;pendingRecipe=null;const r=pinned||(activeRecipe&&String(activeRecipe.id)===rid?activeRecipe:null)||activeTimerList().find(([,v])=>v.rid===rid)?.[1]?.snapshot?.recipe||findRecipeById(rid);if(r){detail(r);return}main.replaceChildren(btn('← К списку',backRecipe,'secondary'),el('p','Рецепт пока недоступен. Проверьте подключение.'));return}if(page==='home')homeBridge();else if(page==='timers')timerBridge();else if(page==='catalog')catalog();else if(page==='favorites')catalog(true);else if(page==='plan')plan();else if(page==='shopping')shopping();else familyPage()}
+function render(){if(cookSpeaking&&(page!=='cookRun'||currentRun()?.run!==cookSpeaking.run||currentRun()?.stepId!==cookSpeaking.step))stopCookVoice();delete main.dataset.home;delete main.dataset.cooking;delete main.dataset.catalog;delete main.dataset.recipe;delete main.dataset.profile;if(page==='cookRun'){cookScreen();return}if(page==='cooking'){cookingChooser();return}if(page==='cookingDone'){cookingDone();return}if(privateRecipe){detail(privateRecipe);return}if(page==='recipe'){const rid=router?.state?.route.id,pinned=pendingRecipe&&String(pendingRecipe.id)===rid?pendingRecipe:null;pendingRecipe=null;const r=pinned||(activeRecipe&&String(activeRecipe.id)===rid?activeRecipe:null)||activeTimerList().find(([,v])=>v.rid===rid)?.[1]?.snapshot?.recipe||findRecipeById(rid);if(r){detail(r);return}main.replaceChildren(btn('← К списку',backRecipe,'secondary'),el('p','Рецепт пока недоступен. Проверьте подключение.'));return}if(page==='home')homeBridge();else if(page==='timers')timerBridge();else if(page==='catalog')catalog();else if(page==='favorites')catalog(true);else if(page==='plan')plan();else if(page==='shopping')shopping();else familyPage()}
 function updateBookStatus(){
   const target=$('#book-status'),retry=$('#book-retry');if(!target)return;
   const meta=store?.book,when=meta?.checkedAt?new Date(meta.checkedAt).toLocaleString('ru-RU'):'не подтверждена';

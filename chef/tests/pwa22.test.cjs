@@ -58,7 +58,7 @@ test('editor create edit cook and restore with local photos',{skip:!process.env.
   await label('Заметки и советы','Подавать горячим');
   await page.locator('.personal-step').first().scrollIntoViewIfNeeded();await shot('editor-step');
   await button('Сохранить').click();await page.waitForFunction(()=>read('personal-recipes',[]).length===1);
-  await button('Открыть').click();await page.getByText('Суп проверки',{exact:true}).first().waitFor();await shot('recipe');
+  await button('Личные рецепты').click();await button('Открыть').click();await page.getByText('Суп проверки',{exact:true}).first().waitFor();await shot('recipe');
   await button('Изменить рецепт').click();assert.equal(await page.locator('.personal-preview img').count(),4);
   const cover=page.locator('.personal-photo').filter({has:page.getByText('Главная фотография',{exact:true})});
   await cover.getByRole('button',{name:'Удалить фото'}).click();await photo('Главная фотография');
@@ -85,7 +85,7 @@ test('editor create edit cook and restore with local photos',{skip:!process.env.
   await page.locator('#dialog').getByRole('button',{name:'Завершить',exact:true}).click();
   await page.waitForFunction(()=>page==='cookingDone'&&cookState.sessions.length===0);
   assert.ok(await page.getByRole('heading',{name:'Готово!',exact:true}).isVisible());
-  await page.evaluate(()=>show('family'));await button('Удалить').click();
+  await page.evaluate(()=>show('family'));await button('Личные рецепты').click();await button('Удалить').click();
   await page.locator('#dialog').getByRole('button',{name:'Удалить',exact:true}).click();
   await page.waitForFunction(()=>read('personal-recipes',[]).length===0);
   assert.deepEqual(errors,[]);

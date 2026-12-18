@@ -93,8 +93,52 @@ test('PWA-26 cooking and profile visual parity '+engine,{timeout:360000},async t
    await p.waitForFunction(()=>page==='recipe'&&activeRecipe?.id===1);assert.equal(await p.locator('.cook-completion').count(),0)
   }
   await p.evaluate(()=>show('family'));await p.getByRole('button',{name:'Создать личный рецепт'}).waitFor();await shot('profile');
+  if(!before){
+   assert.deepEqual(await p.locator('.profile-quick button>span').allTextContents(),['Избранные рецепты','Мои заметки','История просмотров','Мои покупки']);
+   assert.deepEqual(await p.locator('.profile-footer button>span').allTextContents(),['Настройки приложения','О приложении']);
+   assert.deepEqual(await p.locator('.profile-recipe-tiles button>span').allTextContents(),['Мои записки','Личные рецепты','На проверке у Гнома','Добавить рецепт']);
+   assert.ok(await p.locator('#masthead-art').evaluate(x=>x.naturalWidth>0&&x.src.endsWith('/header-profile.webp')));
+   assert.equal(await p.locator('.profile-family-card,.invite-banner,.profile-stats').count(),0);
+   assert.ok(await p.locator('main[data-profile] img').evaluateAll(imgs=>imgs.every(x=>x.naturalWidth>0)));
+   await p.locator('nav').evaluate(n=>n.style.paddingBottom='38px');
+   await aboveNav('.profile-footer');await p.locator('nav').evaluate(n=>n.style.removeProperty('padding-bottom'));
+   const minTap=await p.locator('.profile-quick button,.profile-footer button,.profile-intro button').evaluateAll(es=>Math.min(...es.map(e=>e.getBoundingClientRect().height)));
+   assert.ok(minTap>=44);
+   if(width===390){
+    await p.getByRole('button',{name:'Изменить',exact:true}).click();
+    await p.getByLabel('Имя',{exact:true}).fill('Повар Тест');
+    const chooser=p.waitForEvent('filechooser');await p.getByRole('button',{name:'Выбрать фото',exact:true}).click();
+    await (await chooser).setFiles(path.join(root,'chef/profile-hat.webp'));
+    await p.getByAltText('Предпросмотр аватара').waitFor();
+    await p.getByRole('button',{name:'Сохранить',exact:true}).click();await p.getByRole('heading',{name:'Повар Тест',exact:true}).waitFor();
+    const guestKey=await p.evaluate(()=>profileKey());
+    await p.reload();await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&!syncing);
+    await p.locator('nav [data-page=family]').click();await p.getByRole('heading',{name:'Повар Тест',exact:true}).waitFor();
+    assert.ok(await p.locator('.profile-avatar img.profile-portrait').evaluate(e=>e.src.startsWith('data:image/')));
+    const isolation=await p.evaluate(async guest=>{
+     const prior=session,id='eb69e0bd-d614-414a-91d1-ec7e64591431';
+     session={user:{id,user_metadata:{display_name:'Другой повар'}}};await store.switchOwner(id);
+     const isolated=profileKey()!==guest&&profileName()==='Другой повар'&&!profileLocal().photo&&profileSave(guest,{name:'Leak'})===false;
+     session=prior;await store.switchOwner(null);return isolated&&profileName()==='Повар Тест'
+    },guestKey);
+    assert.ok(isolation);
+    await p.getByRole('button',{name:'История просмотров',exact:true}).click();await p.locator('#dialog').getByRole('button',{name:/борщ/i}).first().waitFor();await close();
+    await p.evaluate(()=>{
+     const host=document.querySelector('.profile-family-region'),id='0b016817-6a12-4219-a120-3af10ca10d5b',person='27184e20-64ff-4f48-a1c3-ba8630d975a9';
+     const row={id,name:'Тестовая семья',member_count:2,role:'owner'},snapshot={account:person,status:'ready',mode:'v2',rows:[row],selected:row};
+     const state={snapshot:()=>snapshot,scope:()=>({}),guard:()=>{},scoped:async (family,rpc)=>rpc==='chef_people_v2'?{family,people:[{id:person,name:'Повар Тест'}]}:[]};
+     globalThis.profileTestUI=ChefFamilyUI.create({state,api:{}});host.replaceChildren();profileTestUI.profile(host)
+    });
+    await p.getByRole('heading',{name:'Моя семья',exact:true}).waitFor();await shot('profile-family');
+    await p.getByRole('button',{name:'Рецепты: Повар Тест',exact:true}).click();
+    await p.getByText('Здесь пока нет рецептов.',{exact:true}).waitFor();
+    await p.locator('.family-v2-dialog').getByRole('button',{name:'Закрыть',exact:true}).click();
+    await p.evaluate(()=>{delete globalThis.profileTestUI;familyPage()});
+    await p.getByRole('button',{name:'О приложении',exact:true}).click();await p.getByRole('heading',{name:'О приложении',exact:true}).waitFor();await close();
+   }
+  }
   await p.getByRole('button',{name:'Создать личный рецепт'}).click();await p.locator('.personal-editor').waitFor();await shot('editor-dialog');await close();
-  if(!before){await p.getByRole('button',{name:'Настройки',exact:true}).click();await p.locator('.profile-settings-list').waitFor();await shot('settings-dialog');await close();await p.getByRole('button',{name:'Подтвердить',exact:true}).count();await p.evaluate(()=>dialog('Подтверждение',el('p','Продолжить действие?'),btn('Подтвердить',closeDialog,'primary'),btn('Отмена',closeDialog,'secondary')));await shot('confirmation-dialog');await close()}
+  if(!before){await p.getByRole('button',{name:'Настройки приложения',exact:true}).click();await p.locator('.profile-settings-list').waitFor();await shot('settings-dialog');await close();await p.evaluate(()=>dialog('Подтверждение',el('p','Продолжить действие?'),btn('Подтвердить',closeDialog,'primary'),btn('Отмена',closeDialog,'secondary')));await shot('confirmation-dialog');await close()}
   await ctx.close();
  }
  fs.writeFileSync(path.join(out,'measurements.json'),JSON.stringify(metrics,null,2));
