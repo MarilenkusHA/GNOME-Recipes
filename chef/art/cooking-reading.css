@@ -1,5 +1,5 @@
 /* Android interactive cooking reading screen. Assets are pinned owner originals. */
-main[data-cooking]{display:block;padding-top:3px;padding-bottom:calc(var(--nav-space) + 18px);color:#523d2e}
+main[data-cooking]{display:block;padding-top:3px;padding-bottom:var(--bottom-clearance);color:#523d2e}
 .cook-reading-title{font-size:clamp(1.45rem,5vw,2.4rem);font-weight:bold;text-align:center;line-height:1.13;margin:3px 0 7px;overflow-wrap:anywhere;hyphens:auto}
 .cook-reading-photo{border:1px solid #c7a779;border-radius:16px;isolation:isolate;overflow:hidden;background:#fff2d5}
 .cook-reading-photo>img,.cook-reading-photo>.placeholder{display:block;width:100%;height:auto;max-height:none;aspect-ratio:2/1;object-fit:contain}
@@ -35,9 +35,7 @@ main[data-cooking]{display:block;padding-top:3px;padding-bottom:calc(var(--nav-s
 .cook-advice-heading h3{margin:0;font-size:clamp(1.22rem,3.6vw,1.8rem);font-style:italic;line-height:1.15}
 .cook-advice-heading img{width:clamp(25px,6vw,44px);height:24px;object-fit:contain;flex:none}
 .cook-advice p{font-size:clamp(1rem,3vw,1.4rem);line-height:1.22;margin:5px 0 0}
-.cook-reading-settings{font-size:.86rem;color:#756448;margin:4px 0}
-.cook-reading-settings summary{justify-content:center;min-height:44px}
-.cook-reading-footer{position:sticky;bottom:var(--nav-space);z-index:1;display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.65fr);gap:7px;padding:5px 0;background:#fff6e8ed;align-items:stretch}
+.cook-reading-footer{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.65fr);gap:7px;padding:5px 0;align-items:stretch}
 .cook-reading-footer button{display:flex;justify-content:space-between;align-items:center;gap:4px;min-height:44px;padding:5px 7px;font-size:clamp(1rem,3vw,1.35rem);line-height:1.1;min-width:44px}
 .cook-reading-footer .cook-back-step{color:#71862f;background:linear-gradient(#fffdf0,#f6ebce);border-radius:12px}
 .cook-reading-footer .cook-next-step{border-radius:22px;background:linear-gradient(#aebf4a,#718a23 70%,#536c13);color:#fffdf3}
@@ -54,3 +52,11 @@ main[data-cooking]{display:block;padding-top:3px;padding-bottom:calc(var(--nav-s
 .cook-reading-photo:has(>img) .cook-reading-bar:has(.cook-photo-timer:only-child){margin-top:-22px}
 .cook-reading-bar .cook-voice{align-self:stretch}
 @media(max-width:350px){.cook-reading-photo:has(>img) .cook-reading-bar:has(.cook-segments),.cook-reading-photo:has(>img) .cook-reading-bar:has(.cook-photo-timer:only-child){margin-top:-16px}}
+
+.cook-cancel{display:block;margin:6px auto 0;color:#81503c;text-align:center}
+.cook-completion{display:grid;justify-items:center;gap:8px;text-align:center;padding:8px 0}
+.cook-completion>:is(h2,h3,p){margin:0}
+.cook-completion>img:first-of-type{width:auto;height:clamp(170px,38vh,300px);object-fit:contain}
+.cook-completion>img:nth-of-type(2){width:100%;max-height:46px;object-fit:contain}
+.cook-completion>button{width:min(100%,360px)}
+.cook-completion .section-heading{width:100%;grid-template-columns:clamp(22px,12%,52px) max-content clamp(22px,12%,52px)}
