@@ -42,9 +42,19 @@
    if(!r||!uuid(r.id)||seen.has(r.id)||typeof r.name!=='string'||!uuid(r.owner_id))throw fail('protocol','Некорректный список семей.');
    seen.add(r.id);const role=legacy?(r.owner_id===account?'owner':'member'):r.role;
    if(!['owner','member'].includes(role)||(role==='owner')!==(r.owner_id===account)||role==='owner'&&++owners>1)throw fail('protocol','Некорректная роль семьи.');
-   if(!legacy&&(!Number.isSafeInteger(r.member_count)||r.member_count<1||!Number.isSafeInteger(r.name_version)||r.name_version<1||!(r.alias===null&&r.alias_version===null||typeof r.alias==='string'&&Number.isSafeInteger(r.alias_version)&&r.alias_version>=1)))throw fail('protocol','Некорректные данные семьи.');
-   return Object.freeze({id:r.id,name:r.name,owner_id:r.owner_id,owner_name:typeof r.owner_name==='string'?r.owner_name:'',role,member_count:legacy?null:r.member_count,name_version:legacy?null:r.name_version,alias:legacy?null:r.alias,alias_version:legacy?null:r.alias_version});
+   if(!legacy&&(!Number.isSafeInteger(r.member_count)||r.member_count<1||!Number.isSafeInteger(r.name_version)||r.name_version<1))throw fail('protocol','Некорректные данные семьи.');
+   if(!legacy)aliasRevision(r);
+   return Object.freeze({id:r.id,name:r.name,owner_id:r.owner_id,owner_name:typeof r.owner_name==='string'?r.owner_name:'',role,member_count:legacy?null:r.member_count,name_version:legacy?null:r.name_version,alias:legacy?null:r.alias,alias_version:legacy?null:r.alias_version,...(!legacy&&Object.hasOwn(r,'alias_revision')?{alias_revision:r.alias_revision}:{})});
   });
+ }
+ // New servers keep a CAS tombstone independently of the visible alias.
+ const positiveVersion=v=>Number.isSafeInteger(v)&&v>0;
+ function aliasRevision(row){
+  const {alias,alias_version:version}=row;
+  const revision=Object.hasOwn(row,'alias_revision')?row.alias_revision:version;
+  if(!(alias===null&&version===null&&(revision===null||positiveVersion(revision))||typeof alias==='string'&&positiveVersion(version)&&revision===version))
+   throw fail('protocol','Некорректная версия личного названия.');
+  return revision;
  }
  const display=r=>r.alias||r.name;
  function state({api,storage,onChange=()=>{},random=()=>globalThis.crypto.randomUUID()}){
@@ -58,9 +68,9 @@
   function bind(id){if(id!==null&&!uuid(id))throw fail('session','Некорректная учётная запись.');epoch++;selectionEpoch++;refreshEpoch++;account=id;list=[];selected=null;status=id?'loading':'signed-out';mode=null;pending=[];createReceipt=null;drafts.clear();emit();}
   function scope(id=null){if(!account||status!=='ready'||id&&!list.some(r=>r.id===id))throw fail('denied','Членство не подтверждено.');return {account,epoch,selectionEpoch,id}}
   function guard(c,selection=false){if(c.account!==account||c.epoch!==epoch||selection&&c.selectionEpoch!==selectionEpoch)throw stale();if(c.id&&(status!=='ready'||!list.some(r=>r.id===c.id)))throw fail('denied','Членство больше не подтверждено.');}
-  async function refresh(){
+  async function refresh({quiet=false}={}){
    if(!account)throw fail('session','Войдите снова.');
-   const c={account,epoch}, ticket=++refreshEpoch;status=mode?'checking':'loading';pending=[];selectionEpoch++;emit();
+   const c={account,epoch}, ticket=++refreshEpoch,keep=quiet&&status==='ready';if(!keep){status=mode?'checking':'loading';pending=[];selectionEpoch++;emit();}
    try{
     let next,kind='v2';
     try{next=await api.rpc('chef_my_families_v2')}catch(e){if(e.kind!=='missing-rpc')throw e;kind='legacy';next=await api.request('/rest/v1/chef_families?select=id,name,owner_id');}
@@ -68,7 +78,7 @@
     next=rows(next,account,kind==='legacy');
     let invites=[];
     if(kind==='v2'){invites=await api.rpc('chef_pending_invites_v2');guard(c);if(ticket!==refreshEpoch)throw stale();if(!Array.isArray(invites)||invites.some(i=>!i||!uuid(i.token)||typeof i.name!=='string'||!Number.isFinite(Date.parse(i.expires_at))))throw fail('protocol','Некорректный список приглашений.');invites=invites.filter(i=>Date.parse(i.expires_at)>Date.now());}
-    const previous=selected||saved();for(const k of drafts.keys()){const id=k.split(':')[1];if(!next.some(r=>r.id===id))drafts.delete(k)}list=next;mode=kind;pending=invites;selected=next.some(r=>r.id===previous)?previous:next.length===1?next[0].id:null;status='ready';persist();emit();return snapshot();
+    const previous=selected||saved();for(const k of drafts.keys()){const id=k.split(':')[1];if(!next.some(r=>r.id===id))drafts.delete(k)}list=next;mode=kind;pending=invites;selected=next.some(r=>r.id===previous)?previous:next.length===1?next[0].id:null;if(keep&&selected!==previous)selectionEpoch++;status='ready';persist();emit();return snapshot();
    }catch(e){if(c.account===account&&c.epoch===epoch&&ticket===refreshEpoch){pending=[];status=e.kind||'server';if(['session','denied'].includes(status)){list=[];selected=null;mode=null;drafts.clear()}emit();}throw e;}
   }
   function select(id){scope(id);if(!id)throw fail('input','Выберите семью.');if(selected!==id){selected=id;selectionEpoch++;persist();emit()}return snapshot();}
@@ -98,18 +108,35 @@
    if(!uuid(id)&&legacy&&list.length===1)id=list[0].id;
    if(!uuid(id)||!list.some(r=>r.id===id))throw fail('denied','Вступление не подтверждено списком членств.');return select(id)
   }
+  async function joinCode(value){
+   const code=String(value??'').replace(/[\s-]/g,'').toUpperCase();
+   if(!/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{12}$/.test(code))throw fail('input','Введите 12 символов кода семьи.');
+   const c=scope(),result=await mutate(null,'chef_join_by_code_v3',{p_code:code});guard(c);
+   if(result?.result==='invalid')throw fail('input','Код приглашения недействителен.');
+   if(result?.result==='limited')throw fail('rate','Слишком много попыток. Повторите через 15 минут.');
+   if(result?.result==='disabled')throw fail('gate','Дополнительные членства пока недоступны.');
+   if(!['joined','already_member'].includes(result?.result)||!uuid(result.family_id))throw fail('protocol','Вступление не подтверждено.');
+   await refresh();guard(c);if(!list.some(r=>r.id===result.family_id))throw fail('denied','Членство не подтверждено.');return select(result.family_id);
+  }
+  async function familyCode(id,rotate=false){
+   if(item(id).role!=='owner')throw fail('denied','Код семьи доступен только администратору.');
+   const code=await mutate(id,'chef_family_code_v3',{p_family:id,p_rotate:rotate});
+   if(typeof code!=='string'||!/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}(?:-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}){2}$/.test(code))throw fail('protocol','Код семьи не подтверждён.');
+   return code;
+  }
   async function rename(id,value,{alias=false,reset=false,version}={}){
    const row=item(id),c=scope(id);if(mode!=='v2')throw fail('gate','Переименование недоступно на старом сервере.');
    if(!alias&&row.role!=='owner')throw fail('denied','Общее название изменяет только владелец.');
-   const args=alias?{p_family:id,p_version:version===undefined?row.alias_version:version,...(reset?{}:{p_alias:name(value)})}:{p_family:id,p_name:name(value),p_version:version===undefined?row.name_version:version};
+   const args=alias?{p_family:id,p_version:version===undefined?aliasRevision(row):version,...(reset?{}:{p_alias:name(value)})}:{p_family:id,p_name:name(value),p_version:version===undefined?row.name_version:version};
    const result=await mutate(id,alias?(reset?'chef_reset_family_alias_v2':'chef_set_family_alias_v2'):'chef_rename_family_v2',args);guard(c);
    if(!result||!['ok','conflict'].includes(result.result))throw fail('protocol','Переименование не подтверждено.');
+   if(alias)aliasRevision(result);
    await refresh();guard(c);return result;
   }
   async function leave(id){const row=item(id),c=scope(id);if(row.role==='owner')throw fail('denied','Владелец пока не может выйти из своей семьи.');await mutate(id,mode==='v2'?'chef_leave_family_v2':'chef_leave_family',mode==='v2'?{p_family:id}:{});guard(c);list=list.filter(r=>r.id!==id);if(selected===id){selected=null;persist();selectionEpoch++;}for(const k of drafts.keys())if(k.startsWith(account+':'+id+':'))drafts.delete(k);emit();await refresh();return snapshot()}
   async function scoped(id,rpc,args={},options={}){const c=scope(id);try{const result=await api.rpc(rpc,{...args,p_family:id});guard(c,options.selected===true);return result}catch(e){if(e.kind==='denied'&&c.account===account&&c.epoch===epoch){try{await refresh()}catch{}}throw e}}
   function draft(id,object,value){scope(id);const k=account+':'+id+':'+object;if(value===undefined)return drafts.get(k);if(value===null)drafts.delete(k);else drafts.set(k,value);}
-  return {bind,refresh,select,snapshot,scope,guard,item,create,preview,join,rename,leave,scoped,draft};
+  return {bind,refresh,select,snapshot,scope,guard,item,create,preview,join,joinCode,familyCode,rename,leave,scoped,draft};
  }
- return {uuid,name,httpFailure,transport,rows,display,state};
+ return {uuid,name,httpFailure,transport,rows,aliasRevision,display,state};
 });

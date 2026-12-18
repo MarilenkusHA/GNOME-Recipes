@@ -1,0 +1,93 @@
+/* Cooking and account surfaces, using the approved book artwork. */
+.method-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.method-option{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:8px 8px 9px;border-radius:15px;min-height:0;text-align:center}
+.method-picture{width:min(100%,124px);height:auto;aspect-ratio:1;flex:none}
+.method-option-label{font-size:clamp(1rem,3.8vw,1.3rem);line-height:1.15;min-height:2.3em;display:grid;place-items:center}
+.method-radio{width:20px;height:20px;position:absolute;top:7px;right:7px}
+.method-option:has(input:checked) .method-radio::after{width:13px;height:13px}
+.method-options:has(>.method-option:only-child){grid-template-columns:1fr}
+.cook-reading-photo>img{aspect-ratio:auto;max-height:min(480px,calc(100vw - 18px));object-fit:contain}
+.cook-reading-photo:has(>img) .cook-reading-bar:has(.cook-segments),.cook-reading-photo:has(>img) .cook-reading-bar:has(.cook-photo-timer:only-child){margin-top:0}
+.cook-reading-bar{background:linear-gradient(180deg,#fff9e9ee,#fff9e9b0);border-radius:0;border-top:0}
+.cook-reading-photo:has(>img){position:relative;padding-bottom:0}
+.cook-reading-photo:has(>img) .cook-reading-bar{position:relative}
+.cook-segments{height:5px;gap:clamp(2px,1vw,8px)}
+.cook-step-count{font-size:clamp(1.06rem,3vw,1.35rem)}
+.cook-advice{grid-template-columns:min(30%,110px) minmax(0,1fr);gap:8px;padding:4px 0}
+.cook-advice>img{height:auto;aspect-ratio:2/3;max-height:165px}
+.cook-advice-heading h3{font-size:clamp(1.37rem,4vw,1.65rem);font-style:normal}
+.cook-reading-step{font-size:clamp(1.625rem,4.7vw,2rem)}
+.cook-reading-instruction{font-size:clamp(1.125rem,3.3vw,1.375rem)}
+.cook-return{display:flex;justify-content:center;margin:8px auto;min-height:44px}
+.cook-reading-footer{background:#fff6e8df}
+.timer-page-heading,.profile-heading{display:flex;align-items:center;justify-content:center;gap:7px;text-align:center;color:#523d2e}
+.timer-page-heading img,.profile-heading img{width:clamp(32px,10vw,62px);height:30px;object-fit:contain}
+.timer-page-heading h2,.profile-heading h2{margin:5px 0;font-size:clamp(1.65rem,5vw,2.25rem);line-height:1.15}
+.timer-page-card{display:grid;grid-template-columns:clamp(65px,21%,112px) minmax(0,1fr);gap:8px 12px;align-items:center;padding:12px;margin:9px 0;color:#523d2e;border:1px solid transparent;border-image:var(--android-frame-v11);background:transparent;box-shadow:none}
+.timer-page-card>img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:12px}
+.timer-page-card .cook-timer-info{min-width:0;display:grid;gap:3px}
+.timer-page-card .timer-name{font-size:clamp(1.1rem,4vw,1.5rem);overflow-wrap:anywhere}
+.timer-page-card .muted{margin:0}
+.timer-page-card .cook-lcd{width:min(100%,180px)}
+.timer-page-card .cook-timer-controls,.timer-page-card>.small,.timer-page-card progress{grid-column:1/-1}
+.timer-page-card .cook-timer-controls{display:flex;gap:7px;justify-content:flex-end}
+.timer-page-card progress{width:100%;height:8px;accent-color:#788b39}
+.timer-page-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.timer-page-actions button{min-height:56px;display:grid;place-content:center;text-align:center;gap:2px}
+.timer-page-actions small{font-size:.77rem;font-weight:400}
+.timer-page-empty{display:grid;justify-items:center;text-align:center;padding:12px;border:1px solid transparent;border-image:var(--android-frame-v11);color:#523d2e}
+.timer-page-empty img{width:min(30%,110px);height:auto;object-fit:contain}
+.timer-page-empty h3,.timer-page-empty p{margin:3px}
+.profile-heading{margin:3px 0 8px}
+.profile-intro{display:grid;grid-template-columns:clamp(62px,22%,112px) minmax(0,1fr);align-items:center;gap:10px;padding:12px;border:1px solid transparent;border-image:var(--android-frame-v11);color:#523d2e}
+.profile-intro img{width:100%;height:auto;aspect-ratio:1;object-fit:contain}
+.profile-intro h3,.profile-intro p{margin:3px 0}
+.profile-recipes{border:1px solid transparent;border-image:var(--android-frame-v11);background:transparent;box-shadow:none;padding:12px;color:#523d2e}
+.profile-recipes>h3,.profile-section-title{text-align:center;font-size:clamp(1.25rem,4vw,1.75rem);font-style:italic}
+.profile-recipes .plan-entry{border-bottom:1px solid #d5bc8b;padding:8px 0}
+.profile-recipes>button{width:100%;margin-top:7px}
+.personal-editor .personal-section{border:1px solid #d8be90;border-radius:15px;background:#fff9eab8;padding:10px;margin:8px 0}
+.personal-editor .personal-section h3{color:#523d2e;font-style:italic}
+.family-v2-card{border:1px solid transparent;border-image:var(--android-frame-v11);background:transparent;box-shadow:none}
+#dialog:not(:has(.method-dialog,.quick-ingredients-dialog,.catalog-sheet,.family-v2-dialog)){background:#fff8e9;border:1px solid transparent;border-image:var(--android-frame-v11);border-radius:15px;color:#523d2e}
+#dialog:not(:has(.method-dialog,.quick-ingredients-dialog,.catalog-sheet,.family-v2-dialog)) #dialog-content>h2{text-align:center;font-size:clamp(1.3rem,4vw,1.8rem)}
+@media(max-width:300px){.method-options,.timer-page-actions{grid-template-columns:1fr}.profile-intro{grid-template-columns:55px minmax(0,1fr)}}
+/* Overlay the reading controls on the photograph. Keep multiple timers in flow. */
+.cook-reading-photo:has(>img) {display:grid;grid-template-columns:minmax(0,1fr)}
+.cook-reading-photo:has(>img)>img,.cook-reading-photo:has(>img)>.cook-reading-bar{grid-area:1/1}
+.cook-reading-photo:has(>img)>img{align-self:center;justify-self:center;min-height:110px}
+.cook-reading-photo:has(>img)>.cook-reading-bar{align-self:end;z-index:2;min-height:66px}
+.cook-reading-photo:has(>img)>.cook-reading-bar:has(.cook-photo-timer:nth-child(2)){position:relative;grid-area:2/1}
+.timer-page-card>.home-picture{width:100%;aspect-ratio:1;overflow:hidden;border-radius:12px}
+.timer-page-card>.home-picture img{width:100%;height:100%;object-fit:cover}
+.quick-ingredients-scroll .recipe-ingredient-row{min-height:44px}
+.quick-ingredients-head .section-heading{font-style:normal}
+.profile-summary{display:grid;gap:7px;margin:6px 0 10px}
+.profile-banner{display:block;width:100%;height:auto;aspect-ratio:4/1;object-fit:contain;border-radius:12px}
+.profile-intro{grid-template-columns:clamp(62px,22%,98px) minmax(0,1fr)}
+.profile-avatar{display:grid;place-items:center;aspect-ratio:1;border-radius:50%;border:5px double #cda864;background:linear-gradient(#fff5dc,#dfc39b);color:#71862f;font:700 clamp(1.7rem,6vw,2.4rem)/1 Georgia,serif;box-shadow:0 2px 4px #62401f40}
+.profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #d6bd94;border-radius:13px;background:linear-gradient(#fffbf3,#f6e8d7);padding:3px}
+.profile-stats button{display:grid;gap:2px;justify-items:center;align-content:center;min-height:49px;padding:3px;border:0;border-radius:0;background:transparent;box-shadow:none;font-size:clamp(.75rem,2.8vw,1rem)}
+.profile-stats button+button{border-left:1px solid #dbc9b1}
+.profile-stats strong{color:#71862f;font-size:1.15em}
+.profile-settings-button{justify-self:end}
+.profile-recipes-head{display:flex;align-items:center;gap:8px;justify-content:center}
+.profile-recipes-head img{width:clamp(52px,20%,81px);aspect-ratio:3/4;object-fit:contain}
+.profile-recipes-head h3{margin:0;font-size:clamp(1.25rem,4vw,1.7rem)}
+.profile-settings-list{display:grid;gap:7px}
+.family-v2-card>h3,.family-v2-card>.family-v2-row:first-child{color:#523d2e;font-style:italic}
+.family-v2-dialog{background:#fff8e9 url('./paper-mirror.png') center/cover;border:1px solid transparent;border-image:var(--android-frame-v11);border-radius:16px}
+/* Keep scrollable method choices below the always reachable confirmation. */
+.method-dialog{overflow:hidden;isolation:isolate}
+.method-dialog .method-scroll{position:relative;z-index:0}
+.method-dialog .method-confirm{position:relative;z-index:1}
+.timer-page-heading .section-heading,.profile-heading .section-heading,.profile-recipes-head .section-heading{display:block;min-width:0;width:auto;white-space:nowrap;overflow-wrap:normal;hyphens:none;text-align:center}
+.timer-page-heading .section-heading::before,.timer-page-heading .section-heading::after,.profile-heading .section-heading::before,.profile-heading .section-heading::after,.profile-recipes-head .section-heading::before,.profile-recipes-head .section-heading::after{display:none}
+.method-option:has(.method-picture:empty){min-height:46px;padding:7px 25px 7px 7px;justify-content:center}
+.method-picture:empty{display:none}
+.method-option:has(.method-picture:empty) .method-option-label{min-height:0}
+.timer-time-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.timer-time-fields input{width:100%;min-width:0}
+.cook-sound-setting{display:flex;align-items:center;gap:8px;min-height:44px}
+.cook-signal{position:fixed;z-index:8;bottom:calc(var(--nav-space) + 10px);left:50%;transform:translateX(-50%);width:min(92%,440px);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border:1px solid #c48b37;border-radius:16px;background:#fff3d4;color:#523d2e;box-shadow:0 4px 16px #47321e55}
+.cook-voice.is-speaking{outline:2px solid #71862f}

@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "GNOME CHEF — семейная кулинарная книга",
-  "short_name": "GNOME CHEF",
+  "name": "Кулинарная книга Гнома",
+  "short_name": "Кулинарная книга Гнома",
   "lang": "ru",
   "description": "Семейная кулинарная книга",
   "start_url": "./",
