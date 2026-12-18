@@ -1,15 +1,17 @@
-# PWA-24 — candidate personal synchronization API
+# Personal synchronization release gate
+The isolated PostgreSQL/PostgREST suite must exercise this exact SQL on the deployed
+family protocol as well as the prospective hardened schema. Do not apply a schema
+change until the production project, backup and migration ledger have been checked.
+The Android `chef_backups` RPC is not touched.
 
-This is a review-only migration. Do not apply to production without separate approval.
-The existing Android `chef_backups` endpoint appends an opaque backup and does not
-provide restoration, revisions, conflict detection or deletion propagation.
-
-The two RPCs use the authenticated JWT's `auth.uid()`. No caller can supply an
-owner. Tables are private and inaccessible to client roles. The push RPC serializes
-writes per account, compares revisions, retains tombstones, and replays the same
-operation ID with the same request. Pull uses keyset pagination. Receipts and
-tombstones must be retained until a reviewed retention/compaction protocol exists.
-The candidate stores personal photos inside bounded JSON records. Family recipe
-contents must never be copied into personal records by the client. A reviewed
-server-side validation and quota/retention policy is required before production.
-The isolated CI database is disposable. Android backup compatibility is unchanged.
+The two RPCs derive ownership from the authenticated JWT, have no owner parameter,
+and keep tables private. They use compare-and-swap revisions and retain record
+tombstones. The server validates allowed keys, payload envelopes and reference-only
+family records; full recipe semantics are checked by the client. A 2 MB wire record,
+1,000 record slots and 128 MiB of logical live content per account bound growth.
+Receipts store hashed requests and exact results for 30 days, up to 20,000 receipts
+and 128 MiB of logical reply history per account. Expired receipts are removed on an
+account's next write; compare-and-swap still prevents stale replays overwriting data.
+Quota failures roll back the whole RPC, and the client retains pending edits locally.
+There is no global purge of live records or tombstones. Monitor storage, including
+inactive receipt history, before any broader rollout or retention changes.
