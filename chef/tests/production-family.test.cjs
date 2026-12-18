@@ -31,6 +31,11 @@ test(engine+' official origin, existing server legacy fallback, guest migration 
    if(u.pathname.endsWith('/chef_join_by_code_v3')){if(req.postDataJSON().p_code==='K7M4P8R2H6T9'&&rotated)return reply(200,{result:'invalid'});assert.equal(req.postDataJSON().p_code,'T9K7M4P8R2H6');multi=true;return reply(200,{result:'joined',family_id:fid2})}
    if(u.pathname.endsWith('/chef_notebook_page')){const q=req.postDataJSON();assert.ok([fid,...(multi?[fid2]:[])].includes(q.p_family));const index=q.p_index||0;return reply(200,{total:2,index,item:{id:q.p_family+'-'+index,kind:'note',title:(q.p_family===fid?'Первая':'Вторая')+' запись '+index,body:'QA',author_id:other}})}
    if(u.pathname.endsWith('/chef_inbox_v2'))return reply(200,null);
+   if(u.pathname.endsWith('/chef_people')||u.pathname.endsWith('/chef_people_v2')){
+    const family=u.pathname.endsWith('/chef_people_v2')?req.postDataJSON().p_family:fid;
+    if(account===other||![fid,...(multi?[fid2]:[])].includes(family))return reply(403,{code:'42501',message:'not a member'});
+    return reply(200,{family,people:[{id:other,name:'Синтетический участник QA'}]});
+   }
    if(u.pathname.endsWith('/chef_families'))return reply(200,[{id:fid,name:'Семья QA',owner_id:uid}]);
    if(u.pathname.endsWith('/chef_inbox'))return reply(200,null);
    throw Error('Unexpected mocked API '+u.pathname);
@@ -83,6 +88,7 @@ test(engine+' official origin, existing server legacy fallback, guest migration 
   await p.locator('.family-v2-dialog').getByRole('button',{name:'Закрыть',exact:true}).click();
   await p.locator('nav [data-page=family]').click();
   await p.getByRole('heading',{name:'Моя семья',exact:true}).waitFor();
+  await p.getByRole('button',{name:'Рецепты: Синтетический участник QA',exact:true}).waitFor();
   await p.getByRole('button',{name:'Управление семьёй',exact:true}).click();
   await p.getByRole('button',{name:'Пригласить в семью',exact:true}).click();
   await p.getByLabel('Код вашей семьи').waitFor();
@@ -126,6 +132,7 @@ test(engine+' official origin, existing server legacy fallback, guest migration 
   assert.deepEqual(await sibling.evaluate(()=>store.get('favorites',[])),[]);
   assert.equal(await p.evaluate(()=>store.owner),'guest');
   assert.equal(await p.getByText('Семья QA',{exact:true}).count(),0);
+  assert.equal(await p.getByText('Синтетический участник QA',{exact:true}).count(),0);
   assert.ok(calls.includes('/auth/v1/signup')&&calls.includes('/auth/v1/verify'));
   await sibling.close();
   assert.deepEqual(errors,[]);
