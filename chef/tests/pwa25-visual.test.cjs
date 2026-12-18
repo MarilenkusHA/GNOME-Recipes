@@ -23,7 +23,7 @@ test('PWA-25 Android dimensions and screen captures '+engine,{timeout:240000},as
  const out=path.join(root,'.chef-visual','pwa25',engine,before?'before':'after');fs.mkdirSync(out,{recursive:true});
  const metrics=[];
  for(const [width,height] of sizes){
-  const ctx=await browser.newContext({viewport:{width,height},serviceWorkers:'block'}),p=await ctx.newPage(),errors=[];
+  const ctx=await browser.newContext({viewport:{width,height},hasTouch:width<600,serviceWorkers:'block'}),p=await ctx.newPage(),errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   await p.goto('http://127.0.0.1:'+server.address().port+'/GNOME-Recipes/chef/');
   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&!syncing&&bookState==='fresh'&&photoLoaded);
@@ -55,6 +55,39 @@ test('PWA-25 Android dimensions and screen captures '+engine,{timeout:240000},as
   await p.evaluate(()=>show('catalog'));await p.locator('.catalog-card').first().waitFor();await capture('catalog');
   const cards=await p.locator('.catalog-card').evaluateAll(es=>es.slice(0,4).map(e=>({y:e.getBoundingClientRect().y,h:e.getBoundingClientRect().height})));
   assert.ok(cards.length>=2);if(!before)for(const c of cards)if(c.y===cards[0].y)assert.equal(c.h,cards[0].h);
+  if(!before&&width<600){
+   // Visually overlap a real catalog heart and the fixed menu, as on iOS while scrolling.
+   const overlap=await p.evaluate(()=>{
+    const menu=[...document.querySelectorAll('nav button')],start=scrollY;
+    const max=document.scrollingElement.scrollHeight-innerHeight;
+    for(const heart of document.querySelectorAll('.catalog-card .heart')){
+     const r=heart.getBoundingClientRect(),x=r.left+r.width/2;
+     const button=menu.find(e=>{const b=e.getBoundingClientRect();return x>b.left+2&&x<b.right-2});
+     if(!button)continue;
+     const b=button.getBoundingClientRect(),y=b.top+b.height/2;
+     const to=start+r.top+r.height/2-y;
+     if(to<10||to>max-1)continue;
+     window.scrollTo({top:to,behavior:'instant'});
+     const h=heart.getBoundingClientRect();
+     if(y<h.top+4||y>h.bottom-4)continue;
+     const hit=document.elementFromPoint(x,y);
+     return {x,y,menu:button.dataset.page,hit:hit?.closest('nav button')?.dataset.page??null,target:hit?.closest('button')?.className??hit?.tagName??null};
+    }
+    return null;
+   });
+   assert.ok(overlap,'must exercise a real heart/menu overlap at '+width);
+   assert.equal(overlap.hit,overlap.menu,'bottom menu must receive the tap, not '+overlap.target+' at '+width);
+   await p.screenshot({path:path.join(dir,'catalog-menu-overlap.png')});
+   await p.touchscreen.tap(overlap.x,overlap.y);
+   await p.locator('nav button[data-page="'+overlap.menu+'"][aria-current="page"]').waitFor();
+   await p.evaluate(()=>{show('catalog');window.scrollTo(0,0)});
+   const heart=p.locator('.catalog-card .heart').first();
+   const pressed=await heart.getAttribute('aria-pressed');
+   await heart.tap();
+   await p.waitForFunction(old=>document.querySelector('.catalog-card .heart')?.getAttribute('aria-pressed')!==old,pressed);
+   await heart.tap();
+   await p.waitForFunction(old=>document.querySelector('.catalog-card .heart')?.getAttribute('aria-pressed')===old,pressed);
+  }
   await p.evaluate(()=>openRecipe(recipes[0]));await p.locator('.recipe-hero').waitFor();await capture('recipe');
   await p.evaluate(()=>show('favorites'));await p.locator('main[data-catalog] .catalog-card').first().waitFor();await capture('favorites');
   await p.evaluate(()=>show('plan'));await p.locator(before?'.plan-week-switch':'.plan-meal-head').first().waitFor();if(!before){const h=await p.locator('.plan-entry').first().boundingBox();assert.ok(h.height<=105,'compact Android plan card');await p.locator('.plan-entry-menu summary').first().click();assert.ok(await p.getByRole('button',{name:'Изменить',exact:true}).isVisible());await p.locator('.plan-entry-menu summary').first().click()}await capture('plan');
