@@ -1,18 +1,21 @@
 -- Production candidate. Apply only after the release gate and isolated checks.
 -- No service-role key is exposed to clients.
 begin;
-create schema if not exists chef_sync_private;
+create schema chef_sync_private;
 revoke all on schema chef_sync_private from public, anon, authenticated;
-create table if not exists chef_sync_private.records (
+create table chef_sync_private.records (
  owner_id uuid not null references auth.users(id) on delete cascade, record_key text not null, revision bigint not null check(revision>0),
  value jsonb, deleted boolean not null, updated_at timestamptz not null default now(),
+ logical_bytes integer generated always as (coalesce(octet_length(value::text),0)) stored,
  primary key(owner_id,record_key), check ((deleted and value is null) or (not deleted and value is not null))
 );
-create table if not exists chef_sync_private.receipts (
+create table chef_sync_private.receipts (
  owner_id uuid not null references auth.users(id) on delete cascade, operation_id uuid not null, request_hash bytea not null check(octet_length(request_hash)=32), result jsonb not null,
- created_at timestamptz not null default now(), primary key(owner_id,operation_id)
+ created_at timestamptz not null default now(),
+ logical_bytes integer generated always as (octet_length(result::text)) stored,
+ primary key(owner_id,operation_id)
 );
-create index if not exists chef_personal_sync_receipt_expiry on chef_sync_private.receipts(owner_id,created_at);
+create index chef_personal_sync_receipt_expiry on chef_sync_private.receipts(owner_id,created_at);
 alter table chef_sync_private.records enable row level security;
 alter table chef_sync_private.receipts enable row level security;
 revoke all on all tables in schema chef_sync_private from public, anon, authenticated;
@@ -103,8 +106,8 @@ begin
 end $owner$;
 revoke all on function chef_sync_private.active_owner() from public,anon,authenticated;
 
-create or replace function public.chef_personal_sync_pull(p_after text default '')
-returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $$
+create function public.chef_personal_sync_pull(p_after text default '')
+returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
 declare u uuid:=chef_sync_private.active_owner(); result jsonb;
 begin
  if length(coalesce(p_after,''))>160 then raise invalid_parameter_value; end if;
@@ -115,8 +118,8 @@ begin
  return result;
 end $$;
 
-create or replace function public.chef_personal_sync_push(p_id uuid,p_key text,p_expected bigint,p_deleted boolean,p_value jsonb)
-returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $$
+create function public.chef_personal_sync_push(p_id uuid,p_key text,p_expected bigint,p_deleted boolean,p_value jsonb)
+returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
 declare u uuid:=chef_sync_private.active_owner(); old chef_sync_private.records%rowtype;
  receipt chef_sync_private.receipts%rowtype; req_hash bytea; result jsonb; n bigint; used_bytes bigint;
  uuid_pattern constant text:='[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}';
@@ -142,13 +145,19 @@ begin
    if receipt.request_hash<>req_hash then raise invalid_parameter_value using message='Operation ID reused'; end if;
    return receipt.result;
  end if;
+ -- Stop new sync writes well below the project's 500 MB database quota.
+ -- Serialize the quota decision across accounts; family operations never take this lock.
+ perform pg_advisory_xact_lock(742104,1);
+ if pg_database_size(current_database())>314572800 then
+   raise program_limit_exceeded using message='Personal sync temporarily unavailable: database storage limit';
+ end if;
  select * into old from chef_sync_private.records where owner_id=u and record_key=p_key;
  if coalesce(old.revision,0)<>p_expected then
    result:=jsonb_build_object('status','conflict','record',case when old.revision is null then null else
     jsonb_build_object('key',old.record_key,'rev',old.revision,'deleted',old.deleted,'value',old.value) end);
  else
    if not p_deleted and octet_length(p_value::text)>coalesce(octet_length(old.value::text),0) then
-     select coalesce(sum(octet_length(value::text)),0) into used_bytes from chef_sync_private.records where owner_id=u;
+     select coalesce(sum(logical_bytes),0) into used_bytes from chef_sync_private.records where owner_id=u;
      if used_bytes-coalesce(octet_length(old.value::text),0)+octet_length(p_value::text)>134217728 then
        raise program_limit_exceeded using message='Personal sync storage limit';
      end if;
@@ -165,7 +174,7 @@ begin
      'deleted',p_deleted,'value',case when p_deleted then null else p_value end));
  end if;
  -- Limits bound durable response history even when edits repeatedly conflict.
- select count(*),coalesce(sum(octet_length(r.result::text)),0) into n,used_bytes
+ select count(*),coalesce(sum(r.logical_bytes),0) into n,used_bytes
  from chef_sync_private.receipts r where r.owner_id=u;
  if n>=20000 or used_bytes+octet_length(result::text)>134217728 then
     raise program_limit_exceeded using message='Personal sync history limit';
