@@ -59,6 +59,7 @@ test('responsive routes, plan, personal recipes and cooking in browser',{skip:!p
   await page.getByLabel('Описание шага 1').fill('Смешать');await page.getByRole('button',{name:'Добавить шаг'}).click();await page.getByLabel('Описание шага 2').fill('Нагреть');
   await page.getByRole('button',{name:'Сохранить',exact:true}).click();
   await page.waitForFunction(()=>read('personal-recipes',[]).length===1);
+  await page.getByRole('button',{name:'Личные рецепты',exact:true}).click();
   await page.getByRole('button',{name:'Открыть',exact:true}).click();
   await page.getByRole('button',{name:'Начать готовить'}).click();await shot('method-dialog');
   await page.getByRole('button',{name:'К первому шагу'}).click();
