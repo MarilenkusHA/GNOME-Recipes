@@ -49,7 +49,7 @@ test('PWA-26 cooking and profile visual parity '+engine,{timeout:360000},async t
    assert.deepEqual(await p.locator('.home-actions button>span').allTextContents(),['Таймеры','Список покупок','Продукты дома','Калькулятор']);
    // Model a taller iPhone safe inset while retaining the actual fixed navigation.
    await p.locator('nav').evaluate(n=>n.style.paddingBottom='38px');
-   await aboveNav('.home-footer');
+   await aboveNav('.home-footer');if(width===390)await p.screenshot({path:path.join(dir,'home-footer-visible.png')});
    const y=await p.evaluate(()=>scrollY);await p.evaluate(()=>redraw());assert.ok(Math.abs(y-await p.evaluate(()=>scrollY))<=1);
    await p.locator('nav').evaluate(n=>n.style.removeProperty('padding-bottom'));
    if(width===390){
@@ -64,7 +64,7 @@ test('PWA-26 cooking and profile visual parity '+engine,{timeout:360000},async t
   const confirm=p.getByRole('button',{name:'К первому шагу'});if(before)await confirm.press('Enter');else await confirm.click();await p.locator('.cook-reading-photo').waitFor();await shot('cooking');
   if(!before){
    assert.equal(await p.getByText('Продукты и настройки',{exact:true}).count(),0);
-   await p.locator('nav').evaluate(n=>n.style.paddingBottom='38px');await aboveNav('.cook-reading-footer');await aboveNav('.cook-cancel');
+   await p.locator('nav').evaluate(n=>n.style.paddingBottom='38px');await aboveNav('.cook-reading-footer');await aboveNav('.cook-cancel');if(width===390)await p.screenshot({path:path.join(dir,'cooking-footer-visible.png')});
    await p.locator('nav').evaluate(n=>n.style.removeProperty('padding-bottom'))
   }
   await p.getByRole('button',{name:'Ингредиенты',exact:true}).click();await p.locator('.quick-ingredients-dialog').waitFor();await shot('ingredients-modal');
@@ -84,7 +84,7 @@ test('PWA-26 cooking and profile visual parity '+engine,{timeout:360000},async t
    const own=await p.evaluate(async()=>{const s=currentRun();await launchCookTimer(s,'qa-final',{label:'Таймер хлеба',minSeconds:120});return s.run});
    const others=await p.evaluate(own=>({runs:cookState.sessions.filter(s=>s.run!==own).map(s=>s.run),timers:cookState.timers.filter(t=>t.session!==own).map(t=>t.run)}),own);
    await p.getByRole('button',{name:'Завершить готовку'}).click();await p.locator('#dialog').getByRole('button',{name:'Завершить',exact:true}).click();
-   await p.getByRole('heading',{name:'Готово!',exact:true}).waitFor();await shot('finished');
+   const done=p.getByRole('heading',{name:'Готово!',exact:true});await done.waitFor();assert.ok(await done.evaluate(x=>x.offsetHeight<=Math.max(34,parseFloat(getComputedStyle(x).lineHeight))+1),'completion heading must not wrap');await shot('finished');
    assert.deepEqual(await p.evaluate(()=>({runs:cookState.sessions.map(s=>s.run),timers:cookState.timers.map(t=>t.run)})),others);
    await p.getByRole('button',{name:'Вернуться к рецепту'}).click();
    await p.getByRole('button',{name:'Начать готовить',exact:true}).click();await open();

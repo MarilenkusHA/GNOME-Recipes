@@ -337,3 +337,4 @@ html.account-frozen body{visibility:hidden!important}
 .chef-keyboard-open #dialog .method-dialog,.chef-keyboard-open #dialog .quick-ingredients-dialog,.chef-keyboard-open #dialog .catalog-sheet{max-height:calc(var(--chef-visible-height,100dvh) - 24px)}
 
 .calculator-choices{display:grid;gap:6px;max-height:40dvh;overflow:auto;padding:6px 2px}
+.manual-timer-title:focus{outline:none}
