@@ -47,6 +47,7 @@ test('PWA-26 cooking and profile visual parity '+engine,{timeout:360000},async t
   }
   if(!before){
    assert.deepEqual(await p.locator('.home-actions button>span').allTextContents(),['Таймеры','Список покупок','Продукты дома','Калькулятор']);
+   assert.ok(await p.getByRole('button',{name:'Продукты дома (пока недоступно в PWA)'}).isDisabled());
    // Model a taller iPhone safe inset while retaining the actual fixed navigation.
    await p.locator('nav').evaluate(n=>n.style.paddingBottom='38px');
    await aboveNav('.home-footer');if(width===390)await p.screenshot({path:path.join(dir,'home-footer-visible.png')});
