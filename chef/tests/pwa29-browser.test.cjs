@@ -79,7 +79,7 @@ test(engine+' PWA-29 cooking UI for every published combination',{timeout:180000
  await p.evaluate(r=>openRecipe(r),fixture);
  for(const g of groups.slice(0,2)){
   await p.getByRole('checkbox',{name:g.options[0].name,exact:true}).check();
-  await p.waitForFunction(({id,group,option})=>recipeProductState({id}).wire[group]===option,{id:fixture.id,group:g.id,option:g.options[0].id});
+  await p.waitForFunction(({id,group,option})=>read('recipe-products:'+id,{wire:{}}).wire[group]===option,{id:fixture.id,group:g.id,option:g.options[0].id});
  }
  await p.evaluate(r=>prepareCooking(r),fixture);await p.locator('.method-dialog').waitFor();
  await p.getByRole('button',{name:'К первому шагу'}).click();await p.locator('.cook-reading-step').waitFor();
