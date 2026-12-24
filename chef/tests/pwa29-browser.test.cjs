@@ -76,8 +76,12 @@ test(engine+' PWA-29 cooking UI for every published combination',{timeout:180000
   report.push({id:r.id,cases:cases.length,steps,timers,images});
  }
  const fixture=conditionalFixture(rows.find(x=>x.id===14)),groups=fixture.ingredientChoices.groups;
+ await p.evaluate(r=>openRecipe(r),fixture);
+ for(const g of groups.slice(0,2)){
+  await p.getByRole('checkbox',{name:g.options[0].name,exact:true}).check();
+  await p.waitForFunction(({id,group,option})=>recipeProductState({id}).wire[group]===option,{id:fixture.id,group:g.id,option:g.options[0].id});
+ }
  await p.evaluate(r=>prepareCooking(r),fixture);await p.locator('.method-dialog').waitFor();
- for(const g of groups.slice(0,2))await p.locator('input[name="chef-method-product-'+g.id+'"][value="'+g.options[0].id+'"]').check();
  await p.getByRole('button',{name:'К первому шагу'}).click();await p.locator('.cook-reading-step').waitFor();
  assert.match(await p.locator('.cook-reading-step').innerText(),/Условный шаг/);
  assert.match(await p.locator('.cook-reading-instruction').innerText(),/Добавьте выбранные продукты/);
