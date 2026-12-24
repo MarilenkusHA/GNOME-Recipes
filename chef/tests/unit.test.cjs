@@ -29,7 +29,8 @@ test('available routes and fallback, no private text or IDs in route',()=>{
  for(const page of ['catalog','favorites','plan','shopping','family','home','timers'])assert.deepEqual(router.parseHash('#/'+page).route,{page});
  assert.deepEqual(router.parseHash('#/recipe/12').route,{page:'recipe',id:'12'});
  for(const page of ['recipeSteps','calculator','cook','cookTimer','cookComplete'])assert.deepEqual(router.parseHash('#/'+page+'/12').route,{page:'recipe',id:'12'});
- for(const page of ['categories','pantry'])assert.equal(router.parseHash('#/'+page).route.page,'catalog');
+ for(const page of ['catalog','pantry'])if(page==='pantry')assert.equal(router.parseHash('#/'+page).route.page,page);
+ for(const page of ['categories'])assert.equal(router.parseHash('#/'+page).route.page,'catalog');
  for(const page of ['memberCatalog','profile'])assert.equal(router.parseHash('#/'+page).route.page,'family');
  assert.equal(router.parseHash('#/recipe/family-private').route.page,'catalog');
  assert.equal(router.parseHash('#/recipe/12/secret').route.page,'catalog');
