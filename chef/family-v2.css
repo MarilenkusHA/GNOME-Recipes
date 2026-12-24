@@ -32,3 +32,20 @@
 
 .family-v2-protected>.family-v2-head,.family-v2-protected>.family-v2-body,.family-v2-protected>.family-v2-foot{visibility:hidden;pointer-events:none}
 .family-v2-protection{position:absolute;inset:0;background:#f4e5c7;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.7rem;padding:1rem;text-align:center;overflow:auto;z-index:2}
+
+/* Family notebook pages use the existing paper artwork. */
+.family-notebook-book .family-v2-body{background:linear-gradient(90deg,#c5a57355,transparent 8%,transparent 95%,#a8865150);padding:clamp(.65rem,3vw,1.3rem)}
+.family-notebook-book .family-v2-notebook{position:relative;min-height:10rem;padding:1.15rem 1rem 1.5rem 1.5rem;background:#fff2d6 url('./art/paper-mirror.png') center/cover;border:1px solid #c6a363;border-radius:4px 15px 15px 4px;box-shadow:inset 5px 0 8px #9f794943,2px 3px 0 #e7d2a4,3px 5px 0 #b89a64,0 6px 12px #644b3038;color:#503b27;line-height:1.5}
+.family-notebook-book .family-v2-notebook:before{content:"";position:absolute;left:.65rem;top:.7rem;bottom:.7rem;border-left:1px solid #b68a5370}
+.family-notebook-book .family-v2-notebook h3{font-family:MarckScript,Georgia,serif;font-size:1.65rem;color:#596338;border-bottom:1px solid #c2a16b;padding-bottom:.35rem}
+.family-notebook-book .family-v2-notebook p{font-family:Georgia,serif;line-height:1.55;margin:.6rem 0}
+.family-notebook-book .notebook-navigation{justify-content:center;align-items:center}
+.notebook-page-number{color:#655138;font-size:.9rem}
+@media(prefers-reduced-motion:no-preference){.family-notebook-book .family-v2-notebook{animation:notebook-page-in .28s ease-out;transform-origin:left center}@keyframes notebook-page-in{from{opacity:.65;transform:perspective(900px) rotateY(-9deg)}to{opacity:1;transform:perspective(900px) rotateY(0)}}}
+.pantry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.3rem;max-height:24rem;overflow:auto;overscroll-behavior:contain}
+.pantry-item{display:flex;align-items:center;gap:.55rem;min-height:44px;padding:.3rem .5rem;background:#fff5df;border:1px solid #c6ad7e;border-radius:10px;cursor:pointer}
+.pantry-item input{width:20px;height:20px;accent-color:#68762e;flex:none}
+.pantry-results{display:grid;gap:.65rem;scroll-margin-top:1rem}
+
+.family-notebook-book .notebook-illustration{float:right;width:5rem;height:5rem;object-fit:contain;margin:0 0 .4rem .5rem}
+.pantry-grid{max-height:none;overflow:visible}

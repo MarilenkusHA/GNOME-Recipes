@@ -1,6 +1,6 @@
 'use strict';
 (function(root){
-  const pages=new Set(['catalog','favorites','plan','shopping','family','home','timers','cooking','cookingDone']);
+  const pages=new Set(['catalog','favorites','plan','shopping','pantry','family','home','timers','cooking','cookingDone']);
   const recipe=/^[1-9]\d*$/;
   function routeHash(r){return r.page==='recipe'?'#/recipe/'+r.id:r.page==='cookRun'?'#/cookRun/'+r.id:'#/'+r.page}
   function parseHash(hash){

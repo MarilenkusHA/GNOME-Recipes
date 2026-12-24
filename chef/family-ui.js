@@ -252,7 +252,7 @@
     const row=state.item(id);
     if(switchFamily){v.privateId=id;v.rights=rights(current());state.select(id)}
     const item=result.item;v.body.replaceChildren();
-    if(!item)v.body.append(p('Здесь пока нет записей.'));
+    if(!item){const sheet=n('article','','family-v2-notebook notebook-empty');const art=n('img','','notebook-illustration');art.src='./profile-notebook.webp';art.alt='';sheet.append(art,n('h3','Семейный блокнот'),p('Здесь пока нет записей.'));v.body.append(sheet);}
     else{
      const sheet=n('article','','family-v2-notebook');sheet.append(n('h3',item.title||'Записка'));if(item.ingredients)sheet.append(p(item.ingredients));sheet.append(p(item.preparation||item.body||''));if(typeof item.photo==='string'&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(item.photo)){const img=n('img');img.src=item.photo;img.alt='Семейная фотография';sheet.append(img)}
      v.body.append(sheet);v.body.append(b('Отправить участнику семьи',()=>share({family:id,kind:item.kind||'note',id:item.id})));
@@ -260,7 +260,7 @@
      if(item.kind==='note'&&item.author_id===current().account)v.body.append(b('Редактировать записку',()=>note(id,item)));
     }
     if(!temporary)remember(id,{index:result.index,id:item?.id||null,kind:item?.kind||null});
-    const nav=n('div','','family-v2-actions');if(result.index>0)nav.append(b('← Предыдущая',()=>loadNotebook(v,id,{index:result.index-1})));if(result.index+1<result.total)nav.append(b('Следующая →',()=>loadNotebook(v,id,{index:result.index+1})));v.body.append(nav);
+    const nav=n('div','','family-v2-actions notebook-navigation');if(result.total>0)nav.append(n('span',(result.index+1)+' / '+result.total,'notebook-page-number'));if(result.index>0)nav.append(b('← Предыдущая',()=>loadNotebook(v,id,{index:result.index-1})));if(result.index+1<result.total)nav.append(b('Следующая →',()=>loadNotebook(v,id,{index:result.index+1})));v.body.append(nav);
     v.notebook.add.replaceWith(v.notebook.add=b('Добавить записку',()=>note(id),'primary'));v.body.scrollTop=0;
    }finally{
     if(valid(v)&&v.notebook.ticket===ticket){v.notebook.loading=false;v.notebook.add.disabled=false;notebookSelector(v);for(const button of v.body.querySelectorAll('button'))button.disabled=false}
@@ -270,6 +270,7 @@
    state.item(id);
    if(!temporary&&current().selected?.id!==id)state.select(id);
    const v=modal('Семейные секреты',(body,foot)=>{body.append(p('Загрузка…'))},{privateId:id});
+   v.dialog.classList.add('family-notebook-book');
    const selector=n('div','','family-v2-notebook-selector'),add=b('Добавить записку',()=>note(id),'primary');v.foot.append(selector,add);
    v.notebook={selector,add,temporary,ticket:0,loading:false};notebookSelector(v);
    try{await loadNotebook(v,id,where)}catch(e){if(valid(v)&&!v.body.querySelector('article')){v.body.replaceChildren(p('Не удалось загрузить записки.'),b('Повторить',()=>loadNotebook(v,id,where)))}throw e}
